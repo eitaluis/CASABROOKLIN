@@ -82,3 +82,12 @@ A casa está no lado do Brooklyn. Manhattan é a margem oposta e o skyline dista
 - Fallbacks locais mantêm objetos básicos visíveis caso a rede ou o provedor externo falhe. Os modelos permanecem hospedados na origem e ainda precisam de QA de navegador.
 
 Consulte docs/CARTER-BEDROOM-STUDY.md para estudo canônico, referências, modelos e estado de validação.
+
+## Freak — NPC companheiro e canoa de reboque
+
+- `src/freak-bot.js`: carrega o leão Vinish.dev por GLTFLoader (dois hosts de origem), adapta a pelagem à cor ferrugem, preserva o pivô de animação da cabeça e substitui visualmente a face por uma cabeça original de falcão; acrescenta asas dorsais recolhidas. Usa Idle/Walk/Run do GLB quando disponíveis, rastreamento de Carter e um modo limitado de acompanhamento no patamar superior da escada.
+- `src/freak-papyrus-boat.js`: canoa aberta original de feixes de papiro, amarrações, piso/assentos de esteira, olhais de reboque futuros, amarra ao píer e interação de inspeção. É independente do barco de chegada de Carter e Sadie em `src/papyrus-boat.js`.
+- `src/main.js`: instancia os dois módulos na mesma cena compartilhada, atualiza o NPC/embarcação por frame e expõe os prompts E/INTERAGIR também no exterior; no mobile, o mesmo interact button aciona a interação.
+- Escopo atual: bot e barco atracado. Não implementa embarque, montagem, conexão de reboque, decolagem ou voo. O GLB do leão é carregado do CDN original do autor e ainda depende de verificação CORS/carregamento no navegador.
+
+Consulte `docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md` para a separação cânone/interpretação, descrição de fontes e QA pendente.

@@ -7,8 +7,8 @@ import { buildLibrary } from './library.js?v=library-papyrus-tangentrotation-fix
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
 import { buildTrainingRoom } from './training-room.js?v=shabti-reactive-impact-20261128b';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
-import { createInventory } from './inventory.js?v=staff-leopard-world-pickup-20261128a';
-import { createStaffLeopard } from './staff-leopard.js?v=shabti-leopard-impact-vector-20261128a';
+import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
+import { createStaffLeopard } from './staff-leopard.js?v=leopard-outdoor-loader-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
@@ -462,6 +462,15 @@ let staffLeopard = null;
 const inventory = createInventory({
   THREE, scene, character,
   setControlsLocked: controller.setLocked,
+  canUse: weapon => {
+    if (weapon !== 'staff') return true;
+    const practice = trainingRoom.getStatus();
+    const isTrainingOrb = controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive;
+    return controller.zone === 'dock' || isTrainingOrb;
+  },
+  onBlockedUse: weapon => {
+    if (weapon === 'staff') toast('Para invocar o leopardo, Carter precisa estar do lado de fora da Brooklyn House.');
+  },
   onUse: (weapon) => {
     const practice = trainingRoom.getStatus();
     if (weapon === 'staff' && controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) {
@@ -475,6 +484,10 @@ const inventory = createInventory({
         weapon, position: controller.getPosition(), forward: controller.getForward(), zone: controller.zone
       });
       if (practiceResult) toast(practiceResult);
+      return;
+    }
+    if (weapon === 'staff' && controller.zone !== 'dock') {
+      toast('O cajado só pode se transformar em leopardo do lado de fora da Brooklyn House.');
       return;
     }
     if (weapon === 'staff') {

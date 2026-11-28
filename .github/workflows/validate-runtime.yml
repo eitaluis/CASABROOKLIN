@@ -9,6 +9,7 @@ on:
       - "index.html"
       - "assets/manifest.json"
       - ".github/workflows/validate-runtime.yml"
+      - ".github/workflows/vendor-leopard-model.yml"
 
 permissions:
   contents: read
@@ -37,5 +38,7 @@ jobs:
       - name: Verify cache-busting references
         run: |
           grep -Fq "inventory.js?v=leopard-outdoor-use-gate-20261128a" src/main.js
-          grep -Fq "staff-leopard.js?v=leopard-outdoor-loader-20261128a" src/main.js
+          grep -Fq "staff-leopard.js?v=leopard-local-glb-20261128a" src/main.js
+          grep -Fq "./assets/models/leopard-vinish.glb?v=casabrooklin-leopard-20261128a" src/staff-leopard.js
+          ! grep -Eq "https://(vinish-models.pages.dev|models.vinish.dev)/big-cats/leopard.glb" src/staff-leopard.js
           grep -Fq "src/main.js?v=leopard-outdoor-spawn-20261128a" index.html

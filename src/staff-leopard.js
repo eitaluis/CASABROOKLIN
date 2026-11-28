@@ -4,8 +4,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 // Leopard asset by vinish.dev, CC BY 4.0.
 // The source publishes GLB in metres, +Y up, facing +Z, paws at y=0.
 const LEOPARD_URLS = [
-  'https://vinish-models.pages.dev/big-cats/leopard.glb',
-  'https://models.vinish.dev/big-cats/leopard.glb'
+  './assets/models/leopard-vinish.glb?v=casabrooklin-leopard-20261128a'
 ];
 const LEOPARD_CREDIT = '"Leopard" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
 
@@ -66,7 +65,7 @@ export function createStaffLeopard({
       }
       loadState = 'error';
       console.warn('CASABROOKLIN: os endereços do leopardo Vinish.dev falharam.', error);
-      const message = 'Não foi possível carregar o modelo do leopardo (rede ou CORS). O cajado ficará no chão para recolher.';
+      const message = 'Não foi possível carregar o arquivo local do leopardo. O cajado ficará no chão para recolher.';
       if (state === 'awaiting-model') makeStaffPickable(message);
       else if (state !== 'idle') onMessage(message);
     };
@@ -385,14 +384,14 @@ export function createStaffLeopard({
         state = loadState === 'loaded' ? 'transforming' : 'awaiting-model';
         stateTime = 0;
         if (loadState === 'loaded') beginTransformation();
-        else if (loadState === 'error') makeStaffPickable('Não foi possível baixar o modelo do leopardo. O cajado ficou no chão para recolher.');
+        else if (loadState === 'error') makeStaffPickable('Não foi possível carregar o arquivo local do leopardo. O cajado ficou no chão para recolher.');
       }
       return;
     }
 
     if (state === 'awaiting-model') {
       if (loadState === 'loaded') beginTransformation();
-      else if (loadState === 'error') makeStaffPickable('Não foi possível baixar o modelo do leopardo. O cajado ficou no chão para recolher.');
+      else if (loadState === 'error') makeStaffPickable('Não foi possível carregar o arquivo local do leopardo. O cajado ficou no chão para recolher.');
       else if (stateTime > 12) makeStaffPickable('O carregamento do leopardo demorou mais de 12 segundos. O cajado ficou no chão para recolher.');
       return;
     }

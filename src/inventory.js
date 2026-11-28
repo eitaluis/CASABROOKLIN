@@ -760,6 +760,7 @@ export function createInventory({
       if (transition?.mode === 'retrieve') status.textContent = 'ABRINDO O DUAT · ' + itemNames[transition.name];
       else if (transition?.mode === 'store') status.textContent = 'RECOLHENDO AO DUAT · ' + itemNames[transition.name];
       else if (activeItem) status.textContent = 'EM MÃOS · ' + itemNames[activeItem];
+      else if (staffWorldDropped) status.textContent = 'CAJADO NO CHÃO · APROXIME-SE PARA RECOLHER';
       else status.textContent = 'MÃOS LIVRES · OBJETOS NO DUAT';
     }
 

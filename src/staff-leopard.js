@@ -4,8 +4,8 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 // Leopard asset by vinish.dev, CC BY 4.0.
 // The source publishes GLB in metres, +Y up, facing +Z, paws at y=0.
 const LEOPARD_URLS = [
-  'https://models.vinish.dev/big-cats/leopard.glb',
-  'https://vinish-models.pages.dev/big-cats/leopard.glb'
+  'https://vinish-models.pages.dev/big-cats/leopard.glb',
+  'https://models.vinish.dev/big-cats/leopard.glb'
 ];
 const LEOPARD_CREDIT = '"Leopard" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
 

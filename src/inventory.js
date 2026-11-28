@@ -7,6 +7,8 @@ export function createInventory({
   scene,
   character,
   onUse = () => {},
+  canUse = () => true,
+  onBlockedUse = () => {},
   setControlsLocked = () => {},
   handBoneCandidates = ['weaponr', 'righthand', 'mixamorigrighthand', 'handr', 'righthandindex1'],
   fallbackSocketPosition = [0.4, 0.94, 0.04]
@@ -834,6 +836,11 @@ export function createInventory({
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     if (!armed) {
       character.attack?.(false);
+      return;
+    }
+    // Bloqueia o uso antes do gesto corporal, evitando arremessos em ambientes internos.
+    if (!canUse(activeItem)) {
+      onBlockedUse(activeItem);
       return;
     }
     if (activeItem === 'staff') {

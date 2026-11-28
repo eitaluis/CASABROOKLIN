@@ -1,7 +1,7 @@
 # Carter — inventário, objetos do Duat e preparação para magia
 
 Data: 26/11/2026
-Status (27/11/2026): **12 objetos; quarterstaff Polyfork aprovado e integrado no runtime principal via GLTFLoader/WeaponR; fallback local; khopesh, locomoção armada, ataques F e efeito do Duat aguardam aprovação visual e QA**
+Status (28/11/2026): **12 objetos; quarterstaff Polyfork e khopesh Vinish integrados; cajado com comando de arremesso e companheiro leopardo Vinish em integração de código; carregamento remoto, animações procedurais e QA visual desktop/mobile pendentes**
 
 ## 1. Princípio de desenvolvimento
 
@@ -194,3 +194,18 @@ A integração foi refeita a partir da `main` atual, sem reutilizar a PR diverge
 - **Cajado Polyfork:** mantém GLB e escala original de 1,8 m. O material passa a bege uniforme `#CDBB98`. O atributo `color` da geometria é removido antes da substituição do material, evitando que vertex colors antigos contaminem o tom.
 - **Khopesh Vinish.dev:** substitui a geometria procedural antiga pelo GLB aprovado. O nó `Sword` é usado como pivô de empunhadura; escala `0.70 × 0.40 × 0.22`, visando aproximadamente 42 cm e perfil mais estreito/fino.
 - **QA pendente:** conferir carregamento remoto/CORS, orientação e pivô do khopesh, empunhadura e clipping em idle/movimento/ataque no navegador desktop e mobile paisagem. A alteração de código não equivale a aprovação visual.
+
+
+## 3.3 Cajado-leopardo — invocação e recolhimento (28/11/2026)
+
+**Asset aprovado:** [Leopard — Vinish.dev](https://vinish.dev/free-3d-models/big-cats), GLB 2,4 MB, 61.765 triângulos, 0,46 × 1,83 × 0,73 m, rig quadrúpede, licença CC BY 4.0. Crédito exigido: "Leopard" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0. O autor publica seis clipes: Idle, Walk, Trot, Run, Sit e Roar. A página informa GLB em metros, +Y para cima, frente +Z e patas na origem do chão.
+
+**Canon vs adaptação:** o trecho de *A Pirâmide Vermelha* mostra Sadie transformando o próprio cajado em uma leoa durante o duelo; não estabelece que Carter invoque um leopardo. A criatura deste projeto é uma adaptação de gameplay explicitamente aprovada, sem ser apresentada como cânone. O cajado de Carter continua sendo o quarterstaff Polyfork aprovado.
+
+**Comando e ciclo:** F/USAR com o cajado toca o gesto Ara de arremesso, destaca o quarterstaff do osso WeaponR e o lança à frente. Após o pouso, o GLB é instanciado e o cajado desaparece durante a transformação. Na Sala de Treinamento, o leopardo procura Shabtis ativos, corre até o alvo, executa um bote procedural e aplica dano pela função de combate existente. Sem alvos próximos, fareja, assume uma pose de repouso e retorna à forma de cajado. O bastão fica no chão; E/INTERAGIR o recolhe e o recoloca no socket da mão direita. Desktop e mobile usam a mesma entidade, cena, asset e lógica.
+
+**Limite de animação:** o GLB não contém clipes próprios de bote, farejar ou deitar. O bote é composto por deslocamento procedural e Roar; farejar usa uma pose de cabeça/pescoço quando os ossos correspondentes forem reconhecidos; o repouso parte do clipe Sit com ajustes procedurais de tronco e membros. O resultado real depende de conferir os nomes e a hierarquia do rig no GLB carregado. Não confundir essa adaptação com animações nativas fornecidas pelo autor.
+
+**Dependência externa:** o runtime usa a URL pública do autor via GLTFLoader. Não foi possível baixar o binário para hospedá-lo localmente durante esta sessão; o carregamento depende de rede e CORS. A página oficial e os metadados do asset foram verificados, mas o GLB ainda precisa ser carregado e inspecionado em navegador.
+
+**QA pendente:** CORS/carregamento real, escala em relação ao Carter, orientação frontal, transições de animação, pose de farejar/deitar, bote e contato de ataque, colisão e pickup do cajado, troca de ambiente, desempenho e inspeção desktop + mobile paisagem. A implementação de código não equivale a teste visual ou aprovação final.

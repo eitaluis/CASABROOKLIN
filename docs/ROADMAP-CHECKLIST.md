@@ -492,3 +492,22 @@ Estudo de referência: [TRAINING-ROOM-STUDY.md](TRAINING-ROOM-STUDY.md).
 - [ ] QA visual real: escala, proporção, posição de Carter, pés no piso, anatomia e transparência.
 - [ ] QA de sincronização em idle, walk, run, recuo, jump, socos e hit reactions.
 - [ ] QA de paridade e desempenho em desktop e celular paisagem.
+
+## Freak — NPC companheiro e barco de papiro (28/11/2026)
+
+- [x] Criar módulo separado para Freak, mantendo a base corporal do leão Vinish.dev aprovada.
+- [x] Adaptar a pelagem para ferrugem e ocultar a cabeça leonina mantendo o pivô Head disponível para animação.
+- [x] Construir cabeça original de falcão, crista de penas e par de asas dorsais recolhidas.
+- [x] Usar Idle/Walk/Run fornecidos pelo modelo quando disponíveis; acrescentar rastreamento visual de Carter e reação simples ao chamado.
+- [x] Criar NPC interativo no patamar superior da escada helicoidal, com alternância entre esperar e acompanhar Carter somente no mesmo nível do telhado.
+- [x] Construir uma segunda canoa aberta de papiro em módulo independente, sem substituir o barco de chegada de Carter e Sadie.
+- [x] Criar casco por feixes, laços de fibra, piso/assentos de esteira, olhais para cabos futuros e amarração ao píer.
+- [x] Integrar E/INTERAGIR e o prompt mobile para Freak e sua canoa em qualquer zona.
+- [x] Atualizar os cache-busters de `src/main.js` e `index.html`, registrando a fonte CC BY 4.0.
+- [ ] Confirmar carregamento do GLB do leão e CORS no GitHub Pages; a origem remota tem dois hosts de tentativa e ainda requer teste real.
+- [ ] Inspecionar cabeça de falcão, junção na juba, proporção das asas, recoloração, posição no patamar e clips Idle/Walk em desktop.
+- [ ] Repetir QA de escala, interação, desempenho e paridade em celular paisagem.
+- [ ] Conferir posição/amarração do novo barco em relação à canoa de chegada, cais, cabeço e linha d'água.
+- [ ] Aprovação visual final do Freak e da canoa antes de iniciar a fase de voo.
+
+**Fase de voo adiada conforme decisão do usuário:** não implementar montaria, embarque, cabos entre Freak e canoa, simulação de reboque, decolagem, controle de altitude, física aérea ou pouso nesta etapa.

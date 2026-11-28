@@ -1,5 +1,5 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { SkeletonUtils } from 'three/addons/utils/SkeletonUtils.js';
+import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 // Leopard asset by vinish.dev, CC BY 4.0.
 // The source publishes GLB in metres, +Y up, facing +Z, paws at y=0.
@@ -105,7 +105,7 @@ export function createStaffLeopard({
       mixer?.stopAllAction();
       leopard = null;
     }
-    leopard = SkeletonUtils.clone(sourceScene);
+    leopard = cloneSkeleton(sourceScene);
     leopard.name = 'Leopardo invocado do cajado de Carter';
     leopard.position.copy(position);
     leopard.position.y = floorY;
@@ -136,6 +136,7 @@ export function createStaffLeopard({
       if (!bones.hindLeft && /(hind|back).*(left|l)(upper|hip|leg|limb)/.test(name)) bones.hindLeft = node;
       if (!bones.hindRight && /(hind|back).*(right|r)(upper|hip|leg|limb)/.test(name)) bones.hindRight = node;
     });
+    bones.base = new Map(Object.values(bones).filter((bone) => bone?.isBone).map((bone) => [bone, bone.rotation.clone()]));
     play('idle');
     return true;
   }
@@ -278,14 +279,19 @@ export function createStaffLeopard({
 
   function updateProceduralPose(time) {
     if (!leopard) return;
-    if (state === 'sniffing' && bones.head) {
-      bones.head.rotation.x += Math.sin(time * 5.5) * 0.0018;
-      if (bones.neck) bones.neck.rotation.x += 0.002;
+    for (const [bone, base] of (bones.base || new Map())) bone.rotation.copy(base);
+    if (state === 'sniffing') {
+      if (bones.head) bones.head.rotation.x += 0.22 + Math.sin(time * 5.5) * 0.045;
+      if (bones.neck) bones.neck.rotation.x += 0.08;
     }
     if (state === 'lying') {
       leopard.position.y = floorY - 0.10;
-      if (bones.spine) bones.spine.rotation.x += 0.001;
-      if (bones.head) bones.head.rotation.x += 0.0015;
+      if (bones.spine) bones.spine.rotation.x -= 0.18;
+      if (bones.head) bones.head.rotation.x += 0.12;
+      if (bones.frontLeft) bones.frontLeft.rotation.x -= 0.62;
+      if (bones.frontRight) bones.frontRight.rotation.x -= 0.62;
+      if (bones.hindLeft) bones.hindLeft.rotation.x += 0.42;
+      if (bones.hindRight) bones.hindRight.rotation.x += 0.42;
     } else if (state !== 'transforming') {
       leopard.position.y = floorY;
     }
@@ -296,6 +302,7 @@ export function createStaffLeopard({
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
     floorY = playerPosition.y;
+    mixer?.update(dt);
 
     if (state === 'staff-flight' && flight && staff) {
       flight.elapsed += dt;
@@ -423,7 +430,6 @@ export function createStaffLeopard({
       return;
     }
 
-    mixer?.update(dt);
     updateProceduralPose(stateTime);
   }
 

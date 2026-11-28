@@ -139,42 +139,13 @@ export function createInventory({
   }
 
   function buildKhopesh() {
+    // Modelo aprovado: Khopesh Vinish.dev, com pivô de empunhadura.
+    // O GLB é carregado abaixo; este grupo permanece vazio durante o carregamento.
     const group = new THREE.Group();
-    const pommel = new THREE.Mesh(new THREE.SphereGeometry(0.075, 10, 8), brass);
-    pommel.position.y = -0.28;
-    group.add(pommel);
-    const grip = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.05, 0.34, 10), darkGrip);
-    grip.position.y = -0.08;
-    group.add(grip);
-    for (const y of [-0.2, 0.04]) metalBand(group, y, 0.06);
-    const guard = new THREE.Mesh(new THREE.BoxGeometry(0.34, 0.075, 0.12), brass);
-    guard.position.y = 0.13;
-    group.add(guard);
-
-    const bladeShape = new THREE.Shape();
-    bladeShape.moveTo(-0.055, 0.16);
-    bladeShape.lineTo(0.055, 0.16);
-    bladeShape.lineTo(0.12, 0.74);
-    bladeShape.quadraticCurveTo(0.18, 1.08, 0.48, 1.26);
-    bladeShape.quadraticCurveTo(0.72, 1.41, 0.79, 1.16);
-    bladeShape.quadraticCurveTo(0.7, 0.94, 0.51, 0.91);
-    bladeShape.quadraticCurveTo(0.32, 0.87, 0.27, 0.68);
-    bladeShape.lineTo(0.15, 0.16);
-    bladeShape.closePath();
-    const bladeGeo = new THREE.ExtrudeGeometry(bladeShape, {
-      depth: 0.055, bevelEnabled: true, bevelSegments: 3,
-      steps: 1, bevelSize: 0.018, bevelThickness: 0.018, curveSegments: 12
-    });
-    const blade = new THREE.Mesh(bladeGeo, bladeMat);
-    blade.name = 'KhopeshCurvedBlade';
-    blade.position.z = -0.0275;
-    blade.castShadow = true;
-    group.add(blade);
-    const ridge = new THREE.Mesh(new THREE.BoxGeometry(0.035, 0.78, 0.018), brass);
-    ridge.position.set(0.14, 0.58, 0.035);
-    group.add(ridge);
-    group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
-    return registerItem('khopesh', group, 'weapon', 'Khopesh egípcio');
+    group.name = 'ApprovedVinishKhopesh';
+    const item = registerItem('khopesh', group, 'weapon', 'Khopesh Vinish.dev: lâmina curva de bronze, empunhadura de ébano e detalhes discretos');
+    item.userData.assetState = 'loading-approved-vinish-khopesh';
+    return item;
   }
 
   function addRod(parent, start, end, radius, material, name) {
@@ -596,7 +567,7 @@ export function createInventory({
   // O rig Ara define WeaponR no centro da mão fechada; +Y sai do topo do punho.
   // O GLB tem 1,8 m, +Y vertical e origem no chão, portanto deslocamos 0,9 m
   // para baixo e deixamos o eixo do bastão coincidir com o eixo de WeaponR.
-  // A aparência original (madeira, ponteiras de ferro e faixas de tecido) é preservada.
+  // O modelo aprovado recebe material bege uniforme solicitado, preservando silhueta e escala.
   const approvedStaffLoader = new GLTFLoader();
   const approvedStaffUrl = 'https://polyfork.dev/cdn/monk-s-quarterstaff-cbdadd.glb';
   const approvedStaffItem = items.get('staff');
@@ -610,6 +581,34 @@ export function createInventory({
     });
   }
 
+  const approvedKhopeshLoader = new GLTFLoader();
+  const approvedKhopeshUrl = 'https://vinish-models.pages.dev/swords/khopesh.glb';
+  const approvedKhopeshItem = items.get('khopesh');
+  approvedKhopeshLoader.load(
+    approvedKhopeshUrl,
+    (gltf) => {
+      const model = gltf.scene;
+      model.name = 'VinishKhopeshGLB';
+      // A página do autor usa o nó Sword como pivô no meio da empunhadura.
+      // Escala anisotrópica: comprimento ~42 cm, lâmina mais estreita e fina.
+      const pivot = model.getObjectByName('Sword') || model;
+      pivot.scale.set(0.70, 0.40, 0.22);
+      model.traverse((node) => {
+        if (!node.isMesh) return;
+        node.castShadow = true;
+        node.receiveShadow = true;
+      });
+      approvedKhopeshItem.add(model);
+      approvedKhopeshItem.userData.assetState = 'loaded';
+      approvedKhopeshItem.userData.assetSource = approvedKhopeshUrl;
+    },
+    undefined,
+    (error) => {
+      approvedKhopeshItem.userData.assetState = 'fallback';
+      console.warn('CASABROOKLIN: não foi possível carregar o GLB aprovado da khopesh Vinish.dev.', error);
+    }
+  );
+
   approvedStaffLoader.load(
     approvedStaffUrl,
     (gltf) => {
@@ -617,8 +616,17 @@ export function createInventory({
       model.name = 'PolyforkMonksQuarterstaff';
       model.position.set(0, -0.9, 0);
       model.scale.setScalar(1);
+      const beigeWood = new THREE.MeshStandardMaterial({
+        color: 0xcdbb98, roughness: 0.86, metalness: 0.0,
+        vertexColors: false
+      });
       model.traverse((node) => {
         if (!node.isMesh) return;
+        // O GLB usa cores por vértice; apenas trocar material.color multiplica
+        // essas cores e deixa a haste manchada. Removemos o atributo para obter
+        // o bege uniforme aprovado, sem alterar a geometria ou os 1,8 m.
+        if (node.geometry?.attributes?.color) node.geometry.deleteAttribute('color');
+        node.material = beigeWood;
         node.castShadow = true;
         node.receiveShadow = true;
       });

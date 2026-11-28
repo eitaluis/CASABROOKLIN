@@ -1981,6 +1981,15 @@ export function buildTrainingRoom({
     onWeaponUse,
     findHaDiTarget,
     applyHaDi,
+    getLeopardTargets({ position, zone }) {
+      if (zone !== 'training' || !shabtiActive) return [];
+      return shabtiWarriors
+        .filter(state => state.active && state.spawnProgress >= 0.92)
+        .map(state => ({ state, position: state.group.position.clone(), distance: position.distanceTo(state.group.position) }));
+    },
+    hitLeopardTarget(state) {
+      return hitShabti(state?.state || state, 'staff');
+    },
     update,
     getStatus() {
       return {

@@ -248,14 +248,15 @@
       "id": "vinish-animated-leopard",
       "source": "https://vinish.dev/free-3d-models/big-cats",
       "directUrls": {
-        "glb": "https://vinish-models.pages.dev/big-cats/leopard.glb"
+        "glb": "https://models.vinish.dev/big-cats/leopard.glb",
+        "fallbackGlb": "https://vinish-models.pages.dev/big-cats/leopard.glb"
       },
       "author": "vinish.dev",
       "version": "GLB 2.4 MB; 61,765 triangles; 0.46 × 1.83 × 0.73 m",
       "format": "GLB / glTF 2.0",
       "license": "CC BY 4.0; free for commercial use with attribution: \"Leopard\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
       "runtimeImported": true,
-      "runtimeMode": "remote GLB loaded with Three.js GLTFLoader; local download unavailable in the current integration environment, so browser CORS/network loading remains a release check",
+      "runtimeMode": "Three.js GLTFLoader tenta primeiro models.vinish.dev e mantém vinish-models.pages.dev como fallback do mesmo asset. O erro das duas tentativas é comunicado ao jogador; o carregamento CORS ainda exige QA no navegador.",
       "orientation": "metres; +Y up; front +Z; paws at y=0",
       "rig": "skinned quadruped skeleton; clone via Three.js SkeletonUtils",
       "animations": [
@@ -266,8 +267,8 @@
         "Sit",
         "Roar"
       ],
-      "role": "Carter's thrown quarterstaff transforms into a realistic animated leopard. The leopard seeks active Shabti enemies in the Training Room, pursues them with Run, lunges using a procedural pounce plus Roar clip, and applies the existing Shabti damage system. With no nearby targets it sniffs using a head/neck pose overlay, rests using Sit plus a procedural low pose, then transforms back into the staff on the floor for manual pickup. Shared desktop/mobile gameplay.",
-      "limitations": "The source GLB does not include attack/pounce, sniff or lying-down clips. These are runtime adaptations layered over the six published clips and must be visually reviewed against the actual rig. No browser visual QA or CORS confirmation recorded yet."
+      "role": "Nesta fase, o cajado de Carter só se transforma neste leopardo quando invocado do lado de fora da Brooklyn House (zona dock). Sem alvos elegíveis, ele fareja, repousa e volta ao cajado no chão para recolhimento manual. A altura permanece no piso externo do pouso. A perseguição/combate com Shabtis foi adiada para uma fase posterior. Mesma lógica desktop/mobile.",
+      "limitations": "O GLB fornece Idle, Walk, Trot, Run, Sit e Roar; bote, farejar e deitar são adaptações procedurais. Os dois endereços ainda precisam de QA de carregamento/CORS em navegador; nomes de ossos, poses, alinhamento, colisão, desempenho e visual desktop/mobile também não foram testados."
     }
   ],
   "localGeneratedAssets": [
@@ -1312,6 +1313,22 @@
         "docs/ROADMAP-CHECKLIST.md"
       ],
       "summary": "A abordagem procedural aprovada cria reação distinta ao primeiro golpe de khopesh e à investida do leopardo, rachaduras visíveis em duas etapas e queda antes da fragmentação no segundo impacto. HA-DI e SA-PER permanecem separados. Mesma lógica em desktop e mobile; QA visual e de desempenho ainda pendente.",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "leopard-outdoor-only-and-loader-fallback-20261128",
+      "scope": "runtime",
+      "files": [
+        "src/main.js",
+        "src/staff-leopard.js",
+        "src/inventory.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/CHARACTER-INVENTORY-DUAT.md",
+        "docs/OPEN-SOURCES.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "Invocação limitada ao exterior (dock), gesto de arremesso bloqueado antes da animação nos interiores, altura do felino fixada no piso externo do pouso e carregamento GLB com host atual + URL legada de fallback, mensagens de erro e nova tentativa. Mesma lógica compartilhada desktop/mobile.",
       "date": "2026-11-28"
     }
   ],

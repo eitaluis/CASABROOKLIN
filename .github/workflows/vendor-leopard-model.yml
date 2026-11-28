@@ -40,20 +40,18 @@ jobs:
           print(f"GLB validado: {len(data):,} bytes")
           PY
 
-      - name: Open a pull request with the local asset
-        env:
-          GH_TOKEN: ${{ github.token }}
+      - name: Push a branch with the local asset
         run: |
           set -euo pipefail
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git switch --force-create automation/vendor-approved-leopard-glb
           git add assets/models/leopard-vinish.glb
-          git commit -m "Add approved leopard GLB for same-origin loading"
-          git push --force origin automation/vendor-approved-leopard-glb
-          gh pr create \
-            --repo "$GITHUB_REPOSITORY" \
-            --base main \
-            --head automation/vendor-approved-leopard-glb \
-            --title "Host the approved leopard GLB locally" \
-            --body "Adds the original 2.4 MB Leopard GLB from https://vinish.dev/free-3d-models/big-cats under CC BY 4.0. The game loads it from the same origin at assets/models/leopard-vinish.glb to avoid the source host's browser CORS restriction. Attribution: \"Leopard\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0."
+          if git diff --cached --quiet; then
+            echo "The approved GLB is already present on this branch."
+          else
+            git commit -m "Add approved leopard GLB for same-origin loading"
+            git push --force origin automation/vendor-approved-leopard-glb
+          fi
+          echo "::notice title=Leopard model ready::Open a pull request from automation/vendor-approved-leopard-glb into main."
+          echo "PR comparison: https://github.com/${GITHUB_REPOSITORY}/compare/main...automation/vendor-approved-leopard-glb?expand=1"

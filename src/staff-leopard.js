@@ -46,14 +46,49 @@ export function createStaffLeopard({
   let loadAttemptIndex = 0;
   let disposed = false;
 
+  let loadAttemptId = 0;
   function loadLeopardAsset() {
     const url = LEOPARD_URLS[loadAttemptIndex];
+    const attemptId = ++loadAttemptId;
+    let settled = false;
     loadState = 'loading';
     loadError = null;
+    const failAttempt = (error) => {
+      if (settled || disposed || attemptId !== loadAttemptId) return;
+      settled = true;
+      clearTimeout(timeoutId);
+      loadError = error;
+      if (loadAttemptIndex < LEOPARD_URLS.length - 1) {
+        loadAttemptIndex += 1;
+        if (state !== 'idle') onMessage('O primeiro endereço do leopardo falhou; tentando o endereço alternativo do mesmo modelo.');
+        loadLeopardAsset();
+        return;
+      }
+      loadState = 'error';
+      console.warn('CASABROOKLIN: os endereços do leopardo Vinish.dev falharam.', error);
+      const message = 'Não foi possível carregar o modelo do leopardo (rede ou CORS). O cajado ficará no chão para recolher.';
+      if (state === 'awaiting-model') makeStaffPickable(message);
+      else if (state !== 'idle') onMessage(message);
+    };
+    const timeoutId = setTimeout(() => failAttempt(new Error('Tempo limite de 15 segundos no GLB do leopardo.')), 15000);
     loader.load(
       url,
       (gltf) => {
-        if (disposed) return;
+        if (settled || disposed || attemptId !== loadAttemptId) {
+          gltf.scene.traverse((node) => {
+            if (node.geometry) node.geometry.dispose();
+            if (node.material) {
+              const materials = Array.isArray(node.material) ? node.material : [node.material];
+              materials.forEach((material) => {
+                for (const value of Object.values(material)) if (value?.isTexture) value.dispose();
+                material.dispose();
+              });
+            }
+          });
+          return;
+        }
+        settled = true;
+        clearTimeout(timeoutId);
         sourceScene = gltf.scene;
         sourceClips = gltf.animations || [];
         loadState = 'loaded';
@@ -72,20 +107,7 @@ export function createStaffLeopard({
         if (state === 'awaiting-model' || (state === 'staff-dropped' && staff)) beginTransformation();
       },
       undefined,
-      (error) => {
-        loadError = error;
-        if (loadAttemptIndex < LEOPARD_URLS.length - 1) {
-          loadAttemptIndex += 1;
-          if (state !== 'idle') onMessage('O primeiro endereço do leopardo falhou; tentando o endereço alternativo do mesmo modelo.');
-          loadLeopardAsset();
-          return;
-        }
-        loadState = 'error';
-        console.warn('CASABROOKLIN: os endereços do leopardo Vinish.dev falharam.', error);
-        const message = 'Não foi possível carregar o modelo do leopardo (rede ou CORS). O cajado ficará no chão para recolher.';
-        if (state === 'awaiting-model') makeStaffPickable(message);
-        else if (state !== 'idle') onMessage(message);
-      }
+      failAttempt
     );
   }
 

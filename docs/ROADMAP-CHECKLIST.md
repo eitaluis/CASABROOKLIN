@@ -1,6 +1,6 @@
 # CASABROOKLIN — checklist de produção por setores
 
-Atualizado: 28/11/2026 — correções do companheiro leopardo e do acesso lazy à Sala de Treinamento
+Atualizado: 28/11/2026 — invocação exterior do leopardo e carregamento resiliente do GLB
 
 Este documento é a fonte de verdade do andamento. A cada nova solicitação, classificar os setores afetados, trabalhar neles isoladamente, atualizar este checklist e manter desktop/mobile sincronizados.
 
@@ -58,6 +58,11 @@ Este documento é a fonte de verdade do andamento. A cada nova solicitação, cl
 **Prioridade atual:** refinamento incremental do Carter aprovado; não substituir a malha Ara por redesign experimental.
 
 ## Setor 03 — inventário e combate
+
+- [x] Restringir a invocação do leopardo à zona externa dock e bloquear o arremesso dentro da casa antes da animação Ara.
+- [x] Fixar a altura do felino no piso em que o cajado pousou, sem deslocamento vertical ao entrar nos interiores.
+- [x] Tentar o GLB no host atual do autor e manter a URL legada como fallback, com mensagens de falha e nova tentativa.
+- [ ] QA em navegador real: carregar e ver o leopardo no exterior, farejar, repousar, retornar ao cajado, recolher e entrar na casa; desktop e mobile paisagem.
 
 - [x] Completar o adaptador `trainingRoom` com busca/impacto de alvos seguros: ausência de Shabtis deve iniciar farejar/repouso, não interromper o leopardo.
 - [x] Pré-registrar a zona `training` para liberar portal físico e navegação antes da criação lazy da geometria.

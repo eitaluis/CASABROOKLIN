@@ -9,6 +9,8 @@ import { buildTrainingRoom } from './training-room.js?v=shabti-startup-optimized
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
 import { createStaffLeopard } from './staff-leopard.js?v=leopard-outdoor-loader-20261128a';
+import { createFreakCompanion } from './freak-bot.js?v=freak-npc-20261128a';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
@@ -530,6 +532,16 @@ staffLeopard = createStaffLeopard({
   onMessage: message => toast(message)
 });
 
+const freakBot = createFreakCompanion({
+  THREE,
+  scene,
+  colliders,
+  interactables,
+  onMessage: message => toast(message),
+  home: [25.8, 12.88, 15.0]
+});
+const freakPapyrusBoat = buildFreakPapyrusBoat({ THREE, scene, interactables });
+
 let lookingAtInspectedObject = false;
 let activeSeat = null;
 
@@ -732,6 +744,7 @@ function animate() {
   const trainingMessage = trainingRoom.update(time, dt, controller.getPosition(), controller.getForward());
   if (trainingMessage) toast(trainingMessage);
   staffLeopard?.update(dt, controller.getPosition(), controller.getForward(), controller.zone);
+  freakBot.update(dt, controller.getPosition(), controller.zone);
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
   protectionSystem.update(dt);
@@ -754,6 +767,15 @@ function animate() {
     const distance=controller.getPosition().distanceTo(droppedStaffPickup.position);
     if(distance<=droppedStaffPickup.radius&&distance<nearbyTrainingDistance){
       nearbyTrainingItem=droppedStaffPickup;nearbyTrainingDistance=distance;
+    }
+  }
+  // Companheiros e transportes exteriores mantêm o prompt acessível em qualquer zona.
+  for (const item of interactables) {
+    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat') continue;
+    const distance = controller.getPosition().distanceTo(item.position);
+    if (distance <= item.radius && distance < nearbyTrainingDistance) {
+      nearbyTrainingItem = item;
+      nearbyTrainingDistance = distance;
     }
   }
   if(nearbyTrainingItem){
@@ -798,6 +820,7 @@ function animate() {
   }
   inventory.update(dt);
   exterior.update(dt, time);
+  freakPapyrusBoat.update(time);
   drawMap();
   if (composer) composer.render();
   else renderer.render(scene, camera);

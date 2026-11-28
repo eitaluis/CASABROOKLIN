@@ -1,0 +1,59 @@
+name: Prepare approved leopard model
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - ".github/workflows/vendor-leopard-model.yml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+
+jobs:
+  vendor-leopard:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v4
+        with:
+          ref: main
+          fetch-depth: 0
+
+      - name: Download and validate the official GLB
+        run: |
+          set -euo pipefail
+          mkdir -p assets/models
+          curl --fail --location --retry 3 --retry-delay 2 --connect-timeout 20 --max-time 120 \
+            "https://vinish-models.pages.dev/big-cats/leopard.glb" \
+            --output assets/models/leopard-vinish.glb
+          python3 - <<'PY'
+          from pathlib import Path
+          model = Path("assets/models/leopard-vinish.glb")
+          data = model.read_bytes()
+          if data[:4] != b"glTF":
+              raise SystemExit("O arquivo baixado não tem o cabeçalho binário GLB esperado.")
+          if len(data) < 1_000_000:
+              raise SystemExit(f"Arquivo inesperadamente pequeno: {len(data)} bytes.")
+          print(f"GLB validado: {len(data):,} bytes")
+          PY
+
+      - name: Open a pull request with the local asset
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git switch --force-create automation/vendor-approved-leopard-glb
+          git add assets/models/leopard-vinish.glb
+          git commit -m "Add approved leopard GLB for same-origin loading"
+          git push --force origin automation/vendor-approved-leopard-glb
+          gh pr create \
+            --repo "$GITHUB_REPOSITORY" \
+            --base main \
+            --head automation/vendor-approved-leopard-glb \
+            --title "Host the approved leopard GLB locally" \
+            --body "Adds the original 2.4 MB Leopard GLB from https://vinish.dev/free-3d-models/big-cats under CC BY 4.0. The game loads it from the same origin at assets/models/leopard-vinish.glb to avoid the source host's browser CORS restriction. Attribution: \"Leopard\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0."

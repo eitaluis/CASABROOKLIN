@@ -331,7 +331,7 @@ export function createStaffLeopard({
 
     if (state === 'awaiting-model') {
       if (loadState === 'loaded') beginTransformation();
-      else if (loadState === 'error') makeStaffPickable();
+      else if (loadState === 'error' || stateTime > 12) makeStaffPickable();
       return;
     }
 

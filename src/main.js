@@ -492,6 +492,7 @@ const inventory = createInventory({
 staffLeopard = createStaffLeopard({
   THREE,
   scene,
+  colliders,
   addInteractable: item => interactables.push(item),
   removeInteractable: item => {
     const index = interactables.indexOf(item);

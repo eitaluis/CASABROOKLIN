@@ -1306,8 +1306,12 @@ export function buildTrainingRoom({
     const beam=new THREE.Mesh(new THREE.CylinderGeometry(.22,.46,2.65,18,1,true),beamMat); beam.name='coluna de magia'; beam.position.y=1.3; aura.add(beam);
     const auraRing=new THREE.Mesh(new THREE.TorusGeometry(.68,.025,8,48),warmEmissive); auraRing.name='círculo de invocação'; auraRing.rotation.x=Math.PI/2; auraRing.position.y=.04; aura.add(auraRing);
     scene.add(aura); aura.visible=false;
+    const miniatureOnlyObjects=[];
+    group.getObjectByName('shabti-warrior-form')?.traverse(object=>{
+      if(object.userData?.miniatureOnly) miniatureOnlyObjects.push(object);
+    });
     const state={
-      group,index,health:2,spawnProgress:1,hitAt:0,defeatTime:0,magicRespawnTimer:0,active:false,defeated:false,collider:null,
+      group,index,miniatureOnlyObjects,health:2,spawnProgress:1,hitAt:0,defeatTime:0,magicRespawnTimer:0,active:false,defeated:false,collider:null,
       aiState:'idle',windup:0,strike:0,strikeResolved:false,attackCooldown:0,moveSpeed:1.32,
       origin:group.position.clone(),miniScale:shabtiMiniScale,fullScale:shabtiFullScale,
       warriorForm:group.getObjectByName('shabti-warrior-form'),
@@ -1386,6 +1390,10 @@ export function buildTrainingRoom({
   function resetShabtiCracks(state) {
     if (state.cracksFirst) state.cracksFirst.visible = false;
     if (state.cracksFinal) state.cracksFinal.visible = false;
+  }
+  // Atualiza somente os cinco elementos da miniatura; nunca percorre o GLB de museu anexado ao grupo.
+  function setMiniatureOnlyVisibility(state, visible) {
+    for (const object of state.miniatureOnlyObjects) object.visible = visible;
   }
   function createShabtiDebris(state, impactDirection = null, impactSource = 'HA-DI') {
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
@@ -1524,7 +1532,7 @@ export function buildTrainingRoom({
     state.group.visible = true;
     state.warriorForm.visible = true;
     state.scanRoot.visible = false;
-    state.group.traverse(object => { if (object.userData?.miniatureOnly) object.visible = true; });
+    setMiniatureOnlyVisibility(state, true);
     state.health = 2;
     state.spawnProgress = 0;
     state.hitAt = 0; state.breakTimer = 0;
@@ -1590,7 +1598,7 @@ export function buildTrainingRoom({
       state.warriorForm.visible=true;state.scanRoot.visible=false;
       state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);state.leftLeg.visible=false;state.rightLeg.visible=false;
       state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
-      state.group.traverse(obj=>{if(obj.userData?.miniatureOnly)obj.visible=true;});
+      setMiniatureOnlyVisibility(state, true);
       state.aura.visible=true;state.aura.position.copy(state.origin);state.aura.scale.setScalar(1);state.beamMat.opacity=.16;
     }
   }
@@ -1880,7 +1888,7 @@ export function buildTrainingRoom({
             state.group.visible = true; state.group.position.copy(state.origin);
             state.group.rotation.set(0, 0, 0); state.group.scale.setScalar(state.miniScale);
             state.warriorForm.visible=false;state.scanRoot.visible=true;
-            state.group.traverse(object => { if (object.userData?.miniatureOnly) object.visible = true; });
+            setMiniatureOnlyVisibility(state, true);
             state.defeated = false; state.spawnProgress = 1; state.aura.visible = false;
             state.breakTimer = 0; state.hitAt = 0; resetShabtiCracks(state);
           }
@@ -1896,7 +1904,7 @@ export function buildTrainingRoom({
           state.aura.visible=t<1; state.aura.rotation.y=time*0.7+state.index;
           state.aura.scale.setScalar(0.82+Math.sin(time*5+state.index)*0.08);
           state.beamMat.opacity=0.20*(1-t);
-          if(t>=1){state.group.traverse(obj=>{if(obj.userData?.miniatureOnly)obj.visible=false;});state.aura.visible=false;}
+          if(t>=1){setMiniatureOnlyVisibility(state,false);state.aura.visible=false;}
         }
         const enemyPosition=state.group.position;
         const dx=playerPosition.x-enemyPosition.x, dz=playerPosition.z-enemyPosition.z;
@@ -2062,7 +2070,7 @@ export function buildTrainingRoom({
           state.warriorForm.visible=false;state.scanRoot.visible=true;
           state.spawnProgress=1;state.aura.visible=false;resetShabtiCracks(state);state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);
           state.leftLeg.visible=false;state.rightLeg.visible=false;state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
-          state.group.traverse(obj=>{if(obj.userData?.miniatureOnly)obj.visible=true;});
+          setMiniatureOnlyVisibility(state, true);
         }
       }
     }

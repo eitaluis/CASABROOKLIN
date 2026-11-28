@@ -5,12 +5,13 @@ import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=urban-
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-papyrus-tangentrotation-fix-20261127b';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=training-room-opaque-endwalls-20261127c';
+import { buildTrainingRoom } from './training-room.js?v=leopard-target-api-20261128a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
-import { createInventory } from './inventory.js?v=approved-weapons-20261128a';
+import { createInventory } from './inventory.js?v=staff-leopard-world-pickup-20261128a';
+import { createStaffLeopard } from './staff-leopard.js?v=vinish-staff-leopard-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
-import { createCharacter } from './character.js?v=horus-independent-falcon-20261128a';
+import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
 import { createThirdPersonController } from './third-person.js?v=brooklyn-teleport-unlocked-20261128b';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -444,8 +445,9 @@ horusAvatarButton?.addEventListener('click', event => {
   toggleHorusAvatar();
 });
 
+let staffLeopard = null;
 const inventory = createInventory({
-  THREE, character,
+  THREE, scene, character,
   setControlsLocked: controller.setLocked,
   onUse: (weapon) => {
     const practice = trainingRoom.getStatus();
@@ -456,6 +458,26 @@ const inventory = createInventory({
         return;
       }
       playerVitals.energy = Math.max(0, playerVitals.energy - spellCost);
+      const practiceResult = trainingRoom.onWeaponUse({
+        weapon, position: controller.getPosition(), forward: controller.getForward(), zone: controller.zone
+      });
+      if (practiceResult) toast(practiceResult);
+      return;
+    }
+    if (weapon === 'staff') {
+      const staffObject = inventory.releaseStaff();
+      if (!staffObject) return;
+      const launched = staffLeopard?.summon({
+        staff: staffObject,
+        position: controller.getPosition(),
+        forward: controller.getForward(),
+        zone: controller.zone
+      });
+      if (!launched) {
+        inventory.reclaimStaff();
+        toast('Não foi possível lançar o cajado agora.');
+      }
+      return;
     }
     const result = trainingRoom.onWeaponUse({
       weapon,
@@ -465,6 +487,21 @@ const inventory = createInventory({
     });
     if (result) toast(result);
   }
+});
+
+staffLeopard = createStaffLeopard({
+  THREE,
+  scene,
+  colliders,
+  addInteractable: item => interactables.push(item),
+  removeInteractable: item => {
+    const index = interactables.indexOf(item);
+    if (index >= 0) interactables.splice(index, 1);
+  },
+  getTargets: ({ position, zone }) => trainingRoom.getLeopardTargets({ position, zone }),
+  attackTarget: target => trainingRoom.hitLeopardTarget(target),
+  onPickup: () => inventory.reclaimStaff(),
+  onMessage: message => toast(message)
 });
 
 let lookingAtInspectedObject = false;
@@ -668,6 +705,7 @@ function animate() {
   if (libraryMessage) toast(libraryMessage);
   const trainingMessage = trainingRoom.update(time, dt, controller.getPosition(), controller.getForward());
   if (trainingMessage) toast(trainingMessage);
+  staffLeopard?.update(dt, controller.getPosition(), controller.getForward(), controller.zone);
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
   protectionSystem.update(dt);

@@ -4,6 +4,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // O fluxo de portal e os IDs dos itens são genéricos para reutilização por outros magos.
 export function createInventory({
   THREE,
+  scene,
   character,
   onUse = () => {},
   setControlsLocked = () => {},
@@ -74,6 +75,7 @@ export function createInventory({
     group.userData.description = description;
     group.userData.capabilities = itemCapabilities[id] || { actions: [], reactions: [] };
     group.userData.restPosition = group.position.clone();
+    group.userData.restQuaternion = group.quaternion.clone();
     group.userData.baseScale = group.scale.clone();
     items.set(id, group);
     socket.add(group);
@@ -711,6 +713,7 @@ export function createInventory({
   let activeItem = null;
   let transition = null;
   let queuedItem = null;
+  let staffWorldDropped = false;
   let attackRemaining = 0;
   let attackDuration = 0.44;
   const restRotation = socket.rotation.clone();
@@ -746,6 +749,8 @@ export function createInventory({
       if (!state) return;
       if (transition?.name === id) {
         state.textContent = transition.mode === 'retrieve' ? 'RETIRANDO' : 'GUARDANDO';
+      } else if (id === 'staff' && staffWorldDropped) {
+        state.textContent = 'NO CHÃO';
       } else {
         state.textContent = activeItem === id ? 'EM MÃOS' : 'NO DUAT';
       }
@@ -755,6 +760,7 @@ export function createInventory({
       if (transition?.mode === 'retrieve') status.textContent = 'ABRINDO O DUAT · ' + itemNames[transition.name];
       else if (transition?.mode === 'store') status.textContent = 'RECOLHENDO AO DUAT · ' + itemNames[transition.name];
       else if (activeItem) status.textContent = 'EM MÃOS · ' + itemNames[activeItem];
+      else if (staffWorldDropped) status.textContent = 'CAJADO NO CHÃO · APROXIME-SE PARA RECOLHER';
       else status.textContent = 'MÃOS LIVRES · OBJETOS NO DUAT';
     }
 
@@ -801,6 +807,7 @@ export function createInventory({
 
   const equip = (name) => {
     if (!items.has(name)) return;
+    if (name === 'staff' && staffWorldDropped) return;
     if (transition) {
       queuedItem = name;
       return;
@@ -825,15 +832,21 @@ export function createInventory({
   const use = () => {
     if (transition) return;
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
-    const animationStarted = character.attack?.(armed);
-    if (!animationStarted) {
-      console.warn('CASABROOKLIN: o clip de combate do Carter ainda não está disponível.');
+    if (!armed) {
+      character.attack?.(false);
+      return;
     }
-    if (!armed) return;
-
-    // O efeito de combate existente (alvos e treino) continua ligado ao mesmo
-    // comando; o clipe pesado agora acompanha o cajado ou o khopesh no WeaponR.
-    attackDuration = activeItem === 'khopesh' ? 0.4 : 0.52;
+    if (activeItem === 'staff') {
+      // O cajado usa o gesto corporal de arremesso do Ara; o asset é destacado
+      // do socket e passa a existir no mundo compartilhado desktop/mobile.
+      const throwStarted = character.playAction?.('throw_grenade', { fade: 0.14, interruptOnMovement: false });
+      if (!throwStarted) character.attack?.(true);
+      onUse(activeItem);
+      return;
+    }
+    const animationStarted = character.attack?.(true);
+    if (!animationStarted) console.warn('CASABROOKLIN: o clip de combate do Carter ainda não está disponível.');
+    attackDuration = 0.4;
     attackRemaining = attackDuration;
     onUse(activeItem);
   };
@@ -857,6 +870,31 @@ export function createInventory({
 
   return {
     toggle, equip, unequip, use,
+    releaseStaff() {
+      if (activeItem !== 'staff' || transition || staffWorldDropped) return null;
+      const item = items.get('staff');
+      if (!item) return null;
+      item.updateWorldMatrix(true, false);
+      scene.attach(item);
+      item.visible = true;
+      activeItem = null;
+      staffWorldDropped = true;
+      refresh();
+      return item;
+    },
+    reclaimStaff() {
+      const item = items.get('staff');
+      if (!item || !staffWorldDropped || transition) return false;
+      socket.attach(item);
+      item.position.copy(item.userData.restPosition);
+      item.quaternion.copy(item.userData.restQuaternion);
+      item.scale.copy(item.userData.baseScale);
+      item.visible = true;
+      staffWorldDropped = false;
+      activeItem = 'staff';
+      refresh();
+      return true;
+    },
     update(dt) {
       if (transition) {
         transition.elapsed = Math.min(transition.duration, transition.elapsed + dt);

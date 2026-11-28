@@ -47,7 +47,8 @@ const CINEMATIC_ANIMATIONS = [
   'point',
   'bow',
   'sit_down',
-  'sit_idle'
+  'sit_idle',
+  'throw_grenade'
 ];
 
 const ARA_ANIMATION_IDS = new Set(ANIMATIONS.map((animation) => animation.id));

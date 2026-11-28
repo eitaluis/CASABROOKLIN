@@ -368,6 +368,7 @@ export function createStaffLeopard({
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
     // A altura fica fixa no local do arremesso: entrar na casa não move o leopardo.
+    mixer?.update(dt);
     updateProceduralPose(stateTime);
 
     if (state === 'staff-flight' && flight && staff) {

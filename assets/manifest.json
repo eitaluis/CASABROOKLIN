@@ -1,6 +1,6 @@
 {
   "project": "CASABROOKLIN",
-  "version": "0.4.19",
+  "version": "0.4.20",
   "runtimeAssets": [
     {
       "id": "three-js",
@@ -269,6 +269,20 @@
       ],
       "role": "Nesta fase, o cajado de Carter só se transforma neste leopardo quando invocado do lado de fora da Brooklyn House (zona dock). Sem alvos elegíveis, ele fareja, repousa e volta ao cajado no chão para recolhimento manual. A altura permanece no piso externo do pouso. A perseguição/combate com Shabtis foi adiada para uma fase posterior. Mesma lógica desktop/mobile.",
       "limitations": "O GLB fornece Idle, Walk, Trot, Run, Sit e Roar; bote, farejar e deitar são adaptações procedurais. Os dois endereços ainda precisam de QA de carregamento/CORS em navegador; nomes de ossos, poses, alinhamento, colisão, desempenho e visual desktop/mobile também não foram testados."
+    },
+    {
+      "id": "vinish-lion-freak-companion",
+      "source": "https://vinish.dev/free-3d-models/wildlife",
+      "directUrls": {
+        "primary": "https://vinish-models.pages.dev/wildlife/lion.glb",
+        "fallback": "https://models.vinish.dev/wildlife/lion.glb"
+      },
+      "author": "vinish.dev",
+      "version": "GLB 1.7 MB; 30,859 triangles; 0.79 × 2.31 × 1.41 m; +Y up; front +Z; origin on ground",
+      "format": "GLB",
+      "license": "CC BY 4.0",
+      "runtimeImported": true,
+      "role": "Base lion model for Freak. Loaded with GLTFLoader from the author's CDN with a secondary host fallback; coat recolored to rust red, original lion head mesh hidden while preserving the Head animation pivot, and an original falcon head plus folded dorsal feather wings added by CASABROOKLIN. Source page specifies Idle, Walk and Run node-animation clips and separate Head/Tail/leg parts; no skinning. The GLB is remotely hosted and is not stored in the repository."
     }
   ],
   "localGeneratedAssets": [
@@ -1330,6 +1344,23 @@
       ],
       "summary": "Invocação limitada ao exterior (dock), gesto de arremesso bloqueado antes da animação nos interiores, altura do felino fixada no piso externo do pouso e carregamento GLB com host atual + URL legada de fallback, mensagens de erro e nova tentativa. Mesma lógica compartilhada desktop/mobile.",
       "date": "2026-11-28"
+    },
+    {
+      "id": "freak-companion-and-papyrus-towboat-20261128",
+      "scope": "runtime",
+      "files": [
+        "src/freak-bot.js",
+        "src/freak-papyrus-boat.js",
+        "src/main.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md",
+        "docs/OPEN-SOURCES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "Adds Freak as an interactive rooftop NPC using the Vinish.dev Lion GLB with an original falcon head and folded dorsal feather wings; Idle/Walk animation, head tracking, vocal-response gesture and a limited follow toggle on the stair landing. Adds a separate open papyrus towboat by original Three.js geometry at the East River, with seats, tow-anchor eyes and mooring. Flight, boarding and towing simulation are explicitly deferred. Desktop/mobile share the same scene and interaction logic; browser QA is pending.",
+      "date": "2026-11-28"
     }
   ],
   "history": [
@@ -1345,6 +1376,23 @@
         "docs/CHARACTER-INVENTORY-DUAT.md"
       ],
       "summary": "Retains the approved 1.8m Polyfork quarterstaff but applies a uniform warm beige material after removing vertex colors; replaces the procedural khopesh with the approved Vinish.dev GLB, using the Sword grip pivot and 0.70 × 0.40 × 0.22 scale. Desktop/mobile share the same assets. Browser CORS, visual grip and combat QA pending.",
+      "date": "2026-11-28"
+    },
+    {
+      "id": "freak-companion-and-papyrus-towboat-20261128",
+      "scope": "runtime",
+      "files": [
+        "src/freak-bot.js",
+        "src/freak-papyrus-boat.js",
+        "src/main.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md",
+        "docs/OPEN-SOURCES.md",
+        "docs/ARCHITECTURE.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "Introduces the Freak NPC on the existing spiral-stair roof landing and a separate open papyrus towboat moored near the East River dock. The Lion GLB is loaded from Vinish.dev primary/fallback CDN URLs, recolored to rust and expanded with custom falcon head/dorsal folded wings; it uses source Idle/Walk/Run clips when available. Interaction toggles limited follow mode on the upper landing. The boat is original geometry and has tow-anchor points only; no boarding, tow connection or flight mechanics are enabled. Browser CORS/model fit and desktop/mobile visual QA remain pending.",
       "date": "2026-11-28"
     }
   ]

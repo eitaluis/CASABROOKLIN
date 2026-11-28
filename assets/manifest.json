@@ -1299,6 +1299,20 @@
       ],
       "summary": "Corrige o contrato do companheiro (lista de alvos vazia quando a sala/prova não existe; dano delegado com segurança), pré-registra a zona training antes da criação lazy para habilitar portal e teleporte, restringe o modo orbe à própria Sala de Treinamento e retoma a transformação se o GLB carregar após o fallback do cajado. Mesma lógica compartilhada desktop/mobile; QA de navegador ainda pendente.",
       "date": "2026-11-28"
+    },
+    {
+      "id": "shabti-two-stage-combat-reactions-20261128",
+      "scope": "runtime",
+      "files": [
+        "src/training-room.js",
+        "src/staff-leopard.js",
+        "src/main.js",
+        "index.html",
+        "docs/SHABTI-COMBAT-REACTIONS-STUDY.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "A abordagem procedural aprovada cria reação distinta ao primeiro golpe de khopesh e à investida do leopardo, rachaduras visíveis em duas etapas e queda antes da fragmentação no segundo impacto. HA-DI e SA-PER permanecem separados. Mesma lógica em desktop e mobile; QA visual e de desempenho ainda pendente.",
+      "date": "2026-11-28"
     }
   ],
   "history": [

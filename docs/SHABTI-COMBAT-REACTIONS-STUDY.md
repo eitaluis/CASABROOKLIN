@@ -2,7 +2,7 @@
 
 Data: 28/11/2026  
 Projeto: CASABROOKLIN  
-Status: pesquisa canônica e análise técnica concluídas; proposta visual/funcional aguardando aprovação; nenhuma alteração de runtime nesta etapa.
+Status: abordagem A aprovada e integrada; QA visual/funcional desktop e mobile pendente.
 
 ## 1. Pedido e escopo
 
@@ -98,8 +98,8 @@ Recomendação de pesquisa: **A**, usando as prévias KinemIQ como referência d
 - [x] Inspecionar a implementação atual de F / khopesh / cajado e o ciclo de vida dos shabti.
 - [x] Identificar referências históricas de faiança e animações reais para impacto/queda.
 - [x] Comparar compatibilidade das animações externas com a hierarquia procedural atual.
-- [ ] Apresentar/confirmar o storyboard visual do primeiro impacto e da destruição final.
-- [ ] Receber aprovação explícita da abordagem A ou B e dos efeitos visuais antes de criar/adaptar assets ou alterar código.
+- [x] Apresentar o storyboard visual do primeiro impacto e da destruição final.
+- [x] Receber aprovação explícita do usuário para a abordagem A e a sequência de dois impactos.
 - [ ] Depois de aprovação e integração, testar o mesmo comportamento em desktop e celular paisagem.
 
 **Não aprovado para implementação ainda:** este documento registra pesquisa e proposta. Não houve download, criação de asset, mudança no código de combate ou commit de runtime nesta etapa.
@@ -113,3 +113,28 @@ A análise completa do caminho de entrada confirma que F / USAR pode alcançar o
 - **Cajado:** F inicia a animação de arremesso e invoca o leopardo; quando o leopardo atinge um shabti, `staffLeopard` encaminha o alvo a `trainingRoom.hitLeopardTarget()`, que reutiliza a função de dano `hitShabti()`.
 
 Portanto, a proposta de reação e destruição deve contemplar **os dois tipos de impacto**, sem torná-los a mesma animação: golpe de lâmina do khopesh e investida/ataque corporal do leopardo. A rota de HA-DI continua independente, assim como SA-PER. Nenhuma destas rotas foi alterada nesta etapa.
+
+
+## 10. Implementação aprovada — 28/11/2026
+
+A abordagem A foi aprovada pelo usuário (“pode seguir”) e integrada ao runtime, sem importar um novo modelo ou clipe externo.
+
+- **Primeiro golpe de khopesh:** reação curta com recuo do tronco, deslocamento para trás, abertura da guarda e tentativa de recuperar o apoio; surgem fissuras escuras localizadas na frente do corpo.
+- **Primeiro golpe do leopardo:** reação própria de maior intensidade, com deslocamento mais amplo, maior abertura de braços/escudo e desequilíbrio compatível com uma investida corporal.
+- **Segundo impacto:** em vez de encolher imediatamente, o shabti passa por uma animação curta de queda; em seguida a malha visível é convertida em fragmentos e lascas de faiança. A direção da dispersão recebe viés do impacto (khopesh ou leopardo).
+- **Persistência e retorno:** os fragmentos ficam no cenário por cerca de dez segundos antes do fade. A estatueta retorna depois da janela de limpeza, ou o guerreiro pode ser respawnado durante uma prova que ainda esteja ativa.
+- **Rotas preservadas:** HA-DI continua usando sua própria explosão/fragmentação; SA-PER continua com o movimento de cambalear até a parede; o cajado continua se transformando no leopardo.
+- **Paridade:** a alteração está no módulo compartilhado da Sala de Treinamento e recebe a direção de impacto do módulo do leopardo. Desktop e mobile usam a mesma lógica e os mesmos meshes.
+
+**Arquivos alterados:** `src/training-room.js`, `src/staff-leopard.js`, `src/main.js`, `index.html`, `assets/manifest.json` e esta ficha. Os tokens de cache do módulo de treinamento, do leopardo e do script principal foram atualizados conforme a regra do projeto.
+
+### Validação pendente
+
+- [ ] Testar F com khopesh: primeiro impacto, rachaduras, recuperação, segundo impacto, queda e fragmentação.
+- [ ] Testar F/cajado: leopardo atinge o shabti, resposta de maior impulso e sequência final.
+- [ ] Confirmar que HA-DI e SA-PER continuam com suas sequências próprias.
+- [ ] Confirmar remoção do collider durante a queda/destruição e retorno da estatueta após o fade.
+- [ ] Testar a mesma sequência em desktop e celular paisagem; medir FPS, estabilidade e limpeza de geometrias/materiais.
+- [ ] Fazer inspeção visual frontal, lateral e em três-quartos no enquadramento real de jogo.
+
+A integração no código não significa que os movimentos já foram vistos ou aprovados no navegador. O estado permanece **integrado, com QA real pendente**.

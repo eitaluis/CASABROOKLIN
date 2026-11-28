@@ -1044,6 +1044,37 @@ export function buildTrainingRoom({
     new THREE.Vector2(.26,.42),new THREE.Vector2(.3,.72),new THREE.Vector2(.32,1.02),
     new THREE.Vector2(.3,1.28),new THREE.Vector2(.25,1.48),new THREE.Vector2(.18,1.62),new THREE.Vector2(.13,1.68)
   ],64),faience,[0,.12,0]);
+
+  // Rachaduras de impacto em duas etapas, como geometria leve sobre a faiança.
+  const shabtiCrackMaterial = new THREE.MeshStandardMaterial({
+    color: 0x183b3d, emissive: 0x061819, emissiveIntensity: 0.22,
+    roughness: 0.92, metalness: 0.02
+  });
+  function buildShabtiCrackStage(name, paths, radius) {
+    const group = new THREE.Group();
+    group.name = name;
+    for (let i = 0; i < paths.length; i++) {
+      const curve = new THREE.CatmullRomCurve3(paths[i].map(point => new THREE.Vector3(point[0], point[1], point[2])));
+      const crack = new THREE.Mesh(new THREE.TubeGeometry(curve, 18, radius, 5, false), shabtiCrackMaterial);
+      crack.name = name + ' · fissura ' + (i + 1);
+      crack.castShadow = false; crack.receiveShadow = false; group.add(crack);
+    }
+    group.visible = false; shabtiTemplate.add(group); return group;
+  }
+  const shabtiCracksFirst = buildShabtiCrackStage('rachaduras primeiro impacto do shabti', [
+    [[-.12,1.20,.245],[-.07,1.14,.282],[-.085,1.05,.296],[-.02,.99,.302],[.015,.91,.292]],
+    [[.065,1.16,.266],[.025,1.10,.292],[.08,1.03,.292]],
+    [[-.17,.98,.252],[-.12,.94,.286],[-.13,.86,.277]]
+  ], .008);
+  const shabtiCracksFinal = buildShabtiCrackStage('rachaduras finais do shabti', [
+    [[-.22,1.35,.20],[-.17,1.28,.245],[-.12,1.20,.275],[-.07,1.14,.282]],
+    [[.19,1.31,.205],[.13,1.25,.25],[.065,1.16,.266],[.025,1.10,.292]],
+    [[-.24,.91,.20],[-.17,.94,.252],[-.12,.94,.286],[-.02,.99,.302]],
+    [[.22,.96,.205],[.16,.98,.255],[.08,1.03,.292],[.02,1.10,.29]],
+    [[-.06,.72,.25],[-.02,.80,.286],[.015,.91,.292],[.10,.97,.27]],
+    [[.12,1.43,.16],[.09,1.35,.21],[.13,1.25,.25]]
+  ], .0095);
+
   const dorsalPillar=new THREE.Mesh(new THREE.ExtrudeGeometry((()=>{const sh=new THREE.Shape();sh.moveTo(-.19,.06);sh.lineTo(.19,.06);sh.lineTo(.16,1.52);sh.quadraticCurveTo(0,1.68,-.16,1.52);sh.closePath();return sh;})(),{depth:.09,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.015,bevelThickness:.015}),faienceLight);
   dorsalPillar.name='pilar dorsal do shabti';dorsalPillar.position.set(0,.13,-.22);dorsalPillar.userData.miniatureOnly=true;shabtiTemplate.add(dorsalPillar);
   // Face alongada, orelhas, olhos incisos e barba postiça trançada.
@@ -1284,7 +1315,13 @@ export function buildTrainingRoom({
       aura,beamMat,swordArm:group.getObjectByName('shabti-sword-arm'),shieldArm:group.getObjectByName('shabti-shield-arm'),
       swordForearm:group.getObjectByName('cotovelo armado'),shieldForearm:group.getObjectByName('antebraço do escudo'),
       leftLeg:group.getObjectByName('shabti-perna-esquerda'),rightLeg:group.getObjectByName('shabti-perna-direita'),
-      stumbleTimer:0,stumbleDirection:new THREE.Vector3(),marked:false
+      stumbleTimer:0,stumbleDirection:new THREE.Vector3(),marked:false,
+      hitDuration:.72,hitKind:'khopesh',hitDirection:new THREE.Vector3(0,0,1),
+      hitStartPosition:group.position.clone(),hitYaw:0,
+      breakTimer:0,breakDuration:.62,breakDirection:new THREE.Vector3(0,0,1),
+      breakStartPosition:group.position.clone(),breakKind:'khopesh',breakYaw:0,
+      cracksFirst:group.getObjectByName('rachaduras primeiro impacto do shabti'),
+      cracksFinal:group.getObjectByName('rachaduras finais do shabti')
     };
     addInteractable({
       name:'Guerreiro shabti '+(index+1),label:'Estatueta shabti '+String(index+1).padStart(2,'0'),
@@ -1346,7 +1383,11 @@ export function buildTrainingRoom({
     if (index >= 0) colliders.splice(index, 1);
     state.collider = null;
   }
-  function createShabtiDebris(state) {
+  function resetShabtiCracks(state) {
+    if (state.cracksFirst) state.cracksFirst.visible = false;
+    if (state.cracksFinal) state.cracksFinal.visible = false;
+  }
+  function createShabtiDebris(state, impactDirection = null, impactSource = 'HA-DI') {
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
     state.group.updateMatrixWorld(true);
     state.group.traverse(object => {
@@ -1358,7 +1399,7 @@ export function buildTrainingRoom({
         ? object.material.map(item => item.clone())
         : object.material.clone();
       const piece = new THREE.Mesh(object.geometry, material);
-      piece.name = 'fragmento de faiança destruído por HA-DI';
+      piece.name = 'fragmento de faiança · ' + impactSource;
       piece.position.copy(position); piece.quaternion.copy(quaternion); piece.scale.copy(scale);
       piece.castShadow = true; piece.receiveShadow = true; scene.add(piece);
       if (!object.geometry.boundingSphere) object.geometry.computeBoundingSphere();
@@ -1366,6 +1407,7 @@ export function buildTrainingRoom({
       const direction = position.clone().sub(centre);
       if (direction.lengthSq() < 0.001) direction.set(Math.random() - 0.5, Math.random() * 0.7, Math.random() - 0.5);
       direction.normalize();
+      if (impactDirection && impactDirection.lengthSq() > 0.001) direction.addScaledVector(impactDirection, impactSource === 'leopardo' ? 1.0 : 0.62).normalize();
       const velocity = direction.multiplyScalar(1.8 + Math.random() * 3.8);
       velocity.y += 1.5 + Math.random() * 2.8;
       const pieceMaterials = Array.isArray(piece.material) ? piece.material : [piece.material];
@@ -1388,15 +1430,16 @@ export function buildTrainingRoom({
         new THREE.DodecahedronGeometry(size, 0),
         i % 2 ? faienceLight.clone() : faience.clone()
       );
-      shard.name = 'lasca de tronco de faiança do HA-DI';
+      shard.name = 'lasca de tronco de faiança · ' + impactSource;
       shard.position.copy(centre).add(new THREE.Vector3(
         (Math.random() - 0.5) * 0.48,
         (Math.random() - 0.5) * 1.05,
         (Math.random() - 0.5) * 0.34
       ));
       shard.castShadow = true; shard.receiveShadow = true; scene.add(shard);
-      const velocity = new THREE.Vector3(Math.random() - 0.5, 1.8 + Math.random() * 3.2, Math.random() - 0.5)
-        .normalize().multiplyScalar(2.4 + Math.random() * 3.8);
+      const shardDirection = new THREE.Vector3(Math.random() - 0.5, 1.8 + Math.random() * 3.2, Math.random() - 0.5).normalize();
+      if (impactDirection && impactDirection.lengthSq() > 0.001) shardDirection.addScaledVector(impactDirection, impactSource === 'leopardo' ? 1.05 : 0.7).normalize();
+      const velocity = shardDirection.multiplyScalar(2.4 + Math.random() * 3.8);
       const shardMaterials = Array.isArray(shard.material) ? shard.material : [shard.material];
       shabtiDebris.push({
         mesh: shard, velocity,
@@ -1484,9 +1527,9 @@ export function buildTrainingRoom({
     state.group.traverse(object => { if (object.userData?.miniatureOnly) object.visible = true; });
     state.health = 2;
     state.spawnProgress = 0;
-    state.hitAt = 0;
-    state.defeatTime = 0;
-    state.magicRespawnTimer = 0;
+    state.hitAt = 0; state.breakTimer = 0;
+    state.defeatTime = 0; state.magicRespawnTimer = 0;
+    resetShabtiCracks(state);
     state.active = true;
     state.defeated = false;
     state.aiState = 'approach';
@@ -1522,7 +1565,7 @@ export function buildTrainingRoom({
     const state = target?.state || target;
     if (!shabtiActive || !state?.active || state.spawnProgress < 0.92) return false;
     removeShabtiCollider(state);
-    createShabtiDebris(state);
+    createShabtiDebris(state, null, 'HA-DI');
     state.active = false;
     state.defeated = true;
     state.defeatTime = 0;
@@ -1541,7 +1584,8 @@ export function buildTrainingRoom({
     for(const state of shabtiWarriors){
       removeShabtiCollider(state); state.health=2; state.spawnProgress=0; state.magicRespawnTimer=0; state.aiState='approach';
       state.windup=0;state.strike=0;state.strikeResolved=false;state.attackCooldown=.7+state.index*.22;state.moveSpeed=1.18+(state.index%2)*.15;
-      state.hitAt=0;state.defeatTime=0;state.active=true;state.defeated=false;state.marked=false;
+      state.hitAt=0;state.breakTimer=0;state.defeatTime=0;state.magicRespawnTimer=0;
+      state.active=true;state.defeated=false;state.marked=false;resetShabtiCracks(state);
       state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);state.group.scale.setScalar(state.miniScale);
       state.warriorForm.visible=true;state.scanRoot.visible=false;
       state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);state.leftLeg.visible=false;state.rightLeg.visible=false;
@@ -1555,6 +1599,25 @@ export function buildTrainingRoom({
     state.active=false;state.defeated=true;state.defeatTime=2.4;removeShabtiCollider(state);shabtiRemaining=Math.max(0,shabtiRemaining-1);
     if(shabtiRemaining===0){shabtiActive=false;return reason+' A prova terminou: todos os quatro shabtis foram neutralizados.';}
     return reason+' Restam '+shabtiRemaining+' guerreiros.';
+  }
+
+  // O segundo impacto por arma/leopardo derruba o shabti antes de liberar as peças.
+  function scheduleCombatBreak(state, impactDirection, impactKind) {
+    if (!state?.active) return null;
+    removeShabtiCollider(state);
+    state.active = false; state.defeated = true; state.hitAt = 0;
+    state.breakTimer = state.breakDuration;
+    state.breakStartPosition.copy(state.group.position);
+    state.breakDirection.copy(impactDirection).setY(0);
+    if (state.breakDirection.lengthSq() < 0.001) state.breakDirection.set(0, 0, 1);
+    state.breakDirection.normalize();
+    state.breakKind = impactKind;
+    state.breakYaw = Math.atan2(-state.breakDirection.x, -state.breakDirection.z);
+    state.aiState = 'combat-break'; state.aura.visible = false;
+    shabtiRemaining = Math.max(0, shabtiRemaining - 1);
+    const reason = 'O shabti recebeu o golpe final; as rachaduras se espalham e a figura começa a se partir.';
+    if (shabtiRemaining === 0) { shabtiActive = false; return reason + ' A prova terminou: os quatro guerreiros foram neutralizados.'; }
+    return reason + ' Restam ' + shabtiRemaining + ' guerreiros.';
   }
 
   // Quadro-negro físico para a aula. A existência de um quadro é adaptação visual:
@@ -1635,11 +1698,27 @@ export function buildTrainingRoom({
     }
   });
 
-  function hitShabti(state, weaponName) {
-    if(!shabtiActive||!state?.active)return null;
-    state.health-=1;state.hitAt=.48;state.aiState='stunned';state.attackCooldown=.55;
-    if(state.health<=0) return completeShabti(state,'Guerreiro shabti '+(state.index+1)+' se quebrou em fragmentos de faiança.');
-    return (weaponName==='staff'?'O cajado atingiu o peitoral vitrificado. ':'O khopesh atingiu o guerreiro. ')+'Falta um golpe para neutralizá-lo.';
+  function hitShabti(state, weaponName, impactDirection = null, impactKind = 'khopesh') {
+    if(!shabtiActive||!state?.active||state.spawnProgress<.92)return null;
+    const direction = impactDirection?.clone?.() || state.group.position.clone().sub(latestPlayerPosition);
+    direction.setY(0);
+    if(direction.lengthSq()<.001)direction.set(0,0,1);
+    direction.normalize();
+    state.health -= 1;
+    if(state.health<=0){
+      if(state.cracksFirst)state.cracksFirst.visible=true;
+      if(state.cracksFinal)state.cracksFinal.visible=true;
+      return scheduleCombatBreak(state,direction,impactKind);
+    }
+    state.hitKind=impactKind; state.hitDirection.copy(direction);
+    state.hitStartPosition.copy(state.group.position);
+    state.hitYaw=Math.atan2(-direction.x,-direction.z);
+    state.hitDuration=impactKind==='leopardo'?.88:.72;
+    state.hitAt=state.hitDuration; state.aiState='stunned'; state.attackCooldown=.65;
+    if(state.cracksFirst)state.cracksFirst.visible=true;
+    return impactKind==='leopardo'
+      ? 'O leopardo atingiu o shabti em cheio. A faiança estala e o guerreiro cambaleia; falta um golpe.'
+      : 'O khopesh atingiu o shabti. O torso recua, a guarda se abre e surgem rachaduras na faiança; falta um golpe.';
   }
 
   // Portal duplo de madeira e bronze, inicialmente aberto para permitir circulação.
@@ -1700,7 +1779,7 @@ export function buildTrainingRoom({
       if (nearest && nearest.distance < 3.9) {
         const direction = nearest.state.group.position.clone().sub(position).setY(0).normalize();
         const aim = forward.clone().setY(0).normalize();
-        if (direction.dot(aim) > -0.18) return hitShabti(nearest.state, weaponName);
+        if (direction.dot(aim) > -0.18) return hitShabti(nearest.state, weaponName, direction, 'khopesh');
         return 'Vire-se na direção do guerreiro para acertá-lo.';
       }
     }
@@ -1795,16 +1874,15 @@ export function buildTrainingRoom({
           state.magicRespawnTimer = Math.max(0, state.magicRespawnTimer - dt);
           if (state.magicRespawnTimer <= 0) respawnShabtiRandomly(state, playerPosition);
         } else {
-          state.magicRespawnTimer = 0;
-          state.group.visible = true;
-          state.group.position.copy(state.origin);
-          state.group.rotation.set(0, 0, 0);
-          state.group.scale.setScalar(state.miniScale);
-          state.warriorForm.visible=false;state.scanRoot.visible=true;
-          state.group.traverse(object => { if (object.userData?.miniatureOnly) object.visible = true; });
-          state.defeated = false;
-          state.spawnProgress = 1;
-          state.aura.visible = false;
+          state.magicRespawnTimer = Math.max(0, state.magicRespawnTimer - dt);
+          if (state.magicRespawnTimer <= 0) {
+            state.group.visible = true; state.group.position.copy(state.origin);
+            state.group.rotation.set(0, 0, 0); state.group.scale.setScalar(state.miniScale);
+            state.warriorForm.visible=false;state.scanRoot.visible=true;
+            state.group.traverse(object => { if (object.userData?.miniatureOnly) object.visible = true; });
+            state.defeated = false; state.spawnProgress = 1; state.aura.visible = false;
+            state.breakTimer = 0; state.hitAt = 0; resetShabtiCracks(state);
+          }
         }
       }
       if (state.active) {
@@ -1831,9 +1909,28 @@ export function buildTrainingRoom({
         if(state.spawnProgress>.88&&!state.collider)addShabtiCollider(state);
         if(state.hitAt>0){
           state.hitAt=Math.max(0,state.hitAt-dt);
-          const recoil=Math.sin((state.hitAt/.48)*Math.PI);
-          state.group.rotation.z=recoil*.16; state.swordArm.rotation.x=-.75*recoil;
-          if(state.hitAt<=0){state.group.rotation.z=0;state.aiState='approach';state.attackCooldown=Math.max(state.attackCooldown,.4);}
+          const progress=THREE.MathUtils.clamp(1-state.hitAt/state.hitDuration,0,1);
+          const recoil=Math.sin(progress*Math.PI);
+          const leopardHit=state.hitKind==='leopardo';
+          const shove=(leopardHit?.48:.28)*recoil;
+          state.group.position.copy(state.hitStartPosition).addScaledVector(state.hitDirection,shove);
+          state.group.position.y=floorY+Math.sin(progress*Math.PI)*.035;
+          state.group.rotation.y=state.hitYaw;
+          state.group.rotation.x=-(leopardHit?.31:.22)*recoil;
+          state.group.rotation.z=(leopardHit?.24:.12)*recoil*(state.hitDirection.x>=0?1:-1);
+          state.swordArm.rotation.set(-.24-(leopardHit?.78:.54)*recoil,.12*recoil,-.10-(leopardHit?.16:.08)*recoil);
+          state.swordForearm.rotation.set(-.28-(leopardHit?.40:.24)*recoil,0,.08*recoil);
+          state.shieldArm.rotation.set(.18+(leopardHit?.62:.42)*recoil,0,.08+(leopardHit?.18:.10)*recoil);
+          state.shieldForearm.rotation.set(.12+(leopardHit?.42:.26)*recoil,0,0);
+          state.leftLeg.visible=true;state.rightLeg.visible=true;
+          state.leftLeg.rotation.set(0,0,(leopardHit?.40:.22)*recoil);
+          state.rightLeg.rotation.set(0,0,-(leopardHit?.30:.16)*recoil);
+          if(state.hitAt<=0){
+            state.group.position.copy(state.hitStartPosition);
+            state.group.rotation.x=0;state.group.rotation.z=0;
+            state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
+            state.aiState='approach';state.attackCooldown=Math.max(state.attackCooldown,.4);
+          }
         } else if(state.aiState==='stumble'){
           state.stumbleTimer=Math.max(0,state.stumbleTimer-dt);
           const toTarget=state.stumbleTarget.clone().sub(enemyPosition).setY(0);
@@ -1931,13 +2028,38 @@ export function buildTrainingRoom({
           state.collider.minZ=enemyPosition.z-halfZ;state.collider.maxZ=enemyPosition.z+halfZ;
         }
       } else {state.group.rotation.x*=.82;state.group.rotation.z*=.82;}
+      if(state.breakTimer>0){
+        state.breakTimer=Math.max(0,state.breakTimer-dt);
+        const progress=THREE.MathUtils.clamp(1-state.breakTimer/state.breakDuration,0,1);
+        const fall=THREE.MathUtils.smoothstep(progress,.06,.96);
+        const leopardHit=state.breakKind==='leopardo';
+        const travel=leopardHit?.62:.42;
+        state.group.position.copy(state.breakStartPosition).addScaledVector(state.breakDirection,travel*fall);
+        state.group.position.y=floorY+Math.sin(progress*Math.PI)*.045;
+        state.group.rotation.y=state.breakYaw;
+        state.group.rotation.x=-.12-.62*fall;
+        state.group.rotation.z=(leopardHit?.30:.19)*fall*(state.breakDirection.x>=0?1:-1);
+        state.swordArm.rotation.set(-.38-.78*fall,-.24*fall,-.24*fall);
+        state.swordForearm.rotation.set(-.44-.48*fall,0,.16*fall);
+        state.shieldArm.rotation.set(.28+.82*fall,.12*fall,.22*fall);
+        state.shieldForearm.rotation.set(.24+.52*fall,0,0);
+        state.leftLeg.visible=true;state.rightLeg.visible=true;
+        state.leftLeg.rotation.set(0,0,.34*fall);state.rightLeg.rotation.set(0,0,-.48*fall);
+        if(state.breakTimer<=0){
+          const debrisOrigin=state.group.position.clone();
+          createShabtiDebris(state,state.breakDirection,leopardHit?'leopardo':'khopesh');
+          state.group.visible=false;
+          state.group.position.set(debrisOrigin.x,floorY-100,debrisOrigin.z);
+          state.magicRespawnTimer=13.2; state.group.rotation.set(0,0,0);
+        }
+      }
       if(state.defeatTime>0){
         state.defeatTime=Math.max(0,state.defeatTime-dt);const collapse=1-state.defeatTime/2.4,reverse=collapse*collapse*(3-2*collapse);
         state.group.scale.setScalar(THREE.MathUtils.lerp(state.fullScale,state.miniScale,reverse));
         if(state.defeatTime<=0){
           state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);state.group.scale.setScalar(state.miniScale);
           state.warriorForm.visible=false;state.scanRoot.visible=true;
-          state.spawnProgress=1;state.aura.visible=false;state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);
+          state.spawnProgress=1;state.aura.visible=false;resetShabtiCracks(state);state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);
           state.leftLeg.visible=false;state.rightLeg.visible=false;state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
           state.group.traverse(obj=>{if(obj.userData?.miniatureOnly)obj.visible=true;});
         }
@@ -1987,8 +2109,8 @@ export function buildTrainingRoom({
         .filter(state => state.active && state.spawnProgress >= 0.92)
         .map(state => ({ state, position: state.group.position.clone(), distance: position.distanceTo(state.group.position) }));
     },
-    hitLeopardTarget(state) {
-      return hitShabti(state?.state || state, 'staff');
+    hitLeopardTarget(state, impactDirection = null) {
+      return hitShabti(state?.state || state, 'staff', impactDirection, 'leopardo');
     },
     update,
     getStatus() {

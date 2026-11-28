@@ -191,6 +191,9 @@ Estudo de referência: [TRAINING-ROOM-STUDY.md](TRAINING-ROOM-STUDY.md).
 - [x] Criar quatro estatuetas shabti em pontos diferentes da quadra; ao iniciar “Whatever Works”, crescem para guerreiros de barro com espada e escudo.
 - [x] Dar a cada guerreiro estado independente, dois pontos de resistência, reação a golpes e retorno à forma de estatueta após derrota.
 - [x] Permitir derrotar os quatro usando cajado ou khopesh.
+- [x] Criar reação procedural distinta ao primeiro golpe de khopesh e ao impacto do leopardo invocado pelo cajado.
+- [x] Mostrar rachaduras progressivas e executar queda antes da fragmentação no segundo impacto.
+- [ ] Validar direção/tempo das reações, fragmentos, retorno das miniaturas e paridade desktop/mobile no navegador real.
 - [ ] Desenvolver IA de aproximação, defesa e ataque dos guerreiros.
 - [x] Criar inspeção de bustos/afrescos e portas duplas que abrem/fecham.
 - [x] Conectar a sala à galeria do Grande Salão por passarela e transição física de zona.

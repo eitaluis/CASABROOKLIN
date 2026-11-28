@@ -5,10 +5,10 @@ import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=urban-
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-papyrus-tangentrotation-fix-20261127b';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=leopard-target-api-20261128a';
+import { buildTrainingRoom } from './training-room.js?v=shabti-reactive-impact-20261128a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=staff-leopard-world-pickup-20261128a';
-import { createStaffLeopard } from './staff-leopard.js?v=leopard-runtime-contract-20261128b';
+import { createStaffLeopard } from './staff-leopard.js?v=shabti-leopard-impact-vector-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
@@ -512,7 +512,7 @@ staffLeopard = createStaffLeopard({
     if (index >= 0) interactables.splice(index, 1);
   },
   getTargets: ({ position, zone }) => trainingRoom.getLeopardTargets({ position, zone }),
-  attackTarget: target => trainingRoom.hitLeopardTarget(target),
+  attackTarget: (target, direction) => trainingRoom.hitLeopardTarget(target, direction),
   onPickup: () => inventory.reclaimStaff(),
   onMessage: message => toast(message)
 });

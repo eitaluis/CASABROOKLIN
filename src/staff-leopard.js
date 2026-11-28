@@ -410,7 +410,7 @@ export function createStaffLeopard({
       leopard.position.y = floorY + lunge * 0.28;
       if (!attackResolved && attackTime >= 0.22) {
         attackResolved = true;
-        const message = attackTarget(target.state || target);
+        const message = attackTarget(target.state || target, lastDirection.clone());
         if (message) onMessage(message);
         attackCooldown = 0.9;
       }

@@ -102,7 +102,7 @@ Recomendação de pesquisa: **A**, usando as prévias KinemIQ como referência d
 - [x] Receber aprovação explícita do usuário para a abordagem A e a sequência de dois impactos.
 - [ ] Depois de aprovação e integração, testar o mesmo comportamento em desktop e celular paisagem.
 
-**Não aprovado para implementação ainda:** este documento registra pesquisa e proposta. Não houve download, criação de asset, mudança no código de combate ou commit de runtime nesta etapa.
+**Nota de histórico:** esta observação descrevia o estado anterior à aprovação. A aprovação do usuário e a integração subsequente estão registradas na seção 10.
 
 
 ## Esclarecimento de escopo do comando F — 28/11/2026

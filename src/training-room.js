@@ -1700,6 +1700,7 @@ export function buildTrainingRoom({
 
   function hitShabti(state, weaponName, impactDirection = null, impactKind = 'khopesh') {
     if(!shabtiActive||!state?.active||state.spawnProgress<.92)return null;
+    if(state.hitAt>0)return 'O guerreiro ainda está recuperando o equilíbrio. Aguarde a abertura da guarda.';
     const direction = impactDirection?.clone?.() || state.group.position.clone().sub(latestPlayerPosition);
     direction.setY(0);
     if(direction.lengthSq()<.001)direction.set(0,0,1);

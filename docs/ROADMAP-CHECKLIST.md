@@ -1,6 +1,6 @@
 # CASABROOKLIN — checklist de produção por setores
 
-Atualizado: 27/11/2026 — primeira reconstrução asset-first da biblioteca subterrânea
+Atualizado: 28/11/2026 — correções do companheiro leopardo e do acesso lazy à Sala de Treinamento
 
 Este documento é a fonte de verdade do andamento. A cada nova solicitação, classificar os setores afetados, trabalhar neles isoladamente, atualizar este checklist e manter desktop/mobile sincronizados.
 
@@ -58,6 +58,11 @@ Este documento é a fonte de verdade do andamento. A cada nova solicitação, cl
 **Prioridade atual:** refinamento incremental do Carter aprovado; não substituir a malha Ara por redesign experimental.
 
 ## Setor 03 — inventário e combate
+
+- [x] Completar o adaptador `trainingRoom` com busca/impacto de alvos seguros: ausência de Shabtis deve iniciar farejar/repouso, não interromper o leopardo.
+- [x] Pré-registrar a zona `training` para liberar portal físico e navegação antes da criação lazy da geometria.
+- [x] Restringir o modo orbe de treino à própria Sala de Treinamento e retomar a transformação quando o GLB carregar tardiamente.
+- [ ] QA em navegador real: transformação sem Shabtis, caça/ataque com Shabtis ativos, retorno ao cajado, recolha, entrada/saída da sala, desktop e mobile paisagem.
 
 - [x] Inventário inicial com cajado mágico e khopesh egípcio.
 - [x] Encaixe no osso WeaponR quando disponível; fallback temporário se o bone não existir.

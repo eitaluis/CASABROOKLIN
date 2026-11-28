@@ -8,7 +8,7 @@ import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-2
 import { buildTrainingRoom } from './training-room.js?v=leopard-target-api-20261128a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=staff-leopard-world-pickup-20261128a';
-import { createStaffLeopard } from './staff-leopard.js?v=leopard-pose-pickup-fix-20261128a';
+import { createStaffLeopard } from './staff-leopard.js?v=leopard-runtime-contract-20261128b';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
@@ -132,6 +132,16 @@ const zonePortals = [
   { from:'hall', to:'training', axis:'x', direction:'lt', threshold:-15.45, rangeMin:-2.8, rangeMax:1.8 },
   { from:'training', to:'hall', axis:'x', direction:'gt', threshold:-14.05, rangeMin:-2.8, rangeMax:1.8 }
 ];
+
+// O controlador valida zones[to] antes de trocar de ambiente. A geometria da sala
+// continua lazy, mas o destino precisa existir para o portal e o menu de navegação.
+zones.training = zones.training || {
+  label:'SALA DE TREINAMENTO',
+  pos:[-23.75,16.875,5.2],
+  yaw:0,
+  bounds:[-35.65,-13.0,-16.75,15.75],
+  base:16.875
+};
 let interiorDetailsBuilt = false;
 let libraryScene = null;
 let grandSalon = null;
@@ -177,6 +187,9 @@ trainingRoom = {
     challengeActive:false, targetPracticeActive:false, shabtiRemaining:0, totalShabti:0, targetHits:0
   },
   onWeaponUse: (...args) => trainingRoomImpl?.onWeaponUse?.(...args) || null,
+  // O companheiro também pode ser invocado fora do treinamento: sem sala ou Shabtis, não há alvos.
+  getLeopardTargets: (...args) => trainingRoomImpl?.getLeopardTargets?.(...args) || [],
+  hitLeopardTarget: (...args) => trainingRoomImpl?.hitLeopardTarget?.(...args) || null,
   update: (...args) => trainingRoomImpl?.update?.(...args) || null
 };
 
@@ -451,7 +464,7 @@ const inventory = createInventory({
   setControlsLocked: controller.setLocked,
   onUse: (weapon) => {
     const practice = trainingRoom.getStatus();
-    if (weapon === 'staff' && practice.targetPracticeActive && !practice.challengeActive) {
+    if (weapon === 'staff' && controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) {
       const spellCost = 12;
       if (playerVitals.energy < spellCost) {
         toast('Energia insuficiente para lançar o orbe de treino.');

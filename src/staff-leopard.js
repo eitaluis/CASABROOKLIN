@@ -460,6 +460,9 @@ export function createStaffLeopard({
   return {
     summon,
     update,
+    get pickupInteractable() {
+      return state === 'staff-dropped' ? staffInteractable : null;
+    },
     get status() {
       return { state, loadState, loadError, credit: LEOPARD_CREDIT };
     },

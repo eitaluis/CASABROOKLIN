@@ -8,7 +8,7 @@ import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-2
 import { buildTrainingRoom } from './training-room.js?v=leopard-target-api-20261128a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=staff-leopard-world-pickup-20261128a';
-import { createStaffLeopard } from './staff-leopard.js?v=vinish-staff-leopard-20261128a';
+import { createStaffLeopard } from './staff-leopard.js?v=leopard-pose-pickup-fix-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
@@ -719,6 +719,15 @@ function animate() {
       if(distance<=item.radius&&distance<nearbyTrainingDistance){
         nearbyTrainingItem=item;nearbyTrainingDistance=distance;
       }
+    }
+  }
+  // O cajado invocado pode terminar no chão em qualquer ambiente; sua dica
+  // de recolhimento precisa continuar visível mesmo fora das salas interativas.
+  const droppedStaffPickup=staffLeopard?.pickupInteractable;
+  if(droppedStaffPickup){
+    const distance=controller.getPosition().distanceTo(droppedStaffPickup.position);
+    if(distance<=droppedStaffPickup.radius&&distance<nearbyTrainingDistance){
+      nearbyTrainingItem=droppedStaffPickup;nearbyTrainingDistance=distance;
     }
   }
   if(nearbyTrainingItem){

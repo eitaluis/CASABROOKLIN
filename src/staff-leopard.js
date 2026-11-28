@@ -250,7 +250,12 @@ export function createStaffLeopard({
     return true;
   }
 
+  function resetProceduralPose() {
+    for (const [bone, base] of (bones.base || new Map())) bone.rotation.copy(base);
+  }
+
   function beginHunt(nextTarget) {
+    resetProceduralPose();
     target = nextTarget;
     state = 'hunting';
     stateTime = 0;
@@ -258,6 +263,7 @@ export function createStaffLeopard({
   }
 
   function beginSniffing() {
+    resetProceduralPose();
     target = null;
     state = 'sniffing';
     stateTime = 0;
@@ -265,6 +271,7 @@ export function createStaffLeopard({
   }
 
   function beginResting() {
+    resetProceduralPose();
     state = 'lying';
     stateTime = 0;
     // Vinish supplies Sit, not a lying clip. The runtime adds a low resting pose
@@ -284,7 +291,6 @@ export function createStaffLeopard({
 
   function updateProceduralPose(time) {
     if (!leopard) return;
-    for (const [bone, base] of (bones.base || new Map())) bone.rotation.copy(base);
     if (state === 'sniffing') {
       if (bones.head) bones.head.rotation.x += 0.22 + Math.sin(time * 5.5) * 0.045;
       if (bones.neck) bones.neck.rotation.x += 0.08;
@@ -423,6 +429,7 @@ export function createStaffLeopard({
     if (state === 'lying' && leopard) {
       play('sit');
       if (stateTime >= 6.5) {
+        resetProceduralPose();
         state = 'transforming-back';
         stateTime = 0;
       }
@@ -453,6 +460,9 @@ export function createStaffLeopard({
   return {
     summon,
     update,
+    get pickupInteractable() {
+      return state === 'staff-dropped' ? staffInteractable : null;
+    },
     get status() {
       return { state, loadState, loadError, credit: LEOPARD_CREDIT };
     },

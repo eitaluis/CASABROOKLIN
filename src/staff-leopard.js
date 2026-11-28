@@ -18,10 +18,6 @@ export function createStaffLeopard({
 }) {
   const loader = new GLTFLoader();
   const up = new THREE.Vector3(0, 1, 0);
-  const modelRoot = new THREE.Group();
-  modelRoot.name = 'VinishLeopardRuntime';
-  scene.add(modelRoot);
-
   let sourceScene = null;
   let sourceClips = [];
   let loadState = 'loading';
@@ -69,7 +65,7 @@ export function createStaffLeopard({
       loadState = 'error';
       loadError = error;
       console.warn('CASABROOKLIN: não foi possível carregar o leopardo Vinish.dev.', error);
-      onMessage('O leopardo não carregou. O cajado continua no chão para ser recolhido.');
+      if (state !== 'idle') onMessage('O leopardo não carregou. O cajado continua no chão para ser recolhido.');
       if (state === 'awaiting-model') makeStaffPickable();
     }
   );

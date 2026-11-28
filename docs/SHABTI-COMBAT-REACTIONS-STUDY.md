@@ -103,3 +103,13 @@ Recomendação de pesquisa: **A**, usando as prévias KinemIQ como referência d
 - [ ] Depois de aprovação e integração, testar o mesmo comportamento em desktop e celular paisagem.
 
 **Não aprovado para implementação ainda:** este documento registra pesquisa e proposta. Não houve download, criação de asset, mudança no código de combate ou commit de runtime nesta etapa.
+
+
+## Esclarecimento de escopo do comando F — 28/11/2026
+
+A análise completa do caminho de entrada confirma que F / USAR pode alcançar os shabti por duas rotas equipadas:
+
+- **Khopesh:** `inventory.use()` toca o combo armado de Carter e chama `trainingRoom.onWeaponUse()`, que acerta o guerreiro mais próximo dentro do alcance.
+- **Cajado:** F inicia a animação de arremesso e invoca o leopardo; quando o leopardo atinge um shabti, `staffLeopard` encaminha o alvo a `trainingRoom.hitLeopardTarget()`, que reutiliza a função de dano `hitShabti()`.
+
+Portanto, a proposta de reação e destruição deve contemplar **os dois tipos de impacto**, sem torná-los a mesma animação: golpe de lâmina do khopesh e investida/ataque corporal do leopardo. A rota de HA-DI continua independente, assim como SA-PER. Nenhuma destas rotas foi alterada nesta etapa.

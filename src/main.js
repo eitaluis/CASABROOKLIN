@@ -11,7 +11,7 @@ import { createInventory } from './inventory.js?v=staff-leopard-world-pickup-202
 import { createStaffLeopard } from './staff-leopard.js?v=vinish-staff-leopard-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
-import { createCharacter } from './character.js?v=horus-independent-falcon-20261128a';
+import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
 import { createThirdPersonController } from './third-person.js?v=brooklyn-teleport-unlocked-20261128b';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

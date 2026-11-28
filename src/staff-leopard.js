@@ -9,6 +9,7 @@ const LEOPARD_CREDIT = '"Leopard" by vinish.dev (https://vinish.dev/free-3d-mode
 export function createStaffLeopard({
   THREE,
   scene,
+  colliders = [],
   addInteractable = () => {},
   removeInteractable = () => {},
   getTargets = () => [],
@@ -143,6 +144,14 @@ export function createStaffLeopard({
     flat.normalize();
     lastDirection.copy(flat);
     if (leopard) leopard.rotation.y = Math.atan2(flat.x, flat.z);
+  }
+
+  function isBlocked(position) {
+    return colliders.some((collider) =>
+      position.x > collider.minX - 0.22 && position.x < collider.maxX + 0.22 &&
+      position.z > collider.minZ - 0.22 && position.z < collider.maxZ + 0.22 &&
+      position.y + 0.55 > collider.minY && position.y < collider.maxY
+    );
   }
 
   function nearestTarget(position, zone) {
@@ -364,7 +373,19 @@ export function createStaffLeopard({
         const direction = toTarget.setY(0).normalize();
         setDirection(direction);
         const step = Math.min(distance - 1.15, 4.2 * dt);
-        if (step > 0) leopard.position.addScaledVector(direction, step);
+        if (step > 0) {
+          const candidate = leopard.position.clone().addScaledVector(direction, step);
+          if (!isBlocked(candidate)) {
+            leopard.position.copy(candidate);
+          } else {
+            const side = new THREE.Vector3(-direction.z, 0, direction.x);
+            const alternatives = [side, side.clone().negate()]
+              .map(offset => leopard.position.clone().addScaledVector(direction, step * 0.35).addScaledVector(offset, step * 0.94))
+              .filter(point => !isBlocked(point))
+              .sort((a, b) => a.distanceToSquared(target.position) - b.distanceToSquared(target.position));
+            if (alternatives.length) leopard.position.copy(alternatives[0]);
+          }
+        }
         play('run');
       }
       return;

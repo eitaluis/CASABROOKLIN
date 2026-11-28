@@ -248,15 +248,15 @@
       "id": "vinish-animated-leopard",
       "source": "https://vinish.dev/free-3d-models/big-cats",
       "directUrls": {
-        "glb": "https://models.vinish.dev/big-cats/leopard.glb",
-        "fallbackGlb": "https://vinish-models.pages.dev/big-cats/leopard.glb"
+        "glb": "https://vinish-models.pages.dev/big-cats/leopard.glb",
+        "fallbackGlb": "https://models.vinish.dev/big-cats/leopard.glb"
       },
       "author": "vinish.dev",
       "version": "GLB 2.4 MB; 61,765 triangles; 0.46 × 1.83 × 0.73 m",
       "format": "GLB / glTF 2.0",
       "license": "CC BY 4.0; free for commercial use with attribution: \"Leopard\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
       "runtimeImported": true,
-      "runtimeMode": "Three.js GLTFLoader tenta primeiro models.vinish.dev e mantém vinish-models.pages.dev como fallback do mesmo asset. O erro das duas tentativas é comunicado ao jogador; o carregamento CORS ainda exige QA no navegador.",
+      "runtimeMode": "Three.js GLTFLoader tenta primeiro a URL de download publicada na página do pack big-cats (vinish-models.pages.dev) e mantém o host atual do autor (models.vinish.dev) como fallback. Falha das duas tentativas é comunicada ao jogador; carregamento CORS ainda exige QA no navegador.",
       "orientation": "metres; +Y up; front +Z; paws at y=0",
       "rig": "skinned quadruped skeleton; clone via Three.js SkeletonUtils",
       "animations": [

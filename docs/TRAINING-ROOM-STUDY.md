@@ -342,3 +342,23 @@ Correções aplicadas:
 - [ ] Repetir a inspeção no celular em paisagem.
 
 A invalidação do cache resolve a possibilidade de o navegador servir a versão antiga; a inspeção real da cena ainda é necessária para confirmar visualmente o fechamento.
+
+
+## 3E. Otimização técnica da ativação dos shabtis (28/11/2026)
+
+**Sintoma investigado:** a sala podia congelar ou perder muitos frames logo após pressionar E no quadro Whatever Works. A análise do handler confirmou que o comando ativa quatro guerreiros já construídos; ele não precisa reconstruir a sala nem recarregar seus assets.
+
+**Causa de trabalho redundante identificada:** ao iniciar a prova, e também ao concluir a invocação, o código percorria recursivamente cada grupo shabti inteiro para alternar cinco elementos marcados como exclusivos da miniatura. Cada grupo também contém a árvore do scan GLB do museu, que já está oculta durante a forma de guerreiro. O percurso incluía desnecessariamente essa árvore de modelo em cada transição.
+
+**Correção técnica:** os nós `miniatureOnly` são agora identificados uma única vez, no subgrupo procedural `shabti-warrior-form`, durante a construção da sala. O runtime guarda as referências em `state.miniatureOnlyObjects` e alterna visibilidade diretamente nessa pequena lista. O scan de museu deixa de ser percorrido em cada início, invocação, retorno ou respawn. A geometria, os materiais, as animações, a IA, os efeitos e as regras de combate permanecem iguais; desktop e mobile usam o mesmo código.
+
+**Cache:** `src/main.js` importa `training-room.js?v=shabti-startup-optimized-20261128a`; `index.html` carrega `main.js?v=shabti-startup-optimized-20261128a`.
+
+### Validação
+- [x] Os cinco percursos recursivos usados apenas para alternar `miniatureOnly` foram substituídos por referências pré-computadas.
+- [x] O percurso de `createShabtiDebris` foi preservado, pois precisa copiar as malhas visíveis para a fragmentação.
+- [x] Tokens de cache do módulo e da entrada atualizados.
+- [ ] Validar no navegador desktop que E inicia a prova sem congelamento e que as quatro miniaturas crescem normalmente.
+- [ ] Repetir no celular em paisagem e conferir o FPS durante a aproximação/ataque.
+
+**Status:** otimização integrada no código; a confirmação de que o congelamento foi resolvido depende do teste real no navegador. Não há alegação de QA visual ou browser-tested nesta etapa.

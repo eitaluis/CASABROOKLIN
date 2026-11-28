@@ -247,16 +247,12 @@
     {
       "id": "vinish-animated-leopard",
       "source": "https://vinish.dev/free-3d-models/big-cats",
-      "directUrls": {
-        "glb": "https://vinish-models.pages.dev/big-cats/leopard.glb",
-        "fallbackGlb": "https://models.vinish.dev/big-cats/leopard.glb"
-      },
       "author": "vinish.dev",
       "version": "GLB 2.4 MB; 61,765 triangles; 0.46 × 1.83 × 0.73 m",
       "format": "GLB / glTF 2.0",
       "license": "CC BY 4.0; free for commercial use with attribution: \"Leopard\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0",
       "runtimeImported": true,
-      "runtimeMode": "Three.js GLTFLoader tenta primeiro a URL de download publicada na página do pack big-cats (vinish-models.pages.dev) e mantém o host atual do autor (models.vinish.dev) como fallback. Falha das duas tentativas é comunicada ao jogador; carregamento CORS ainda exige QA no navegador.",
+      "runtimeMode": "Three.js GLTFLoader carrega o GLB local em ./assets/models/leopard-vinish.glb; a hospedagem same-origin evita a restrição CORS do servidor de downloads do autor. A automação baixa o binário e abre PR próprio para incluí-lo no repositório.",
       "orientation": "metres; +Y up; front +Z; paws at y=0",
       "rig": "skinned quadruped skeleton; clone via Three.js SkeletonUtils",
       "animations": [
@@ -268,7 +264,10 @@
         "Roar"
       ],
       "role": "Nesta fase, o cajado de Carter só se transforma neste leopardo quando invocado do lado de fora da Brooklyn House (zona dock). Sem alvos elegíveis, ele fareja, repousa e volta ao cajado no chão para recolhimento manual. A altura permanece no piso externo do pouso. A perseguição/combate com Shabtis foi adiada para uma fase posterior. Mesma lógica desktop/mobile.",
-      "limitations": "O GLB fornece Idle, Walk, Trot, Run, Sit e Roar; bote, farejar e deitar são adaptações procedurais. Os dois endereços ainda precisam de QA de carregamento/CORS em navegador; nomes de ossos, poses, alinhamento, colisão, desempenho e visual desktop/mobile também não foram testados."
+      "limitations": "O arquivo local precisa estar presente na branch publicada para a invocação funcionar. O carregamento, escala em relação a Carter, orientação, nomes de ossos, poses procedurais, alinhamento ao piso, colisão, desempenho e visual desktop/mobile ainda precisam de QA no navegador.",
+      "sourceDownloadUrl": "https://vinish-models.pages.dev/big-cats/leopard.glb",
+      "hostedPath": "assets/models/leopard-vinish.glb",
+      "hosting": "Arquivo local no mesmo domínio do jogo; obtido por GitHub Actions a partir do download oficial do autor"
     }
   ],
   "localGeneratedAssets": [

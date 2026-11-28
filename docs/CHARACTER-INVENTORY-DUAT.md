@@ -1,7 +1,7 @@
 # Carter — inventário, objetos do Duat e preparação para magia
 
 Data: 26/11/2026
-Status (28/11/2026): **12 objetos; quarterstaff Polyfork e khopesh Vinish integrados; cajado com comando de arremesso e companheiro leopardo Vinish em integração de código; carregamento remoto, animações procedurais e QA visual desktop/mobile pendentes**
+Status (28/11/2026): **12 objetos; quarterstaff Polyfork, khopesh Vinish e fluxo do leopardo integrados em código; contrato de alvos, carregamento tardio e acesso à Sala de Treinamento corrigidos; carregamento remoto e QA visual desktop/mobile ainda pendentes**
 
 ## 1. Princípio de desenvolvimento
 
@@ -209,3 +209,13 @@ A integração foi refeita a partir da `main` atual, sem reutilizar a PR diverge
 **Dependência externa:** o runtime usa a URL pública do autor via GLTFLoader. Não foi possível baixar o binário para hospedá-lo localmente durante esta sessão; o carregamento depende de rede e CORS. A página oficial e os metadados do asset foram verificados, mas o GLB ainda precisa ser carregado e inspecionado em navegador.
 
 **QA pendente:** CORS/carregamento real, escala em relação ao Carter, orientação frontal, transições de animação, pose de farejar/deitar, bote e contato de ataque, colisão e pickup do cajado, troca de ambiente, desempenho e inspeção desktop + mobile paisagem. A implementação de código não equivale a teste visual ou aprovação final.
+
+## 3.4 Correções de runtime — leopardo e entrada no treinamento (28/11/2026)
+
+A primeira integração tinha um adaptador incompleto: `createStaffLeopard()` consultava `getLeopardTargets()` e `hitLeopardTarget()`, mas o objeto intermediário `trainingRoom` não expunha esses métodos. Agora o adaptador devolve uma lista vazia quando a sala ainda não foi construída ou quando não há Shabtis ativos e encaminha o impacto quando a implementação existe. Assim, a ausência de inimigos é um estado válido: o leopardo fareja, descansa e retorna ao cajado, sem depender da prova estar ativa.
+
+A zona `training` também é registrada antes do controlador iniciar. A geometria continua sendo construída sob demanda na primeira entrada, mas o portal físico e os botões de navegação já conseguem validar e selecionar o destino. O comando do orbe de treino só intercepta F enquanto Carter está nessa sala.
+
+Se o GLB demorar mais do que a janela inicial de espera, o cajado pode ficar disponível para recolha; caso o modelo termine de carregar enquanto o bastão ainda estiver no chão, a transformação é retomada automaticamente. Se o usuário já o recolheu, a chegada tardia do modelo não interfere no inventário.
+
+Essas são correções de lógica, não alterações de desenho ou substituições de asset. O GLB Vinish aprovado, o Carter Ara e o mesmo runtime compartilhado desktop/mobile permanecem preservados. O carregamento remoto, a transformação sem alvos, o ciclo farejar/repouso, a entrada/saída da sala e o pickup ainda precisam de QA em navegador real.

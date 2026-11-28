@@ -479,3 +479,18 @@ A implementação aprovada foi construída com geometria e texturas originais do
 | [Khopesh](https://vinish.dev/free-3d-models/swords) | Vinish.dev; CC BY 4.0, com atribuição | GLB `khopesh.glb`; pivô `Sword`; escala anisotrópica `0.70 × 0.40 × 0.22`, comprimento nominal aproximado de 42 cm. |
 
 **Estado:** integração de código na branch de correção. O GLB da khopesh é carregado pela URL pública do autor; é necessário validar CORS, eixo/pivô e leitura na mão no navegador. O cajado continua com 1,8 m e não altera o rig Ara. QA visual e teste em mobile ainda pendentes.
+
+
+## Cajado de Carter → leopardo animado Vinish.dev — 28/11/2026
+
+| Fonte | Criador / licença | Dados técnicos | Uso e estado |
+|---|---|---|---|
+| [Free Big Cat 3D Models — Leopard](https://vinish.dev/free-3d-models/big-cats) | vinish.dev; CC BY 4.0; atribuição obrigatória: "Leopard" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 | GLB 2.4 MB; 61.765 triângulos; 0,46 × 1,83 × 0,73 m; rig quadrúpede; +Y para cima, frente +Z, patas em y=0 | Asset aprovado pelo usuário. Carregado via GLTFLoader a partir da URL pública do autor; a cópia local não foi possível neste ambiente. CORS e carregamento no navegador permanecem QA pendente. |
+
+**Canon textual:** em *A Pirâmide Vermelha*, capítulo 13 / trecho do duelo de treinamento, Sadie arremessa seu cajado e ele se transforma numa leoa que investe contra Carter. A cena não atribui essa transformação a Carter nem descreve um leopardo invocado por ele. O leopardo de Carter neste jogo é, portanto, uma adaptação de gameplay aprovada pelo usuário, não um fato canônico. Fonte de referência do trecho: [The Red Pyramid — excerpt](https://www.jkmedina.com/uploads/1/3/2/3/13236122/rick_riordan_-_kane_chronicles_1_-_the_red_pyramid.pdf). O kit oficial de Rick Riordan para a série serve como referência de vocabulário e contexto mágico: [Egyptian Celebration Kit](https://rickriordan.com/resource/egyptian-celebration-kit/).
+
+**Clipes existentes no GLB:** Idle, Walk, Trot, Run, Sit e Roar. O modelo não fornece clipe de bote/ataque, farejar ou deitar. A implementação combina Run e Roar com deslocamento procedural para o bote; farejar e repouso usam poses adicionais sobre o rig, com Sit como base do repouso. Essas poses dependem dos nomes reais dos ossos e precisam de inspeção visual no navegador antes de serem consideradas aprovadas.
+
+**Comportamento integrado em código:** o cajado é destacado do osso Ara WeaponR, arremessado, e ocultado durante a transformação; o leopardo procura Shabtis ativos na Sala de Treinamento, persegue e aplica o dano pelo mesmo sistema de combate já existente. Sem alvos próximos, fareja, repousa e se transforma novamente no cajado no chão. Carter precisa aproximar-se e usar E/INTERAGIR para recolhê-lo. O fluxo usa a mesma cena e lógica em desktop e mobile.
+
+**Limitações e QA:** asset ainda depende de rede externa; CORS, carregamento real do GLB, nomes de ossos e poses customizadas, alinhamento ao piso, colisão, desempenho e inspeção visual desktop/mobile paisagem ainda não foram verificados em navegador. Não declarar o leopardo visualmente aprovado antes dessa revisão.

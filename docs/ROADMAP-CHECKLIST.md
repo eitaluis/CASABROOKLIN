@@ -1,6 +1,6 @@
 # CASABROOKLIN — checklist de produção por setores
 
-Atualizado: 28/11/2026 — correções do companheiro leopardo e do acesso lazy à Sala de Treinamento
+Atualizado: 28/11/2026 — invocação exterior do leopardo e carregamento resiliente do GLB
 
 Este documento é a fonte de verdade do andamento. A cada nova solicitação, classificar os setores afetados, trabalhar neles isoladamente, atualizar este checklist e manter desktop/mobile sincronizados.
 
@@ -59,10 +59,15 @@ Este documento é a fonte de verdade do andamento. A cada nova solicitação, cl
 
 ## Setor 03 — inventário e combate
 
+- [x] Restringir a invocação do leopardo à zona externa dock e bloquear o arremesso dentro da casa antes da animação Ara.
+- [x] Fixar a altura do felino no piso em que o cajado pousou, sem deslocamento vertical ao entrar nos interiores.
+- [x] Tentar o GLB no host atual do autor e manter a URL legada como fallback, com mensagens de falha e nova tentativa.
+- [ ] QA em navegador real: carregar e ver o leopardo no exterior, farejar, repousar, retornar ao cajado, recolher e entrar na casa; desktop e mobile paisagem.
+
 - [x] Completar o adaptador `trainingRoom` com busca/impacto de alvos seguros: ausência de Shabtis deve iniciar farejar/repouso, não interromper o leopardo.
 - [x] Pré-registrar a zona `training` para liberar portal físico e navegação antes da criação lazy da geometria.
 - [x] Restringir o modo orbe de treino à própria Sala de Treinamento e retomar a transformação quando o GLB carregar tardiamente.
-- [ ] QA em navegador real: transformação sem Shabtis, caça/ataque com Shabtis ativos, retorno ao cajado, recolha, entrada/saída da sala, desktop e mobile paisagem.
+- [ ] QA em navegador real: transformação sem alvos no exterior, farejar/repouso, retorno ao cajado, recolha e entrada posterior na casa sem deslocamento vertical; desktop e mobile paisagem. A perseguição/combate na Sala de Treinamento está fora do escopo desta etapa.
 
 - [x] Inventário inicial com cajado mágico e khopesh egípcio.
 - [x] Encaixe no osso WeaponR quando disponível; fallback temporário se o bone não existir.

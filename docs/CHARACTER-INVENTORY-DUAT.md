@@ -185,3 +185,12 @@ A bancada ajuda a revisar escala, orientação, clipping, posição do portal e 
 - **Khopesh:** modelo procedural antigo ainda é o que aparece na `main`; candidatos e direção visual aguardam aprovação do usuário.
 - **Locomoção e comando F:** código atual ainda não executa uma postura armada convincente; opções Ara/KinemIQ serão apresentadas antes da implementação.
 - **Retirada do Duat:** efeito antigo ainda está na `main`; novas propostas visuais foram apresentadas para escolha antes de qualquer alteração.
+
+
+## 11. Correção das armas — 28/11/2026
+
+A integração foi refeita a partir da `main` atual, sem reutilizar a PR divergente anterior.
+
+- **Cajado Polyfork:** mantém GLB e escala original de 1,8 m. O material passa a bege uniforme `#CDBB98`. O atributo `color` da geometria é removido antes da substituição do material, evitando que vertex colors antigos contaminem o tom.
+- **Khopesh Vinish.dev:** substitui a geometria procedural antiga pelo GLB aprovado. O nó `Sword` é usado como pivô de empunhadura; escala `0.70 × 0.40 × 0.22`, visando aproximadamente 42 cm e perfil mais estreito/fino.
+- **QA pendente:** conferir carregamento remoto/CORS, orientação e pivô do khopesh, empunhadura e clipping em idle/movimento/ataque no navegador desktop e mobile paisagem. A alteração de código não equivale a aprovação visual.

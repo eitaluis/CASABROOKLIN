@@ -303,6 +303,7 @@ export function createStaffLeopard({
     attackCooldown = Math.max(0, attackCooldown - dt);
     floorY = playerPosition.y;
     mixer?.update(dt);
+    updateProceduralPose(stateTime);
 
     if (state === 'staff-flight' && flight && staff) {
       flight.elapsed += dt;
@@ -430,7 +431,6 @@ export function createStaffLeopard({
       return;
     }
 
-    updateProceduralPose(stateTime);
   }
 
   return {

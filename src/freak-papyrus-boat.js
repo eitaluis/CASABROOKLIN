@@ -1,0 +1,180 @@
+// Segunda embarcação da Brooklyn House: canoa/trenó aberto de papiro para Freak.
+// Geometria original, guiada pela embarcação puxada por Freak em A Sombra da Serpente.
+// Não substitui o barco de chegada de Carter e Sadie em src/papyrus-boat.js.
+export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
+  const boat = new THREE.Group();
+  boat.name = 'barco de papiro de Freak — trenó aberto';
+  const basePosition = new THREE.Vector3(33.4, -0.58, 41.1);
+  boat.position.copy(basePosition);
+  scene.add(boat);
+
+  const weaveCanvas = document.createElement('canvas');
+  weaveCanvas.width = 512;
+  weaveCanvas.height = 512;
+  const context = weaveCanvas.getContext('2d');
+  context.fillStyle = '#b99461';
+  context.fillRect(0, 0, 512, 512);
+  let seed = 88421;
+  const random = () => {
+    seed = (seed * 1664525 + 1013904223) >>> 0;
+    return seed / 4294967296;
+  };
+  for (let y = 0; y < 512; y += 8) {
+    context.strokeStyle = y % 16 === 0 ? '#d5b67d' : '#8c6940';
+    context.lineWidth = 2 + random() * 2;
+    context.globalAlpha = 0.54 + random() * 0.3;
+    context.beginPath();
+    context.moveTo(0, y + random() * 3);
+    context.bezierCurveTo(150, y - 3, 340, y + 4, 512, y + random() * 2);
+    context.stroke();
+  }
+  for (let x = 0; x < 512; x += 10) {
+    context.strokeStyle = x % 20 === 0 ? '#e0c28e' : '#715334';
+    context.lineWidth = 1.4 + random() * 1.4;
+    context.globalAlpha = 0.4 + random() * 0.25;
+    context.beginPath();
+    context.moveTo(x + random() * 2, 0);
+    context.lineTo(x - 3 + random() * 5, 512);
+    context.stroke();
+  }
+  context.globalAlpha = 1;
+  const weave = new THREE.CanvasTexture(weaveCanvas);
+  weave.colorSpace = THREE.SRGBColorSpace;
+  weave.wrapS = weave.wrapT = THREE.RepeatWrapping;
+  weave.repeat.set(2.1, 1.7);
+  weave.anisotropy = 8;
+
+  const reedMaterials = [
+    new THREE.MeshStandardMaterial({ color: 0xd3b17a, map: weave, roughness: 0.96 }),
+    new THREE.MeshStandardMaterial({ color: 0xb88e58, map: weave, roughness: 0.98 }),
+    new THREE.MeshStandardMaterial({ color: 0xc7a16b, map: weave, roughness: 0.97 })
+  ];
+  const ropeMaterial = new THREE.MeshStandardMaterial({ color: 0x694c2d, roughness: 1 });
+  const darkRopeMaterial = new THREE.MeshStandardMaterial({ color: 0x473522, roughness: 1 });
+  const matMaterial = new THREE.MeshStandardMaterial({ map: weave, color: 0xe1c99b, roughness: 1, side: THREE.DoubleSide });
+
+  function tube(name, points, material, radius, segments = 56, radial = 7) {
+    const curve = new THREE.CatmullRomCurve3(points.map(point => new THREE.Vector3(...point)));
+    const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, segments, radius, radial, false), material);
+    mesh.name = name;
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    boat.add(mesh);
+    return mesh;
+  }
+
+  // Casco leve construído por feixes vegetais paralelos, afinados e erguidos nas pontas.
+  const offsets = [-0.72, -0.54, -0.36, -0.18, 0, 0.18, 0.36, 0.54, 0.72];
+  offsets.forEach((offset, index) => {
+    const points = [];
+    for (let i = 0; i <= 24; i++) {
+      const t = i / 24;
+      const z = -3.7 + t * 7.4;
+      const taper = 0.24 + 0.76 * Math.pow(Math.sin(Math.PI * t), 0.62);
+      const rise = Math.pow(Math.abs(2 * t - 1), 3.0) * 0.62;
+      const edgeLift = Math.pow(Math.abs(offset) / 0.72, 2) * 0.12;
+      points.push([offset * taper, 0.24 + rise + edgeLift, z]);
+    }
+    tube('feixe longitudinal de papiro ' + (index + 1), points,
+      reedMaterials[index % reedMaterials.length], index === 0 || index === 8 ? 0.105 : 0.125, 64, 8);
+  });
+
+  // Rolos laterais e amarrações transversais mantêm a leitura de fibras amarradas.
+  for (const side of [-1, 1]) {
+    tube('rolo de borda do casco', [
+      [side * 0.58, 0.42, -3.48], [side * 0.78, 0.58, -2.6],
+      [side * 0.82, 0.54, -1.2], [side * 0.82, 0.52, 1.2],
+      [side * 0.78, 0.58, 2.6], [side * 0.58, 0.42, 3.48]
+    ], reedMaterials[1], 0.16, 64, 8);
+    tube('amarração longitudinal da borda', [
+      [side * 0.66, 0.55, -3.3], [side * 0.84, 0.68, -2.2],
+      [side * 0.86, 0.66, 0], [side * 0.84, 0.68, 2.2],
+      [side * 0.66, 0.55, 3.3]
+    ], ropeMaterial, 0.047, 64, 6);
+  }
+  for (let i = 0; i < 8; i++) {
+    const z = -3.0 + i * 0.86;
+    tube('laço transversal de fibra', [
+      [-0.77, 0.52, z - 0.12], [-0.79, 0.38, z],
+      [-0.48, 0.27, z + 0.03], [0, 0.23, z],
+      [0.48, 0.27, z - 0.03], [0.79, 0.38, z],
+      [0.77, 0.52, z + 0.12]
+    ], i % 2 ? ropeMaterial : darkRopeMaterial, 0.039, 34, 6);
+  }
+
+  // Piso interno e dois assentos baixos trançados; a canoa continua aberta, sem cabana.
+  const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 6.0), matMaterial);
+  floor.name = 'esteira do piso interno do barco de Freak';
+  floor.rotation.x = -Math.PI / 2;
+  floor.position.set(0, 0.43, 0);
+  floor.receiveShadow = true;
+  boat.add(floor);
+  for (const z of [-1.25, 1.25]) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.13, 0.42), matMaterial);
+    seat.name = 'almofada de esteira para passageiros';
+    seat.position.set(0, 0.58, z);
+    seat.castShadow = true;
+    seat.receiveShadow = true;
+    boat.add(seat);
+    for (const side of [-1, 1]) {
+      tube('amarração do assento ao casco', [
+        [side * 0.58, 0.57, z - 0.12], [side * 0.68, 0.45, z],
+        [side * 0.60, 0.38, z + 0.12]
+      ], ropeMaterial, 0.022, 16, 5);
+    }
+  }
+
+  // Laços reforçados na proa: pontos de conexão previstos para o reboque futuro.
+  const towAnchors = [];
+  for (const side of [-1, 1]) {
+    const loop = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.024, 8, 20), ropeMaterial);
+    loop.name = 'olhal trançado para cabo de reboque futuro';
+    loop.position.set(side * 0.34, 0.72, 3.32);
+    loop.rotation.x = Math.PI / 2;
+    loop.castShadow = true;
+    boat.add(loop);
+    const anchor = new THREE.Object3D();
+    anchor.name = side < 0 ? 'FreakTowAnchorLeft' : 'FreakTowAnchorRight';
+    anchor.position.copy(loop.position);
+    boat.add(anchor);
+    towAnchors.push(anchor);
+  }
+
+  // Uma amarra discreta liga a canoa ao cabeço já existente junto à margem.
+  // Ela permanece estática enquanto o barco está atracado; não é o cabo de voo.
+  const tieStart = new THREE.Vector3(basePosition.x - 0.74, basePosition.y + 0.55, basePosition.z - 2.9);
+  const tieMid = new THREE.Vector3(31.2, -0.15, 40.3);
+  const tieEnd = new THREE.Vector3(28.7, 0.62, 41.0);
+  const mooringCurve = new THREE.CatmullRomCurve3([tieStart, tieMid, tieEnd]);
+  const mooringRope = new THREE.Mesh(new THREE.TubeGeometry(mooringCurve, 28, 0.028, 6, false), ropeMaterial);
+  mooringRope.name = 'cabo de amarração do barco de Freak ao cabeço do píer';
+  mooringRope.castShadow = true;
+  scene.add(mooringRope);
+
+  const interactable = {
+    kind: 'freak-papyrus-boat',
+    label: 'Barco de Freak',
+    name: 'Canoa de papiro de Freak',
+    description: 'Uma canoa comprida e aberta, formada por feixes de papiro amarrados, com piso e assentos de esteira. Os dois olhais da proa estão reservados para os cabos de reboque de Freak.',
+    prompt: 'E / INTERAGIR · examinar barco de Freak',
+    position: boat.position,
+    radius: 10.2,
+    onInteract: () => 'A canoa está atracada junto ao East River. Os olhais da proa aguardam os cabos que Freak usará para rebocá-la. O embarque e o voo serão implementados em uma etapa própria.'
+  };
+  interactables.push(interactable);
+
+  function update(time) {
+    boat.position.y = basePosition.y + Math.sin(time * 0.82) * 0.025;
+    boat.rotation.z = Math.sin(time * 0.7) * 0.0035;
+    boat.rotation.x = Math.cos(time * 0.61) * 0.0025;
+  }
+
+  function dispose() {
+    scene.remove(boat);
+    scene.remove(mooringRope);
+    const index = interactables.indexOf(interactable);
+    if (index >= 0) interactables.splice(index, 1);
+  }
+
+  return { boat, interactable, towAnchors, update, dispose };
+}

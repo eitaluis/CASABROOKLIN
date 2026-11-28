@@ -202,7 +202,7 @@ A integração foi refeita a partir da `main` atual, sem reutilizar a PR diverge
 
 **Canon vs adaptação:** o trecho de *A Pirâmide Vermelha* mostra Sadie transformando o próprio cajado em uma leoa durante o duelo; não estabelece que Carter invoque um leopardo. A criatura deste projeto é uma adaptação de gameplay explicitamente aprovada, sem ser apresentada como cânone. O cajado de Carter continua sendo o quarterstaff Polyfork aprovado.
 
-**Comando e ciclo:** F/USAR com o cajado toca o gesto Ara de arremesso, destaca o quarterstaff do osso WeaponR e o lança à frente. Após o pouso, o GLB é instanciado e o cajado desaparece durante a transformação. Na Sala de Treinamento, o leopardo procura Shabtis ativos, corre até o alvo, executa um bote procedural e aplica dano pela função de combate existente. Sem alvos próximos, fareja, assume uma pose de repouso e retorna à forma de cajado. O bastão fica no chão; E/INTERAGIR o recolhe e o recoloca no socket da mão direita. Desktop e mobile usam a mesma entidade, cena, asset e lógica.
+**Comando e ciclo nesta fase:** F/USAR com o cajado só invoca o leopardo quando Carter está do lado de fora da Brooklyn House (zona dock). Nos ambientes internos, o inventário bloqueia o comando antes de tocar a animação de arremesso; o orbe da prática de alvos continua sendo uma ação separada. Do lado de fora, o quarterstaff é destacado do osso WeaponR e lançado. Após o pouso, o GLB é instanciado e o cajado desaparece durante a transformação. Sem alvos elegíveis nesta fase, o leopardo fareja, assume uma pose de repouso e retorna à forma de cajado no chão. E/INTERAGIR o recolhe e o recoloca no socket da mão direita. A altura do felino fica presa ao piso externo onde o bastão pousou, mesmo que Carter entre depois na casa. A perseguição e o combate com Shabtis foram adiados para uma etapa posterior. Desktop e mobile usam a mesma entidade, cena, asset e lógica.
 
 **Limite de animação:** o GLB não contém clipes próprios de bote, farejar ou deitar. O bote é composto por deslocamento procedural e Roar; farejar usa uma pose de cabeça/pescoço quando os ossos correspondentes forem reconhecidos; o repouso parte do clipe Sit com ajustes procedurais de tronco e membros. O resultado real depende de conferir os nomes e a hierarquia do rig no GLB carregado. Não confundir essa adaptação com animações nativas fornecidas pelo autor.
 
@@ -219,3 +219,12 @@ A zona `training` também é registrada antes do controlador iniciar. A geometri
 Se o GLB demorar mais do que a janela inicial de espera, o cajado pode ficar disponível para recolha; caso o modelo termine de carregar enquanto o bastão ainda estiver no chão, a transformação é retomada automaticamente. Se o usuário já o recolheu, a chegada tardia do modelo não interfere no inventário.
 
 Essas são correções de lógica, não alterações de desenho ou substituições de asset. O GLB Vinish aprovado, o Carter Ara e o mesmo runtime compartilhado desktop/mobile permanecem preservados. O carregamento remoto, a transformação sem alvos, o ciclo farejar/repouso, a entrada/saída da sala e o pickup ainda precisam de QA em navegador real.
+
+
+## 3.5 Invocação apenas no exterior e carregamento resiliente (28/11/2026)
+
+A transformação foi isolada para a zona externa dock. O inventário verifica o ambiente antes de tocar a animação Ara de arremesso; dentro da casa, o comando é bloqueado com uma orientação clara. A prática de orbes de treino continua separada e não invoca o leopardo.
+
+O GLB é solicitado primeiro ao host atual de arquivos do autor (models.vinish.dev), mantendo vinish-models.pages.dev como segunda tentativa do mesmo asset e da mesma licença CC BY 4.0. Se as duas tentativas falharem, o jogo mostra uma mensagem explícita de falha de rede/CORS em vez de parecer que o cajado simplesmente não fez nada. Uma nova invocação tenta carregar novamente. A altura de piso é fixada no arremesso para que entrar na casa não desloque o leopardo para o andar elevado.
+
+**QA pendente:** confirmar em navegador real que o host primário/fallback permite CORS a partir do GitHub Pages, que o GLB é carregado e instanciado, que a criatura aparece na área externa, e que farejar, repouso, retorno ao cajado, recolha e transição para interiores funcionam em desktop e mobile paisagem.

@@ -3,7 +3,10 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
 // Leopard asset by vinish.dev, CC BY 4.0.
 // The source publishes GLB in metres, +Y up, facing +Z, paws at y=0.
-const LEOPARD_URL = 'https://vinish-models.pages.dev/big-cats/leopard.glb';
+const LEOPARD_URLS = [
+  'https://models.vinish.dev/big-cats/leopard.glb',
+  'https://vinish-models.pages.dev/big-cats/leopard.glb'
+];
 const LEOPARD_CREDIT = '"Leopard" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
 
 export function createStaffLeopard({
@@ -39,39 +42,55 @@ export function createStaffLeopard({
   let attackCooldown = 0;
   let floorY = 0;
   let lastDirection = new THREE.Vector3(0, 0, 1);
+  let summonZone = null;
+  let loadAttemptIndex = 0;
   let disposed = false;
 
-  loader.load(
-    LEOPARD_URL,
-    (gltf) => {
-      if (disposed) return;
-      sourceScene = gltf.scene;
-      sourceClips = gltf.animations || [];
-      loadState = 'loaded';
-      sourceScene.traverse((node) => {
-        if (!node.isMesh) return;
-        node.castShadow = true;
-        node.receiveShadow = true;
-        if (node.material) {
-          const mats = Array.isArray(node.material) ? node.material : [node.material];
-          for (const mat of mats) {
-            if ('roughness' in mat && mat.roughness < 0.42) mat.roughness = 0.42;
+  function loadLeopardAsset() {
+    const url = LEOPARD_URLS[loadAttemptIndex];
+    loadState = 'loading';
+    loadError = null;
+    loader.load(
+      url,
+      (gltf) => {
+        if (disposed) return;
+        sourceScene = gltf.scene;
+        sourceClips = gltf.animations || [];
+        loadState = 'loaded';
+        sourceScene.traverse((node) => {
+          if (!node.isMesh) return;
+          node.castShadow = true;
+          node.receiveShadow = true;
+          if (node.material) {
+            const mats = Array.isArray(node.material) ? node.material : [node.material];
+            for (const mat of mats) {
+              if ('roughness' in mat && mat.roughness < 0.42) mat.roughness = 0.42;
+            }
           }
+        });
+        // O GLB pode terminar de carregar após o pouso do cajado.
+        if (state === 'awaiting-model' || (state === 'staff-dropped' && staff)) beginTransformation();
+      },
+      undefined,
+      (error) => {
+        loadError = error;
+        if (loadAttemptIndex < LEOPARD_URLS.length - 1) {
+          loadAttemptIndex += 1;
+          if (state !== 'idle') onMessage('O primeiro endereço do leopardo falhou; tentando o endereço alternativo do mesmo modelo.');
+          loadLeopardAsset();
+          return;
         }
-      });
-      // O GLB pode terminar de carregar após a janela de fallback. Retome a transformação
-      // se o cajado ainda estiver no mundo; se já foi recolhido, staff será null.
-      if (state === 'awaiting-model' || (state === 'staff-dropped' && staff)) beginTransformation();
-    },
-    undefined,
-    (error) => {
-      loadState = 'error';
-      loadError = error;
-      console.warn('CASABROOKLIN: não foi possível carregar o leopardo Vinish.dev.', error);
-      if (state !== 'idle') onMessage('O leopardo não carregou. O cajado continua no chão para ser recolhido.');
-      if (state === 'awaiting-model') makeStaffPickable();
-    }
-  );
+        loadState = 'error';
+        console.warn('CASABROOKLIN: os endereços do leopardo Vinish.dev falharam.', error);
+        const message = 'Não foi possível carregar o modelo do leopardo (rede ou CORS). O cajado ficará no chão para recolher.';
+        if (state === 'awaiting-model') makeStaffPickable(message);
+        else if (state !== 'idle') onMessage(message);
+      }
+    );
+  }
+
+  // Pré-carrega o modelo aprovado e tenta a URL alternativa do mesmo asset se necessário.
+  loadLeopardAsset();
 
   function normalizeName(value) {
     return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -178,7 +197,7 @@ export function createStaffLeopard({
     staffInteractable = null;
   }
 
-  function makeStaffPickable() {
+  function makeStaffPickable(message = 'O leopardo voltou a ser o cajado. Aproxime-se para recolhê-lo.') {
     if (!staff) return;
     state = 'staff-dropped';
     stateTime = 0;
@@ -210,13 +229,14 @@ export function createStaffLeopard({
           staff = null;
           state = 'idle';
           stateTime = 0;
+          summonZone = null;
           onMessage('Cajado recolhido. Ele voltou para a mão de Carter.');
           return 'Cajado recolhido.';
         }
       };
       addInteractable(staffInteractable);
     }
-    onMessage('O leopardo voltou a ser o cajado. Aproxime-se para recolhê-lo.');
+    onMessage(message);
   }
 
   function beginTransformation() {
@@ -235,7 +255,17 @@ export function createStaffLeopard({
 
   function summon({ staff: staffObject, position, forward, zone }) {
     if (state !== 'idle' || !staffObject) return false;
+    if (zone !== 'dock') {
+      onMessage('O cajado só invoca o leopardo do lado de fora da Brooklyn House.');
+      return false;
+    }
+    if (loadState === 'error') {
+      loadAttemptIndex = 0;
+      onMessage('O modelo do leopardo falhou antes. Tentando carregar novamente.');
+      loadLeopardAsset();
+    }
     staff = staffObject;
+    summonZone = zone;
     floorY = position.y;
     setDirection(forward);
     const start = staff.position.clone();
@@ -315,8 +345,7 @@ export function createStaffLeopard({
     if (disposed || state === 'idle') return;
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
-    floorY = playerPosition.y;
-    mixer?.update(dt);
+    // A altura fica fixa no local do arremesso: entrar na casa não move o leopardo.
     updateProceduralPose(stateTime);
 
     if (state === 'staff-flight' && flight && staff) {
@@ -333,14 +362,15 @@ export function createStaffLeopard({
         state = loadState === 'loaded' ? 'transforming' : 'awaiting-model';
         stateTime = 0;
         if (loadState === 'loaded') beginTransformation();
-        else if (loadState === 'error') makeStaffPickable();
+        else if (loadState === 'error') makeStaffPickable('Não foi possível baixar o modelo do leopardo. O cajado ficou no chão para recolher.');
       }
       return;
     }
 
     if (state === 'awaiting-model') {
       if (loadState === 'loaded') beginTransformation();
-      else if (loadState === 'error' || stateTime > 12) makeStaffPickable();
+      else if (loadState === 'error') makeStaffPickable('Não foi possível baixar o modelo do leopardo. O cajado ficou no chão para recolher.');
+      else if (stateTime > 12) makeStaffPickable('O carregamento do leopardo demorou mais de 12 segundos. O cajado ficou no chão para recolher.');
       return;
     }
 
@@ -360,7 +390,7 @@ export function createStaffLeopard({
     }
 
     if (state === 'hunting' || state === 'sniffing' || state === 'lying') {
-      const nextTarget = nearestTarget(leopard?.position || playerPosition, zone);
+      const nextTarget = nearestTarget(leopard?.position || playerPosition, summonZone || zone);
       if (nextTarget) {
         if (state !== 'hunting' && state !== 'pouncing') beginHunt(nextTarget);
         target = nextTarget;
@@ -467,7 +497,7 @@ export function createStaffLeopard({
       return state === 'staff-dropped' ? staffInteractable : null;
     },
     get status() {
-      return { state, loadState, loadError, credit: LEOPARD_CREDIT };
+      return { state, loadState, loadError, modelUrl: LEOPARD_URLS[loadAttemptIndex], credit: LEOPARD_CREDIT };
     },
     get active() {
       return state !== 'idle' && state !== 'staff-dropped';

@@ -839,7 +839,8 @@ export function createInventory({
     if (activeItem === 'staff') {
       // O cajado usa o gesto corporal de arremesso do Ara; o asset é destacado
       // do socket e passa a existir no mundo compartilhado desktop/mobile.
-      character.playAction?.('throw_grenade', { fade: 0.14 });
+      const throwStarted = character.playAction?.('throw_grenade', { fade: 0.14, interruptOnMovement: false });
+      if (!throwStarted) character.attack?.(true);
       onUse(activeItem);
       return;
     }

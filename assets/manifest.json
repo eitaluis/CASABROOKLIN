@@ -1261,5 +1261,21 @@
       "summary": "Replaces enlarged Carter clone with an independent falcon-headed humanoid energy body built on a mirrored Ara bone hierarchy; Carter rises first to the abdomen center, then the 3×-height avatar forms upward from the floor. Shared desktop/mobile runtime.",
       "date": "2026-11-28"
     }
+  ],
+  "history": [
+    {
+      "id": "approved-weapons-beige-staff-vinish-khopesh-20261128",
+      "scope": "runtime",
+      "files": [
+        "src/inventory.js",
+        "src/main.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/OPEN-SOURCES.md",
+        "docs/CHARACTER-INVENTORY-DUAT.md"
+      ],
+      "summary": "Retains the approved 1.8m Polyfork quarterstaff but applies a uniform warm beige material after removing vertex colors; replaces the procedural khopesh with the approved Vinish.dev GLB, using the Sword grip pivot and 0.70 × 0.40 × 0.22 scale. Desktop/mobile share the same assets. Browser CORS, visual grip and combat QA pending.",
+      "date": "2026-11-28"
+    }
   ]
 }

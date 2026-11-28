@@ -469,3 +469,13 @@ A implementação aprovada foi construída com geometria e texturas originais do
 | [Gor Game Ready — RenderHub](https://www.renderhub.com/andryuha1981/gor-game-ready-1) | Modelo pago; licença de compra não adquirida. | Referência de silhueta falconídea apenas; modelo ornamentado demais e não integrado. |
 
 **Implementação:** o corpo dourado é geometria procedural original ligada à hierarquia óssea Ara clonada. As malhas humanas do clone ficam ocultas; Carter original é preservado. Não há novo modelo externo no runtime.
+
+
+## Armas aprovadas de Carter — correção de integração — 28/11/2026
+
+| Asset | Criador / licença | Integração |
+|---|---|---|
+| [Monk's Quarterstaff](https://polyfork.dev/asset/monk-s-quarterstaff-cbdadd) | Lucas Martinic / Polyfork; uso comercial direto permitido; redistribuição do mesh sob CC BY 4.0 | GLB de 1,8 m e 496 triângulos. Material de runtime uniformizado para bege quente `#CDBB98`; atributo de cor por vértice removido para evitar multiplicação e manchas. Silhueta e escala mantidas. |
+| [Khopesh](https://vinish.dev/free-3d-models/swords) | Vinish.dev; CC BY 4.0, com atribuição | GLB `khopesh.glb`; pivô `Sword`; escala anisotrópica `0.70 × 0.40 × 0.22`, comprimento nominal aproximado de 42 cm. |
+
+**Estado:** integração de código na branch de correção. O GLB da khopesh é carregado pela URL pública do autor; é necessário validar CORS, eixo/pivô e leitura na mão no navegador. O cajado continua com 1,8 m e não altera o rig Ara. QA visual e teste em mobile ainda pendentes.

@@ -59,7 +59,9 @@ export function createStaffLeopard({
           }
         }
       });
-      if (state === 'awaiting-model') beginTransformation();
+      // O GLB pode terminar de carregar após a janela de fallback. Retome a transformação
+      // se o cajado ainda estiver no mundo; se já foi recolhido, staff será null.
+      if (state === 'awaiting-model' || (state === 'staff-dropped' && staff)) beginTransformation();
     },
     undefined,
     (error) => {
@@ -219,6 +221,7 @@ export function createStaffLeopard({
 
   function beginTransformation() {
     if (!staff || !sourceScene) return;
+    removeStaffInteractable();
     const position = staff.position.clone();
     staff.visible = false;
     if (!attachLeopard(position, lastDirection)) {

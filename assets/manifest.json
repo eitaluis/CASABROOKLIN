@@ -1285,6 +1285,20 @@
       ],
       "summary": "Replaces enlarged Carter clone with an independent falcon-headed humanoid energy body built on a mirrored Ara bone hierarchy; Carter rises first to the abdomen center, then the 3×-height avatar forms upward from the floor. Shared desktop/mobile runtime.",
       "date": "2026-11-28"
+    },
+    {
+      "id": "leopard-runtime-contract-and-training-entry-20261128",
+      "scope": "runtime",
+      "files": [
+        "src/main.js",
+        "src/staff-leopard.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/CHARACTER-INVENTORY-DUAT.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "Corrige o contrato do companheiro (lista de alvos vazia quando a sala/prova não existe; dano delegado com segurança), pré-registra a zona training antes da criação lazy para habilitar portal e teleporte, restringe o modo orbe à própria Sala de Treinamento e retoma a transformação se o GLB carregar após o fallback do cajado. Mesma lógica compartilhada desktop/mobile; QA de navegador ainda pendente.",
+      "date": "2026-11-28"
     }
   ],
   "history": [

@@ -450,6 +450,20 @@ const inventory = createInventory({
   THREE, scene, character,
   setControlsLocked: controller.setLocked,
   onUse: (weapon) => {
+    const practice = trainingRoom.getStatus();
+    if (weapon === 'staff' && practice.targetPracticeActive && !practice.challengeActive) {
+      const spellCost = 12;
+      if (playerVitals.energy < spellCost) {
+        toast('Energia insuficiente para lançar o orbe de treino.');
+        return;
+      }
+      playerVitals.energy = Math.max(0, playerVitals.energy - spellCost);
+      const practiceResult = trainingRoom.onWeaponUse({
+        weapon, position: controller.getPosition(), forward: controller.getForward(), zone: controller.zone
+      });
+      if (practiceResult) toast(practiceResult);
+      return;
+    }
     if (weapon === 'staff') {
       const staffObject = inventory.releaseStaff();
       if (!staffObject) return;
@@ -464,15 +478,6 @@ const inventory = createInventory({
         toast('Não foi possível lançar o cajado agora.');
       }
       return;
-    }
-    const practice = trainingRoom.getStatus();
-    if (weapon === 'staff' && practice.targetPracticeActive && !practice.challengeActive) {
-      const spellCost = 12;
-      if (playerVitals.energy < spellCost) {
-        toast('Energia insuficiente para lançar o orbe de treino.');
-        return;
-      }
-      playerVitals.energy = Math.max(0, playerVitals.energy - spellCost);
     }
     const result = trainingRoom.onWeaponUse({
       weapon,

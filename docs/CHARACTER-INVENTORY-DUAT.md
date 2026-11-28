@@ -1,7 +1,7 @@
 # Carter — inventário, objetos do Duat e preparação para magia
 
 Data: 26/11/2026
-Status (28/11/2026): **12 objetos; quarterstaff Polyfork, khopesh Vinish e fluxo do leopardo integrados em código; contrato de alvos, carregamento tardio e acesso à Sala de Treinamento corrigidos; carregamento remoto e QA visual desktop/mobile ainda pendentes**
+Status (28/11/2026): **12 objetos; quarterstaff Polyfork, khopesh Vinish e fluxo do leopardo integrados em código; carregamento local same-origin preparado por automação; teste real do GLB e QA visual desktop/mobile ainda pendentes**
 
 ## 1. Princípio de desenvolvimento
 
@@ -206,7 +206,7 @@ A integração foi refeita a partir da `main` atual, sem reutilizar a PR diverge
 
 **Limite de animação:** o GLB não contém clipes próprios de bote, farejar ou deitar. O bote é composto por deslocamento procedural e Roar; farejar usa uma pose de cabeça/pescoço quando os ossos correspondentes forem reconhecidos; o repouso parte do clipe Sit com ajustes procedurais de tronco e membros. O resultado real depende de conferir os nomes e a hierarquia do rig no GLB carregado. Não confundir essa adaptação com animações nativas fornecidas pelo autor.
 
-**Dependência externa:** o runtime usa a URL pública do autor via GLTFLoader. Não foi possível baixar o binário para hospedá-lo localmente durante esta sessão; o carregamento depende de rede e CORS. A página oficial e os metadados do asset foram verificados, mas o GLB ainda precisa ser carregado e inspecionado em navegador.
+**Hospedagem do binário:** o runtime carrega `./assets/models/leopard-vinish.glb` no mesmo domínio do jogo para evitar o bloqueio CORS documentado pelo servidor do autor. O workflow `.github/workflows/vendor-leopard-model.yml` baixa a cópia original do link oficial e abre um PR dedicado para adicioná-la ao repositório em `assets/models/leopard-vinish.glb`. A integração só deve ser considerada disponível depois que esse arquivo entrar na branch publicada.
 
 **QA pendente:** CORS/carregamento real, escala em relação ao Carter, orientação frontal, transições de animação, pose de farejar/deitar, bote e contato de ataque, colisão e pickup do cajado, troca de ambiente, desempenho e inspeção desktop + mobile paisagem. A implementação de código não equivale a teste visual ou aprovação final.
 
@@ -225,6 +225,6 @@ Essas são correções de lógica, não alterações de desenho ou substituiçõ
 
 A transformação foi isolada para a zona externa dock. O inventário verifica o ambiente antes de tocar a animação Ara de arremesso; dentro da casa, o comando é bloqueado com uma orientação clara. A prática de orbes de treino continua separada e não invoca o leopardo.
 
-O GLB é solicitado primeiro pelo endereço direto publicado na página oficial do pack Big Cats (vinish-models.pages.dev), mantendo models.vinish.dev como segunda tentativa do mesmo asset e da mesma licença CC BY 4.0. Se as duas tentativas falharem, o jogo mostra uma mensagem explícita de falha de rede/CORS em vez de parecer que o cajado simplesmente não fez nada. Uma nova invocação tenta carregar novamente. A altura de piso é fixada no arremesso para que entrar na casa não desloque o leopardo para o andar elevado.
+O GLB é carregado de `./assets/models/leopard-vinish.glb` no mesmo domínio do jogo. A automação baixa o binário oficial e abre um PR para hospedá-lo em `assets/models/`, preservando o asset aprovado e a licença CC BY 4.0. Se o arquivo local falhar, o jogo mostra uma mensagem explícita e deixa o cajado disponível para recolha. Uma nova invocação tenta carregar novamente. A altura de piso é fixada no arremesso para que entrar na casa não desloque o leopardo para o andar elevado.
 
 **QA pendente:** confirmar em navegador real que o host primário/fallback permite CORS a partir do GitHub Pages, que o GLB é carregado e instanciado, que a criatura aparece na área externa, e que farejar, repouso, retorno ao cajado, recolha e transição para interiores funcionam em desktop e mobile paisagem.

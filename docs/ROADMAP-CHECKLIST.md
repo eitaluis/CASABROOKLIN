@@ -67,7 +67,7 @@ Este documento é a fonte de verdade do andamento. A cada nova solicitação, cl
 - [x] Completar o adaptador `trainingRoom` com busca/impacto de alvos seguros: ausência de Shabtis deve iniciar farejar/repouso, não interromper o leopardo.
 - [x] Pré-registrar a zona `training` para liberar portal físico e navegação antes da criação lazy da geometria.
 - [x] Restringir o modo orbe de treino à própria Sala de Treinamento e retomar a transformação quando o GLB carregar tardiamente.
-- [ ] QA em navegador real: transformação sem Shabtis, caça/ataque com Shabtis ativos, retorno ao cajado, recolha, entrada/saída da sala, desktop e mobile paisagem.
+- [ ] QA em navegador real: transformação sem alvos no exterior, farejar/repouso, retorno ao cajado, recolha e entrada posterior na casa sem deslocamento vertical; desktop e mobile paisagem. A perseguição/combate na Sala de Treinamento está fora do escopo desta etapa.
 
 - [x] Inventário inicial com cajado mágico e khopesh egípcio.
 - [x] Encaixe no osso WeaponR quando disponível; fallback temporário se o bone não existir.

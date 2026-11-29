@@ -54,7 +54,7 @@ def make_root(name, objects, scale):
 
 lion_objects, lion_actions = import_glb(LION)
 lion_root = make_root("Freak_Lion_Root", lion_objects, LION_SCALE)
-apply_idle_pose(lion_objects, lion_actions, "Lion")
+# Lion clips animate individual nodes and do not use an armature; leave the body at rest for this still preview.
 lion_head = next((obj for obj in lion_objects if obj.name == "Head"), None)
 if lion_head is None:
     raise SystemExit("Lion Head pivot was not found in preview import")
@@ -142,13 +142,9 @@ camera_data.type = "ORTHO"
 camera_data.ortho_scale = 4.7
 scene.camera = camera
 
-scene.render.engine = "BLENDER_WORKBENCH"
-scene.display.shading.light = "STUDIO"
-scene.display.shading.studio_light = "paint.sl"
-scene.display.shading.color_type = "MATERIAL"
-scene.display.shading.show_shadows = True
-scene.display.shading.show_cavity = True
-scene.display.shading.cavity_type = "BOTH"
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 8
+scene.cycles.use_denoising = True
 scene.render.resolution_x = 720
 scene.render.resolution_y = 540
 scene.render.resolution_percentage = 100

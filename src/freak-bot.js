@@ -322,7 +322,7 @@ export function createFreakCompanion({
       return mesh;
     }
 
-    function segment(name, start, end, radiusTop, radiusBottom, material) {
+    function segment(name, start, end, radiusTop, radiusBottom, material, parent = body) {
       const a = new THREE.Vector3(...start);
       const b = new THREE.Vector3(...end);
       const axis = new THREE.Vector3().subVectors(b, a);
@@ -335,7 +335,7 @@ export function createFreakCompanion({
       mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
       mesh.castShadow = true;
       mesh.receiveShadow = true;
-      body.add(mesh);
+      parent.add(mesh);
       return mesh;
     }
 
@@ -367,42 +367,49 @@ export function createFreakCompanion({
 
     const legs = [];
     for (const side of [-1, 1]) {
-      // Dianteiras: ombros musculosos, cotovelos definidos e patas pousadas no chão.
-      ellipsoid('músculo do ombro', [side * 0.335, 0.91, 0.43], [0.205, 0.31, 0.285], fur);
-      const frontElbow = [side * 0.355, 0.43, 0.54];
-      const frontPaw = [side * 0.37, 0.135, 0.72];
-      segment('braço dianteiro', [side * 0.335, 0.98, 0.44], frontElbow, 0.145, 0.105, fur);
-      ellipsoid('cotovelo dianteiro', frontElbow, [0.112, 0.13, 0.125], tawny);
-      segment('antebraço dianteiro', frontElbow, [side * 0.37, 0.20, 0.68], 0.105, 0.09, fur);
-      ellipsoid('pata dianteira', frontPaw, [0.15, 0.105, 0.205], pawMat);
+      // Dianteira: pivô no ombro para a passada alternada; os volumes ficam no mesmo grupo.
+      const frontLeg = new THREE.Group();
+      frontLeg.name = side < 0 ? 'perna dianteira esquerda articulada' : 'perna dianteira direita articulada';
+      frontLeg.position.set(side * 0.335, 0.98, 0.44);
+      body.add(frontLeg);
+      ellipsoid('músculo do ombro', [0, -0.02, 0], [0.20, 0.30, 0.27], fur, frontLeg);
+      const frontElbow = [side * 0.018, -0.53, 0.09];
+      segment('braço dianteiro', [0, 0, 0], frontElbow, 0.14, 0.105, fur, frontLeg);
+      ellipsoid('cotovelo dianteiro', frontElbow, [0.108, 0.125, 0.12], tawny, frontLeg);
+      segment('antebraço dianteiro', frontElbow, [side * 0.028, -0.79, 0.24], 0.104, 0.09, fur, frontLeg);
+      ellipsoid('pata dianteira', [side * 0.03, -0.84, 0.28], [0.15, 0.105, 0.195], pawMat, frontLeg);
       for (let toe = -1; toe <= 1; toe++) {
-        ellipsoid('dedo dianteiro', [side * 0.37 + toe * 0.085, 0.105, 0.855], [0.047, 0.054, 0.092], pawMat);
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 9), clawMat);
+        ellipsoid('dedo dianteiro', [side * 0.03 + toe * 0.082, -0.865, 0.405], [0.045, 0.05, 0.085], pawMat, frontLeg);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.065, 9), clawMat);
         claw.name = 'garra dianteira';
-        claw.position.set(side * 0.37 + toe * 0.085, 0.092, 0.925);
+        claw.position.set(side * 0.03 + toe * 0.082, -0.87, 0.472);
         claw.rotation.x = Math.PI / 2;
         claw.castShadow = true;
-        body.add(claw);
+        frontLeg.add(claw);
       }
 
-      // Traseiras: coxas de leão mais largas e jarretes curvados, não quatro cilindros iguais.
-      ellipsoid('coxa traseira', [side * 0.335, 0.79, -0.57], [0.235, 0.34, 0.32], fur);
-      const rearHock = [side * 0.35, 0.34, -0.30];
-      const rearPaw = [side * 0.36, 0.13, -0.08];
-      segment('perna superior traseira', [side * 0.335, 0.88, -0.57], rearHock, 0.16, 0.095, fur);
-      ellipsoid('jarrete traseiro', rearHock, [0.105, 0.12, 0.12], tawny);
-      segment('metatarso traseiro', rearHock, [side * 0.36, 0.20, -0.12], 0.085, 0.095, fur);
-      ellipsoid('pata traseira', rearPaw, [0.15, 0.10, 0.19], pawMat);
+      // Traseira: coxa mais larga, joelho alto e jarrete avançado, como a locomoção felina.
+      const rearLeg = new THREE.Group();
+      rearLeg.name = side < 0 ? 'perna traseira esquerda articulada' : 'perna traseira direita articulada';
+      rearLeg.position.set(side * 0.335, 0.88, -0.57);
+      body.add(rearLeg);
+      ellipsoid('coxa traseira', [0, -0.08, 0], [0.225, 0.33, 0.31], fur, rearLeg);
+      const rearHock = [side * 0.018, -0.55, 0.25];
+      segment('perna superior traseira', [0, 0, 0], rearHock, 0.15, 0.092, fur, rearLeg);
+      ellipsoid('jarrete traseiro', rearHock, [0.10, 0.115, 0.11], tawny, rearLeg);
+      segment('metatarso traseiro', rearHock, [side * 0.025, -0.78, 0.44], 0.082, 0.092, fur, rearLeg);
+      ellipsoid('pata traseira', [side * 0.025, -0.82, 0.48], [0.145, 0.10, 0.18], pawMat, rearLeg);
       for (let toe = -1; toe <= 1; toe++) {
-        ellipsoid('dedo traseiro', [side * 0.36 + toe * 0.08, 0.105, 0.035], [0.045, 0.052, 0.082], pawMat);
-        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.065, 9), clawMat);
+        ellipsoid('dedo traseiro', [side * 0.025 + toe * 0.078, -0.84, 0.595], [0.043, 0.05, 0.075], pawMat, rearLeg);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.015, 0.06, 9), clawMat);
         claw.name = 'garra traseira';
-        claw.position.set(side * 0.36 + toe * 0.08, 0.09, 0.095);
+        claw.position.set(side * 0.025 + toe * 0.078, -0.855, 0.655);
         claw.rotation.x = Math.PI / 2;
         claw.castShadow = true;
-        body.add(claw);
+        rearLeg.add(claw);
       }
-      legs.push({ leg: new THREE.Group(), side, front: true, frontElbow, frontPaw, rearHock, rearPaw });
+
+      legs.push({ leg: frontLeg, side, front: true }, { leg: rearLeg, side, front: false });
     }
 
     // Cauda flexível com ponta de penas, em vez da esfera solta na extremidade.
@@ -554,14 +561,10 @@ export function createFreakCompanion({
     if (moving) play('walk');
     else play('idle');
     if (fallbackMode && fallbackLegs.length) {
-      const gait = moving ? Math.sin(elapsed * 7.2) * 0.10 : Math.sin(elapsed * 1.4) * 0.004;
+      const gait = moving ? Math.sin(elapsed * 7.2) * 0.16 : Math.sin(elapsed * 1.4) * 0.002;
       for (const item of fallbackLegs) {
-        const phase = item.side < 0 ? 1 : -1;
-        const limbSwing = gait * phase;
-        const front = item.front;
-        const z = front ? 0.44 : -0.57;
-        const upper = item.leg;
-        upper.rotation.x = limbSwing;
+        const diagonalPhase = item.side * (item.front ? 1 : -1);
+        item.leg.rotation.x = gait * diagonalPhase;
       }
     }
 

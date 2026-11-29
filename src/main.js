@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { buildWorld } from './world.js?v=library-monumental-20261127b';
+import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=urban-horizon-continuity-20261127a';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
@@ -9,12 +9,12 @@ import { buildTrainingRoom } from './training-room.js?v=shabti-startup-optimized
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
 import { createStaffLeopard } from './staff-leopard.js?v=leopard-local-glb-20261128a';
-import { createFreakCompanion } from './freak-bot.js?v=freak-npc-20261128a';
+import { createFreakCompanion } from './freak-bot.js?v=freak-fallback-20261128a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
-import { createThirdPersonController } from './third-person.js?v=brooklyn-teleport-unlocked-20261128b';
+import { createThirdPersonController } from './third-person.js?v=freak-roof-surface-20261128a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -122,6 +122,8 @@ const waterfrontEnvironment = buildWaterfrontEnvironment({
 // caminhos e portais quando cada sala for criada, sem reconstruir o controlador.
 const stairRamps = [];
 const walkablePlatforms = [
+  // Patamar inferior da escada, elevado apenas 16 cm em relação ao pátio.
+  { minX: 22.3, maxX: 27.7, minZ: 10.3, maxZ: 15.7, height: 0.16 },
   // Patamar alargado: liga o último degrau à face aberta do telhado.
   { minX: 22.45, maxX: 30.55, minZ: 8.25, maxZ: 13.75, height: 13.10 },
   // Passarela elevada que conduz do patamar até o portal da mansão.

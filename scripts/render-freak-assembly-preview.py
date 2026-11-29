@@ -1,5 +1,5 @@
 import bpy
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from pathlib import Path
 
 LION = Path("assets/models/vinish-lion-freak.glb")
@@ -28,7 +28,8 @@ def make_root(name, objects, scale):
     for obj in top_level:
         world = obj.matrix_world.copy()
         obj.parent = root
-        obj.matrix_world = world
+        obj.matrix_parent_inverse = Matrix.Identity(4)
+        obj.matrix_basis = world
     root.scale = (scale, scale, scale)
     bpy.context.view_layer.update()
     return root
@@ -116,7 +117,8 @@ camera_data.ortho_scale = 4.7
 scene.camera = camera
 
 scene.render.engine = "BLENDER_EEVEE_NEXT"
-scene.eevee.taa_render_samples = 64
+if hasattr(scene, "eevee"):
+    scene.eevee.taa_render_samples = 64
 scene.render.resolution_x = 1280
 scene.render.resolution_y = 960
 scene.render.resolution_percentage = 100

@@ -5,6 +5,12 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/vendor-freak-models.yml"
+  pull_request:
+    branches: [main]
+    paths:
+      - "src/freak-bot.js"
+      - "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md"
+      - ".github/workflows/vendor-freak-models.yml"
 
 permissions:
   contents: write

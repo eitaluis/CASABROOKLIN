@@ -135,6 +135,16 @@ bpy.context.view_layer.objects.active = wings_obj
 bpy.ops.object.modifier_apply(modifier=wing_armature_modifiers[0].name)
 for group in list(wings_obj.vertex_groups):
     wings_obj.vertex_groups.remove(group)
+
+# The Falcon's chest sits closer to its head than the Lion's shoulders do.
+# Move the baked feather brushes back onto the lion's upper back and raise them
+# above the spine. Stretch only along the body axis to give the brush feathers
+# a long dorsal run while preserving their individual source feather silhouettes.
+wings_obj.location.y += 0.16
+wings_obj.location.z -= 0.34
+wings_obj.scale.z = 1.45
+bpy.context.view_layer.update()
+
 wings_obj.name = "FreakDorsalWings_Static"
 wings_obj.data.name = "FreakDorsalWings_Static_Mesh"
 
@@ -174,6 +184,9 @@ report = {
     "dorsalWingPose": {
         "Wing_Arm_L_rotation_y_radians": 1.5707963267948966,
         "Wing_Arm_R_rotation_y_radians": -1.5707963267948966,
+        "bakedMeshOffset_y": 0.16,
+        "bakedMeshOffset_z": -0.34,
+        "bakedMeshScale_z": 1.45,
         "geometryBakedStatic": True,
         "headNeckJawRemainSkinned": True
     },

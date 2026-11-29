@@ -517,14 +517,16 @@ Estudo de referência: [TRAINING-ROOM-STUDY.md](TRAINING-ROOM-STUDY.md).
 - [x] Substituir as hastes douradas por asas dorsais horizontais com duas fileiras de cerdas, conforme a descrição de *O Trono de Fogo*.
 - [x] Reconstruir o fallback quadrúpede com tronco contínuo, articulação independente das quatro pernas, jarretes e patas menores.
 - [x] Baixar e versionar no repositório os GLBs oficiais Lion e Peregrine Falcon, com atribuição CC BY 4.0 local.
-- [x] Extrair por pesos de skin 12.021 faces de cabeça/pescoço/mandíbula e 15.136 faces de asas/penas, preservando armature, materiais e clipes.
-- [x] Substituir a montagem procedural e os hotlinks pelo corpo Lion local e pelas partes falconídeas extraídas, carregados no mesmo runtime em desktop/mobile.
+- [x] Extrair por pesos de skin 12.021 faces de cabeça/pescoço/mandíbula e 15.136 faces de asas/penas, preservando materiais e clipes da origem.
+- [x] Manter cabeça/pescoço/mandíbula skinned e animáveis; girar os roots das asas +90°/−90° sobre Y, dobrando os conjuntos para trás sobre o dorso.
+- [x] Aplicar o modificador Armature apenas à malha de penas, convertendo a pose dorsal em geometria estática horizontal ao longo das costas do leão.
+- [x] Substituir a montagem procedural e os hotlinks pelo corpo Lion local, cabeça falconídea animável e penas dorsais extraídas, carregados no mesmo runtime em desktop/mobile.
 - [x] Ocultar a malha de cabeça original do leão mantendo o pivô Head; mapear Lion Idle/Walk/Run e Peregrine Idle/Walk/Call.
 - [x] Atualizar cache-busters de freak-bot.js, main.js e index.html.
 - [ ] Testar no navegador a subida completa, a saída para o patamar, a travessia da passarela e a permanência de Carter no chão.
 - [ ] Confirmar o atalho Freak em desktop, mobile paisagem e menu mobile retrato.
 - [ ] Confirmar carregamento dos três GLBs locais no GitHub Pages e que o NPC só aparece quando corpo e partes falconídeas estiverem prontos.
-- [ ] Inspecionar cabeça/pescoço extraídos no perfil/frente, junção ao corpo Lion, penas dorsais/posição das asas, materiais ferrugem/ocre e clips Idle/Walk/Call em desktop.
+- [ ] Inspecionar cabeça/pescoço extraídos no perfil/frente, junção ao corpo Lion, duas fileiras de penas agora dobradas ao longo do dorso, materiais ferrugem/ocre e clips Idle/Walk/Call em desktop.
 - [ ] Repetir QA de escala, interação, desempenho e paridade em celular paisagem.
 - [ ] Conferir posição/amarração do novo barco em relação à canoa de chegada, cais, cabeço e linha d'água.
 - [ ] Aprovação visual final do Freak e da canoa antes de iniciar a fase de voo.

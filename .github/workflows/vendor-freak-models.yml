@@ -113,8 +113,11 @@ jobs:
         run: |
           set -euo pipefail
           sudo apt-get update
-          sudo apt-get install -y blender
+          sudo apt-get install -y blender python3-numpy
+          blender --background --python-expr "import numpy; print('NumPy available:', numpy.__version__)"
           blender --background --python scripts/extract-freak-falcon-parts.py
+          test -s assets/models/vinish-peregrine-head-and-dorsal-wings.glb
+          test -s assets/models/freak-component-extraction.json
 
       - name: Add CC BY 4.0 attribution
         shell: bash
@@ -141,7 +144,7 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/vinish-lion-freak.glb assets/models/vinish-peregrine-falcon.glb assets/models/vinish-peregrine-head-and-dorsal-wings.glb assets/models/VINISH-MODELS-CC-BY-4.0.txt assets/models/freak-glb-import-report.json assets/models/freak-component-extraction.json
+          git add --all assets/models/
           if git diff --cached --quiet; then
             echo "No new model outputs or attribution changes."
           else

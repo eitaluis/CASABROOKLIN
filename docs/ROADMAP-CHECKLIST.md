@@ -503,8 +503,16 @@ Estudo de referência: [TRAINING-ROOM-STUDY.md](TRAINING-ROOM-STUDY.md).
 - [x] Construir uma segunda canoa aberta de papiro em módulo independente, sem substituir o barco de chegada de Carter e Sadie.
 - [x] Criar casco por feixes, laços de fibra, piso/assentos de esteira, olhais para cabos futuros e amarração ao píer.
 - [x] Integrar E/INTERAGIR e o prompt mobile para Freak e sua canoa em qualquer zona.
-- [x] Atualizar os cache-busters de `src/main.js` e `index.html`, registrando a fonte CC BY 4.0.
-- [ ] Confirmar carregamento do GLB do leão e CORS no GitHub Pages; a origem remota tem dois hosts de tentativa e ainda requer teste real.
+- [x] Corrigir a ordem do carregamento: usar primeiro o endereço GLB indicado pelo botão oficial de download da página Wildlife de Vinish.dev.
+- [x] Adicionar um corpo quadrúpede local de contingência, com cabeça de falcão e asas dorsais, para impedir que Freak desapareça se os dois hosts do GLB falharem.
+- [x] Reorientar o final da escada para leste (+X), longe da parede, e ampliar o patamar de saída no telhado.
+- [x] Conectar fisicamente o patamar ampliado à passarela do portal, com áreas caminháveis distintas e guarda-corpos nas bordas externas.
+- [x] Corrigir a altura lógica da escada para usar o topo dos degraus, não o centro da geometria.
+- [x] Fazer o controlador escolher a superfície mais próxima entre degrau, patamar e passarela, evitando snap incorreto e queda na saída.
+- [x] Posicionar Freak no patamar aberto, de frente para Carter ao chegar pelo topo.
+- [x] Atualizar cache-busters de world.js, third-person.js, freak-bot.js, main.js e index.html.
+- [ ] Testar no navegador a subida completa, a saída para o patamar, a travessia da passarela e a permanência de Carter no chão.
+- [ ] Confirmar carregamento do GLB principal/CORS no GitHub Pages; caso os hosts falhem, conferir que o fallback local aparece corretamente.
 - [ ] Inspecionar cabeça de falcão, junção na juba, proporção das asas, recoloração, posição no patamar e clips Idle/Walk em desktop.
 - [ ] Repetir QA de escala, interação, desempenho e paridade em celular paisagem.
 - [ ] Conferir posição/amarração do novo barco em relação à canoa de chegada, cais, cabeço e linha d'água.

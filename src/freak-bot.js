@@ -3,9 +3,10 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Freak — NPC companheiro da Brooklyn House.
 // Base anatómica: Lion, Vinish.dev, CC BY 4.0. A cabeça falconídea e as asas dorsais
 // são complementos originais do projeto, guiados pela descrição de O Trono de Fogo.
+// Link conferido no botão oficial "Download GLB" da página Wildlife de Vinish.dev.
 const LION_URLS = [
-  'https://vinish-models.pages.dev/wildlife/lion.glb',
-  'https://models.vinish.dev/wildlife/lion.glb'
+  'https://models.vinish.dev/wildlife/lion.glb',
+  'https://vinish-models.pages.dev/wildlife/lion.glb'
 ];
 const LION_CREDIT = '"Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0; recolored and adapted with an original falcon head and dorsal feather wings.';
 
@@ -15,12 +16,12 @@ export function createFreakCompanion({
   colliders = [],
   interactables = [],
   onMessage = () => {},
-  home = [25.8, 12.88, 15.0]
+  home = [28.55, 13.10, 11.0]
 }) {
   const root = new THREE.Group();
   root.name = 'Freak — grifo egípcio companheiro';
   root.position.set(home[0], home[1], home[2]);
-  root.rotation.y = -Math.PI / 2;
+  root.rotation.y = -Math.PI / 2; // Freak olha para oeste, de frente para Carter ao sair da escada.
   root.userData.credit = LION_CREDIT;
   scene.add(root);
 
@@ -37,6 +38,8 @@ export function createFreakCompanion({
 
   let model = null;
   let mixer = null;
+  let fallbackLegs = [];
+  let fallbackMode = false;
   let actions = {};
   let activeAction = null;
   let headPivot = null;
@@ -292,11 +295,110 @@ export function createFreakCompanion({
     activeAction = action;
   }
 
+  // Plano B local: se os dois hosts do GLB falharem, Freak continua visível
+  // com corpo quadrúpede orgânico de geometria lisa, cabeça de falcão e asas dorsais.
+  // É um fallback de disponibilidade, não substitui a inspeção do asset principal.
+  function buildFallbackLion() {
+    const body = new THREE.Group();
+    body.name = 'Freak — corpo quadrúpede de contingência';
+    const fur = new THREE.MeshStandardMaterial({ color: 0xa95132, roughness: 0.88 });
+    const mane = new THREE.MeshStandardMaterial({ color: 0x54291f, roughness: 0.94 });
+    const tawny = new THREE.MeshStandardMaterial({ color: 0xb9744b, roughness: 0.9 });
+    const pawMat = new THREE.MeshStandardMaterial({ color: 0x6f3428, roughness: 0.92 });
+
+    function ellipsoid(name, position, scale, material, parent = body) {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.scale.set(...scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      parent.add(mesh);
+      return mesh;
+    }
+
+    ellipsoid('tronco ferrugem', [0, 0.88, -0.08], [0.49, 0.48, 0.91], fur);
+    ellipsoid('peito musculoso', [0, 0.89, 0.52], [0.47, 0.48, 0.53], tawny);
+    ellipsoid('garupa poderosa', [0, 0.88, -0.62], [0.47, 0.48, 0.48], fur);
+    ellipsoid('linha inferior do ventre', [0, 0.53, -0.03], [0.35, 0.19, 0.67], rustMaterials.cream);
+
+    ellipsoid('base da juba escura', [0, 1.08, 0.58], [0.58, 0.61, 0.52], mane);
+    for (let i = 0; i < 13; i++) {
+      const angle = i / 13 * Math.PI * 2;
+      const x = Math.cos(angle) * 0.43;
+      const y = 1.03 + Math.sin(angle) * 0.43;
+      const z = 0.56 + Math.sin(angle * 2) * 0.12;
+      const tuft = ellipsoid('mecha arredondada da juba', [x, y, z], [0.16, 0.21, 0.17], i % 3 ? mane : rustMaterials.dark);
+      tuft.rotation.z = Math.sin(angle) * 0.34;
+    }
+    for (let i = 0; i < 5; i++) {
+      ellipsoid('tufo de peito', [(i - 2) * 0.13, 0.61, 0.83], [0.095, 0.16, 0.12], i % 2 ? tawny : mane);
+    }
+
+    const legs = [];
+    for (const side of [-1, 1]) {
+      for (const front of [true, false]) {
+        const leg = new THREE.Group();
+        leg.name = (front ? 'membro dianteiro ' : 'membro traseiro ') + (side < 0 ? 'esquerdo' : 'direito');
+        leg.position.set(side * (front ? 0.32 : 0.31), 0.72, front ? 0.52 : -0.62);
+        body.add(leg);
+
+        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.42, 16, 1), fur);
+        upper.name = 'coxa do membro';
+        upper.position.y = -0.18;
+        upper.castShadow = true;
+        upper.receiveShadow = true;
+        leg.add(upper);
+
+        ellipsoid('articulação muscular', [0, -0.38, 0.015], [0.115, 0.14, 0.13], tawny, leg);
+        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 0.31, 14, 1), fur);
+        lower.name = 'canela do membro';
+        lower.position.set(0, -0.52, 0.045);
+        lower.castShadow = true;
+        lower.receiveShadow = true;
+        leg.add(lower);
+
+        ellipsoid('pata larga', [0, -0.665, 0.10], [0.15, 0.105, 0.19], pawMat, leg);
+        for (let toe = -1; toe <= 1; toe++) {
+          ellipsoid('dedo da pata', [toe * 0.075, -0.69, 0.225], [0.052, 0.062, 0.09], tawny, leg);
+          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 8), rustMaterials.cream);
+          claw.position.set(toe * 0.075, -0.70, 0.29);
+          claw.rotation.x = Math.PI / 2;
+          leg.add(claw);
+        }
+        legs.push({ leg, side, front });
+      }
+    }
+
+    addTube(body, [
+      [0, 1.0, -0.92], [0.04, 1.12, -1.25],
+      [0.08, 1.18, -1.58], [0.02, 1.28, -1.86]
+    ], fur, 0.075, 30, 9);
+    ellipsoid('tufo da cauda', [0.02, 1.29, -1.91], [0.105, 0.13, 0.19], mane);
+
+    const falcon = buildFalconHead(body);
+    falcon.position.set(0, 1.20, 0.88);
+    headPivot = falcon;
+    [leftWing, rightWing] = buildDorsalWings(body);
+    root.add(body);
+    model = body;
+    fallbackLegs = legs;
+    fallbackMode = true;
+    loaded = true;
+    failed = false;
+    root.userData.loaded = true;
+    root.userData.fallback = true;
+    root.userData.fallbackReason = 'O GLB remoto não respondeu em nenhum dos hosts.';
+    return body;
+  }
+
   function attachLion(gltf) {
     if (disposed) return;
     model = gltf.scene;
     model.name = 'corpo de leão de Freak — asset Vinish.dev adaptado';
     model.scale.setScalar(1.12);
+    fallbackMode = false;
+    fallbackLegs = [];
     recolorLion(model);
     root.add(model);
     const head = addFalconHeadToLion(model);
@@ -319,12 +421,21 @@ export function createFreakCompanion({
 
   function loadFrom(urlIndex = 0) {
     if (disposed || urlIndex >= LION_URLS.length) {
-      failed = true;
-      root.userData.loadError = true;
-      if (!messageSent) {
-        messageSent = true;
-        console.warn('CASABROOKLIN: não foi possível carregar o asset do Freak em nenhum dos hosts Vinish.dev.');
-        onMessage('Freak não carregou nesta conexão. Recarregue a área para tentar novamente.');
+      try {
+        buildFallbackLion();
+        console.warn('CASABROOKLIN: GLB remoto do Freak indisponível; ativando corpo local de contingência.');
+        if (!messageSent) {
+          messageSent = true;
+          onMessage('Freak apareceu em modo de contingência. O modelo completo será carregado quando a conexão com o fornecedor responder.');
+        }
+      } catch (fallbackError) {
+        failed = true;
+        root.userData.loadError = true;
+        console.error('CASABROOKLIN: o GLB e o fallback local de Freak falharam.', fallbackError);
+        if (!messageSent) {
+          messageSent = true;
+          onMessage('Não foi possível montar Freak nesta sessão. Verifique a conexão e recarregue a página.');
+        }
       }
       return;
     }
@@ -389,8 +500,8 @@ export function createFreakCompanion({
       const step = Math.min(distance - 2.3, 1.35 * dt);
       const next = root.position.clone().addScaledVector(direction, step);
       // Freak permanece no patamar seguro; esta primeira fase não cria navegação aérea.
-      next.x = THREE.MathUtils.clamp(next.x, 23.2, 27.25);
-      next.z = THREE.MathUtils.clamp(next.z, 12.35, 15.65);
+      next.x = THREE.MathUtils.clamp(next.x, 25.45, 30.0);
+      next.z = THREE.MathUtils.clamp(next.z, 8.55, 13.35);
       if (!isBlocked(next) && step > 0.001) {
         root.position.copy(next);
         root.rotation.y = Math.atan2(direction.x, direction.z);
@@ -400,6 +511,13 @@ export function createFreakCompanion({
 
     if (moving) play('walk');
     else play('idle');
+    if (fallbackMode && fallbackLegs.length) {
+      const gait = moving ? Math.sin(elapsed * 7.2) * 0.34 : Math.sin(elapsed * 1.4) * 0.012;
+      for (const item of fallbackLegs) {
+        const phase = item.front === (item.side < 0) ? 1 : -1;
+        item.leg.rotation.x = gait * phase;
+      }
+    }
 
     if (distance < 9.0) {
       const desiredYaw = Math.atan2(dx, dz) - root.rotation.y;

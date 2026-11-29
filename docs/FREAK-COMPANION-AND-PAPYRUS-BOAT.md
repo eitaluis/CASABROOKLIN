@@ -9,7 +9,8 @@
 
 ### Canônico textual
 - Freak é um grifo egípcio com corpo de leão e cabeça de falcão.
-- Sua aparência é ferrugem/vermelha e dourada, com asas posicionadas no dorso e descritas como incomuns, não como as asas laterais convencionais dos grifos medievais.
+- Em *O Trono de Fogo*, Carter descreve a versão egípcia com asas sobre o dorso, longas, horizontais e eriçadas como escovas metálicas invertidas; o friso apresenta vestígios de vermelho e dourado no pelo.
+- A asa dorsal não deve ser substituída por um par de asas laterais abertas no estilo dos grifos medievais.
 - Em *A Sombra da Serpente*, Freak transporta o grupo rebocando uma embarcação de papiro.
 - A criatura e a embarcação são entidades distintas: Freak voa e puxa o barco.
 
@@ -88,7 +89,24 @@ A cena, o NPC, o barco, a lógica de interação e as animações são compartil
 - Nenhum modelo, textura, asset, personagem ou desenho de cenário foi modificado; a pesquisa visual/canônica não se aplica a esta correção técnica de locomoção e navegação.
 - Desktop e mobile usam o mesmo controlador, posição de chegada e lógica; somente a forma de acionar difere (tecla/menu).
 
-## 8. QA pendente
+## 8. Refinamento visual de Freak — 29/11/2026
+
+### Referência textual e seleção de assets
+- A descrição usada como base vem de *The Throne of Fire* (capítulo inicial da ida ao Brooklyn Museum): corpo de leão, cabeça de falcão e asas no alto do dorso, longas, horizontais e eriçadas. O friso conserva vestígios de vermelho e dourado. A passagem está disponível no excerto publicado por Bookreporter: https://www.bookreporter.com/reviews/the-throne-of-fire-the-kane-chronicles-book-2/excerpt
+- A página oficial de Rick Riordan identifica *The Throne of Fire: The Graphic Novel* como adaptação de Orpheus Collar; não foi encontrada nela uma imagem oficial isolada de Freak, portanto não se atribui um desenho específico ao autor gráfico: https://rickriordan.com/book/the-throne-of-fire-the-graphic-novel/
+- O asset Lion de Vinish.dev permanece a base corporal aprovada (CC BY 4.0, 30.859 tris, GLB 1,7 MB). Nenhum novo binário externo foi incluído.
+- O Griffin de Vinish.dev foi analisado como alternativa: 79.867 tris, GLB 3,3 MB, CC BY 4.0, mas tem cabeça de águia e asas de penas convencionais; não corresponde à anatomia dorsal descrita no livro e não foi integrado.
+- O Griffin High Detail do Grab3D foi rejeitado: 800 mil tris, GLB 28 MB, 4K, pose estática sem rig, cabeça de águia, asas douradas convencionais e peitoral ornamental; custo e desenho inadequados para esta versão mobile-first.
+
+### Mudanças no código
+- Reduzida a massa escura da juba no fallback; as mechas passaram de esferas isoladas para penas/tufo alongado assentado atrás da cabeça.
+- Reconstruída a cabeça para leitura de falcão: crânio estreito, máscara facial, cera do bico, bico superior longo e curvo, mandíbula inferior móvel, olhos âmbar laterais e crista curta voltada para trás.
+- Substituídas as duas hastes douradas por um par de asas-escova baixas e horizontais no dorso, com duas fileiras de cerdas finas em ferrugem, marrom e ocre.
+- Refeito o corpo local de contingência: tronco leonino contínuo, ombros e coxas diferenciados, quatro patas com pivôs de articulação, jarretes traseiros, dedos e garras menores, cauda afilada com penas terminais.
+- A mesma cabeça e o mesmo conjunto de asas são usados na base GLB aprovada; a recoloração do corpo foi aquecida para tons ferrugem e castanho-avermelhados.
+- Voo, montaria, mudança de proporções de Carter, barco e lógica de interação não foram alterados. Desktop e mobile compartilham a mesma geometria e animação.
+
+## 9. QA pendente
 
 1. Testar no navegador a subida completa, chegada ao último degrau, saída para leste, giro no patamar e caminho de retorno pela passarela.
 2. Confirmar que Carter não cai nem é puxado para a altura da escada quando já está no patamar/passarela.
@@ -99,6 +117,6 @@ A cena, o NPC, o barco, a lógica de interação e as animações são compartil
 7. Conferir a canoa, a água, o cabo de amarração e a distância em relação ao barco de chegada.
 8. Não marcar nenhum dos dois como visualmente aprovado antes da inspeção real.
 
-## 9. Fora do escopo atual
+## 10. Fora do escopo atual
 
 Montar Freak diretamente, embarcar Carter ou passageiros, ligar os cabos entre grifo e barco, rebocar, decolar, controlar altura/direção, planar, pousar ou construir qualquer HUD de voo. Esses sistemas serão estruturados numa fase posterior.

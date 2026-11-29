@@ -122,8 +122,10 @@ const waterfrontEnvironment = buildWaterfrontEnvironment({
 // caminhos e portais quando cada sala for criada, sem reconstruir o controlador.
 const stairRamps = [];
 const walkablePlatforms = [
-  { minX: 22.2, maxX: 27.8, minZ: 10.2, maxZ: 15.8, height: 13.05 },
-  { minX: -0.2, maxX: 25.2, minZ: 10.7, maxZ: 13.5, height: 13.05 },
+  // Patamar alargado: liga o último degrau à face aberta do telhado.
+  { minX: 22.45, maxX: 30.55, minZ: 8.25, maxZ: 13.75, height: 13.10 },
+  // Passarela elevada que conduz do patamar até o portal da mansão.
+  { minX: -0.2, maxX: 25.25, minZ: 10.7, maxZ: 13.5, height: 13.16 },
   { minX: -14.4, maxX: 14.4, minZ: -10.4, maxZ: 9.7, height: 13.175 }
 ];
 const walkableCurves = [];
@@ -538,7 +540,7 @@ const freakBot = createFreakCompanion({
   colliders,
   interactables,
   onMessage: message => toast(message),
-  home: [25.8, 12.88, 15.0]
+  home: [28.55, 13.10, 11.0]
 });
 const freakPapyrusBoat = buildFreakPapyrusBoat({ THREE, scene, interactables });
 

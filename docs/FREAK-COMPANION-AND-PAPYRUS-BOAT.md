@@ -47,6 +47,7 @@ Se ambos os hosts remotos falharem, o módulo constrói um corpo quadrúpede de 
 - O workflow `.github/workflows/vendor-freak-models.yml` foi preparado para baixar os dois GLBs diretamente dos links oficiais para `assets/models/`, validar o cabeçalho GLB 2.0 e registrar quantidade de nós, meshes, skins e clipes.
 - A integração do runtime permanece pendente até que os binários sejam efetivamente armazenados e a hierarquia/nomeação do GLB do falcão seja inspecionada. Não assumir que a cabeça está em um nó separado sem essa inspeção.
 - O pipeline instala também `python3-numpy` no runner Blender, dependência obrigatória do importador glTF do Blender 5; valida explicitamente a saída do GLB extraído antes do commit.
+- O importer do Blender pode dividir um mesh glTF em mais de um objeto de cena; o extrator agora seleciona a malha com modificador Armature e registra os objetos importados para auditoria.
 - Depois da aquisição, a montagem prevista é: corpo/locomoção do Lion; cabeça e cera/bico do falcão; conjuntos de penas/asa do falcão reorganizados sobre o dorso no formato dorsal descrito no livro. Não exibir o falcão inteiro, não duplicar o corpo e não manter as cápsulas procedurais anteriores como substituto final.
 
 

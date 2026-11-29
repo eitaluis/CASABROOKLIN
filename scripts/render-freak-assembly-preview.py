@@ -81,25 +81,27 @@ bpy.context.view_layer.update()
 # Keep the same authored materials but tint the falcon's feather palette toward
 # the Egyptian rust/ochre description. This is only a review render.
 for material in bpy.data.materials:
-    if not material.use_nodes:
-        continue
-    principled = next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
-    if principled is None:
-        continue
     name = material.name.lower()
-    color_input = principled.inputs.get("Base Color")
-    if color_input is None or color_input.is_linked:
-        continue
     if name == "plumage":
-        color_input.default_value = (0.63, 0.23, 0.12, 1.0)
-        material.diffuse_color = (0.63, 0.23, 0.12, 1.0)
+        tint = (0.63, 0.23, 0.12, 1.0)
     elif name == "feather":
-        color_input.default_value = (0.74, 0.43, 0.19, 1.0)
-        material.diffuse_color = (0.74, 0.43, 0.19, 1.0)
+        tint = (0.74, 0.43, 0.19, 1.0)
     elif name == "beak":
-        material.diffuse_color = (0.12, 0.075, 0.05, 1.0)
-    elif name == "mane":
-        material.diffuse_color = (0.32, 0.13, 0.08, 1.0)
+        tint = (0.12, 0.075, 0.05, 1.0)
+    elif "fur_mane" in name:
+        tint = (0.32, 0.13, 0.08, 1.0) if "dark" in name else (0.50, 0.23, 0.13, 1.0)
+    elif "fur_lion" in name:
+        tint = (0.58, 0.23, 0.13, 1.0) if "light" not in name else (0.70, 0.35, 0.20, 1.0)
+    else:
+        tint = None
+    if tint is None:
+        continue
+    material.diffuse_color = tint
+    if material.use_nodes:
+        principled = next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+        color_input = principled.inputs.get("Base Color") if principled else None
+        if color_input is not None and not color_input.is_linked:
+            color_input.default_value = tint
 
 # Floor and studio lighting.
 scene = bpy.context.scene
@@ -152,6 +154,14 @@ scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = str(OUTPUT)
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
+
+# Save a second rear three-quarter view to inspect the dorsal brush feathers.
+camera.location = (-3.8, 2.25, -4.2)
+target_point = Vector((0, 0.92, -0.12))
+direction = target_point - camera.location
+camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+scene.render.filepath = "/tmp/freak-assembly-preview-rear.png"
+bpy.ops.render.render(write_still=True)
 
 # Record diagnostic counts in the log.
 meshes = [obj for obj in falcon_objects if obj.type == "MESH"]

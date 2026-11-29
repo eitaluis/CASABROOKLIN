@@ -79,8 +79,10 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       };
     }
 
-    // A escada exterior é helicoidal. Guardamos a superfície da volta mais próxima
-    // e comparamos com o patamar/plataforma, evitando snap de volta à escada na saída.
+    // A escada exterior é helicoidal. Guardamos a volta mais próxima e preservamos
+    // sua continuidade quando Carter já está sobre os degraus.
+    // O patamar inferior se sobrepõe em planta ao anel da escada; sem esta prioridade,
+    // sua diferença vertical zero vence sempre e mantém Carter preso em y=0,16 m.
     let spiralSurface = null;
     if (spiralStair) {
       const dx = x - spiralStair.centerX;
@@ -99,7 +101,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
           if (!closest || difference < closest.difference) closest = { height, difference };
         }
         if (closest && closest.difference <= 1.35) {
-          spiralSurface = { height: closest.height, raised: true };
+          spiralSurface = {
+            height: closest.height,
+            raised: true,
+            difference: closest.difference
+          };
         }
       }
     }
@@ -137,6 +143,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     const platformSurface = platforms.length
       ? { height: platforms[0].height, raised: true }
       : null;
+    // A diferença de até 42 cm absorve a transição entre os degraus (16,6 cm por
+    // passo) e mantém a subida contínua; longe do anel, o patamar continua vencendo.
+    if (spiralSurface && spiralSurface.difference <= 0.42) {
+      return { height: spiralSurface.height, raised: true };
+    }
     if (spiralSurface && platformSurface) {
       return Math.abs(spiralSurface.height - currentY) <= Math.abs(platformSurface.height - currentY)
         ? spiralSurface

@@ -45,13 +45,20 @@
     "Wing_Hand_R"
   ],
   "dorsalWingPose": {
-    "Wing_Arm_L_rotation_y_radians": 1.5707963267948966,
-    "Wing_Arm_R_rotation_y_radians": -1.5707963267948966,
-    "bakedMeshOffset_y": 0.16,
-    "bakedMeshOffset_z": -0.34,
-    "bakedMeshScale_z": 1.45,
-    "geometryBakedStatic": true,
-    "headNeckJawRemainSkinned": true
+    "sourceRigPosePreserved": true,
+    "nativeFoldClips": [
+      "Idle",
+      "Walk",
+      "Call"
+    ],
+    "nativeFlightClipsDeferred": [
+      "Fly",
+      "Glide"
+    ],
+    "geometryBakedStatic": false,
+    "headNeckJawRemainSkinned": true,
+    "dorsalWingsRemainSkinned": true,
+    "customBoneRotations": []
   },
   "sourceMaterials": [
     "Beak",
@@ -62,5 +69,5 @@
     "Leg",
     "Plumage"
   ],
-  "outputBytes": 1525020
+  "outputBytes": 1755376
 }

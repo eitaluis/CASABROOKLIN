@@ -1567,7 +1567,7 @@
     ]
   },
   "vinish-peregrine-head-and-dorsal-wings.glb": {
-    "bytes": 1755376,
+    "bytes": 1525020,
     "triangleEstimate": 0,
     "nodeCount": 55,
     "meshCount": 2,
@@ -1980,8 +1980,27 @@
     "nodes": [
       {
         "index": 0,
+        "name": "FreakDorsalWings_Static",
+        "parent": 54,
+        "children": [],
+        "mesh": 0,
+        "skin": null,
+        "translation": [
+          0,
+          -0.3400000035762787,
+          -0.1599999964237213
+        ],
+        "rotation": null,
+        "scale": [
+          1,
+          1.4500000476837158,
+          1
+        ]
+      },
+      {
+        "index": 1,
         "name": "Jaw",
-        "parent": 1,
+        "parent": 2,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -1999,11 +2018,11 @@
         "scale": null
       },
       {
-        "index": 1,
+        "index": 2,
         "name": "Head",
-        "parent": 2,
+        "parent": 3,
         "children": [
-          0
+          1
         ],
         "mesh": null,
         "skin": null,
@@ -2025,11 +2044,11 @@
         ]
       },
       {
-        "index": 2,
+        "index": 3,
         "name": "Neck2",
-        "parent": 3,
+        "parent": 4,
         "children": [
-          1
+          2
         ],
         "mesh": null,
         "skin": null,
@@ -2047,11 +2066,11 @@
         "scale": null
       },
       {
-        "index": 3,
+        "index": 4,
         "name": "Neck1",
-        "parent": 34,
+        "parent": 35,
         "children": [
-          2
+          3
         ],
         "mesh": null,
         "skin": null,
@@ -2069,9 +2088,9 @@
         "scale": null
       },
       {
-        "index": 4,
+        "index": 5,
         "name": "Prim1_L",
-        "parent": 9,
+        "parent": 10,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2089,9 +2108,9 @@
         "scale": null
       },
       {
-        "index": 5,
+        "index": 6,
         "name": "Prim2_L",
-        "parent": 9,
+        "parent": 10,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2109,9 +2128,9 @@
         "scale": null
       },
       {
-        "index": 6,
+        "index": 7,
         "name": "Prim3_L",
-        "parent": 9,
+        "parent": 10,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2129,9 +2148,9 @@
         "scale": null
       },
       {
-        "index": 7,
+        "index": 8,
         "name": "Prim4_L",
-        "parent": 9,
+        "parent": 10,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2149,9 +2168,9 @@
         "scale": null
       },
       {
-        "index": 8,
+        "index": 9,
         "name": "Prim5_L",
-        "parent": 9,
+        "parent": 10,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2169,15 +2188,15 @@
         "scale": null
       },
       {
-        "index": 9,
+        "index": 10,
         "name": "Wing_Hand_L",
-        "parent": 15,
+        "parent": 16,
         "children": [
-          4,
           5,
           6,
           7,
-          8
+          8,
+          9
         ],
         "mesh": null,
         "skin": null,
@@ -2195,9 +2214,9 @@
         "scale": null
       },
       {
-        "index": 10,
+        "index": 11,
         "name": "Sec1_L",
-        "parent": 15,
+        "parent": 16,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2215,9 +2234,9 @@
         "scale": null
       },
       {
-        "index": 11,
+        "index": 12,
         "name": "Sec2_L",
-        "parent": 15,
+        "parent": 16,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2235,9 +2254,9 @@
         "scale": null
       },
       {
-        "index": 12,
+        "index": 13,
         "name": "Sec3_L",
-        "parent": 15,
+        "parent": 16,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2255,9 +2274,9 @@
         "scale": null
       },
       {
-        "index": 13,
+        "index": 14,
         "name": "Sec4_L",
-        "parent": 15,
+        "parent": 16,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2275,9 +2294,9 @@
         "scale": null
       },
       {
-        "index": 14,
+        "index": 15,
         "name": "Sec5_L",
-        "parent": 15,
+        "parent": 16,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2295,16 +2314,16 @@
         "scale": null
       },
       {
-        "index": 15,
+        "index": 16,
         "name": "Wing_Fore_L",
-        "parent": 18,
+        "parent": 19,
         "children": [
-          9,
           10,
           11,
           12,
           13,
-          14
+          14,
+          15
         ],
         "mesh": null,
         "skin": null,
@@ -2322,9 +2341,9 @@
         "scale": null
       },
       {
-        "index": 16,
+        "index": 17,
         "name": "Ter1_L",
-        "parent": 18,
+        "parent": 19,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2342,9 +2361,9 @@
         "scale": null
       },
       {
-        "index": 17,
+        "index": 18,
         "name": "Ter2_L",
-        "parent": 18,
+        "parent": 19,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2362,13 +2381,13 @@
         "scale": null
       },
       {
-        "index": 18,
+        "index": 19,
         "name": "Wing_Arm_L",
-        "parent": 34,
+        "parent": 35,
         "children": [
-          15,
           16,
-          17
+          17,
+          18
         ],
         "mesh": null,
         "skin": null,
@@ -2386,9 +2405,9 @@
         "scale": null
       },
       {
-        "index": 19,
+        "index": 20,
         "name": "Prim1_R",
-        "parent": 24,
+        "parent": 25,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2406,9 +2425,9 @@
         "scale": null
       },
       {
-        "index": 20,
+        "index": 21,
         "name": "Prim2_R",
-        "parent": 24,
+        "parent": 25,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2426,9 +2445,9 @@
         "scale": null
       },
       {
-        "index": 21,
+        "index": 22,
         "name": "Prim3_R",
-        "parent": 24,
+        "parent": 25,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2446,9 +2465,9 @@
         "scale": null
       },
       {
-        "index": 22,
+        "index": 23,
         "name": "Prim4_R",
-        "parent": 24,
+        "parent": 25,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2466,9 +2485,9 @@
         "scale": null
       },
       {
-        "index": 23,
+        "index": 24,
         "name": "Prim5_R",
-        "parent": 24,
+        "parent": 25,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2486,15 +2505,15 @@
         "scale": null
       },
       {
-        "index": 24,
+        "index": 25,
         "name": "Wing_Hand_R",
-        "parent": 30,
+        "parent": 31,
         "children": [
-          19,
           20,
           21,
           22,
-          23
+          23,
+          24
         ],
         "mesh": null,
         "skin": null,
@@ -2512,9 +2531,9 @@
         "scale": null
       },
       {
-        "index": 25,
+        "index": 26,
         "name": "Sec1_R",
-        "parent": 30,
+        "parent": 31,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2532,9 +2551,9 @@
         "scale": null
       },
       {
-        "index": 26,
+        "index": 27,
         "name": "Sec2_R",
-        "parent": 30,
+        "parent": 31,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2552,9 +2571,9 @@
         "scale": null
       },
       {
-        "index": 27,
+        "index": 28,
         "name": "Sec3_R",
-        "parent": 30,
+        "parent": 31,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2572,9 +2591,9 @@
         "scale": null
       },
       {
-        "index": 28,
+        "index": 29,
         "name": "Sec4_R",
-        "parent": 30,
+        "parent": 31,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2592,9 +2611,9 @@
         "scale": null
       },
       {
-        "index": 29,
+        "index": 30,
         "name": "Sec5_R",
-        "parent": 30,
+        "parent": 31,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2612,16 +2631,16 @@
         "scale": null
       },
       {
-        "index": 30,
+        "index": 31,
         "name": "Wing_Fore_R",
-        "parent": 33,
+        "parent": 34,
         "children": [
-          24,
           25,
           26,
           27,
           28,
-          29
+          29,
+          30
         ],
         "mesh": null,
         "skin": null,
@@ -2639,9 +2658,9 @@
         "scale": null
       },
       {
-        "index": 31,
+        "index": 32,
         "name": "Ter1_R",
-        "parent": 33,
+        "parent": 34,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2659,9 +2678,9 @@
         "scale": null
       },
       {
-        "index": 32,
+        "index": 33,
         "name": "Ter2_R",
-        "parent": 33,
+        "parent": 34,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2679,13 +2698,13 @@
         "scale": null
       },
       {
-        "index": 33,
+        "index": 34,
         "name": "Wing_Arm_R",
-        "parent": 34,
+        "parent": 35,
         "children": [
-          30,
           31,
-          32
+          32,
+          33
         ],
         "mesh": null,
         "skin": null,
@@ -2703,13 +2722,13 @@
         "scale": null
       },
       {
-        "index": 34,
+        "index": 35,
         "name": "Chest",
-        "parent": 50,
+        "parent": 51,
         "children": [
-          3,
-          18,
-          33
+          4,
+          19,
+          34
         ],
         "mesh": null,
         "skin": null,
@@ -2727,9 +2746,9 @@
         "scale": null
       },
       {
-        "index": 35,
+        "index": 36,
         "name": "Tail_L1",
-        "parent": 41,
+        "parent": 42,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2747,9 +2766,9 @@
         "scale": null
       },
       {
-        "index": 36,
+        "index": 37,
         "name": "Tail_L2",
-        "parent": 41,
+        "parent": 42,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2767,9 +2786,9 @@
         "scale": null
       },
       {
-        "index": 37,
+        "index": 38,
         "name": "Tail_L3",
-        "parent": 41,
+        "parent": 42,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2787,9 +2806,9 @@
         "scale": null
       },
       {
-        "index": 38,
+        "index": 39,
         "name": "Tail_R1",
-        "parent": 41,
+        "parent": 42,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2807,9 +2826,9 @@
         "scale": null
       },
       {
-        "index": 39,
+        "index": 40,
         "name": "Tail_R2",
-        "parent": 41,
+        "parent": 42,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2827,9 +2846,9 @@
         "scale": null
       },
       {
-        "index": 40,
+        "index": 41,
         "name": "Tail_R3",
-        "parent": 41,
+        "parent": 42,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2847,16 +2866,16 @@
         "scale": null
       },
       {
-        "index": 41,
+        "index": 42,
         "name": "Tail",
-        "parent": 50,
+        "parent": 51,
         "children": [
-          35,
           36,
           37,
           38,
           39,
-          40
+          40,
+          41
         ],
         "mesh": null,
         "skin": null,
@@ -2874,9 +2893,9 @@
         "scale": null
       },
       {
-        "index": 42,
+        "index": 43,
         "name": "Toes_L",
-        "parent": 43,
+        "parent": 44,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2894,11 +2913,11 @@
         "scale": null
       },
       {
-        "index": 43,
+        "index": 44,
         "name": "Tarsus_L",
-        "parent": 44,
+        "parent": 45,
         "children": [
-          42
+          43
         ],
         "mesh": null,
         "skin": null,
@@ -2916,11 +2935,11 @@
         "scale": null
       },
       {
-        "index": 44,
+        "index": 45,
         "name": "Shin_L",
-        "parent": 45,
+        "parent": 46,
         "children": [
-          43
+          44
         ],
         "mesh": null,
         "skin": null,
@@ -2938,11 +2957,11 @@
         "scale": null
       },
       {
-        "index": 45,
+        "index": 46,
         "name": "Thigh_L",
-        "parent": 50,
+        "parent": 51,
         "children": [
-          44
+          45
         ],
         "mesh": null,
         "skin": null,
@@ -2960,9 +2979,9 @@
         "scale": null
       },
       {
-        "index": 46,
+        "index": 47,
         "name": "Toes_R",
-        "parent": 47,
+        "parent": 48,
         "children": [],
         "mesh": null,
         "skin": null,
@@ -2980,11 +2999,11 @@
         "scale": null
       },
       {
-        "index": 47,
+        "index": 48,
         "name": "Tarsus_R",
-        "parent": 48,
+        "parent": 49,
         "children": [
-          46
+          47
         ],
         "mesh": null,
         "skin": null,
@@ -3002,11 +3021,11 @@
         "scale": null
       },
       {
-        "index": 48,
+        "index": 49,
         "name": "Shin_R",
-        "parent": 49,
+        "parent": 50,
         "children": [
-          47
+          48
         ],
         "mesh": null,
         "skin": null,
@@ -3024,11 +3043,11 @@
         "scale": null
       },
       {
-        "index": 49,
+        "index": 50,
         "name": "Thigh_R",
-        "parent": 50,
+        "parent": 51,
         "children": [
-          48
+          49
         ],
         "mesh": null,
         "skin": null,
@@ -3046,14 +3065,14 @@
         "scale": null
       },
       {
-        "index": 50,
+        "index": 51,
         "name": "Hips",
-        "parent": 51,
+        "parent": 52,
         "children": [
-          34,
-          41,
-          45,
-          49
+          35,
+          42,
+          46,
+          50
         ],
         "mesh": null,
         "skin": null,
@@ -3071,11 +3090,11 @@
         "scale": null
       },
       {
-        "index": 51,
+        "index": 52,
         "name": "Root",
         "parent": 54,
         "children": [
-          50
+          51
         ],
         "mesh": null,
         "skin": null,
@@ -3090,17 +3109,6 @@
           -2.928982756881431e-16,
           1
         ],
-        "scale": null
-      },
-      {
-        "index": 52,
-        "name": "FreakDorsalWings",
-        "parent": 54,
-        "children": [],
-        "mesh": 0,
-        "skin": 0,
-        "translation": null,
-        "rotation": null,
         "scale": null
       },
       {
@@ -3119,9 +3127,9 @@
         "name": "Armature",
         "parent": null,
         "children": [
-          52,
+          0,
           53,
-          51
+          52
         ],
         "mesh": null,
         "skin": null,

@@ -155,13 +155,18 @@ scene.render.filepath = str(OUTPUT)
 scene.render.film_transparent = False
 scene.view_settings.view_transform = "AgX"
 
-# Save a second rear three-quarter view to inspect the dorsal brush feathers.
+# Front three-quarter view: head, beak and neck transition.
+bpy.ops.render.render(write_still=True)
+print("Freak front preview written to", OUTPUT)
+
+# Rear three-quarter view: dorsal brush feathers and their attachment to the back.
 camera.location = (-3.8, 2.25, -4.2)
 target_point = Vector((0, 0.92, -0.12))
 direction = target_point - camera.location
 camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 scene.render.filepath = "/tmp/freak-assembly-preview-rear.png"
 bpy.ops.render.render(write_still=True)
+print("Freak rear preview written to", scene.render.filepath)
 
 # Record diagnostic counts in the log.
 meshes = [obj for obj in falcon_objects if obj.type == "MESH"]
@@ -172,6 +177,3 @@ print("Freak preview assembly:",
        "falconMeshes": len(meshes), "skinnedMeshes": len(skinned),
        "headBone": head_bone.name, "requiredBones": required_bones,
        "alignedHead": tuple(round(v, 4) for v in (armature.matrix_world @ head_bone.matrix).translation)})
-
-bpy.ops.render.render(write_still=True)
-print("Freak preview written to", OUTPUT)

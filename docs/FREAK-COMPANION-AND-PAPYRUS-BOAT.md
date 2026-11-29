@@ -79,7 +79,16 @@ A cena, o NPC, o barco, a lógica de interação e as animações são compartil
 - O loader agora tenta primeiro a URL confirmada pelo link oficial "Download GLB": https://models.vinish.dev/wildlife/lion.glb. Se os dois hosts falharem, entra o corpo quadrúpede local de contingência, em vez de deixar o NPC invisível.
 - Os cache-busters de world.js, third-person.js, freak-bot.js, main.js e index.html foram atualizados.
 
-## 7. QA pendente
+## 7. Correção do solver e atalho direto para Freak — 29/11/2026
+
+- Diagnóstico: o patamar inferior (altura lógica 0,16 m) se sobrepunha em X/Z ao anel inteiro da escada. Como o solver escolhia sempre a plataforma verticalmente mais próxima, Carter permanecia no patamar e não subia.
+- Correção: quando a superfície helicoidal calculada está a até 0,42 m da altura atual de Carter, ela tem prioridade sobre a plataforma sobreposta. A margem cobre a diferença de altura entre degraus sucessivos (aprox. 0,167 m); fora dessa faixa, a comparação normal entre patamar e escada continua ativa.
+- O menu de navegação ganhou “Freak · Telhado”, disponível no desktop e no menu de ambientes do mobile. A tecla 6 (ou Numpad6) executa o mesmo atalho.
+- O teleporte restaura primeiro a zona externa (dock) e posiciona Carter em [25.9, 13.10, 11.0], de frente para Freak em [28.55, 13.10, 11.0]. Isso preserva a camada visual externa e a interação existente do companheiro.
+- Nenhum modelo, textura, asset, personagem ou desenho de cenário foi modificado; a pesquisa visual/canônica não se aplica a esta correção técnica de locomoção e navegação.
+- Desktop e mobile usam o mesmo controlador, posição de chegada e lógica; somente a forma de acionar difere (tecla/menu).
+
+## 8. QA pendente
 
 1. Testar no navegador a subida completa, chegada ao último degrau, saída para leste, giro no patamar e caminho de retorno pela passarela.
 2. Confirmar que Carter não cai nem é puxado para a altura da escada quando já está no patamar/passarela.
@@ -90,6 +99,6 @@ A cena, o NPC, o barco, a lógica de interação e as animações são compartil
 7. Conferir a canoa, a água, o cabo de amarração e a distância em relação ao barco de chegada.
 8. Não marcar nenhum dos dois como visualmente aprovado antes da inspeção real.
 
-## 7. Fora do escopo atual
+## 9. Fora do escopo atual
 
 Montar Freak diretamente, embarcar Carter ou passageiros, ligar os cabos entre grifo e barco, rebocar, decolar, controlar altura/direção, planar, pousar ou construir qualquer HUD de voo. Esses sistemas serão estruturados numa fase posterior.

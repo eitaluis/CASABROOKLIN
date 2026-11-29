@@ -205,8 +205,10 @@ export function createFreakCompanion({
     jawPivot = jaw;
     falconBasePosition = falconModel.position.clone();
 
-    // Animações nativas do Peregrine para as partes reais: asas recolhidas em Idle/Walk
-    // e reação Call quando Freak responde a Carter. Fly/Glide permanecem fora desta fase.
+    // Animações nativas do Peregrine controlam cabeça, pescoço e mandíbula em
+    // Idle/Walk/Call. As penas já foram giradas para o dorso e têm a pose aplicada
+    // na extração; permanecem horizontais sem abrir lateralmente nesta fase.
+    // Fly/Glide continuam fora do escopo atual.
     falconMixer = new THREE.AnimationMixer(falconModel);
     const idle = findClip(gltf.animations || [], 'idle');
     const walk = findClip(gltf.animations || [], 'walk');
@@ -331,7 +333,7 @@ export function createFreakCompanion({
       playFalcon('call');
     } else if (moving) {
       playLion('walk');
-      playFalcon('walk');
+      playFalcon('walk'); // anima cabeça/pescoço/mandíbula; as penas dorsais são estáticas
     } else {
       playLion('idle');
       playFalcon('idle');

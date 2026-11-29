@@ -294,7 +294,7 @@
       "format": "GLB",
       "license": "CC BY 4.0",
       "runtimeImported": true,
-      "role": "Runtime component asset for Freak. Contains only the falcon head/neck/jaw and dorsal wing/feather face partitions, extracted by vertex skin weights from the original Peregrine Falcon model. Preserves the source armature, skin weights, material slots and animation clips; the complete bird body/legs/tail are not displayed. Shared local asset on desktop/mobile."
+      "role": "Runtime component asset for Freak. Contains falcon head/neck/jaw and dorsal wing/feather partitions extracted by vertex skin weights from the original Peregrine Falcon. Head/neck/jaw retain the source Armature, skin weights, materials and animation clips. The two wing roots are rotated inward/rearward (left +90°/right −90° about local Y) and the armature deformation is baked into a static feather mesh, so the plumage lies horizontally along the lion's back instead of extending laterally as flight wings. The complete bird body/legs/tail are not displayed. Shared local asset on desktop/mobile."
     },
     {
       "id": "vinish-peregrine-falcon-source-for-freak",
@@ -1448,7 +1448,7 @@
         "docs/ROADMAP-CHECKLIST.md",
         "scripts/render-freak-assembly-preview.py"
       ],
-      "summary": "Replaces the procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 head/neck/jaw faces and 15,136 dorsal wing/feather faces from the Peregrine Falcon GLB while preserving its armature, materials and clips. Runtime combines local parts, maps Lion Idle/Walk/Run and Falcon Idle/Walk/Call, and disables the old procedural fallback as the primary visual. Desktop/mobile share the same files and logic. Browser visual QA remains pending.",
+      "summary": "Replaces procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 falcon head/neck/jaw faces and 15,136 wing/feather faces. Falcon head retains armature and skinning; wing roots are rotated inward/rearward and the deformation is baked into a static horizontal dorsal feather mesh. Runtime maps Lion Idle/Walk/Run and Falcon head Idle/Walk/Call. Desktop/mobile share the same local files and logic. Browser visual QA remains pending.",
       "date": "2026-11-29"
     }
   ],
@@ -1540,7 +1540,7 @@
         "docs/ROADMAP-CHECKLIST.md",
         "scripts/render-freak-assembly-preview.py"
       ],
-      "summary": "Replaces the procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 head/neck/jaw faces and 15,136 dorsal wing/feather faces from the Peregrine Falcon GLB while preserving its armature, materials and clips. Runtime combines local parts, maps Lion Idle/Walk/Run and Falcon Idle/Walk/Call, and disables the old procedural fallback as the primary visual. Desktop/mobile share the same files and logic. Browser visual QA remains pending.",
+      "summary": "Replaces procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 falcon head/neck/jaw faces and 15,136 wing/feather faces. Falcon head retains armature and skinning; wing roots are rotated inward/rearward and the deformation is baked into a static horizontal dorsal feather mesh. Runtime maps Lion Idle/Walk/Run and Falcon head Idle/Walk/Call. Desktop/mobile share the same local files and logic. Browser visual QA remains pending.",
       "date": "2026-11-29"
     }
   ]

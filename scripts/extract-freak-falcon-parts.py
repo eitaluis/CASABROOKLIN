@@ -25,13 +25,25 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 bpy.ops.import_scene.gltf(filepath=str(SOURCE))
 
 mesh_objects = [o for o in bpy.context.scene.objects if o.type == "MESH"]
-if len(mesh_objects) != 1:
-    raise SystemExit(f"Expected one skinned source mesh; found {len(mesh_objects)}")
+skinned_meshes = [
+    obj for obj in mesh_objects
+    if any(mod.type == "ARMATURE" and mod.object for mod in obj.modifiers)
+]
+print("Imported mesh objects:", [
+    {
+        "name": obj.name,
+        "vertices": len(obj.data.vertices),
+        "polygons": len(obj.data.polygons),
+        "vertexGroups": len(obj.vertex_groups),
+        "armatureModifiers": [mod.object.name for mod in obj.modifiers if mod.type == "ARMATURE" and mod.object]
+    }
+    for obj in mesh_objects
+])
+if len(skinned_meshes) != 1:
+    raise SystemExit(f"Expected one skinned source mesh; found {len(skinned_meshes)}")
 
-source_mesh = mesh_objects[0]
+source_mesh = skinned_meshes[0]
 armature_modifiers = [m for m in source_mesh.modifiers if m.type == "ARMATURE" and m.object]
-if not armature_modifiers:
-    raise SystemExit("Imported falcon mesh has no Armature modifier")
 armature = armature_modifiers[0].object
 
 group_index_to_name = {g.index: g.name for g in source_mesh.vertex_groups}

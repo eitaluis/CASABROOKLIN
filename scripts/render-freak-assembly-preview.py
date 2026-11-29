@@ -15,8 +15,26 @@ bpy.ops.wm.read_factory_settings(use_empty=True)
 
 def import_glb(path):
     before = set(bpy.data.objects)
+    actions_before = set(bpy.data.actions)
     bpy.ops.import_scene.gltf(filepath=str(path))
-    return list(set(bpy.data.objects) - before)
+    imported = list(set(bpy.data.objects) - before)
+    imported_actions = list(set(bpy.data.actions) - actions_before)
+    return imported, imported_actions
+
+def apply_idle_pose(objects, actions, label):
+    armature = next((obj for obj in objects if obj.type == "ARMATURE"), None)
+    idle = next((action for action in actions if "idle" in action.name.lower()), None)
+    if armature is None or idle is None:
+        print(f"{label}: no Idle action/armature found; using rest pose",
+              {"actions": [action.name for action in actions]})
+        return None
+    armature.animation_data_create()
+    armature.animation_data.action = idle
+    frame = int((idle.frame_range[0] + idle.frame_range[1]) * 0.5)
+    bpy.context.scene.frame_set(frame)
+    bpy.context.view_layer.update()
+    print(f"{label}: applied {idle.name} at frame {frame}, range={tuple(idle.frame_range)}")
+    return idle.name
 
 def make_root(name, objects, scale):
     root = bpy.data.objects.new(name, None)
@@ -34,16 +52,18 @@ def make_root(name, objects, scale):
     bpy.context.view_layer.update()
     return root
 
-lion_objects = import_glb(LION)
+lion_objects, lion_actions = import_glb(LION)
 lion_root = make_root("Freak_Lion_Root", lion_objects, LION_SCALE)
+apply_idle_pose(lion_objects, lion_actions, "Lion")
 lion_head = next((obj for obj in lion_objects if obj.name == "Head"), None)
 if lion_head is None:
     raise SystemExit("Lion Head pivot was not found in preview import")
 lion_head.hide_render = True
 lion_head.hide_viewport = True
 
-falcon_objects = import_glb(FALCON_PARTS)
+falcon_objects, falcon_actions = import_glb(FALCON_PARTS)
 falcon_root = make_root("Freak_Falcon_Parts_Root", falcon_objects, FALCON_SCALE)
+apply_idle_pose(falcon_objects, falcon_actions, "Peregrine")
 armature = next((obj for obj in falcon_objects if obj.type == "ARMATURE"), None)
 if armature is None or armature.pose is None:
     raise SystemExit("Extracted Falcon parts have no armature")
@@ -72,8 +92,14 @@ for material in bpy.data.materials:
         continue
     if name == "plumage":
         color_input.default_value = (0.63, 0.23, 0.12, 1.0)
+        material.diffuse_color = (0.63, 0.23, 0.12, 1.0)
     elif name == "feather":
         color_input.default_value = (0.74, 0.43, 0.19, 1.0)
+        material.diffuse_color = (0.74, 0.43, 0.19, 1.0)
+    elif name == "beak":
+        material.diffuse_color = (0.12, 0.075, 0.05, 1.0)
+    elif name == "mane":
+        material.diffuse_color = (0.32, 0.13, 0.08, 1.0)
 
 # Floor and studio lighting.
 scene = bpy.context.scene
@@ -135,7 +161,8 @@ scene.view_settings.view_transform = "AgX"
 meshes = [obj for obj in falcon_objects if obj.type == "MESH"]
 skinned = [obj for obj in meshes if any(mod.type == "ARMATURE" for mod in obj.modifiers)]
 print("Freak preview assembly:",
-      {"lionObjects": len(lion_objects), "falconObjects": len(falcon_objects),
+      {"lionObjects": len(lion_objects), "lionActions": [a.name for a in lion_actions],
+       "falconObjects": len(falcon_objects), "falconActions": [a.name for a in falcon_actions],
        "falconMeshes": len(meshes), "skinnedMeshes": len(skinned),
        "headBone": head_bone.name, "requiredBones": required_bones,
        "alignedHead": tuple(round(v, 4) for v in (armature.matrix_world @ head_bone.matrix).translation)})

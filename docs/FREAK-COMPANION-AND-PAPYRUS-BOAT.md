@@ -15,7 +15,8 @@
 
 ### Interpretação de produção
 - O tamanho exato da criatura e da canoa no jogo.
-- O poleiro no patamar superior da escada helicoidal da Brooklyn House.
+- O poleiro no patamar de saída ampliado no lado leste (+X) do telhado, posição aproximada [28,55; 13,10; 11,0].
+- A escada termina orientada para leste, para o espaço aberto; a passarela do portal permanece conectada pela borda oeste do novo patamar.
 - A reação de reconhecimento e a alternância entre esperar e acompanhar Carter apenas no nível elevado do telhado.
 - A estrutura aberta da canoa, os assentos, os dois olhais frontais, a amarração e o ponto de atracação.
 - A cabeça de falcão e as asas dorsais são complementos 3D originais, não artwork oficial.
@@ -28,16 +29,19 @@
 **Formato:** GLB; 1,7 MB; 30.859 triângulos; 0,79 × 2,31 × 1,41 m; +Y up; frente +Z; origem no chão.  
 **Partes e animações segundo o fornecedor:** Head, Tail e membros separados; Idle, Walk e Run; animação por nós, sem skinning.  
 **URLs do runtime:**
-1. https://vinish-models.pages.dev/wildlife/lion.glb
-2. https://models.vinish.dev/wildlife/lion.glb
+1. https://models.vinish.dev/wildlife/lion.glb — endereço conferido no botão oficial "Download GLB" da página Wildlife.
+2. https://vinish-models.pages.dev/wildlife/lion.glb — segunda tentativa de origem.
 
 A malha de cabeça do leão é ocultada, preservando o objeto/pivô Head para as animações. No pivô é montada uma cabeça original de falcão com bico curvo, olhos laterais, crista e penas de transição. A pelagem recebe tons ferrugem, e as asas dorsais ficam recolhidas sobre o dorso em repouso. Os clipes nativos Idle/Walk são usados quando o arquivo os fornece; Run fica disponível no catálogo, mas não é chamado pela IA desta fase.
+
+Se ambos os hosts remotos falharem, o módulo constrói um corpo quadrúpede de contingência com volumes orgânicos, juba, patas, cauda, a mesma cabeça falconídea e as asas dorsais. Esse modo utiliza movimento procedural simples das pernas. É apenas uma garantia de visibilidade e interação; não substitui a fidelidade, as proporções e a animação do GLB aprovado.
 
 **Limitação de proveniência:** o GLB permanece no CDN do autor e não está versionado localmente. O ambiente de trabalho não conseguiu resolver DNS do host do fornecedor para baixar o binário nesta sessão. A página original confirma os dados técnicos, mas o carregamento efetivo, CORS, hierarquia interna e compatibilidade visual devem ser validados no navegador.
 
 ## 3. IA e interação
 
-- Spawn no patamar superior já existente da escada helicoidal, sem criar uma zona de jogo nova.
+- Spawn no patamar superior ampliado, no lado leste da escada, em [28.55, 13.10, 11.0]. A escada foi reorientada para terminar voltada para +X, longe da parede do armazém.
+- O patamar tem 8,0 m de largura, permanece aberto na borda oeste para a passarela do portal e recebe guarda-corpos nas três bordas externas.
 - E/INTERAGIR ou botão mobile chama Freak.
 - Primeira interação ativa o acompanhamento limitado ao patamar do telhado; a seguinte faz Freak permanecer no poleiro.
 - Freak olha para Carter quando ele está próximo, movimenta discretamente as asas recolhidas e abre a mandíbula durante a reação.
@@ -65,15 +69,26 @@ A canoa é inspecionável pelo prompt E/INTERAGIR. A oscilação é apenas uma a
 
 A cena, o NPC, o barco, a lógica de interação e as animações são compartilhados entre desktop e mobile. Os cache-busters de módulos e o import principal foram atualizados.
 
-## 6. QA pendente
+## 6. Correção da escada e do carregamento — 28/11/2026
 
-1. Confirmar carregamento do GLB e CORS no GitHub Pages.
-2. Verificar a malha real no navegador: proporção da cabeça, junção com a juba, orientação e tamanho das asas, recoloração e escala de Freak em relação a Carter.
-3. Confirmar que os clipes Idle e Walk estão presentes e que a mudança de estado não desliza nem deforma o corpo.
-4. Testar a posição do NPC e o acompanhamento no patamar da escada, verificando colisões e limites.
-5. Conferir a canoa, a água, o cabo de amarração e a distância em relação ao barco de chegada.
-6. Repetir em desktop e celular paisagem, medir desempenho e testar os prompts E/INTERAGIR e mobile.
-7. Não marcar nenhum dos dois como visualmente aprovado antes da inspeção real.
+- O giro total da escada passou de 5,5π para 6,5π; mantendo o mesmo início, o último degrau termina no quadrante sul do eixo circular e a tangente final aponta para leste (+X), afastando Carter da parede do armazém.
+- O patamar superior passou a ser uma plataforma de 8,0 × 5,4 m, centralizada em [26.5, 13.0, 11.0], com guarda-corpos nas bordas norte, sul e leste. A borda oeste se sobrepõe à passarela para o portal.
+- As superfícies caminháveis do patamar inferior, patamar superior e passarela foram declaradas no controlador. O patamar inferior usa altura 0,16 m; o superior 13,10 m; a passarela 13,16 m.
+- O solver da escada passou a usar as alturas do topo físico dos degraus (centro do primeiro degrau + 0,11 m), em vez da coordenada do centro da malha. Quando escada e patamar se sobrepõem, o controlador escolhe a superfície verticalmente mais próxima da posição atual.
+- Freak foi deslocado para o lado aberto do novo patamar, em [28.55, 13.10, 11.0], orientado para oeste, de frente para Carter ao chegar.
+- O loader agora tenta primeiro a URL confirmada pelo link oficial "Download GLB": https://models.vinish.dev/wildlife/lion.glb. Se os dois hosts falharem, entra o corpo quadrúpede local de contingência, em vez de deixar o NPC invisível.
+- Os cache-busters de world.js, third-person.js, freak-bot.js, main.js e index.html foram atualizados.
+
+## 7. QA pendente
+
+1. Testar no navegador a subida completa, chegada ao último degrau, saída para leste, giro no patamar e caminho de retorno pela passarela.
+2. Confirmar que Carter não cai nem é puxado para a altura da escada quando já está no patamar/passarela.
+3. Confirmar carregamento do GLB principal e CORS no GitHub Pages; se os hosts falharem, verificar o corpo de contingência.
+4. Verificar no navegador a proporção da cabeça, a junção com a juba, a orientação e o tamanho das asas, recoloração e escala de Freak em relação a Carter.
+5. Confirmar clipes Idle/Walk e troca de estado sem deslizamento ou deformação.
+6. Repetir o percurso e a interação em desktop e celular paisagem, medindo desempenho.
+7. Conferir a canoa, a água, o cabo de amarração e a distância em relação ao barco de chegada.
+8. Não marcar nenhum dos dois como visualmente aprovado antes da inspeção real.
 
 ## 7. Fora do escopo atual
 

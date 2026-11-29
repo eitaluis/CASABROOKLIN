@@ -47,6 +47,8 @@ def face_score(poly, group_indices):
         total += sum(g.weight for g in vertex.groups if g.group in group_indices)
     return total / max(1, len(poly.vertices))
 
+total_source_faces = len(source_mesh.data.polygons)
+source_materials = sorted({m.name for m in source_mesh.data.materials if m})
 head_faces = []
 wing_faces = []
 overlap_faces = 0
@@ -115,17 +117,14 @@ bpy.ops.export_scene.gltf(
 report = {
     "source": str(SOURCE),
     "output": str(OUTPUT),
-    "totalSourceFaces": len(head_faces) + len(wing_faces) + (
-        len(source_mesh.data.polygons) - len(head_faces) - len(wing_faces)
-        if source_mesh.name in bpy.data.objects else 0
-    ),
+    "totalSourceFaces": total_source_faces,
     "headFaces": len(head_faces),
     "dorsalWingFaces": len(wing_faces),
     "overlapFaces": overlap_faces,
     "threshold": MIN_WEIGHT,
     "headWeightGroups": sorted(group_index_to_name[i] for i in head_indices),
     "wingWeightGroups": sorted(group_index_to_name[i] for i in wing_indices),
-    "sourceMaterials": sorted({m.name for m in source_mesh.data.materials if m}),
+    "sourceMaterials": source_materials,
     "outputBytes": OUTPUT.stat().st_size
 }
 REPORT.write_text(json.dumps(report, indent=2), encoding="utf-8")

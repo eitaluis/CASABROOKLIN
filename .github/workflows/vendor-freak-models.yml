@@ -11,6 +11,7 @@ on:
     paths:
       - "src/freak-bot.js"
       - "scripts/extract-freak-falcon-parts.py"
+      - "scripts/render-freak-assembly-preview.py"
       - "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md"
       - ".github/workflows/vendor-freak-models.yml"
 
@@ -119,6 +120,16 @@ jobs:
           blender --background --python scripts/extract-freak-falcon-parts.py
           test -s assets/models/vinish-peregrine-head-and-dorsal-wings.glb
           test -s assets/models/freak-component-extraction.json
+          blender --background --python scripts/render-freak-assembly-preview.py
+          test -s /tmp/freak-assembly-preview.png
+
+      - name: Upload Freak assembly preview
+        uses: actions/upload-artifact@v4
+        with:
+          name: freak-assembly-preview
+          path: /tmp/freak-assembly-preview.png
+          if-no-files-found: error
+          retention-days: 3
 
       - name: Add CC BY 4.0 attribution
         shell: bash

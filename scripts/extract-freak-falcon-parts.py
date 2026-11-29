@@ -105,8 +105,9 @@ head_obj = make_part("FreakFalconHead", head_faces)
 wings_obj = make_part("FreakDorsalWings", wing_faces)
 
 # Preserve the original Peregrine armature and skin weights for both partitions.
-# Vinish.dev's native Idle/Walk/Call clips fold each flight feather flat against
-# the back; do not bake a guessed static rotation onto the roots.
+# The source author confirms that native Idle/Walk/Call fold each flight feather
+# flat against the back. The runtime plays these clips; do not bake a guessed
+# static transform or replace the author-authored wing rig.
 head_armature_modifiers = [
     modifier for modifier in head_obj.modifiers
     if modifier.type == "ARMATURE" and modifier.object == armature
@@ -160,7 +161,8 @@ report = {
         "nativeFlightClipsDeferred": ["Fly", "Glide"],
         "geometryBakedStatic": False,
         "headNeckJawRemainSkinned": True,
-        "dorsalWingsRemainSkinned": True
+        "dorsalWingsRemainSkinned": True,
+        "customBoneRotations": []
     },
     "sourceMaterials": source_materials,
     "outputBytes": OUTPUT.stat().st_size

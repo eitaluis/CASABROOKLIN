@@ -8,8 +8,8 @@ Todo novo objeto ou espaço deve seguir [ASSET-FIRST-ROOM-BUILDING.md](ASSET-FIR
 
 **Ara 3D Gen** — https://github.com/olatunde85/3d-gen — pacote JavaScript MIT; os dados de personagem usam MakeHuman CC0 e os clips de captura de movimento vêm da base CMU, livres para uso comercial conforme a licença/documentação do projeto.
 - O corpo, rosto, cabelo, rig e clips principais preservam o Carter aprovado no share salvo do Ara.
-- src/character.js carrega idle/walk e o pack `carter-moves`, com sprint normal/com objeto, salto ninja, aterrissagem e dois combos. O inventário seleciona o clip adequado; a tecla F e o botão mobile compartilham a mesma ação. O clipe Ara Point serve como base do gesto HA-DI; a extensão do dedo médio é uma adaptação procedural original do projeto.
-- Os seis clipes KinemIQ do pack são CC0-1.0 da Universal Animation Library/Universal Animation Library 2 de Quaternius; as páginas e licenças individuais estão em `assets/animations/carter-movement-source-credits.json`.
+- src/character.js carrega idle/walk e o pack `carter-moves`, com sprint normal/com objeto, impulso Ninja Jump Take-off, aterrissagem, entrada defensiva Block with the Shield, guarda Idle Crouching e dois combos. O inventário seleciona o clip adequado; a tecla F e o botão mobile compartilham a mesma ação. O clipe Ara Point serve como base do gesto HA-DI; a extensão do dedo médio é uma adaptação procedural original do projeto.
+- Os oito clipes KinemIQ do pack são CC0-1.0 da Universal Animation Library/Universal Animation Library 2 de Quaternius; as páginas e licenças individuais estão em `assets/animations/carter-movement-source-credits.json`.
 - src/character.js sobrescreve o item carregado do share Ara com `carry: 'none'`, removendo a mochila original.
 - Em 27/11/2026, `src/character-accessories.js` recebeu uma revisão estrutural: bolsa no Hips, trecho superior da alça no Spine2/Spine1, trecho inferior no Hips e corrente/medalhão no osso torácico. A faixa e a corrente usam raycast no SkinnedMesh deformado para encontrar a superfície da camisa/corpo. As dimensões-alvo da bolsa são 202 × 158 × 76 mm e a largura da alça é 22 mm.
 - Estado atual: o GLB Innerscene CC0 foi baixado e versionado em `assets/models/carter/innerscene-crossbody-bag.glb`; o corpo e ferragens são preservados, e a alça original é ocultada e substituída por fita customizada presa à superfície/ossos do Carter.
@@ -516,3 +516,12 @@ A nova canoa fica atracada perto do East River, separada do barco de chegada de 
 **Correção da escada e do carregamento — 28/11/2026:** o último degrau agora termina voltado para leste (+X), longe da parede. O patamar de saída foi ampliado para 8,0 × 5,4 m e conectado à passarela do portal; patamar inferior, superior e passarela estão registrados como superfícies caminháveis. O controlador usa o topo físico dos degraus e compara a superfície da espiral com a plataforma, evitando que Carter seja puxado para baixo ou caia na transição. Freak foi movido para o lado aberto do patamar, em frente ao ponto de chegada da escada.
 
 **Limitações e QA:** o GLB continua hospedado pelo autor, não armazenado no repositório. O endereço oficial foi corrigido para models.vinish.dev/wildlife/lion.glb; vinish-models.pages.dev permanece como segunda tentativa. Se os dois falharem, o módulo gera um corpo quadrúpede local de contingência. Carregamento real do GLB/CORS, aparência da cabeça substituta, materiais, proporção, animações e desempenho em desktop/mobile ainda exigem QA no navegador. A correção da escada também precisa de teste de percurso em navegador real; o código foi atualizado, mas não foi possível confirmar visualmente o resultado nesta sessão.
+
+
+## Carter — varinha defensiva, cúpula e salto (29/11/2026)
+
+- A varinha V2 é geometria original do projeto, inspirada nas varinhas apotropaicas de marfim de hipopótamo do Metropolitan Museum of Art (objetos 30.8.218 e 32.8.5). Não é cópia de um modelo histórico; as linhas gravadas são interpretação visual original.
+- A cúpula E3 é construída no runtime Three.js com painéis hexagonais curvos, membrana transparente, aro de base e respostas locais de impacto. Os repositórios externos de escudo foram consultados, mas nenhum código foi copiado sem licença reutilizável verificável.
+- A pose AP3 usa dois clipes KinemIQ/Quaternius CC0-1.0: Block with the Shield (entrada) e Idle Crouching (sustentação).
+- O novo impulso é KinemIQ `ninjajump_start`, escolhido pelo usuário, da Universal Animation Library 2 de Quaternius. A aterrissagem e a física do controlador permanecem inalteradas.
+- A correção da bolsa mantém o GLB Innerscene CC0 e a fita personalizada; apenas a orientação local do corpo foi ajustada para alinhar seu eixo maior ao chão, sem substituir malha, alça ou encaixe.

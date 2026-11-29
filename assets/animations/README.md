@@ -6,13 +6,15 @@ Os mesmos estados, clipes, rig, física e acessórios são usados em desktop e m
 
 ## Pack Ara: corrida, salto e combate
 
-O pack publicado em `assets/animations/carter-movement.ara-pack.json` é carregado pelo Ara 3D através de `packs`. Ele contém seis clipes retargetados para o rig humano do Ara:
+O pack publicado em `assets/animations/carter-movement.ara-pack.json` é carregado pelo Ara 3D através de `packs`. Ele contém oito clipes retargetados para o rig humano do Ara:
 
 | Estado / entrada | Clip Ara | Duração | Comportamento |
 |---|---|---:|---|
 | Sprint sem objeto | `carter-moves/sprint_loop` | 0,67 s | Loop |
 | Sprint com cajado/khopesh | `carter-moves/sprint_shield_loop` | 0,67 s | Loop |
-| Salto | `carter-moves/ninjajump_double` | 0,90 s | Uma execução; segura a pose até o contato físico |
+| Salto | `carter-moves/ninjajump_start` | 0,96 s | Impulso inicial; a física continua no controlador |
+| Entrada da proteção | `carter-moves/protection_block` | 1,10 s | Uma execução para entrar na defesa |
+| Guarda compacta | `carter-moves/protection_crouch` | 2,90 s | Loop durante a proteção |
 | Aterrissagem | `carter-moves/jump_land` | 1,27 s | Começa quando o controlador detecta o chão |
 | Ataque sem arma | `carter-moves/melee_combo` | 2,27 s | Combo completo, sem interrupção por movimento |
 | Ataque com arma | `carter-moves/sword_heavy_combo` | 4,33 s | Combo pesado para cajado ou khopesh |
@@ -52,3 +54,6 @@ A implementação está em `src/character-accessories.js`. O mesmo módulo é ch
 - Ara content packs: https://ara3dgen.com/docs/packs/
 - KinemIQ sources & credits: https://kinemiq.app/sources/
 - Innerscene Crossbody Bag: https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2
+
+
+A proteção usa `protection_block` e depois `protection_crouch` para a pose AP3. A cúpula segmentada e a varinha V2 são geometria original gerada no Three.js; os modelos de escudo externos não são carregados como assets.

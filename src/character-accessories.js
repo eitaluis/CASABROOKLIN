@@ -390,9 +390,10 @@ export function createCarterAccessories({ characterRoot, height = 1.75 }) {
       const sourceBag = gltf.scene;
       sourceBag.name = 'InnersceneCrossbodyBagBody';
       sourceBag.scale.setScalar(0.88 * unit);
-      // O GLB original é Z-up e declara a frente no eixo -Y. A rotação converte
-      // para Y-up do Three.js e deixa a face da bolsa apontada para +Z do pivô.
-      sourceBag.rotation.x = -Math.PI / 2;
+      // O GLB original é Z-up e declara a frente no eixo -Y. Convertemos para Y-up
+      // e giramos o corpo no próprio plano frontal para deixar seu eixo maior
+      // paralelo ao chão, mantendo a face larga voltada para fora do quadril.
+      sourceBag.rotation.set(-Math.PI / 2, 0, Math.PI / 2);
       let removedSourceStrap = false;
       sourceBag.traverse((node) => {
         const name = String(node.name || '').toLowerCase().replace(/[^a-z0-9]/g, '');

@@ -12,8 +12,8 @@ import { createStaffLeopard } from './staff-leopard.js?v=leopard-local-glb-20261
 import { createFreakCompanion } from './freak-bot.js?v=freak-anatomy-brushwings-20261129a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
-import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
-import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
+import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
+import { createCharacter } from './character.js?v=carter-ap3-protection-ninjajump-start-20261129a';
 import { createThirdPersonController } from './third-person.js?v=stair-surface-priority-20261129a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -433,7 +433,7 @@ protectionSystem = createProtectionSystem({
     return true;
   },
   energyCost: 18,
-  duration: 0.92
+  duration: 3.4
 });
 const protectionButton = document.getElementById('protectionButton');
 function activateProtection() {

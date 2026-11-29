@@ -7,9 +7,9 @@
     "file": "assets/models/carter/innerscene-crossbody-bag.glb",
     "bytes": 3687552
   },
-  "sourceLibrary": "KinemIQ public animation library; all six selected clips are Quaternius Universal Animation Library / Universal Animation Library 2",
+  "sourceLibrary": "KinemIQ public animation library; eight selected clips from Quaternius Universal Animation Library / Universal Animation Library 2",
   "sourceCreditsPage": "https://kinemiq.app/sources/",
-  "licensingNote": "Each of the six selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these six selected clips. Page-level source and licence are recorded on each clip below.",
+  "licensingNote": "The eight selected clip pages identify the motions as CC0 1.0 and name Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions; those licences do not apply to this selected set. The new ninja take-off was selected by the user; AP3 uses Quaternius block-with-shield and idle-crouching.",
   "clips": [
     {
       "id": "sprint_shield_loop",
@@ -33,18 +33,6 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceClip": "Armature",
       "glbBytes": 119488,
-      "assetExtras": null
-    },
-    {
-      "id": "ninjajump_double",
-      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_double.glb",
-      "sourcePage": "https://kinemiq.app/animations/jump-ninja-double/",
-      "sourceLibrary": "Universal Animation Library 2 by Quaternius",
-      "author": "Quaternius",
-      "license": "CC0-1.0",
-      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
-      "sourceClip": "Armature",
-      "glbBytes": 138176,
       "assetExtras": null
     },
     {
@@ -81,6 +69,42 @@
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "sourceClip": "Armature",
       "glbBytes": 410904,
+      "assetExtras": null
+    },
+    {
+      "id": "ninjajump_start",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_start.glb",
+      "sourcePage": "https://kinemiq.app/animations/?q=jump&a=k%3Aninjajump_start",
+      "sourceLibrary": "Universal Animation Library 2 by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": null,
+      "glbBytes": null,
+      "assetExtras": null
+    },
+    {
+      "id": "protection_block",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/block_with_shield.glb",
+      "sourcePage": "https://kinemiq.app/animations/block-with-the-shield/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": null,
+      "glbBytes": null,
+      "assetExtras": null
+    },
+    {
+      "id": "protection_crouch",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_crouching.glb",
+      "sourcePage": "https://kinemiq.app/animations/idle-crouching/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": null,
+      "glbBytes": null,
       "assetExtras": null
     }
   ]

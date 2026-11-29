@@ -3,11 +3,13 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS } from 'ara3d';
 import { createCarterAccessories } from './character-accessories.js?v=carter-innerscene-bag-20261127c';
 
-const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=carter-sprint-both-root-fix-20261128a', import.meta.url).href;
+const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=carter-protection-ap3-ninjajump-start-20261129a', import.meta.url).href;
 const CARTER_MOVE_CLIPS = Object.freeze({
   sprintUnarmed: 'carter-moves/sprint_loop',
   sprintArmed: 'carter-moves/sprint_shield_loop',
-  ninjaJump: 'carter-moves/ninjajump_double',
+  ninjaJump: 'carter-moves/ninjajump_start',
+  protectionBlock: 'carter-moves/protection_block',
+  protectionCrouch: 'carter-moves/protection_crouch',
   jumpLand: 'carter-moves/jump_land',
   meleeCombo: 'carter-moves/melee_combo',
   swordHeavyCombo: 'carter-moves/sword_heavy_combo'
@@ -56,7 +58,7 @@ const AVAILABLE_CINEMATIC_ANIMATIONS = CINEMATIC_ANIMATIONS.filter((id) => ARA_A
 const REACTION_ANIMATIONS = ['hit_front', 'hit_back', 'hit_left', 'hit_right'];
 const AVAILABLE_ACTION_ANIMATIONS = [...AVAILABLE_CINEMATIC_ANIMATIONS, ...REACTION_ANIMATIONS]
   .filter((id) => ARA_ANIMATION_IDS.has(id));
-const PACK_ACTION_ANIMATIONS = CARTER_COMBAT_ANIMATIONS;
+const PACK_ACTION_ANIMATIONS = [...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch];
 
 export async function createCharacter({
   scene,
@@ -116,6 +118,7 @@ export async function createCharacter({
   let finishJump = null;
   let finishAction = null;
   let currentAction = null;
+  let protectionPoseActive = false;
   let castingHandPose = false;
   let castingBodyPose = false;
   let castingBodyWeight = 0;
@@ -501,6 +504,37 @@ export async function createCharacter({
     return true;
   }
 
+  function setProtectionPose(enabled) {
+    const next = Boolean(enabled);
+    if (disposed) return false;
+    if (next === protectionPoseActive) return true;
+    if (next) {
+      protectionPoseActive = true;
+      const started = playAction(CARTER_MOVE_CLIPS.protectionBlock, {
+        fade: 0.12, interruptOnMovement: false,
+        onFinish: () => {
+          if (!protectionPoseActive) return true;
+          const guardStarted = playAction(CARTER_MOVE_CLIPS.protectionCrouch, {
+            loop: true, fade: 0.16, interruptOnMovement: false
+          });
+          return guardStarted ? false : true;
+        }
+      });
+      if (!started) {
+        protectionPoseActive = false;
+        return false;
+      }
+      return true;
+    }
+    protectionPoseActive = false;
+    if (currentAction === CARTER_MOVE_CLIPS.protectionBlock ||
+        currentAction === CARTER_MOVE_CLIPS.protectionCrouch) {
+      cancelAction();
+      restoreLocomotion();
+    }
+    return true;
+  }
+
   const castingFingerRest = new Map();
   function applyCastingHandPose() {
     // O clip Point já projeta o braço e estende o indicador. Espelhamos a cadeia
@@ -712,7 +746,7 @@ export async function createCharacter({
   }
 
   function jump() {
-    if (disposed || jumping || sitting) return false;
+    if (disposed || jumping || sitting || protectionPoseActive) return false;
     const jumpClip = hero.clip(CARTER_MOVE_CLIPS.ninjaJump) || hero.clip('jump_start');
     const landingClip = hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
     if (!jumpClip || !landingClip) {
@@ -761,6 +795,8 @@ export async function createCharacter({
     setSprintArmed,
     get isSprintArmed() { return sprintArmed; },
     playAction,
+    setProtectionPose,
+    get isProtectionPoseActive() { return protectionPoseActive; },
     sitDown,
     standFromSeat,
     get isSitting() { return sitting; },
@@ -868,6 +904,7 @@ export async function createCharacter({
       cancelAction();
       castingBodyPose = false;
       castingBodyWeight = 0;
+      protectionPoseActive = false;
       setCastingGuardPose(false);
       removeCastingBodyOffsets();
       movementSpeed = 0;
@@ -880,6 +917,7 @@ export async function createCharacter({
       disposed = true;
       castingHandPose = false;
       castingBodyPose = false;
+      protectionPoseActive = false;
       setCastingGuardPose(false);
       setHorusAvatarActive(false);
       horusAvatarRoot.visible = false;

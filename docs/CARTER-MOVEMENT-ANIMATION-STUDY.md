@@ -1,7 +1,7 @@
 # Carter Kane — corrida, salto e combate
 
 Data da implementação: 27/11/2026  
-Status: **os seis clipes selecionados pelo usuário foram baixados, retargetados para Ara, validados no pack e conectados ao runtime compartilhado. A inspeção visual final em navegador desktop e mobile ainda está pendente.**
+Status: **os oito clipes selecionados foram baixados, retargetados para Ara, validados no pack e conectados ao runtime compartilhado. A inspeção visual final em navegador desktop e mobile ainda está pendente.**
 
 ## Decisão de movimento
 
@@ -13,19 +13,21 @@ A corrida agachada sugerida na pesquisa anterior foi rejeitada pelo usuário e n
 |---|---|---|---:|---|
 | Sprint sem objeto | [Run — sprint](https://kinemiq.app/animations/run-sprint/) | `carter-moves/sprint_loop` | 0,67 s | Loop de corrida normal quando não há arma equipada |
 | Sprint com objeto | [Run — sprint with a shield](https://kinemiq.app/animations/run-sprint-with-a-shield/) | `carter-moves/sprint_shield_loop` | 0,67 s | Loop de corrida com objeto quando cajado ou khopesh está em mãos; o jogo não cria um escudo |
-| Salto | [Jump — ninja double](https://kinemiq.app/animations/jump-ninja-double/) | `carter-moves/ninjajump_double` | 0,90 s | Impulso/ação aérea do salto |
+| Salto | [Jump — ninja take-off](https://kinemiq.app/animations/?q=jump&a=k%3Aninjajump_start) | `carter-moves/ninjajump_start` | 0,96 s | Impulso inicial do salto |
+| Entrada da proteção | [Block — with the shield](https://kinemiq.app/animations/block-with-the-shield/) | `carter-moves/protection_block` | 1,10 s | Entrada da pose AP3 |
+| Guarda compacta | [Idle — crouching](https://kinemiq.app/animations/idle-crouching/) | `carter-moves/protection_crouch` | 2,90 s | Sustentação da pose AP3 |
 | Aterrissagem | [Jump — landing](https://kinemiq.app/animations/jump-landing/) | `carter-moves/jump_land` | 1,27 s | Absorção da aterrissagem após contato físico |
 | Combo desarmado | [Punch — combo of punches and kicks](https://kinemiq.app/animations/punch-combo-of-punches-and-kicks/) | `carter-moves/melee_combo` | 2,27 s | Ataque sem item equipado |
 | Combo com arma | [Sword — heavy combo](https://kinemiq.app/animations/sword-heavy-combo/) | `carter-moves/sword_heavy_combo` | 4,33 s | Ataque com cajado ou khopesh |
 
-Todos os seis arquivos são identificados nas respectivas fichas KinemIQ como **CC0-1.0**, provenientes da Universal Animation Library ou da Universal Animation Library 2 de Quaternius. As licenças e URLs individuais estão registradas em `assets/animations/carter-movement-source-credits.json`. A página geral de fontes explica que o catálogo KinemIQ também contém outros movimentos CC BY 3.0 e CC BY 4.0; essas licenças não se aplicam aos seis clipes selecionados aqui.
+Todos os oito arquivos são identificados nas respectivas fichas KinemIQ como **CC0-1.0**, provenientes da Universal Animation Library ou da Universal Animation Library 2 de Quaternius. As licenças e URLs individuais estão registradas em `assets/animations/carter-movement-source-credits.json`. A página geral de fontes explica que o catálogo KinemIQ também contém outros movimentos CC BY 3.0 e CC BY 4.0; essas licenças não se aplicam aos seis clipes selecionados aqui.
 
 ## Integração ao rig e ao controlador
 
 - Os seis GLBs são convertidos num Ara content pack com ID `carter-moves`; os clipes passam a ser endereçados como `carter-moves/<clip>`.
 - `src/character.js` carrega o pack e seleciona `sprint_loop` ou `sprint_shield_loop` conforme o inventário informa se o cajado/khopesh está equipado.
 - A caminhada permanece no ciclo `walk`; o clip de sprint é usado no estado de corrida rápida. A física horizontal do jogador continua no controlador, com `rootMotion: false`.
-- O salto inicia `ninjajump_double`, enquanto `src/third-person.js` calcula impulso, gravidade, altura e colisões. A pose final do clip se mantém até o contato real com o piso; nesse instante começa `jump_land`. O retorno ao idle/locomoção só ocorre quando a aterrissagem termina.
+- O salto inicia `ninjajump_start` (Ninja take-off, 0,96 s), selecionado pelo usuário; a aterrissagem continua em `jump_land`, enquanto `src/third-person.js` calcula impulso, gravidade, altura e colisões. A pose final do clip se mantém até o contato real com o piso; nesse instante começa `jump_land`. O retorno ao idle/locomoção só ocorre quando a aterrissagem termina.
 - A tecla **F** e o botão de ataque/uso do inventário no mobile chamam a mesma ação: sem arma equipada, `melee_combo`; com cajado ou khopesh, `sword_heavy_combo`.
 - O cajado/khopesh permanece ligado ao osso da mão direita, para acompanhar a animação da mão em vez de usar root motion independente.
 - Desktop e mobile compartilham o mesmo rig, clips, física e ações; mudam apenas teclado/mouse ou joystick/botões de toque.
@@ -72,3 +74,14 @@ Após o teste do usuário, foi confirmado que a corrida sem objeto estava corrig
 No mobile, a faixa do joystick dedicada à caminhada foi ampliada: a transição progressiva para corrida agora começa em 70% do curso frontal do joystick e chega à corrida máxima nos 100%. Antes, a transição começava em 48%, fazendo o Carter correr com um deslocamento relativamente pequeno do controle. A velocidade continua sendo progressiva; não foi criado um botão adicional nem alterado o controle desktop.
 
 O script de build aplica a normalização longitudinal aos dois clipes de sprint para evitar regressão quando o pack for reconstruído. A mudança não altera salto, aterrissagem, combate, corrida sem objeto já corrigida ou a pose do cajado. A confirmação visual final ainda depende do teste no navegador, especialmente em mobile paisagem.
+
+
+## 10. Novo impulso e guarda defensiva — 29/11/2026
+
+- O clipe de impulso foi substituído por **Jump — ninja take-off** (`ninjajump_start`), escolhido pelo usuário no catálogo KinemIQ: https://kinemiq.app/animations/?q=jump&a=k%3Aninjajump_start
+- A aterrissagem `jump_land` não foi alterada.
+- A gravidade, velocidade vertical inicial (4,6 m/s), detecção de superfície, colisões e root motion continuam no controlador `src/third-person.js`. A mudança é somente a animação do impulso.
+- A proteção usa dois clipes CC0: `block_with_shield` como entrada e `idle_crouching` como sustentação AP3. Ambos são retargetados para o Carter Ara.
+- O pack passa de seis para oito clipes e mantém os dois sprints, os dois combos e a aterrissagem existentes.
+
+QA visual real ainda pendente: perfil/frente/3-4 do salto e da proteção; altura do salto e contato com o chão; pegada da varinha; postura AP3; formação e dissipação da cúpula; desktop e mobile paisagem.

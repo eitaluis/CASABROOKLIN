@@ -85,9 +85,11 @@ Consulte docs/CARTER-BEDROOM-STUDY.md para estudo canônico, referências, model
 
 ## Freak — NPC companheiro e canoa de reboque
 
-- `src/freak-bot.js`: carrega o leão Vinish.dev por GLTFLoader (dois hosts de origem), adapta a pelagem à cor ferrugem, preserva o pivô de animação da cabeça e substitui visualmente a face por uma cabeça original de falcão; acrescenta asas dorsais recolhidas. Usa Idle/Walk/Run do GLB quando disponíveis, rastreamento de Carter e um modo limitado de acompanhamento no patamar superior da escada.
-- `src/freak-papyrus-boat.js`: canoa aberta original de feixes de papiro, amarrações, piso/assentos de esteira, olhais de reboque futuros, amarra ao píer e interação de inspeção. É independente do barco de chegada de Carter e Sadie em `src/papyrus-boat.js`.
-- `src/main.js`: instancia os dois módulos na mesma cena compartilhada, atualiza o NPC/embarcação por frame e expõe os prompts E/INTERAGIR também no exterior; no mobile, o mesmo interact button aciona a interação.
-- Escopo atual: bot e barco atracado. Não implementa embarque, montagem, conexão de reboque, decolagem ou voo. O GLB do leão é carregado do CDN original do autor e ainda depende de verificação CORS/carregamento no navegador.
+- `src/freak-bot.js`: tenta primeiro a URL oficial de download do leão Vinish.dev e mantém a segunda origem como fallback; se ambas falharem, gera um corpo quadrúpede local de contingência com cabeça de falcão e asas dorsais. Recolore o GLB principal, preserva o pivô Head, usa Idle/Walk/Run e oferece acompanhamento limitado ao patamar do telhado.
+- `src/freak-papyrus-boat.js`: canoa aberta original de feixes de papiro, amarrações, piso/assentos de esteira, olhais de reboque futuros, amarra ao píer e interação de inspeção. É independente do barco de chegada de Carter e Sadie.
+- `src/world.js`: escada reorientada para terminar voltada a leste (+X), com patamar superior ampliado e guarda-corpos nas bordas externas; a passarela para o portal continua conectada pelo lado oeste.
+- `src/third-person.js`: usa a altura do topo real dos degraus e escolhe a superfície mais próxima entre a espiral e as plataformas no encontro escada/patamar/passarela, evitando queda ao sair da escada.
+- `src/main.js`: registra patamar inferior, plataforma superior e passarela como áreas caminháveis, posiciona Freak no patamar aberto e integra as interações na cena compartilhada desktop/mobile.
+- Escopo atual: bot e barco atracado. Não implementa embarque, montagem, conexão de reboque, decolagem ou voo. Carregamento final do GLB/CORS e QA visual/físico da escada ainda exigem teste em navegador.
 
 Consulte `docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md` para a separação cânone/interpretação, descrição de fontes e QA pendente.

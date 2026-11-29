@@ -273,15 +273,15 @@
       "id": "vinish-lion-freak-companion",
       "source": "https://vinish.dev/free-3d-models/wildlife",
       "directUrls": {
-        "primary": "https://vinish-models.pages.dev/wildlife/lion.glb",
-        "fallback": "https://models.vinish.dev/wildlife/lion.glb"
+        "primary": "https://models.vinish.dev/wildlife/lion.glb",
+        "fallback": "https://vinish-models.pages.dev/wildlife/lion.glb"
       },
       "author": "vinish.dev",
       "version": "GLB 1.7 MB; 30,859 triangles; 0.79 × 2.31 × 1.41 m; +Y up; front +Z; origin on ground",
       "format": "GLB",
       "license": "CC BY 4.0",
       "runtimeImported": true,
-      "role": "Base lion model for Freak. Loaded with GLTFLoader from the author's CDN with a secondary host fallback; coat recolored to rust red, original lion head mesh hidden while preserving the Head animation pivot, and an original falcon head plus folded dorsal feather wings added by CASABROOKLIN. Source page specifies Idle, Walk and Run node-animation clips and separate Head/Tail/leg parts; no skinning. The GLB is remotely hosted and is not stored in the repository."
+      "role": "Base lion model for Freak. Runtime tries the official Download GLB host models.vinish.dev first and pages.dev second; if both fail, a local procedural quadruped fallback appears. Primary GLB coat recolored rust, original lion head mesh hidden while preserving Head animation pivot, and original falcon head plus folded dorsal feather wings added. The GLB remains remote and is not stored in the repository."
     }
   ],
   "localGeneratedAssets": [
@@ -1358,7 +1358,7 @@
         "docs/ARCHITECTURE.md",
         "docs/ROADMAP-CHECKLIST.md"
       ],
-      "summary": "Adds Freak as an interactive rooftop NPC using the Vinish.dev Lion GLB with an original falcon head and folded dorsal feather wings; Idle/Walk animation, head tracking, vocal-response gesture and a limited follow toggle on the stair landing. Adds a separate open papyrus towboat by original Three.js geometry at the East River, with seats, tow-anchor eyes and mooring. Flight, boarding and towing simulation are explicitly deferred. Desktop/mobile share the same scene and interaction logic; browser QA is pending.",
+      "summary": "Adds Freak as an interactive rooftop NPC using the Vinish.dev Lion GLB from the verified official download host, with a local quadruped fallback if both CDN URLs fail. Stair now exits east onto an expanded, walkable rooftop landing with a continuous walkway to the portal; the surface solver matches tread tops and selects the nearest stair/platform surface to prevent falling. Separate open papyrus towboat remains moored at the river. Flight, boarding and towing remain deferred. Browser visual/physics QA is pending.",
       "date": "2026-11-28"
     }
   ],
@@ -1391,7 +1391,7 @@
         "docs/ARCHITECTURE.md",
         "docs/ROADMAP-CHECKLIST.md"
       ],
-      "summary": "Introduces the Freak NPC on the existing spiral-stair roof landing and a separate open papyrus towboat moored near the East River dock. The Lion GLB is loaded from Vinish.dev primary/fallback CDN URLs, recolored to rust and expanded with custom falcon head/dorsal folded wings; it uses source Idle/Walk/Run clips when available. Interaction toggles limited follow mode on the upper landing. The boat is original geometry and has tow-anchor points only; no boarding, tow connection or flight mechanics are enabled. Browser CORS/model fit and desktop/mobile visual QA remain pending.",
+      "summary": "Adds Freak as an interactive rooftop NPC using the Vinish.dev Lion GLB from the verified official download host, with a local quadruped fallback if both CDN URLs fail. Stair now exits east onto an expanded, walkable rooftop landing with a continuous walkway to the portal; the surface solver matches tread tops and selects the nearest stair/platform surface to prevent falling. Separate open papyrus towboat remains moored at the river. Flight, boarding and towing remain deferred. Browser visual/physics QA is pending.",
       "date": "2026-11-28"
     }
   ]

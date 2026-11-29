@@ -68,105 +68,103 @@ export function createFreakCompanion({
     const b = new THREE.Vector3(...end);
     const direction = new THREE.Vector3().subVectors(b, a);
     const length = direction.length();
-    const feather = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 8), material);
+    const feather = new THREE.Mesh(new THREE.SphereGeometry(1, 20, 14), material);
     feather.name = name;
     feather.position.copy(a).add(b).multiplyScalar(0.5);
     feather.quaternion.setFromUnitVectors(new THREE.Vector3(0, 0, 1), direction.normalize());
-    feather.scale.set(width, Math.max(0.035, width * 0.38), length * 0.58);
+    feather.scale.set(width, Math.max(0.018, width * 0.24), Math.max(width, length * 0.58));
     feather.castShadow = true;
     feather.receiveShadow = true;
     parent.add(feather);
-    addTube(parent, [start, [
-      (start[0] + end[0]) * 0.5,
-      (start[1] + end[1]) * 0.5 + width * 0.18,
-      (start[2] + end[2]) * 0.5
-    ], end], rustMaterials.gold, 0.008, 10, 5);
     return feather;
   }
 
   function buildFalconHead(parent) {
     const head = new THREE.Group();
-    head.name = 'Cabeça original de falcão de Freak';
-    head.scale.setScalar(0.88);
+    head.name = 'Cabeça falconídea de Freak';
+    head.scale.setScalar(0.80);
     parent.add(head);
 
-    const cranium = new THREE.Mesh(new THREE.SphereGeometry(0.27, 24, 18), rustMaterials.dark);
-    cranium.name = 'crânio de falcão';
-    cranium.scale.set(0.98, 1.02, 1.22);
-    cranium.position.set(0, 0.035, 0.015);
-    cranium.castShadow = true;
-    head.add(cranium);
+    function volume(name, position, scale, material) {
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 32, 24), material);
+      mesh.name = name;
+      mesh.position.set(...position);
+      mesh.scale.set(...scale);
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      head.add(mesh);
+      return mesh;
+    }
 
-    const cheek = new THREE.Mesh(new THREE.SphereGeometry(0.205, 20, 14), rustMaterials.red);
-    cheek.name = 'face de penas ferrugem';
-    cheek.scale.set(1.0, 0.94, 0.82);
-    cheek.position.set(0, -0.095, 0.12);
-    cheek.castShadow = true;
-    head.add(cheek);
+    // Crânio mais estreito e alongado; evita a aparência de uma cabeça redonda de leão.
+    volume('coroa do falcão', [0, 0.035, 0.015], [0.225, 0.255, 0.285], rustMaterials.dark);
+    volume('máscara facial ferrugem', [0, -0.075, 0.145], [0.195, 0.18, 0.235], rustMaterials.red);
+    volume('garganta dourado-ocre', [0, -0.205, 0.20], [0.135, 0.105, 0.17], rustMaterials.cream);
 
-    // Bico curvo e adunco, em vez do focinho felino do modelo-base.
+    // Cera do bico e bico superior comprido, fino e curvado para baixo.
+    volume('cera dourada do bico', [0, -0.005, 0.245], [0.095, 0.067, 0.078], rustMaterials.gold);
     addTube(head, [
-      [0, 0.005, 0.19], [0, -0.055, 0.32],
-      [0, -0.14, 0.39], [0, -0.245, 0.365]
-    ], rustMaterials.beak, 0.061, 22, 10);
-    const beakTip = new THREE.Mesh(new THREE.ConeGeometry(0.047, 0.15, 12), rustMaterials.beak);
-    beakTip.position.set(0, -0.255, 0.36);
-    beakTip.rotation.x = -0.48;
-    beakTip.castShadow = true;
-    head.add(beakTip);
+      [0, 0.015, 0.245],
+      [0, -0.035, 0.355],
+      [0, -0.115, 0.465],
+      [0, -0.245, 0.435]
+    ], rustMaterials.beak, 0.044, 26, 10);
+    const beakHook = new THREE.Mesh(new THREE.ConeGeometry(0.036, 0.125, 12), rustMaterials.beak);
+    beakHook.name = 'ponta adunca do bico';
+    beakHook.position.set(0, -0.263, 0.424);
+    beakHook.rotation.x = -0.48;
+    beakHook.castShadow = true;
+    head.add(beakHook);
 
     lowerBeak = new THREE.Group();
     lowerBeak.name = 'mandíbula inferior móvel';
-    lowerBeak.position.set(0, -0.125, 0.18);
+    lowerBeak.position.set(0, -0.125, 0.235);
     head.add(lowerBeak);
-    const lowerMandible = new THREE.Mesh(new THREE.ConeGeometry(0.075, 0.19, 12), rustMaterials.beak);
-    lowerMandible.rotation.x = Math.PI / 2 + 0.15;
-    lowerMandible.position.set(0, -0.055, 0.095);
+    const lowerMandible = new THREE.Mesh(new THREE.SphereGeometry(1, 16, 12), rustMaterials.beak);
+    lowerMandible.name = 'bainha inferior do bico';
+    lowerMandible.position.set(0, -0.035, 0.095);
+    lowerMandible.scale.set(0.061, 0.043, 0.125);
     lowerMandible.castShadow = true;
     lowerBeak.add(lowerMandible);
 
-    // Olhos laterais, com anel dourado discreto e pupila vertical.
+    // Olhos âmbar laterais, cavidade escura e sobrancelha de penas inclinada.
     for (const side of [-1, 1]) {
-      const eyeSocket = new THREE.Mesh(new THREE.SphereGeometry(0.075, 16, 12), rustMaterials.gold);
-      eyeSocket.position.set(side * 0.205, 0.07, 0.14);
-      eyeSocket.scale.set(0.58, 1.0, 1.0);
-      eyeSocket.castShadow = true;
-      head.add(eyeSocket);
-      const iris = new THREE.Mesh(new THREE.SphereGeometry(0.049, 16, 12), rustMaterials.eye);
-      iris.position.set(side * 0.228, 0.075, 0.15);
-      iris.scale.set(0.55, 1.0, 1.0);
+      volume('anel orbital escuro', [side * 0.178, 0.065, 0.145], [0.066, 0.086, 0.052], rustMaterials.dark);
+      const iris = new THREE.Mesh(new THREE.SphereGeometry(1, 18, 14), rustMaterials.eye);
+      iris.name = 'íris âmbar de falcão';
+      iris.position.set(side * 0.207, 0.066, 0.162);
+      iris.scale.set(0.039, 0.052, 0.027);
+      iris.castShadow = true;
       head.add(iris);
-      const pupil = new THREE.Mesh(new THREE.SphereGeometry(0.018, 10, 8), rustMaterials.pupil);
-      pupil.position.set(side * 0.245, 0.076, 0.156);
-      pupil.scale.set(0.5, 1.1, 1.0);
+      const pupil = new THREE.Mesh(new THREE.SphereGeometry(1, 12, 10), rustMaterials.pupil);
+      pupil.name = 'pupila vertical';
+      pupil.position.set(side * 0.219, 0.066, 0.176);
+      pupil.scale.set(0.012, 0.039, 0.012);
       head.add(pupil);
-      addTube(head, [
-        [side * 0.12, 0.17, 0.11],
-        [side * 0.205, 0.19, 0.13],
-        [side * 0.29, 0.145, 0.09]
-      ], rustMaterials.dark, 0.025, 12, 6);
-    }
-
-    // Pequena crista de penas avermelhadas e ocres no alto do crânio.
-    for (let i = 0; i < 5; i++) {
-      const x = (i - 2) * 0.075;
       addFeather(head,
-        [x * 0.42, 0.22, -0.03],
-        [x * 1.55, 0.36 + (2 - Math.abs(i - 2)) * 0.035, -0.32 - (i % 2) * 0.06],
-        0.073,
-        i % 2 ? rustMaterials.gold : rustMaterials.red,
-        'pena da crista do falcão'
+        [side * 0.12, 0.16, 0.12],
+        [side * 0.285, 0.205, -0.005],
+        0.047, rustMaterials.dark, 'sobrancelha de falcão'
       );
     }
-    // Pequenas penas que fecham a transição entre cabeça e juba.
+
+    // Crista curta para trás, sem o tufo esférico ou as pontas metálicas da versão anterior.
+    for (let i = 0; i < 4; i++) {
+      const x = (i - 1.5) * 0.065;
+      addFeather(head,
+        [x * 0.55, 0.205, -0.045],
+        [x * 1.15, 0.285 + (1.5 - Math.abs(i - 1.5)) * 0.018, -0.34 - (i % 2) * 0.045],
+        0.048, i % 2 ? rustMaterials.gold : rustMaterials.red, 'pena da crista'
+      );
+    }
+
+    // Penas laterais compridas fazem a transição entre a cabeça de ave e o pescoço leonino.
     for (const side of [-1, 1]) {
-      for (let i = 0; i < 3; i++) {
+      for (let i = 0; i < 4; i++) {
         addFeather(head,
-          [side * (0.18 + i * 0.02), -0.02 - i * 0.045, -0.08],
-          [side * (0.31 + i * 0.035), -0.12 - i * 0.055, -0.27 - i * 0.05],
-          0.07,
-          i === 1 ? rustMaterials.gold : rustMaterials.red,
-          'pena lateral da cabeça'
+          [side * (0.13 + i * 0.012), -0.045 - i * 0.045, -0.075],
+          [side * (0.25 + i * 0.018), -0.16 - i * 0.035, -0.31 - i * 0.035],
+          0.052, i === 2 ? rustMaterials.gold : rustMaterials.red, 'pena de transição da nuca'
         );
       }
     }
@@ -210,42 +208,48 @@ export function createFreakCompanion({
     return { pivot: wrapper, beak: lowerBeak };
   }
 
-  function buildDorsalWings(lion) {
+  function buildDorsalWings(lion, backHeight = 1.04) {
     const assembly = new THREE.Group();
-    assembly.name = 'par de asas dorsais recolhidas de Freak';
-    assembly.position.set(0, 1.02, -0.13);
+    assembly.name = 'par de asas dorsais eriçadas de Freak';
+    assembly.position.set(0, backHeight, -0.16);
     lion.add(assembly);
 
     const wings = [];
     for (const side of [-1, 1]) {
       const wing = new THREE.Group();
-      wing.name = side < 0 ? 'asa dorsal esquerda' : 'asa dorsal direita';
-      wing.position.set(side * 0.2, 0.035, 0.0);
+      wing.name = side < 0 ? 'asa-escova dorsal esquerda' : 'asa-escova dorsal direita';
+      wing.position.set(side * 0.12, 0.015, 0);
       assembly.add(wing);
-      const rootFeather = new THREE.Mesh(new THREE.SphereGeometry(0.16, 16, 10), rustMaterials.dark);
-      rootFeather.scale.set(0.9, 0.45, 1.65);
-      rootFeather.position.set(side * 0.06, 0.015, -0.16);
-      wing.add(rootFeather);
 
-      for (let i = 0; i < 7; i++) {
-        const spread = 0.28 + i * 0.105;
-        const rear = 0.25 + i * 0.125;
+      // Uma haste baixa e curva sustenta as cerdas; a asa permanece deitada sobre o dorso.
+      addTube(wing, [
+        [0, 0, 0.02],
+        [side * 0.25, 0.025, -0.015],
+        [side * 0.56, 0.005, -0.085],
+        [side * 0.91, -0.025, -0.19]
+      ], rustMaterials.dark, 0.043, 26, 8);
+
+      // Duas fileiras de penas finas criam o contorno eriçado de uma escova invertida.
+      for (let i = 0; i < 15; i++) {
+        const t = i / 14;
+        const x = side * (0.045 + t * 0.82);
+        const y = 0.025 + Math.sin(t * Math.PI) * 0.035;
+        const z = -0.015 - t * 0.15;
+        const length = 0.19 + Math.sin(t * Math.PI) * 0.055;
+
         addFeather(wing,
-          [side * (0.02 + i * 0.025), 0.035 + i * 0.006, 0.02 - i * 0.045],
-          [side * spread, 0.065 + i * 0.012, -rear],
-          0.105 - i * 0.004,
-          i % 3 === 0 ? rustMaterials.gold : (i % 2 ? rustMaterials.dark : rustMaterials.red),
-          'pena longa da asa dorsal'
+          [x, y, z],
+          [x + side * 0.035, y + 0.095, z - length],
+          0.043,
+          i % 5 === 0 ? rustMaterials.gold : (i % 2 ? rustMaterials.red : rustMaterials.dark),
+          'cerda posterior da asa dorsal'
         );
-      }
-      // Fileira de penas curtas cobre a raiz, deixando as asas assentadas sobre o dorso.
-      for (let i = 0; i < 4; i++) {
         addFeather(wing,
-          [side * (0.035 + i * 0.03), 0.09, 0.05 - i * 0.025],
-          [side * (0.18 + i * 0.075), 0.16, -0.18 - i * 0.07],
-          0.085,
-          i % 2 ? rustMaterials.gold : rustMaterials.red,
-          'pena de cobertura da asa'
+          [x, y - 0.018, z + 0.015],
+          [x + side * 0.025, y - 0.045, z + 0.145],
+          0.034,
+          i % 3 === 0 ? rustMaterials.gold : rustMaterials.red,
+          'cerda dianteira da asa dorsal'
         );
       }
       wings.push(wing);
@@ -261,9 +265,9 @@ export function createFreakCompanion({
         if (!cloned.has(material)) {
           const next = material.clone();
           const name = String(material.name || '').toLowerCase();
-          if (/mane|dark|shadow/.test(name)) next.color.setHex(0x54291f);
-          else if (/skin|muzzle|belly/.test(name)) next.color.setHex(0xb87850);
-          else if (/fur|lion/.test(name)) next.color.setHex(0xa95132);
+          if (/mane|dark|shadow/.test(name)) next.color.setHex(0x683326);
+          else if (/skin|muzzle|belly/.test(name)) next.color.setHex(0xb8794e);
+          else if (/fur|lion/.test(name)) next.color.setHex(0x99452d);
           cloned.set(material, next);
         }
         return cloned.get(material);
@@ -300,14 +304,15 @@ export function createFreakCompanion({
   // É um fallback de disponibilidade, não substitui a inspeção do asset principal.
   function buildFallbackLion() {
     const body = new THREE.Group();
-    body.name = 'Freak — corpo quadrúpede de contingência';
-    const fur = new THREE.MeshStandardMaterial({ color: 0xa95132, roughness: 0.88 });
-    const mane = new THREE.MeshStandardMaterial({ color: 0x54291f, roughness: 0.94 });
-    const tawny = new THREE.MeshStandardMaterial({ color: 0xb9744b, roughness: 0.9 });
-    const pawMat = new THREE.MeshStandardMaterial({ color: 0x6f3428, roughness: 0.92 });
+    body.name = 'Freak — corpo leonino local de contingência';
+    const fur = new THREE.MeshStandardMaterial({ color: 0x99452d, roughness: 0.9 });
+    const mane = new THREE.MeshStandardMaterial({ color: 0x683326, roughness: 0.94 });
+    const tawny = new THREE.MeshStandardMaterial({ color: 0xb8794e, roughness: 0.9 });
+    const pawMat = new THREE.MeshStandardMaterial({ color: 0x623126, roughness: 0.94 });
+    const clawMat = new THREE.MeshStandardMaterial({ color: 0x342b25, roughness: 0.72 });
 
     function ellipsoid(name, position, scale, material, parent = body) {
-      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 24, 16), material);
+      const mesh = new THREE.Mesh(new THREE.SphereGeometry(1, 40, 28), material);
       mesh.name = name;
       mesh.position.set(...position);
       mesh.scale.set(...scale);
@@ -317,69 +322,106 @@ export function createFreakCompanion({
       return mesh;
     }
 
-    ellipsoid('tronco ferrugem', [0, 0.88, -0.08], [0.49, 0.48, 0.91], fur);
-    ellipsoid('peito musculoso', [0, 0.89, 0.52], [0.47, 0.48, 0.53], tawny);
-    ellipsoid('garupa poderosa', [0, 0.88, -0.62], [0.47, 0.48, 0.48], fur);
-    ellipsoid('linha inferior do ventre', [0, 0.53, -0.03], [0.35, 0.19, 0.67], rustMaterials.cream);
+    function segment(name, start, end, radiusTop, radiusBottom, material) {
+      const a = new THREE.Vector3(...start);
+      const b = new THREE.Vector3(...end);
+      const axis = new THREE.Vector3().subVectors(b, a);
+      const mesh = new THREE.Mesh(
+        new THREE.CylinderGeometry(radiusTop, radiusBottom, axis.length(), 20, 1),
+        material
+      );
+      mesh.name = name;
+      mesh.position.copy(a).add(b).multiplyScalar(0.5);
+      mesh.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), axis.normalize());
+      mesh.castShadow = true;
+      mesh.receiveShadow = true;
+      body.add(mesh);
+      return mesh;
+    }
 
-    ellipsoid('base da juba escura', [0, 1.08, 0.58], [0.58, 0.61, 0.52], mane);
-    for (let i = 0; i < 13; i++) {
-      const angle = i / 13 * Math.PI * 2;
-      const x = Math.cos(angle) * 0.43;
-      const y = 1.03 + Math.sin(angle) * 0.43;
-      const z = 0.56 + Math.sin(angle * 2) * 0.12;
-      const tuft = ellipsoid('mecha arredondada da juba', [x, y, z], [0.16, 0.21, 0.17], i % 3 ? mane : rustMaterials.dark);
-      tuft.rotation.z = Math.sin(angle) * 0.34;
+    // Tronco único e comprido; peito e garupa se sobrepõem suavemente, sem parecerem blocos.
+    ellipsoid('tronco leonino contínuo', [0, 1.00, -0.08], [0.49, 0.43, 0.91], fur);
+    ellipsoid('peito e ombros', [0, 1.04, 0.46], [0.47, 0.44, 0.49], fur);
+    ellipsoid('garupa', [0, 0.99, -0.61], [0.48, 0.42, 0.49], fur);
+    ellipsoid('ventre inferior', [0, 0.70, -0.05], [0.35, 0.17, 0.65], tawny);
+
+    // Juba curta, assentada atrás do crânio do falcão. Não forma uma esfera na frente do corpo.
+    ellipsoid('volume posterior da juba', [0, 1.24, 0.63], [0.43, 0.43, 0.34], mane);
+    for (const side of [-1, 1]) {
+      for (let i = 0; i < 6; i++) {
+        addFeather(body,
+          [side * (0.25 + (i % 2) * 0.025), 1.39 - i * 0.075, 0.64 - i * 0.018],
+          [side * (0.37 + (i % 2) * 0.035), 1.23 - i * 0.075, 0.25 - i * 0.045],
+          0.075, i % 3 === 0 ? tawny : mane, 'mecha alongada da juba'
+        );
+      }
     }
     for (let i = 0; i < 5; i++) {
-      ellipsoid('tufo de peito', [(i - 2) * 0.13, 0.61, 0.83], [0.095, 0.16, 0.12], i % 2 ? tawny : mane);
+      const x = (i - 2) * 0.105;
+      addFeather(body,
+        [x, 0.94, 0.77],
+        [x * 1.08, 0.68, 0.88],
+        0.055, i % 2 ? tawny : mane, 'franja inferior da juba'
+      );
     }
 
     const legs = [];
     for (const side of [-1, 1]) {
-      for (const front of [true, false]) {
-        const leg = new THREE.Group();
-        leg.name = (front ? 'membro dianteiro ' : 'membro traseiro ') + (side < 0 ? 'esquerdo' : 'direito');
-        leg.position.set(side * (front ? 0.32 : 0.31), 0.72, front ? 0.52 : -0.62);
-        body.add(leg);
-
-        const upper = new THREE.Mesh(new THREE.CylinderGeometry(0.115, 0.145, 0.42, 16, 1), fur);
-        upper.name = 'coxa do membro';
-        upper.position.y = -0.18;
-        upper.castShadow = true;
-        upper.receiveShadow = true;
-        leg.add(upper);
-
-        ellipsoid('articulação muscular', [0, -0.38, 0.015], [0.115, 0.14, 0.13], tawny, leg);
-        const lower = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.105, 0.31, 14, 1), fur);
-        lower.name = 'canela do membro';
-        lower.position.set(0, -0.52, 0.045);
-        lower.castShadow = true;
-        lower.receiveShadow = true;
-        leg.add(lower);
-
-        ellipsoid('pata larga', [0, -0.665, 0.10], [0.15, 0.105, 0.19], pawMat, leg);
-        for (let toe = -1; toe <= 1; toe++) {
-          ellipsoid('dedo da pata', [toe * 0.075, -0.69, 0.225], [0.052, 0.062, 0.09], tawny, leg);
-          const claw = new THREE.Mesh(new THREE.ConeGeometry(0.025, 0.09, 8), rustMaterials.cream);
-          claw.position.set(toe * 0.075, -0.70, 0.29);
-          claw.rotation.x = Math.PI / 2;
-          leg.add(claw);
-        }
-        legs.push({ leg, side, front });
+      // Dianteiras: ombros musculosos, cotovelos definidos e patas pousadas no chão.
+      ellipsoid('músculo do ombro', [side * 0.335, 0.91, 0.43], [0.205, 0.31, 0.285], fur);
+      const frontElbow = [side * 0.355, 0.43, 0.54];
+      const frontPaw = [side * 0.37, 0.135, 0.72];
+      segment('braço dianteiro', [side * 0.335, 0.98, 0.44], frontElbow, 0.145, 0.105, fur);
+      ellipsoid('cotovelo dianteiro', frontElbow, [0.112, 0.13, 0.125], tawny);
+      segment('antebraço dianteiro', frontElbow, [side * 0.37, 0.20, 0.68], 0.105, 0.09, fur);
+      ellipsoid('pata dianteira', frontPaw, [0.15, 0.105, 0.205], pawMat);
+      for (let toe = -1; toe <= 1; toe++) {
+        ellipsoid('dedo dianteiro', [side * 0.37 + toe * 0.085, 0.105, 0.855], [0.047, 0.054, 0.092], pawMat);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.018, 0.075, 9), clawMat);
+        claw.name = 'garra dianteira';
+        claw.position.set(side * 0.37 + toe * 0.085, 0.092, 0.925);
+        claw.rotation.x = Math.PI / 2;
+        claw.castShadow = true;
+        body.add(claw);
       }
+
+      // Traseiras: coxas de leão mais largas e jarretes curvados, não quatro cilindros iguais.
+      ellipsoid('coxa traseira', [side * 0.335, 0.79, -0.57], [0.235, 0.34, 0.32], fur);
+      const rearHock = [side * 0.35, 0.34, -0.30];
+      const rearPaw = [side * 0.36, 0.13, -0.08];
+      segment('perna superior traseira', [side * 0.335, 0.88, -0.57], rearHock, 0.16, 0.095, fur);
+      ellipsoid('jarrete traseiro', rearHock, [0.105, 0.12, 0.12], tawny);
+      segment('metatarso traseiro', rearHock, [side * 0.36, 0.20, -0.12], 0.085, 0.095, fur);
+      ellipsoid('pata traseira', rearPaw, [0.15, 0.10, 0.19], pawMat);
+      for (let toe = -1; toe <= 1; toe++) {
+        ellipsoid('dedo traseiro', [side * 0.36 + toe * 0.08, 0.105, 0.035], [0.045, 0.052, 0.082], pawMat);
+        const claw = new THREE.Mesh(new THREE.ConeGeometry(0.016, 0.065, 9), clawMat);
+        claw.name = 'garra traseira';
+        claw.position.set(side * 0.36 + toe * 0.08, 0.09, 0.095);
+        claw.rotation.x = Math.PI / 2;
+        claw.castShadow = true;
+        body.add(claw);
+      }
+      legs.push({ leg: new THREE.Group(), side, front: true, frontElbow, frontPaw, rearHock, rearPaw });
     }
 
+    // Cauda flexível com ponta de penas, em vez da esfera solta na extremidade.
     addTube(body, [
-      [0, 1.0, -0.92], [0.04, 1.12, -1.25],
-      [0.08, 1.18, -1.58], [0.02, 1.28, -1.86]
-    ], fur, 0.075, 30, 9);
-    ellipsoid('tufo da cauda', [0.02, 1.29, -1.91], [0.105, 0.13, 0.19], mane);
+      [0, 1.00, -0.96], [0.035, 1.06, -1.23],
+      [0.075, 1.14, -1.52], [0.035, 1.21, -1.78]
+    ], fur, 0.052, 34, 10);
+    for (let i = 0; i < 4; i++) {
+      addFeather(body,
+        [0.035, 1.20, -1.72],
+        [(i - 1.5) * 0.065, 1.26 + (i % 2) * 0.035, -2.03 - (i % 2) * 0.035],
+        0.055, i % 2 ? mane : rustMaterials.gold, 'pena terminal da cauda'
+      );
+    }
 
     const falcon = buildFalconHead(body);
-    falcon.position.set(0, 1.20, 0.88);
+    falcon.position.set(0, 1.31, 0.98);
     headPivot = falcon;
-    [leftWing, rightWing] = buildDorsalWings(body);
+    [leftWing, rightWing] = buildDorsalWings(body, 1.38);
     root.add(body);
     model = body;
     fallbackLegs = legs;
@@ -512,10 +554,14 @@ export function createFreakCompanion({
     if (moving) play('walk');
     else play('idle');
     if (fallbackMode && fallbackLegs.length) {
-      const gait = moving ? Math.sin(elapsed * 7.2) * 0.34 : Math.sin(elapsed * 1.4) * 0.012;
+      const gait = moving ? Math.sin(elapsed * 7.2) * 0.10 : Math.sin(elapsed * 1.4) * 0.004;
       for (const item of fallbackLegs) {
-        const phase = item.front === (item.side < 0) ? 1 : -1;
-        item.leg.rotation.x = gait * phase;
+        const phase = item.side < 0 ? 1 : -1;
+        const limbSwing = gait * phase;
+        const front = item.front;
+        const z = front ? 0.44 : -0.57;
+        const upper = item.leg;
+        upper.rotation.x = limbSwing;
       }
     }
 

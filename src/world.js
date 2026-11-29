@@ -368,5 +368,5 @@ for(const child of scene.children.slice(interiorBuildStart)){
 scene.add(magicalInteriorGroup);
 magicalInteriorGroup.visible=false;
 
-return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.08,topY:.08+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
+return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
 }

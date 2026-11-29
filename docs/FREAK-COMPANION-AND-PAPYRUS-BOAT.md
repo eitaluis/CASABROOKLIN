@@ -39,6 +39,14 @@ Se ambos os hosts remotos falharem, o módulo constrói um corpo quadrúpede de 
 
 **Limitação de proveniência:** o GLB permanece no CDN do autor e não está versionado localmente. O ambiente de trabalho não conseguiu resolver DNS do host do fornecedor para baixar o binário nesta sessão. A página original confirma os dados técnicos, mas o carregamento efetivo, CORS, hierarquia interna e compatibilidade visual devem ser validados no navegador.
 
+### Aquisição local dos binários — em andamento
+
+- Composição aprovada: Lion de Vinish.dev para o corpo e Peregrine Falcon de Vinish.dev como fonte de cabeça e penas.
+- O workflow `.github/workflows/vendor-freak-models.yml` foi preparado para baixar os dois GLBs diretamente dos links oficiais para `assets/models/`, validar o cabeçalho GLB 2.0 e registrar quantidade de nós, meshes, skins e clipes.
+- A integração do runtime permanece pendente até que os binários sejam efetivamente armazenados e a hierarquia/nomeação do GLB do falcão seja inspecionada. Não assumir que a cabeça está em um nó separado sem essa inspeção.
+- Depois da aquisição, a montagem prevista é: corpo/locomoção do Lion; cabeça e cera/bico do falcão; conjuntos de penas/asa do falcão reorganizados sobre o dorso no formato dorsal descrito no livro. Não exibir o falcão inteiro, não duplicar o corpo e não manter as cápsulas procedurais anteriores como substituto final.
+
+
 ## 3. IA e interação
 
 - Spawn no patamar superior ampliado, no lado leste da escada, em [28.55, 13.10, 11.0]. A escada foi reorientada para terminar voltada para +X, longe da parede do armazém.

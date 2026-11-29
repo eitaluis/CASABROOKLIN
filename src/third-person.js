@@ -79,8 +79,9 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       };
     }
 
-    // A escada exterior é helicoidal. Escolhemos a volta que melhor coincide
-    // com a altura atual do Carter, evitando saltos entre voltas sobrepostas.
+    // A escada exterior é helicoidal. Guardamos a superfície da volta mais próxima
+    // e comparamos com o patamar/plataforma, evitando snap de volta à escada na saída.
+    let spiralSurface = null;
     if (spiralStair) {
       const dx = x - spiralStair.centerX;
       const dz = z - spiralStair.centerZ;
@@ -98,7 +99,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
           if (!closest || difference < closest.difference) closest = { height, difference };
         }
         if (closest && closest.difference <= 1.35) {
-          return { height: closest.height, raised: true };
+          spiralSurface = { height: closest.height, raised: true };
         }
       }
     }
@@ -133,7 +134,16 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         item.height <= currentY + 0.24
       )
       .sort((a, b) => Math.abs(a.height - currentY) - Math.abs(b.height - currentY));
-    if (platforms.length) return { height: platforms[0].height, raised: true };
+    const platformSurface = platforms.length
+      ? { height: platforms[0].height, raised: true }
+      : null;
+    if (spiralSurface && platformSurface) {
+      return Math.abs(spiralSurface.height - currentY) <= Math.abs(platformSurface.height - currentY)
+        ? spiralSurface
+        : platformSurface;
+    }
+    if (spiralSurface) return spiralSurface;
+    if (platformSurface) return platformSurface;
     return { height: zones[zoneName].base ?? 0, raised: false };
   }
 

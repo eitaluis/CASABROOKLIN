@@ -1,5 +1,6 @@
 import bpy
 import bmesh
+from mathutils import Vector
 import json
 import pathlib
 import sys
@@ -122,6 +123,32 @@ if len(head_armature_modifiers) != 1 or len(wing_armature_modifiers) != 1:
         f"head={len(head_armature_modifiers)}, wings={len(wing_armature_modifiers)}"
     )
 
+# The Peregrine wing origins sit beside the bird's head/chest. On a lion, that
+# would place the folded feathers inside the mane. Shift both complete wing
+# bone subtrees toward the lion's mid-back, preserving all native action curves.
+for obj in list(bpy.context.scene.objects):
+    obj.select_set(False)
+armature.select_set(True)
+bpy.context.view_layer.objects.active = armature
+bpy.ops.object.mode_set(mode="EDIT")
+edit_bones = armature.data.edit_bones
+
+def shift_bone_subtree(root_name, offset):
+    root_bone = edit_bones.get(root_name)
+    if root_bone is None:
+        raise SystemExit(f"Missing Falcon bone for assembly offset: {root_name}")
+    stack = [root_bone]
+    while stack:
+        bone = stack.pop()
+        bone.head += Vector(offset)
+        bone.tail += Vector(offset)
+        stack.extend(list(bone.children))
+
+shift_bone_subtree("Wing_Arm_L", (0.0, 0.10, -0.48))
+shift_bone_subtree("Wing_Arm_R", (0.0, 0.10, -0.48))
+bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.update()
+
 # Keep the original source armature for the two skinned partitions; remove the
 # whole-bird source mesh so only falcon head/neck/jaw and feather geometry export.
 bpy.data.objects.remove(source_mesh, do_unlink=True)
@@ -162,7 +189,11 @@ report = {
         "geometryBakedStatic": False,
         "headNeckJawRemainSkinned": True,
         "dorsalWingsRemainSkinned": True,
-        "customBoneRotations": []
+        "customBoneRotations": [],
+        "wingRootOffsetsInArmatureSpace": {
+            "Wing_Arm_L": [0.0, 0.10, -0.48],
+            "Wing_Arm_R": [0.0, 0.10, -0.48]
+        }
     },
     "sourceMaterials": source_materials,
     "outputBytes": OUTPUT.stat().st_size

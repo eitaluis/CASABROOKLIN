@@ -41,6 +41,7 @@ jobs:
 
           python - <<'PY'
           import json, pathlib, struct
+          report = {}
           for path in sorted(pathlib.Path("assets/models").glob("vinish-*.glb")):
               data = path.read_bytes()
               if len(data) < 20 or data[:4] != b"glTF":
@@ -50,7 +51,61 @@ jobs:
               if version != 2 or length != len(data) or chunk_type != 0x4E4F534A:
                   raise SystemExit(f"Invalid GLB header: {path}")
               doc = json.loads(data[20:20+chunk_length].decode("utf-8").rstrip(" \\0"))
-              print(f"{path}: {len(data):,} bytes; nodes={len(doc.get('nodes', []))}; meshes={len(doc.get('meshes', []))}; skins={len(doc.get('skins', []))}; animations={[a.get('name') for a in doc.get('animations', [])]}")
+              nodes = doc.get("nodes", [])
+              parents = {}
+              for parent_index, node in enumerate(nodes):
+                  for child in node.get("children", []):
+                      parents[child] = parent_index
+              node_rows = []
+              for index, node in enumerate(nodes):
+                  node_rows.append({
+                      "index": index,
+                      "name": node.get("name", f"node_{index}"),
+                      "parent": parents.get(index),
+                      "children": node.get("children", []),
+                      "mesh": node.get("mesh"),
+                      "skin": node.get("skin"),
+                      "translation": node.get("translation"),
+                      "rotation": node.get("rotation"),
+                      "scale": node.get("scale")
+                  })
+              skins = []
+              for skin in doc.get("skins", []):
+                  skins.append({
+                      "name": skin.get("name"),
+                      "skeleton": skin.get("skeleton"),
+                      "joints": [
+                          nodes[j].get("name", f"node_{j}")
+                          for j in skin.get("joints", []) if j < len(nodes)
+                      ]
+                  })
+              animations = []
+              for animation in doc.get("animations", []):
+                  targets = sorted({
+                      nodes[channel.get("target", {}).get("node", -1)].get("name", "unknown")
+                      for channel in animation.get("channels", [])
+                      if 0 <= channel.get("target", {}).get("node", -1) < len(nodes)
+                  })
+                  animations.append({"name": animation.get("name"), "targetNodes": targets})
+              report[path.name] = {
+                  "bytes": len(data),
+                  "triangleEstimate": sum(
+                      (p.get("indices") is not None and 0 or 0)
+                      for mesh in doc.get("meshes", []) for p in mesh.get("primitives", [])
+                  ),
+                  "nodeCount": len(nodes),
+                  "meshCount": len(doc.get("meshes", [])),
+                  "skinCount": len(skins),
+                  "animationCount": len(animations),
+                  "animations": animations,
+                  "skins": skins,
+                  "nodes": node_rows,
+                  "materials": [m.get("name") for m in doc.get("materials", [])],
+                  "images": [{"name": i.get("name"), "mimeType": i.get("mimeType")} for i in doc.get("images", [])]
+              }
+              print(f"{path}: {len(data):,} bytes; nodes={len(nodes)}; meshes={len(doc.get('meshes', []))}; skins={len(skins)}; animations={[a['name'] for a in animations]}")
+          report_path = pathlib.Path("assets/models/freak-glb-import-report.json")
+          report_path.write_text(json.dumps(report, indent=2), encoding="utf-8")
           PY
 
       - name: Add CC BY 4.0 attribution
@@ -78,6 +133,6 @@ jobs:
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add assets/models/vinish-lion-freak.glb assets/models/vinish-peregrine-falcon.glb assets/models/VINISH-MODELS-CC-BY-4.0.txt
+          git add assets/models/vinish-lion-freak.glb assets/models/vinish-peregrine-falcon.glb assets/models/VINISH-MODELS-CC-BY-4.0.txt assets/models/freak-glb-import-report.json
           git commit -m "Vendor CC BY models for Freak assembly"
           git push origin HEAD:main

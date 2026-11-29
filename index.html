@@ -246,12 +246,13 @@
     <button data-zone="library"><span class="num">03</span><span>Biblioteca<small>Três níveis abaixo</small></span></button>
     <button data-zone="training"><span class="num">04</span><span>Sala de Treinamento<small>Quadra e desafios mágicos</small></span></button>
     <button data-zone="bedroom"><span class="num">05</span><span>Ala dos quartos<small>Espaço reconstruído</small></span></button>
+    <button data-place="freak"><span class="num">06</span><span>Freak · Telhado<small>Atalho direto ao companheiro</small></span></button>
   </nav>
 </aside>
 <aside id="minimap"><div class="maptitle">PLANTA DE EXPLORAÇÃO</div><canvas id="map" width="264" height="216"></canvas><div class="mapfoot">NAVEGAÇÃO · ACESSO RÁPIDO</div></aside>
 <button id="mobileWorldMenu" type="button" aria-label="Abrir ambientes" title="Ambientes">𓂀</button><button id="mobileMapToggle" type="button" aria-label="Abrir mapa" title="Mapa">⌖</button>
 <div id="crosshair"></div>
-<div id="bottom"><div id="hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> mover &nbsp; <span class="key">Mouse</span> orbitar câmera<br><span class="key">Shift</span> correr &nbsp; <span class="key">Espaço</span> saltar &nbsp; <span class="key">E</span> interagir &nbsp; <span class="key">I</span> inventário &nbsp; <span class="key">F</span> atacar &nbsp; <span class="key">G</span> HA-DI (Shabti) &nbsp; <span class="key">H</span> Avatar de Hórus &nbsp; <span class="key">Q</span> proteção</div><div id="status">TERCEIRA PESSOA<br>WASD · MOUSE · SHIFT</div></div>
+<div id="bottom"><div id="hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> mover &nbsp; <span class="key">Mouse</span> orbitar câmera<br><span class="key">Shift</span> correr &nbsp; <span class="key">Espaço</span> saltar &nbsp; <span class="key">E</span> interagir &nbsp; <span class="key">I</span> inventário &nbsp; <span class="key">F</span> atacar &nbsp; <span class="key">G</span> HA-DI (Shabti) &nbsp; <span class="key">H</span> Avatar de Hórus &nbsp; <span class="key">Q</span> proteção &nbsp; <span class="key">6</span> Freak</div><div id="status">TERCEIRA PESSOA<br>WASD · MOUSE · SHIFT</div></div>
 <div id="toast"></div>
 <div id="mobile" aria-label="Controles de toque">
   <div class="joystick" id="joystick" aria-label="Joystick de movimento">
@@ -323,7 +324,7 @@
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=freak-roof-fix-20261128c');
+        await import('./src/main.js?v=stair-solver-freak-shortcut-20261129a');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

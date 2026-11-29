@@ -171,6 +171,12 @@ report = {
     "threshold": MIN_WEIGHT,
     "headWeightGroups": sorted(group_index_to_name[i] for i in head_indices),
     "wingWeightGroups": sorted(group_index_to_name[i] for i in wing_indices),
+    "dorsalWingPose": {
+        "Wing_Arm_L_rotation_y_radians": 1.5707963267948966,
+        "Wing_Arm_R_rotation_y_radians": -1.5707963267948966,
+        "geometryBakedStatic": True,
+        "headNeckJawRemainSkinned": True
+    },
     "sourceMaterials": source_materials,
     "outputBytes": OUTPUT.stat().st_size
 }

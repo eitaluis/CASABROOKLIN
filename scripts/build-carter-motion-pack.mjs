@@ -29,13 +29,13 @@ const selectedClips = [
     sourceLibrary: 'Universal Animation Library 2 by Quaternius'
   },
   {
-    slug: 'block_with_shield', id: 'protection_block', name: 'Bloqueio defensivo — entrada da proteção',
+    slug: 'idle_shield_break', id: 'protection_block', name: 'Bloqueio defensivo — entrada da proteção',
     category: 'Actions', loop: false,
     sourcePage: 'https://kinemiq.app/animations/block-with-the-shield/',
     sourceLibrary: 'Universal Animation Library by Quaternius'
   },
   {
-    slug: 'idle_crouching', id: 'protection_crouch', name: 'Guarda compacta — proteção sustentada',
+    slug: 'crouch_idle_loop', id: 'protection_crouch', name: 'Guarda compacta — proteção sustentada',
     category: 'Locomotion', loop: true,
     sourcePage: 'https://kinemiq.app/animations/idle-crouching/',
     sourceLibrary: 'Universal Animation Library by Quaternius'

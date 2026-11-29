@@ -525,3 +525,5 @@ A nova canoa fica atracada perto do East River, separada do barco de chegada de 
 - A pose AP3 usa dois clipes KinemIQ/Quaternius CC0-1.0: Block with the Shield (entrada) e Idle Crouching (sustentação).
 - O novo impulso é KinemIQ `ninjajump_start`, escolhido pelo usuário, da Universal Animation Library 2 de Quaternius. A aterrissagem e a física do controlador permanecem inalteradas.
 - A correção da bolsa mantém o GLB Innerscene CC0 e a fita personalizada; apenas a orientação local do corpo foi ajustada para alinhar seu eixo maior ao chão, sem substituir malha, alça ou encaixe.
+
+- Identificadores de origem dos dois clipes defensivos: `idle_shield_break` (Block — with the shield) e `crouch_idle_loop` (Idle — crouching). Os IDs internos vieram dos links de abertura no KinemIQ Studio; não usar os slugs legíveis das páginas como nomes de GLB.

@@ -85,7 +85,7 @@
     },
     {
       "id": "protection_block",
-      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/block_with_shield.glb",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_shield_break.glb",
       "sourcePage": "https://kinemiq.app/animations/block-with-the-shield/",
       "sourceLibrary": "Universal Animation Library by Quaternius",
       "author": "Quaternius",
@@ -97,7 +97,7 @@
     },
     {
       "id": "protection_crouch",
-      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_crouching.glb",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/crouch_idle_loop.glb",
       "sourcePage": "https://kinemiq.app/animations/idle-crouching/",
       "sourceLibrary": "Universal Animation Library by Quaternius",
       "author": "Quaternius",

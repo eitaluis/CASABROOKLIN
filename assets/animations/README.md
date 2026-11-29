@@ -57,3 +57,5 @@ A implementação está em `src/character-accessories.js`. O mesmo módulo é ch
 
 
 A proteção usa `protection_block` e depois `protection_crouch` para a pose AP3. A cúpula segmentada e a varinha V2 são geometria original gerada no Three.js; os modelos de escudo externos não são carregados como assets.
+
+- A biblioteca KinemIQ usa os IDs internos `idle_shield_break` e `crouch_idle_loop` para os ficheiros GLB da entrada AP3 e da guarda agachada, respectivamente.

@@ -56,8 +56,8 @@ Referências:
 - O retorno à locomoção ocorre ao terminar ou desativar a proteção.
 
 Fontes das animações:
-- https://kinemiq.app/animations/block-with-the-shield/
-- https://kinemiq.app/animations/idle-crouching/
+- Página pública Block — with the shield: https://kinemiq.app/animations/block-with-the-shield/ (ID interno/GLB: `idle_shield_break`).
+- Página pública Idle — crouching: https://kinemiq.app/animations/idle-crouching/ (ID interno/GLB: `crouch_idle_loop`).
 - https://kinemiq.app/sources/
 
 ## Mecânica atual — interpretação de gameplay

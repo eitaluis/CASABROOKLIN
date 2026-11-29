@@ -14,8 +14,8 @@ A corrida agachada sugerida na pesquisa anterior foi rejeitada pelo usuário e n
 | Sprint sem objeto | [Run — sprint](https://kinemiq.app/animations/run-sprint/) | `carter-moves/sprint_loop` | 0,67 s | Loop de corrida normal quando não há arma equipada |
 | Sprint com objeto | [Run — sprint with a shield](https://kinemiq.app/animations/run-sprint-with-a-shield/) | `carter-moves/sprint_shield_loop` | 0,67 s | Loop de corrida com objeto quando cajado ou khopesh está em mãos; o jogo não cria um escudo |
 | Salto | [Jump — ninja take-off](https://kinemiq.app/animations/?q=jump&a=k%3Aninjajump_start) | `carter-moves/ninjajump_start` | 0,96 s | Impulso inicial do salto |
-| Entrada da proteção | [Block — with the shield](https://kinemiq.app/animations/block-with-the-shield/) | `carter-moves/protection_block` | 1,10 s | Entrada da pose AP3 |
-| Guarda compacta | [Idle — crouching](https://kinemiq.app/animations/idle-crouching/) | `carter-moves/protection_crouch` | 2,90 s | Sustentação da pose AP3 |
+| Entrada da proteção | [Block — with the shield](https://kinemiq.app/animations/block-with-the-shield/) | `carter-moves/protection_block` (fonte GLB `idle_shield_break`) | 1,10 s | Entrada da pose AP3 |
+| Guarda compacta | [Idle — crouching](https://kinemiq.app/animations/idle-crouching/) | `carter-moves/protection_crouch` (fonte GLB `crouch_idle_loop`) | 2,90 s | Sustentação da pose AP3 |
 | Aterrissagem | [Jump — landing](https://kinemiq.app/animations/jump-landing/) | `carter-moves/jump_land` | 1,27 s | Absorção da aterrissagem após contato físico |
 | Combo desarmado | [Punch — combo of punches and kicks](https://kinemiq.app/animations/punch-combo-of-punches-and-kicks/) | `carter-moves/melee_combo` | 2,27 s | Ataque sem item equipado |
 | Combo com arma | [Sword — heavy combo](https://kinemiq.app/animations/sword-heavy-combo/) | `carter-moves/sword_heavy_combo` | 4,33 s | Ataque com cajado ou khopesh |

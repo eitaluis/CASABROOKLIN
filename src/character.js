@@ -1,7 +1,7 @@
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS } from 'ara3d';
-import { createCarterAccessories } from './character-accessories.js?v=carter-innerscene-bag-20261127c';
+import { createCarterAccessories } from './character-accessories.js?v=carter-bag-horizontal-axis-20261129b';
 
 const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=carter-protection-ap3-ninjajump-start-20261129a', import.meta.url).href;
 const CARTER_MOVE_CLIPS = Object.freeze({

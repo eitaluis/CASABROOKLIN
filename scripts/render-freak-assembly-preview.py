@@ -116,9 +116,9 @@ camera_data.type = "ORTHO"
 camera_data.ortho_scale = 4.7
 scene.camera = camera
 
-scene.render.engine = "BLENDER_EEVEE_NEXT"
-if hasattr(scene, "eevee"):
-    scene.eevee.taa_render_samples = 64
+scene.render.engine = "CYCLES"
+scene.cycles.samples = 24
+scene.cycles.use_denoising = True
 scene.render.resolution_x = 1280
 scene.render.resolution_y = 960
 scene.render.resolution_percentage = 100

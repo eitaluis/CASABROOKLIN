@@ -1,6 +1,6 @@
 {
   "project": "CASABROOKLIN",
-  "version": "0.4.20",
+  "version": "0.4.21",
   "runtimeAssets": [
     {
       "id": "three-js",
@@ -281,7 +281,7 @@
       "format": "GLB",
       "license": "CC BY 4.0",
       "runtimeImported": true,
-      "role": "Base lion model for Freak. Runtime tries the official Download GLB host models.vinish.dev first and pages.dev second; if both fail, a local procedural quadruped fallback appears. Primary GLB coat recolored rust, original lion head mesh hidden while preserving Head animation pivot, and original falcon head plus folded dorsal feather wings added. The GLB remains remote and is not stored in the repository."
+      "role": "Approved Vinish.dev Lion remains the body source for Freak. The local project-original fallback now has a continuous feline torso, independently pivoted four limbs with hocks, a smaller hooked-beak falcon head, and long horizontal dorsal brush-wings with bristle rows matching the Egyptian griffin description in The Throne of Fire. The GLB remains remote and is not stored in the repository."
     }
   ],
   "localGeneratedAssets": [
@@ -645,6 +645,12 @@
       "id": "carter-anatomical-satchel-strap-and-medallion",
       "path": "src/character-accessories.js",
       "role": "Custom crossbody strap projected onto Carter's skinned shirt surface and attached to chest/hip bones; necklace chain and medallion surface-fitted to the shirt and chest pivot. Shared desktop/mobile character runtime.",
+      "license": "project-original-code"
+    },
+    {
+      "id": "freak-egyptian-falcon-head-dorsal-brush-wings-20261129",
+      "path": "src/freak-bot.js",
+      "role": "Project-original low-cost fallback anatomy for Freak: articulated quadruped lion body, falcon head with hooked beak, mane transition feathers, and long horizontal dorsal brush-wings. Same geometry and shared runtime on desktop/mobile; no external model binary added.",
       "license": "project-original-code"
     }
   ],
@@ -1360,6 +1366,20 @@
       ],
       "summary": "Adds Freak as an interactive rooftop NPC using the Vinish.dev Lion GLB from the verified official download host, with a local quadruped fallback if both CDN URLs fail. Stair now exits east onto an expanded, walkable rooftop landing with a continuous walkway to the portal; the surface solver matches tread tops and selects the nearest stair/platform surface to prevent falling. Separate open papyrus towboat remains moored at the river. Flight, boarding and towing remain deferred. Browser visual/physics QA is pending.",
       "date": "2026-11-28"
+    },
+    {
+      "id": "freak-egyptian-falcon-anatomy-brush-wings-20261129",
+      "scope": "runtime",
+      "files": [
+        "src/freak-bot.js",
+        "src/main.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "Refines Freak against the Egyptian griffin description in The Throne of Fire. Keeps the approved Vinish.dev Lion GLB; rebuilds the fallback with an integrated quadruped silhouette and articulated legs, reshapes the falcon head and hooked beak, and replaces thin gold rods with long horizontal bristled dorsal brush-wings. Same scene and geometry desktop/mobile. No flight or new external binary. Browser visual/CORS/performance QA remains pending.",
+      "date": "2026-11-29"
     }
   ],
   "history": [
@@ -1393,6 +1413,20 @@
       ],
       "summary": "Adds Freak as an interactive rooftop NPC using the Vinish.dev Lion GLB from the verified official download host, with a local quadruped fallback if both CDN URLs fail. Stair now exits east onto an expanded, walkable rooftop landing with a continuous walkway to the portal; the surface solver matches tread tops and selects the nearest stair/platform surface to prevent falling. Separate open papyrus towboat remains moored at the river. Flight, boarding and towing remain deferred. Browser visual/physics QA is pending.",
       "date": "2026-11-28"
+    },
+    {
+      "id": "freak-egyptian-falcon-anatomy-brush-wings-20261129",
+      "scope": "runtime",
+      "files": [
+        "src/freak-bot.js",
+        "src/main.js",
+        "index.html",
+        "assets/manifest.json",
+        "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md",
+        "docs/ROADMAP-CHECKLIST.md"
+      ],
+      "summary": "Refines Freak against the Egyptian griffin description in The Throne of Fire. Keeps the approved Vinish.dev Lion GLB; rebuilds the fallback with an integrated quadruped silhouette and articulated legs, reshapes the falcon head and hooked beak, and replaces thin gold rods with long horizontal bristled dorsal brush-wings. Same scene and geometry desktop/mobile. No flight or new external binary. Browser visual/CORS/performance QA remains pending.",
+      "date": "2026-11-29"
     }
   ]
 }

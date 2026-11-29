@@ -114,17 +114,39 @@ A cena, o NPC, o barco, a lógica de interação e as animações são compartil
 - A mesma cabeça e o mesmo conjunto de asas são usados na base GLB aprovada; a recoloração do corpo foi aquecida para tons ferrugem e castanho-avermelhados.
 - Voo, montaria, mudança de proporções de Carter, barco e lógica de interação não foram alterados. Desktop e mobile compartilham a mesma geometria e animação.
 
-## 9. QA pendente
+## 9. Montagem asset-first com Lion + Peregrine Falcon — 29/11/2026
+
+### Assets locais adquiridos e extração validada
+- Os binários originais foram baixados diretamente dos links oficiais do autor e agora estão versionados no projeto:
+  - `assets/models/vinish-lion-freak.glb` — Lion, 1.731.920 bytes, 11 nós/meshes, materiais de pelagem e clipes Idle/Walk/Run.
+  - `assets/models/vinish-peregrine-falcon.glb` — Peregrine Falcon, 2.747.968 bytes, 54 nós, uma malha skinned/um skin e clipes Idle/Walk/Peck/Call/Fly/Glide. Mantido como fonte arquivada; não é exibido inteiro.
+- A extração foi executada com sucesso no Blender 5.0.1 usando o modificador Armature e os pesos de skin:
+  - Cabeça/pescoço/mandíbula: grupos Head, Neck1, Neck2 e Jaw; 12.021 faces.
+  - Asas/penas: grupos Wing_Arm, Wing_Fore, Wing_Hand, Prim, Sec e Ter nos dois lados; 15.136 faces.
+  - Nenhuma face foi classificada simultaneamente nas duas partes; o GLB derivado ficou com 1.755.376 bytes.
+- O arquivo derivado é `assets/models/vinish-peregrine-head-and-dorsal-wings.glb`. A exportação contém as duas partes skinned e o rig para manter cabeça, mandíbula e penas animáveis.
+- Atribuições CC BY 4.0 estão em `assets/models/VINISH-MODELS-CC-BY-4.0.txt`; dados técnicos e contagens estão no manifesto e em `assets/models/freak-component-extraction.json`.
+
+### Integração no runtime
+- O módulo `src/freak-bot.js` agora carrega os GLBs locais do mesmo domínio, sem depender do CDN do fornecedor.
+- O Lion fornece o corpo, a cauda, as quatro pernas e a locomoção. A malha original da cabeça leonina fica oculta, preservando o pivô Head e suas animações.
+- O conjunto extraído do Peregrine fornece cabeça, pescoço, mandíbula e penas das asas; a cabeça é alinhada ao pivô Head do Lion. Os mapas e materiais originais são mantidos, com tint ferrugem/ocre.
+- Idle/Walk/Call do Peregrine acionam a cabeça e as penas; Idle/Walk/Run do Lion controlam o corpo. Fly/Glide não são usados nesta etapa.
+- A mesma cena, os mesmos modelos locais e as mesmas animações são compartilhados em desktop e mobile; não existe cópia visual específica por dispositivo.
+- O antigo fallback procedural de esferas/cápsulas deixa de ser o modelo principal. Se algum dos dois GLBs locais não carregar, Freak fica oculto e envia uma mensagem de erro em vez de exibir a geometria improvisada anterior.
+- O spawn, a IA de acompanhar Carter, a interação E/mobile, a canoa e a escada não foram alterados nesta integração.
+
+## 10. QA pendente
 
 1. Testar no navegador a subida completa, chegada ao último degrau, saída para leste, giro no patamar e caminho de retorno pela passarela.
 2. Confirmar que Carter não cai nem é puxado para a altura da escada quando já está no patamar/passarela.
-3. Confirmar carregamento do GLB principal e CORS no GitHub Pages; se os hosts falharem, verificar o corpo de contingência.
-4. Verificar no navegador a proporção da cabeça, a junção com a juba, a orientação e o tamanho das asas, recoloração e escala de Freak em relação a Carter.
-5. Confirmar clipes Idle/Walk e troca de estado sem deslizamento ou deformação.
+3. Confirmar carregamento dos três GLBs locais no GitHub Pages e garantir que o NPC só fique visível após corpo e partes falconídeas carregarem.
+4. Verificar no navegador a junção da cabeça/pescoço ao Lion, a altura do bico, a posição das penas sobre o dorso, materiais e escala de Freak em relação a Carter.
+5. Confirmar os clipes Idle/Walk do Lion e Idle/Walk/Call do Peregrine, incluindo transições do pescoço, mandíbula e penas, sem deslizamento ou deformação.
 6. Repetir o percurso e a interação em desktop e celular paisagem, medindo desempenho.
 7. Conferir a canoa, a água, o cabo de amarração e a distância em relação ao barco de chegada.
 8. Não marcar nenhum dos dois como visualmente aprovado antes da inspeção real.
 
-## 10. Fora do escopo atual
+## 11. Fora do escopo atual
 
 Montar Freak diretamente, embarcar Carter ou passageiros, ligar os cabos entre grifo e barco, rebocar, decolar, controlar altura/direção, planar, pousar ou construir qualquer HUD de voo. Esses sistemas serão estruturados numa fase posterior.

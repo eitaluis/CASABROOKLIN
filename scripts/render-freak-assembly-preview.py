@@ -116,9 +116,13 @@ camera_data.type = "ORTHO"
 camera_data.ortho_scale = 4.7
 scene.camera = camera
 
-scene.render.engine = "CYCLES"
-scene.cycles.samples = 8
-scene.cycles.use_denoising = True
+scene.render.engine = "BLENDER_WORKBENCH"
+scene.display.shading.light = "STUDIO"
+scene.display.shading.studio_light = "paint.sl"
+scene.display.shading.color_type = "MATERIAL"
+scene.display.shading.show_shadows = True
+scene.display.shading.show_cavity = True
+scene.display.shading.cavity_type = "BOTH"
 scene.render.resolution_x = 720
 scene.render.resolution_y = 540
 scene.render.resolution_percentage = 100

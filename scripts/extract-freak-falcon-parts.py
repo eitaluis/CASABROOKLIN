@@ -104,7 +104,42 @@ def make_part(name, keep_faces):
 head_obj = make_part("FreakFalconHead", head_faces)
 wings_obj = make_part("FreakDorsalWings", wing_faces)
 
-# Keep the same source rig, but remove the original whole-bird mesh from export.
+# Rotate both ready-made wing assemblies inward/rearward so their long feather
+# groups lie over the lion's spine, rather than extending laterally like normal
+# falcon flight wings. Left (+X) turns toward -Z by +90 degrees around local Y;
+# right (-X) turns toward -Z by -90 degrees. The head/neck remains independently
+# skinned and animated; dorsal feathers are baked in the intended resting pose.
+for bone_name, angle in (("Wing_Arm_L", 1.5707963267948966),
+                         ("Wing_Arm_R", -1.5707963267948966)):
+    pose_bone = armature.pose.bones.get(bone_name)
+    if pose_bone is None:
+        raise SystemExit(f"Missing dorsal wing root bone: {bone_name}")
+    pose_bone.rotation_mode = "XYZ"
+    pose_bone.rotation_euler[1] = angle
+
+bpy.context.view_layer.update()
+wing_armature_modifiers = [
+    modifier for modifier in wings_obj.modifiers
+    if modifier.type == "ARMATURE" and modifier.object == armature
+]
+if len(wing_armature_modifiers) != 1:
+    raise SystemExit(f"Expected one Armature modifier on dorsal wing part; got {len(wing_armature_modifiers)}")
+
+# Bake only the wing deformation into a static mesh, so the root orientation is
+# stable on the lion's back. Preserve original feather/beak/eye materials and
+# keep the Falcon armature on the head mesh for neck/head/jaw animation.
+for obj in list(bpy.context.scene.objects):
+    obj.select_set(False)
+wings_obj.select_set(True)
+bpy.context.view_layer.objects.active = wings_obj
+bpy.ops.object.modifier_apply(modifier=wing_armature_modifiers[0].name)
+for group in list(wings_obj.vertex_groups):
+    wings_obj.vertex_groups.remove(group)
+wings_obj.name = "FreakDorsalWings_Static"
+wings_obj.data.name = "FreakDorsalWings_Static_Mesh"
+
+# Keep the Falcon rig only for the falcon head/neck/jaw animation; remove the
+# original whole-bird mesh from export.
 bpy.data.objects.remove(source_mesh, do_unlink=True)
 for obj in list(bpy.context.scene.objects):
     obj.select_set(False)

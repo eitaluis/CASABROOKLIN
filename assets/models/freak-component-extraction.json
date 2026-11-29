@@ -44,6 +44,15 @@
     "Wing_Hand_L",
     "Wing_Hand_R"
   ],
+  "dorsalWingPose": {
+    "Wing_Arm_L_rotation_y_radians": 1.5707963267948966,
+    "Wing_Arm_R_rotation_y_radians": -1.5707963267948966,
+    "bakedMeshOffset_y": 0.16,
+    "bakedMeshOffset_z": -0.34,
+    "bakedMeshScale_z": 1.45,
+    "geometryBakedStatic": true,
+    "headNeckJawRemainSkinned": true
+  },
   "sourceMaterials": [
     "Beak",
     "Claw",
@@ -53,5 +62,5 @@
     "Leg",
     "Plumage"
   ],
-  "outputBytes": 1755376
+  "outputBytes": 1525020
 }

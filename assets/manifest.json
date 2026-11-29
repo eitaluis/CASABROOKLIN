@@ -272,10 +272,6 @@
     {
       "id": "vinish-lion-freak-companion",
       "source": "https://vinish.dev/free-3d-models/wildlife",
-      "directUrls": {
-        "primary": "https://models.vinish.dev/wildlife/lion.glb",
-        "fallback": "https://vinish-models.pages.dev/wildlife/lion.glb"
-      },
       "author": "vinish.dev",
       "version": "GLB 1.7 MB; 30,859 triangles; 0.79 × 2.31 × 1.41 m; +Y up; front +Z; origin on ground",
       "format": "GLB",
@@ -1449,7 +1445,8 @@
         "assets/manifest.json",
         "docs/OPEN-SOURCES.md",
         "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md",
-        "docs/ROADMAP-CHECKLIST.md"
+        "docs/ROADMAP-CHECKLIST.md",
+        "scripts/render-freak-assembly-preview.py"
       ],
       "summary": "Replaces the procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 head/neck/jaw faces and 15,136 dorsal wing/feather faces from the Peregrine Falcon GLB while preserving its armature, materials and clips. Runtime combines local parts, maps Lion Idle/Walk/Run and Falcon Idle/Walk/Call, and disables the old procedural fallback as the primary visual. Desktop/mobile share the same files and logic. Browser visual QA remains pending.",
       "date": "2026-11-29"
@@ -1540,7 +1537,8 @@
         "assets/manifest.json",
         "docs/OPEN-SOURCES.md",
         "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md",
-        "docs/ROADMAP-CHECKLIST.md"
+        "docs/ROADMAP-CHECKLIST.md",
+        "scripts/render-freak-assembly-preview.py"
       ],
       "summary": "Replaces the procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 head/neck/jaw faces and 15,136 dorsal wing/feather faces from the Peregrine Falcon GLB while preserving its armature, materials and clips. Runtime combines local parts, maps Lion Idle/Walk/Run and Falcon Idle/Walk/Call, and disables the old procedural fallback as the primary visual. Desktop/mobile share the same files and logic. Browser visual QA remains pending.",
       "date": "2026-11-29"

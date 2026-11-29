@@ -1,0 +1,76 @@
+name: Vendor Freak GLB models
+
+on:
+  push:
+    branches: [main]
+    paths:
+      - ".github/workflows/vendor-freak-models.yml"
+
+permissions:
+  contents: write
+
+jobs:
+  fetch-and-commit:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check out project
+        uses: actions/checkout@v4
+        with:
+          ref: main
+
+      - name: Download the approved CC BY 4.0 models
+        shell: bash
+        run: |
+          set -euo pipefail
+          mkdir -p assets/models
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://models.vinish.dev/wildlife/lion.glb" \
+            --output assets/models/vinish-lion-freak.glb
+
+          curl --fail --location --retry 3 --retry-all-errors \
+            "https://vinish-models.pages.dev/eagles-hawks-and-owls/peregrine-falcon.glb" \
+            --output assets/models/vinish-peregrine-falcon.glb
+
+          python - <<'PY'
+          import json, pathlib, struct
+          for path in sorted(pathlib.Path("assets/models").glob("vinish-*.glb")):
+              data = path.read_bytes()
+              if len(data) < 20 or data[:4] != b"glTF":
+                  raise SystemExit(f"Invalid GLB: {path}")
+              version, length = struct.unpack_from("<II", data, 4)
+              chunk_length, chunk_type = struct.unpack_from("<II", data, 12)
+              if version != 2 or length != len(data) or chunk_type != 0x4E4F534A:
+                  raise SystemExit(f"Invalid GLB header: {path}")
+              doc = json.loads(data[20:20+chunk_length].decode("utf-8").rstrip(" \\0"))
+              print(f"{path}: {len(data):,} bytes; nodes={len(doc.get('nodes', []))}; meshes={len(doc.get('meshes', []))}; skins={len(doc.get('skins', []))}; animations={[a.get('name') for a in doc.get('animations', [])]}")
+          PY
+
+      - name: Add CC BY 4.0 attribution
+        shell: bash
+        run: |
+          cat > assets/models/VINISH-MODELS-CC-BY-4.0.txt <<'EOF'
+          Models by vinish.dev, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+          Lion:
+          "Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+          Source: https://vinish.dev/free-3d-models/wildlife
+          Download: https://models.vinish.dev/wildlife/lion.glb
+
+          Peregrine Falcon:
+          "Peregrine Falcon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+          Source: https://vinish.dev/free-3d-models/eagles-hawks-and-owls
+          Download: https://vinish-models.pages.dev/eagles-hawks-and-owls/peregrine-falcon.glb
+
+          Both models are adapted for the CASABROOKLIN project. The Falcon bird model is used only as the source for extracted falcon head and feather/wing components; the whole bird is not displayed as Freak.
+          License: https://creativecommons.org/licenses/by/4.0/
+          EOF
+
+      - name: Commit vendored model files
+        shell: bash
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/models/vinish-lion-freak.glb assets/models/vinish-peregrine-falcon.glb assets/models/VINISH-MODELS-CC-BY-4.0.txt
+          git commit -m "Vendor CC BY models for Freak assembly"
+          git push origin HEAD:main

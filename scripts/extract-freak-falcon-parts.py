@@ -104,52 +104,25 @@ def make_part(name, keep_faces):
 head_obj = make_part("FreakFalconHead", head_faces)
 wings_obj = make_part("FreakDorsalWings", wing_faces)
 
-# Rotate both ready-made wing assemblies inward/rearward so their long feather
-# groups lie over the lion's spine, rather than extending laterally like normal
-# falcon flight wings. Left (+X) turns toward -Z by +90 degrees around local Y;
-# right (-X) turns toward -Z by -90 degrees. The head/neck remains independently
-# skinned and animated; dorsal feathers are baked in the intended resting pose.
-for bone_name, angle in (("Wing_Arm_L", 1.5707963267948966),
-                         ("Wing_Arm_R", -1.5707963267948966)):
-    pose_bone = armature.pose.bones.get(bone_name)
-    if pose_bone is None:
-        raise SystemExit(f"Missing dorsal wing root bone: {bone_name}")
-    pose_bone.rotation_mode = "XYZ"
-    pose_bone.rotation_euler[1] = angle
-
-bpy.context.view_layer.update()
+# Preserve the original Peregrine armature and skin weights for both partitions.
+# Vinish.dev's native Idle/Walk/Call clips fold each flight feather flat against
+# the back; do not bake a guessed static rotation onto the roots.
+head_armature_modifiers = [
+    modifier for modifier in head_obj.modifiers
+    if modifier.type == "ARMATURE" and modifier.object == armature
+]
 wing_armature_modifiers = [
     modifier for modifier in wings_obj.modifiers
     if modifier.type == "ARMATURE" and modifier.object == armature
 ]
-if len(wing_armature_modifiers) != 1:
-    raise SystemExit(f"Expected one Armature modifier on dorsal wing part; got {len(wing_armature_modifiers)}")
+if len(head_armature_modifiers) != 1 or len(wing_armature_modifiers) != 1:
+    raise SystemExit(
+        "Both falcon partitions must retain exactly one Armature modifier; "
+        f"head={len(head_armature_modifiers)}, wings={len(wing_armature_modifiers)}"
+    )
 
-# Bake only the wing deformation into a static mesh, so the root orientation is
-# stable on the lion's back. Preserve original feather/beak/eye materials and
-# keep the Falcon armature on the head mesh for neck/head/jaw animation.
-for obj in list(bpy.context.scene.objects):
-    obj.select_set(False)
-wings_obj.select_set(True)
-bpy.context.view_layer.objects.active = wings_obj
-bpy.ops.object.modifier_apply(modifier=wing_armature_modifiers[0].name)
-for group in list(wings_obj.vertex_groups):
-    wings_obj.vertex_groups.remove(group)
-
-# The Falcon's chest sits closer to its head than the Lion's shoulders do.
-# Move the baked feather brushes back onto the lion's upper back and raise them
-# above the spine. Stretch only along the body axis to give the brush feathers
-# a long dorsal run while preserving their individual source feather silhouettes.
-wings_obj.location.y += 0.16
-wings_obj.location.z -= 0.34
-wings_obj.scale.z = 1.45
-bpy.context.view_layer.update()
-
-wings_obj.name = "FreakDorsalWings_Static"
-wings_obj.data.name = "FreakDorsalWings_Static_Mesh"
-
-# Keep the Falcon rig only for the falcon head/neck/jaw animation; remove the
-# original whole-bird mesh from export.
+# Keep the original source armature for the two skinned partitions; remove the
+# whole-bird source mesh so only falcon head/neck/jaw and feather geometry export.
 bpy.data.objects.remove(source_mesh, do_unlink=True)
 for obj in list(bpy.context.scene.objects):
     obj.select_set(False)
@@ -182,13 +155,12 @@ report = {
     "headWeightGroups": sorted(group_index_to_name[i] for i in head_indices),
     "wingWeightGroups": sorted(group_index_to_name[i] for i in wing_indices),
     "dorsalWingPose": {
-        "Wing_Arm_L_rotation_y_radians": 1.5707963267948966,
-        "Wing_Arm_R_rotation_y_radians": -1.5707963267948966,
-        "bakedMeshOffset_y": 0.16,
-        "bakedMeshOffset_z": -0.34,
-        "bakedMeshScale_z": 1.45,
-        "geometryBakedStatic": True,
-        "headNeckJawRemainSkinned": True
+        "sourceRigPosePreserved": True,
+        "nativeFoldClips": ["Idle", "Walk", "Call"],
+        "nativeFlightClipsDeferred": ["Fly", "Glide"],
+        "geometryBakedStatic": False,
+        "headNeckJawRemainSkinned": True,
+        "dorsalWingsRemainSkinned": True
     },
     "sourceMaterials": source_materials,
     "outputBytes": OUTPUT.stat().st_size

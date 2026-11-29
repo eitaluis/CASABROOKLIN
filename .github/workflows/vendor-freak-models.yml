@@ -10,6 +10,7 @@ on:
     branches: [main]
     paths:
       - "src/freak-bot.js"
+      - "scripts/extract-freak-falcon-parts.py"
       - "docs/FREAK-COMPANION-AND-PAPYRUS-BOAT.md"
       - ".github/workflows/vendor-freak-models.yml"
 

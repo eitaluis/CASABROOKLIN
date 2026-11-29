@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Cabeça, mandíbula, pescoço e penas das asas: partes extraídas por pesos de skin
 // do Peregrine Falcon, Vinish.dev. O pássaro inteiro não é exibido.
 const LION_URL = './assets/models/vinish-lion-freak.glb';
-const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb';
+const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb?v=freak-native-fold-back-roots-20261129a';
 const LION_CREDIT = '"Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.';
 const FALCON_CREDIT = '"Peregrine Falcon" by vinish.dev (https://vinish.dev/free-3d-models/eagles-hawks-and-owls), CC BY 4.0. Head/neck and dorsal feather geometry extracted by vertex skin weights; adapted for CASABROOKLIN.';
 const FALCON_PARTS_SCALE = 1.55;
@@ -173,9 +173,10 @@ export function createFreakCompanion({
     const wingArmLeft = falconModel.getObjectByName('Wing_Arm_L');
     const wingArmRight = falconModel.getObjectByName('Wing_Arm_R');
 
-    if (!skinnedMeshes.length || !head || !neck1 || !neck2 || !jaw || !wingArmLeft || !wingArmRight) {
+    if (skinnedMeshes.length < 2 || !head || !neck1 || !neck2 || !jaw || !wingArmLeft || !wingArmRight) {
       failLoad('As partes extraídas de Freak não trouxeram o esqueleto de cabeça e asas esperado.', {
         skinnedMeshes: skinnedMeshes.length,
+        expectedSkinnedMeshes: 2,
         hasHead: Boolean(head),
         hasNeck1: Boolean(neck1),
         hasNeck2: Boolean(neck2),
@@ -194,7 +195,10 @@ export function createFreakCompanion({
     // A geometria e os pesos de skin continuam intactos; somente o root do conjunto
     // extraído recebe a translação de montagem.
     root.updateMatrixWorld(true);
+    // The Lion's original Head socket sits partly inside its mane. Move the
+    // falcon skull slightly forward/up so the hooked beak and eye clear the ruff.
     const targetWorld = lionHeadNode.getWorldPosition(new THREE.Vector3());
+    targetWorld.add(new THREE.Vector3(0, 0.10, 0.27).applyQuaternion(root.quaternion));
     const sourceWorld = head.getWorldPosition(new THREE.Vector3());
     const targetLocal = root.worldToLocal(targetWorld.clone());
     const sourceLocal = root.worldToLocal(sourceWorld.clone());
@@ -205,9 +209,9 @@ export function createFreakCompanion({
     jawPivot = jaw;
     falconBasePosition = falconModel.position.clone();
 
-    // Animações nativas do Peregrine controlam cabeça, pescoço e mandíbula em
-    // Idle/Walk/Call. As penas já foram giradas para o dorso e têm a pose aplicada
-    // na extração; permanecem horizontais sem abrir lateralmente nesta fase.
+    // Animações nativas do Peregrine controlam cabeça, pescoço, mandíbula e
+    // penas individuais. O rig do fornecedor já recolhe as asas ao longo das costas
+    // em Idle/Walk/Call; os roots foram deslocados para o meio do dorso do Lion.
     // Fly/Glide continuam fora do escopo atual.
     falconMixer = new THREE.AnimationMixer(falconModel);
     const idle = findClip(gltf.animations || [], 'idle');
@@ -333,7 +337,7 @@ export function createFreakCompanion({
       playFalcon('call');
     } else if (moving) {
       playLion('walk');
-      playFalcon('walk'); // anima cabeça/pescoço/mandíbula; as penas dorsais são estáticas
+      playFalcon('walk'); // anima cabeça, pescoço, mandíbula e penas recolhidas
     } else {
       playLion('idle');
       playFalcon('idle');

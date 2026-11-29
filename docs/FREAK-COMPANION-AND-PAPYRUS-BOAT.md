@@ -41,6 +41,8 @@ Se ambos os hosts remotos falharem, o módulo constrói um corpo quadrúpede de 
 
 ### Aquisição local dos binários — em andamento
 
+- O relatório de hierarquia confirmou que o GLB Peregrine contém uma única malha com skin e 54 nós. O workflow agora usa Blender para separar faces pelos pesos dos grupos `Head`/`Neck1`/`Neck2`/`Jaw` e `Wing_*`/`Prim`/`Sec`/`Ter`, preservando o rig e os materiais. A validação da extração continua pendente.
+
 - Composição aprovada: Lion de Vinish.dev para o corpo e Peregrine Falcon de Vinish.dev como fonte de cabeça e penas.
 - O workflow `.github/workflows/vendor-freak-models.yml` foi preparado para baixar os dois GLBs diretamente dos links oficiais para `assets/models/`, validar o cabeçalho GLB 2.0 e registrar quantidade de nós, meshes, skins e clipes.
 - A integração do runtime permanece pendente até que os binários sejam efetivamente armazenados e a hierarquia/nomeação do GLB do falcão seja inspecionada. Não assumir que a cabeça está em um nó separado sem essa inspeção.

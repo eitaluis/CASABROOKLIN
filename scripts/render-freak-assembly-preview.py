@@ -117,10 +117,10 @@ camera_data.ortho_scale = 4.7
 scene.camera = camera
 
 scene.render.engine = "CYCLES"
-scene.cycles.samples = 24
+scene.cycles.samples = 8
 scene.cycles.use_denoising = True
-scene.render.resolution_x = 1280
-scene.render.resolution_y = 960
+scene.render.resolution_x = 720
+scene.render.resolution_y = 540
 scene.render.resolution_percentage = 100
 scene.render.image_settings.file_format = "PNG"
 scene.render.filepath = str(OUTPUT)

@@ -14,7 +14,7 @@ import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-b
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=ivory-ward-forcefield-20261128a';
 import { createCharacter } from './character.js?v=staff-throw-gesture-20261128a';
-import { createThirdPersonController } from './third-person.js?v=freak-roof-surface-20261128a';
+import { createThirdPersonController } from './third-person.js?v=stair-surface-priority-20261129a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -365,6 +365,15 @@ character.model.position.set(...zones.dock.pos);
 character.setInjured?.(playerVitals.health <= 50);
 if (character.human) character.human.reset();
 
+let activeNavTarget = 'dock';
+function syncNavTarget(target) {
+  activeNavTarget = target;
+  document.querySelectorAll('.nav button').forEach(button => {
+    const buttonTarget = button.dataset.place || button.dataset.zone;
+    button.classList.toggle('active', buttonTarget === activeNavTarget);
+  });
+}
+
 const controller = createThirdPersonController({
   THREE, camera, canvas, character, zones, colliders,
   stairRamps,
@@ -379,9 +388,7 @@ const controller = createThirdPersonController({
     mansionRevealGroup.visible = name === 'dock';
     magicalInteriorGroup.visible = name !== 'dock';
     document.getElementById('zoneName').textContent = zone.label;
-    document.querySelectorAll('.nav button').forEach(button =>
-      button.classList.toggle('active', button.dataset.zone === name)
-    );
+    syncNavTarget(name);
     const notices = {
       dock: 'Margem do Brooklyn — do lado de fora, o que se vê é apenas o antigo galpão industrial.',
       hall: 'Grande Salão — quatro alturas, três níveis de balcões e Tot ao centro.',
@@ -393,6 +400,19 @@ const controller = createThirdPersonController({
   }
 });
 revealCameraCue=()=>controller.focusOnRoof();
+
+function teleportToFreak() {
+  // Reentra primeiro na camada externa para manter Freak, a escada e o telhado visíveis.
+  if (!controller.teleport('dock')) return false;
+  controller.placeAt(
+    new THREE.Vector3(25.9, 13.10, 11.0),
+    new THREE.Vector3(28.55, 13.10, 11.0)
+  );
+  syncNavTarget('freak');
+  document.getElementById('startscreen').classList.add('hidden');
+  toast('Telhado do armazém — Freak está à sua frente. Pressione E para interagir.');
+  return true;
+}
 
 const magicSystem = createMagicSystem({
   scene, camera, character, controller, trainingRoom,
@@ -617,12 +637,16 @@ function interactWithNearby() {
 }
 
 window.addEventListener('keydown', event => {
-  // Atalho 2: entra no Grande Salão a partir de qualquer ambiente e sempre
-  // reposiciona Carter na zona livre em frente ao conjunto de assentos de Thoth.
+  // Atalho 2: entra no Grande Salão a partir de qualquer ambiente.
   if ((event.code === 'Digit2' || event.code === 'Numpad2') && !event.repeat &&
       !document.activeElement?.matches('input,textarea,[contenteditable="true"]')) {
     controller.teleport('hall');
     document.getElementById('startscreen').classList.add('hidden');
+  }
+  // Atalho 6: vai diretamente ao telhado, perto de Freak e de frente para ele.
+  if ((event.code === 'Digit6' || event.code === 'Numpad6') && !event.repeat &&
+      !document.activeElement?.matches('input,textarea,[contenteditable="true"]')) {
+    teleportToFreak();
   }
   if (event.code === 'KeyE' && !event.repeat && document.getElementById('startscreen').classList.contains('hidden')) {
     interactWithNearby();
@@ -656,7 +680,11 @@ mobileMapToggle?.addEventListener('click', () => {
 });
 document.querySelectorAll('.nav button').forEach(button => {
   button.addEventListener('click', () => {
-    controller.teleport(button.dataset.zone);
+    if (button.dataset.place === 'freak') {
+      teleportToFreak();
+    } else {
+      controller.teleport(button.dataset.zone);
+    }
     document.getElementById('leftpanel')?.classList.remove('portrait-open');
     document.getElementById('startscreen').classList.add('hidden');
   });

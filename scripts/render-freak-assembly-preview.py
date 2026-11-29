@@ -159,14 +159,14 @@ scene.view_settings.view_transform = "AgX"
 bpy.ops.render.render(write_still=True)
 print("Freak front preview written to", OUTPUT)
 
-# Rear three-quarter view: dorsal brush feathers and their attachment to the back.
-camera.location = (-3.8, 2.25, -4.2)
-target_point = Vector((0, 0.92, -0.12))
+# Side/top three-quarter view: dorsal brush feathers and their attachment to the back.
+camera.location = (4.5, 3.25, 0.15)
+target_point = Vector((0, 0.92, 0))
 direction = target_point - camera.location
 camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
-scene.render.filepath = "/tmp/freak-assembly-preview-rear.png"
+scene.render.filepath = "/tmp/freak-assembly-preview-side.png"
 bpy.ops.render.render(write_still=True)
-print("Freak rear preview written to", scene.render.filepath)
+print("Freak side/top preview written to", scene.render.filepath)
 
 # Record diagnostic counts in the log.
 meshes = [obj for obj in falcon_objects if obj.type == "MESH"]

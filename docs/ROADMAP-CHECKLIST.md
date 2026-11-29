@@ -512,11 +512,15 @@ Estudo de referência: [TRAINING-ROOM-STUDY.md](TRAINING-ROOM-STUDY.md).
 - [x] Posicionar Freak no patamar aberto, de frente para Carter ao chegar pelo topo.
 - [x] Corrigir a prioridade do solver: quando a superfície helicoidal estiver a até 0,42 m de Carter, ela vence o patamar inferior sobreposto em X/Z.
 - [x] Adicionar “Freak · Telhado” ao menu de locais e o atalho por 6/Numpad6; o teleporte mantém a zona externa e posiciona Carter de frente para Freak.
-- [x] Atualizar cache-busters de third-person.js, main.js e index.html.
+- [x] Reduzir a juba arredondada do fallback e deslocar o volume principal para trás da cabeça.
+- [x] Redesenhar a cabeça falconídea com bico adunco mais longo, olhos laterais e crista compacta.
+- [x] Substituir as hastes douradas por asas dorsais horizontais com duas fileiras de cerdas, conforme a descrição de *O Trono de Fogo*.
+- [x] Reconstruir o fallback quadrúpede com tronco contínuo, articulação independente das quatro pernas, jarretes e patas menores.
+- [x] Atualizar cache-busters de freak-bot.js, main.js e index.html.
 - [ ] Testar no navegador a subida completa, a saída para o patamar, a travessia da passarela e a permanência de Carter no chão.
 - [ ] Confirmar o atalho Freak em desktop, mobile paisagem e menu mobile retrato.
 - [ ] Confirmar carregamento do GLB principal/CORS no GitHub Pages; caso os hosts falhem, conferir que o fallback local aparece corretamente.
-- [ ] Inspecionar cabeça de falcão, junção na juba, proporção das asas, recoloração, posição no patamar e clips Idle/Walk em desktop.
+- [ ] Inspecionar cabeça falconídea (perfil/frente), redução da juba, integração das asas-escova dorsais, patas, cauda, recoloração e Idle/Walk em desktop.
 - [ ] Repetir QA de escala, interação, desempenho e paridade em celular paisagem.
 - [ ] Conferir posição/amarração do novo barco em relação à canoa de chegada, cais, cabeço e linha d'água.
 - [ ] Aprovação visual final do Freak e da canoa antes de iniciar a fase de voo.

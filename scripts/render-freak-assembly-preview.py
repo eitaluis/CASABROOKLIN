@@ -1,0 +1,138 @@
+import bpy
+from mathutils import Vector
+from pathlib import Path
+
+LION = Path("assets/models/vinish-lion-freak.glb")
+FALCON_PARTS = Path("assets/models/vinish-peregrine-head-and-dorsal-wings.glb")
+OUTPUT = Path("/tmp/freak-assembly-preview.png")
+LION_SCALE = 1.12
+FALCON_SCALE = 1.55
+
+if not LION.exists() or not FALCON_PARTS.exists():
+    raise SystemExit("Local Lion or extracted Peregrine GLB is missing")
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+
+def import_glb(path):
+    before = set(bpy.data.objects)
+    bpy.ops.import_scene.gltf(filepath=str(path))
+    return list(set(bpy.data.objects) - before)
+
+def make_root(name, objects, scale):
+    root = bpy.data.objects.new(name, None)
+    bpy.context.scene.collection.objects.link(root)
+    imported = set(objects)
+    top_level = [obj for obj in objects if obj.parent not in imported]
+    if not top_level:
+        raise SystemExit(f"No imported root objects found for {name}")
+    for obj in top_level:
+        world = obj.matrix_world.copy()
+        obj.parent = root
+        obj.matrix_world = world
+    root.scale = (scale, scale, scale)
+    bpy.context.view_layer.update()
+    return root
+
+lion_objects = import_glb(LION)
+lion_root = make_root("Freak_Lion_Root", lion_objects, LION_SCALE)
+lion_head = next((obj for obj in lion_objects if obj.name == "Head"), None)
+if lion_head is None:
+    raise SystemExit("Lion Head pivot was not found in preview import")
+lion_head.hide_render = True
+lion_head.hide_viewport = True
+
+falcon_objects = import_glb(FALCON_PARTS)
+falcon_root = make_root("Freak_Falcon_Parts_Root", falcon_objects, FALCON_SCALE)
+armature = next((obj for obj in falcon_objects if obj.type == "ARMATURE"), None)
+if armature is None or armature.pose is None:
+    raise SystemExit("Extracted Falcon parts have no armature")
+head_bone = armature.pose.bones.get("Head")
+required_bones = ["Neck1", "Neck2", "Jaw", "Wing_Arm_L", "Wing_Arm_R"]
+if head_bone is None or any(armature.pose.bones.get(name) is None for name in required_bones):
+    raise SystemExit("Extracted Falcon armature is missing required head/wing bones")
+
+bpy.context.view_layer.update()
+target = lion_head.matrix_world.translation.copy()
+source = (armature.matrix_world @ head_bone.matrix).translation.copy()
+falcon_root.location += target - source
+bpy.context.view_layer.update()
+
+# Keep the same authored materials but tint the falcon's feather palette toward
+# the Egyptian rust/ochre description. This is only a review render.
+for material in bpy.data.materials:
+    if not material.use_nodes:
+        continue
+    principled = next((n for n in material.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
+    if principled is None:
+        continue
+    name = material.name.lower()
+    color_input = principled.inputs.get("Base Color")
+    if color_input is None or color_input.is_linked:
+        continue
+    if name == "plumage":
+        color_input.default_value = (0.63, 0.23, 0.12, 1.0)
+    elif name == "feather":
+        color_input.default_value = (0.74, 0.43, 0.19, 1.0)
+
+# Floor and studio lighting.
+scene = bpy.context.scene
+floor_mat = bpy.data.materials.new("Preview floor")
+floor_mat.diffuse_color = (0.16, 0.19, 0.20, 1)
+bpy.ops.mesh.primitive_plane_add(size=20, location=(0, -0.04, 0))
+floor = bpy.context.object
+floor.name = "Preview floor"
+floor.data.materials.append(floor_mat)
+
+world = bpy.data.worlds.new("Freak preview world")
+scene.world = world
+world.use_nodes = True
+world.node_tree.nodes["Background"].inputs["Color"].default_value = (0.075, 0.09, 0.10, 1)
+world.node_tree.nodes["Background"].inputs["Strength"].default_value = 0.6
+
+def area_light(name, location, energy, size):
+    data = bpy.data.lights.new(name, type="AREA")
+    data.energy = energy
+    data.shape = "DISK"
+    data.size = size
+    obj = bpy.data.objects.new(name, data)
+    scene.collection.objects.link(obj)
+    obj.location = location
+    direction = Vector((0, 0.8, 0)) - obj.location
+    obj.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+
+area_light("Key softbox", (3.5, 5.0, 4.5), 1150, 4.0)
+area_light("Rim softbox", (-3.5, 3.4, -2.8), 850, 3.2)
+area_light("Front fill", (-1.5, 2.8, 4.0), 450, 3.0)
+
+camera_data = bpy.data.cameras.new("Freak preview camera")
+camera = bpy.data.objects.new("Freak preview camera", camera_data)
+scene.collection.objects.link(camera)
+camera.location = (3.8, 2.25, 4.2)
+target_point = Vector((0, 0.78, 0))
+direction = target_point - camera.location
+camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+camera_data.type = "ORTHO"
+camera_data.ortho_scale = 4.7
+scene.camera = camera
+
+scene.render.engine = "BLENDER_EEVEE_NEXT"
+scene.eevee.taa_render_samples = 64
+scene.render.resolution_x = 1280
+scene.render.resolution_y = 960
+scene.render.resolution_percentage = 100
+scene.render.image_settings.file_format = "PNG"
+scene.render.filepath = str(OUTPUT)
+scene.render.film_transparent = False
+scene.view_settings.view_transform = "AgX"
+
+# Record diagnostic counts in the log.
+meshes = [obj for obj in falcon_objects if obj.type == "MESH"]
+skinned = [obj for obj in meshes if any(mod.type == "ARMATURE" for mod in obj.modifiers)]
+print("Freak preview assembly:",
+      {"lionObjects": len(lion_objects), "falconObjects": len(falcon_objects),
+       "falconMeshes": len(meshes), "skinnedMeshes": len(skinned),
+       "headBone": head_bone.name, "requiredBones": required_bones,
+       "alignedHead": tuple(round(v, 4) for v in (armature.matrix_world @ head_bone.matrix).translation)})
+
+bpy.ops.render.render(write_still=True)
+print("Freak preview written to", OUTPUT)

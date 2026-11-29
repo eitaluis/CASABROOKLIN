@@ -85,7 +85,7 @@ Consulte docs/CARTER-BEDROOM-STUDY.md para estudo canônico, referências, model
 
 ## Freak — NPC companheiro e canoa de reboque
 
-- `src/freak-bot.js`: tenta primeiro a URL oficial de download do leão Vinish.dev e mantém a segunda origem como fallback; se ambas falharem, gera um corpo quadrúpede local de contingência com cabeça de falcão e asas dorsais. Recolore o GLB principal, preserva o pivô Head, usa Idle/Walk/Run e oferece acompanhamento limitado ao patamar do telhado.
+- `src/freak-bot.js`: carrega os GLBs locais CC BY 4.0 do Lion Vinish.dev e do conjunto de cabeça/penas extraídas do Peregrine Falcon. O Lion fornece corpo/cauda/pernas e Idle/Walk/Run; o Falcon fornece cabeça, pescoço, mandíbula e asas/penas skinned, com Idle/Walk/Call. O pivô Head original do Lion é preservado, mas sua malha facial é ocultada. O corpo e as partes falconídeas compartilham a cena e a IA do companheiro em desktop/mobile; não há hotlink externo nem fallback geométrico procedural como representação principal.
 - `src/freak-papyrus-boat.js`: canoa aberta original de feixes de papiro, amarrações, piso/assentos de esteira, olhais de reboque futuros, amarra ao píer e interação de inspeção. É independente do barco de chegada de Carter e Sadie.
 - `src/world.js`: escada reorientada para terminar voltada a leste (+X), com patamar superior ampliado e guarda-corpos nas bordas externas; a passarela para o portal continua conectada pelo lado oeste.
 - `src/third-person.js`: usa a altura do topo real dos degraus e escolhe a superfície mais próxima entre a espiral e as plataformas no encontro escada/patamar/passarela, evitando queda ao sair da escada.

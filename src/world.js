@@ -171,7 +171,8 @@ for(let side of [-1,1]){box('pilar do portal',[side*2.58,16.1,11.7],[.55,6.3,.75
 const stairCenter=new THREE.Vector2(25,13),stairRadius=2.05,stairCount=78,stairRise=12.8;
 const stairStartAngle=Math.PI;
 const stairSteel=new THREE.MeshStandardMaterial({color:0x829399,metalness:.68,roughness:.43,transparent:false,opacity:1,depthWrite:true});
-const stairTotalAngle=Math.PI*5.5;
+// Final da subida reposicionado para a face aberta do telhado: a tangente termina em +X (leste), longe da parede do armazém.
+const stairTotalAngle=Math.PI*6.5;
 const stairAngleStep=stairTotalAngle/(stairCount-1);
 const exteriorSteps=[];
 for(let i=0;i<stairCount;i++){
@@ -194,7 +195,20 @@ for(let i=0;i<stairCount;i+=4){
  cyl('montante do corrimão',[stairCenter.x+Math.cos(a)*(stairRadius+1),y+.47,stairCenter.y+Math.sin(a)*(stairRadius+1)],.065,.065,.94,stairSteel,10);
 }
 const stairBaseLanding=box('patamar inferior reforçado da escada',[25,.06,13.0],[5.4,.2,5.4],stairSteel,false);groundSurfaces.push(stairBaseLanding);
-const stairTopLanding=box('patamar superior reforçado da escada',[25,13.0,13.0],[5.4,.2,5.4],stairSteel,false);groundSurfaces.push(stairTopLanding);
+// Plataforma ampliada para virar e sair da escada pelo lado aberto do telhado.
+const stairTopLanding=box('patamar superior de saída da escada',[26.5,13.0,11.0],[8.0,.2,5.4],stairSteel,false);groundSurfaces.push(stairTopLanding);
+// Guarda-corpo nas três bordas externas; a borda oeste permanece aberta para a passarela do portal.
+line([[30.38,13.84,8.38],[30.48,13.84,11.0],[30.38,13.84,13.62]],stairSteel,.095);
+line([[26.15,13.84,8.34],[28.2,13.84,8.34],[30.38,13.84,8.38]],stairSteel,.085);
+line([[26.15,13.84,13.66],[28.2,13.84,13.66],[30.38,13.84,13.62]],stairSteel,.085);
+for(const x of [26.2,28.2,30.38]){
+  for(const z of [8.36,13.64]){
+    cyl('montante do guarda-corpo do patamar superior',[x,13.49,z],.055,.055,.78,stairSteel,10);
+  }
+}
+for(const z of [9.2,10.9,12.7]){
+  cyl('montante do guarda-corpo da borda leste',[30.38,13.49,z],.055,.055,.78,stairSteel,10);
+}
 const portalWalkway=box('passarela metálica entre escada e portal',[12.5,13.05,12.1],[25,.22,2.8],stairSteel,false);groundSurfaces.push(portalWalkway);
 for(const side of [-1,1]){
  const z=12.1+side*1.34;

@@ -37,7 +37,7 @@ A malha de cabeça do leão é ocultada, preservando o objeto/pivô Head para as
 
 Se ambos os hosts remotos falharem, o módulo constrói um corpo quadrúpede de contingência com volumes orgânicos, juba, patas, cauda, a mesma cabeça falconídea e as asas dorsais. Esse modo utiliza movimento procedural simples das pernas. É apenas uma garantia de visibilidade e interação; não substitui a fidelidade, as proporções e a animação do GLB aprovado.
 
-**Limitação de proveniência:** o GLB permanece no CDN do autor e não está versionado localmente. O ambiente de trabalho não conseguiu resolver DNS do host do fornecedor para baixar o binário nesta sessão. A página original confirma os dados técnicos, mas o carregamento efetivo, CORS, hierarquia interna e compatibilidade visual devem ser validados no navegador.
+**Situação inicial (superada em 29/11/2026):** na primeira integração o Lion ainda era carregado pelo CDN e o GLB não estava versionado. A seção 9 registra a aquisição local do Lion e do Peregrine Falcon, a extração por pesos do esqueleto e a substituição dos hotlinks. A proveniência e os créditos CC BY 4.0 permanecem os mesmos.
 
 ### Aquisição local dos binários — em andamento
 

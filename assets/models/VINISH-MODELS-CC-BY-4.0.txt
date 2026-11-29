@@ -1,0 +1,14 @@
+Models by vinish.dev, licensed under Creative Commons Attribution 4.0 International (CC BY 4.0).
+
+Lion:
+"Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+Source: https://vinish.dev/free-3d-models/wildlife
+Download: https://models.vinish.dev/wildlife/lion.glb
+
+Peregrine Falcon:
+"Peregrine Falcon" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.
+Source: https://vinish.dev/free-3d-models/eagles-hawks-and-owls
+Download: https://vinish-models.pages.dev/eagles-hawks-and-owls/peregrine-falcon.glb
+
+Both models are adapted for the CASABROOKLIN project. The Falcon bird model is used only as the source for extracted falcon head and feather/wing components; the whole bird is not displayed as Freak.
+License: https://creativecommons.org/licenses/by/4.0/

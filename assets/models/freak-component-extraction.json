@@ -61,27 +61,26 @@
     "customBoneRotations": [],
     "wingRootOffsetsBlender": {
       "Wing_Arm_L": [
-        0,
+        0.0,
         0.1,
         -0.48
       ],
       "Wing_Arm_R": [
-        0,
+        0.0,
         0.1,
         -0.48
       ]
     },
     "runtimeWingSocketOffsetGltf": [
-      0,
+      0.0,
       0.56,
       -0.32
     ],
     "combinedDorsalOffsetGltf": [
-      0,
+      0.0,
       0.08,
       -0.42
-    ],
-    "note": "Runtime socket compensates the legacy root translation baked into the currently vendored extracted GLB before applying the final dorsal offset; the extraction script reproduces the same rest-pose offset."
+    ]
   },
   "sourceMaterials": [
     "Beak",
@@ -92,5 +91,5 @@
     "Leg",
     "Plumage"
   ],
-  "outputBytes": 1755376
+  "outputBytes": 1758772
 }

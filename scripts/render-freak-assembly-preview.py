@@ -64,6 +64,16 @@ lion_head.hide_viewport = True
 falcon_objects, falcon_actions = import_glb(FALCON_PARTS)
 falcon_root = make_root("Freak_Falcon_Parts_Root", falcon_objects, FALCON_SCALE)
 apply_idle_pose(falcon_objects, falcon_actions, "Peregrine")
+# Match runtime: offset the skinned wing mesh as a whole, not its bones/weights.
+dorsal_wing_meshes = [
+    obj for obj in falcon_objects
+    if obj.type == "MESH" and "DorsalWings" in obj.name
+]
+if not dorsal_wing_meshes:
+    raise SystemExit("Extracted Peregrine has no DorsalWings mesh")
+for wing_mesh in dorsal_wing_meshes:
+    wing_mesh.location.y += 0.08
+    wing_mesh.location.z -= 0.50
 armature = next((obj for obj in falcon_objects if obj.type == "ARMATURE"), None)
 if armature is None or armature.pose is None:
     raise SystemExit("Extracted Falcon parts have no armature")
@@ -75,7 +85,7 @@ if head_bone is None or any(armature.pose.bones.get(name) is None for name in re
 bpy.context.view_layer.update()
 target = lion_head.matrix_world.translation.copy()
 # Match runtime socket offset: move the falcon skull beyond the Lion mane.
-target += Vector((0.0, 0.10, 0.27))
+target += Vector((0.0, 0.12, 0.42))
 source = (armature.matrix_world @ head_bone.matrix).translation.copy()
 falcon_root.location += target - source
 bpy.context.view_layer.update()

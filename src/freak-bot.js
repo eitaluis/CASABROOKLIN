@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Cabeça, mandíbula, pescoço e penas das asas: partes extraídas por pesos de skin
 // do Peregrine Falcon, Vinish.dev. O pássaro inteiro não é exibido.
 const LION_URL = './assets/models/vinish-lion-freak.glb';
-const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb?v=freak-native-fold-back-roots-20261129a';
+const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb?v=freak-native-fold-wings-offset-20261129a';
 const LION_CREDIT = '"Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.';
 const FALCON_CREDIT = '"Peregrine Falcon" by vinish.dev (https://vinish.dev/free-3d-models/eagles-hawks-and-owls), CC BY 4.0. Head/neck and dorsal feather geometry extracted by vertex skin weights; adapted for CASABROOKLIN.';
 const FALCON_PARTS_SCALE = 1.55;
@@ -189,6 +189,19 @@ export function createFreakCompanion({
 
     recolorFalconParts(falconModel);
     falconModel.scale.setScalar(FALCON_PARTS_SCALE);
+
+    // Move the isolated skinned wing mesh toward the Lion mid-back as a rigid
+    // object transform. Its native feather weights and Wing_* bones stay intact,
+    // so Idle/Walk/Call can still fold the individual feathers over the spine.
+    const dorsalWingMeshes = skinnedMeshes.filter(node => /DorsalWings/i.test(node.name));
+    if (!dorsalWingMeshes.length) {
+      failLoad('O GLB extraído não contém a malha skinned das penas dorsais.');
+      return;
+    }
+    for (const wingMesh of dorsalWingMeshes) {
+      wingMesh.position.y += 0.08;
+      wingMesh.position.z -= 0.50;
+    }
     root.add(falconModel);
 
     // Alinha o pivô ósseo Head do falcão ao antigo encaixe Head do leão.
@@ -198,7 +211,7 @@ export function createFreakCompanion({
     // The Lion's original Head socket sits partly inside its mane. Move the
     // falcon skull slightly forward/up so the hooked beak and eye clear the ruff.
     const targetWorld = lionHeadNode.getWorldPosition(new THREE.Vector3());
-    targetWorld.add(new THREE.Vector3(0, 0.10, 0.27).applyQuaternion(root.quaternion));
+    targetWorld.add(new THREE.Vector3(0, 0.12, 0.42).applyQuaternion(root.quaternion));
     const sourceWorld = head.getWorldPosition(new THREE.Vector3());
     const targetLocal = root.worldToLocal(targetWorld.clone());
     const sourceLocal = root.worldToLocal(sourceWorld.clone());

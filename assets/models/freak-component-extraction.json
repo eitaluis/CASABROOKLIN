@@ -59,18 +59,12 @@
     "headNeckJawRemainSkinned": true,
     "dorsalWingsRemainSkinned": true,
     "customBoneRotations": [],
-    "wingRootOffsetsInArmatureSpace": {
-      "Wing_Arm_L": [
-        0.0,
-        0.1,
-        -0.48
-      ],
-      "Wing_Arm_R": [
-        0.0,
-        0.1,
-        -0.48
-      ]
-    }
+    "customBoneRestOffsets": [],
+    "runtimeWholeWingMeshOffset": [
+      0.0,
+      0.08,
+      -0.5
+    ]
   },
   "sourceMaterials": [
     "Beak",
@@ -81,5 +75,5 @@
     "Leg",
     "Plumage"
   ],
-  "outputBytes": 1758772
+  "outputBytes": 1755376
 }

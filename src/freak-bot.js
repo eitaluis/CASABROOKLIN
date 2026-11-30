@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Cabeça, mandíbula, pescoço e penas das asas: partes extraídas por pesos de skin
 // do Peregrine Falcon, Vinish.dev. O pássaro inteiro não é exibido.
 const LION_URL = './assets/models/vinish-lion-freak.glb';
-const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb?v=freak-native-fold-wings-offset-20261129a';
+const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb?v=freak-bone-sockets-20261129a';
 const LION_CREDIT = '"Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.';
 const FALCON_CREDIT = '"Peregrine Falcon" by vinish.dev (https://vinish.dev/free-3d-models/eagles-hawks-and-owls), CC BY 4.0. Head/neck and dorsal feather geometry extracted by vertex skin weights; adapted for CASABROOKLIN.';
 const FALCON_PARTS_SCALE = 1.55;
@@ -190,41 +190,77 @@ export function createFreakCompanion({
     recolorFalconParts(falconModel);
     falconModel.scale.setScalar(FALCON_PARTS_SCALE);
 
-    // Move the isolated skinned wing mesh toward the Lion mid-back as a rigid
-    // object transform. Its native feather weights and Wing_* bones stay intact,
-    // so Idle/Walk/Call can still fold the individual feathers over the spine.
     const dorsalWingMeshes = skinnedMeshes.filter(node => /DorsalWings/i.test(node.name));
-    if (!dorsalWingMeshes.length) {
-      failLoad('O GLB extraído não contém a malha skinned das penas dorsais.');
+    const falconHeadMeshes = skinnedMeshes.filter(node => /FalconHead/i.test(node.name));
+    if (dorsalWingMeshes.length !== 1 || falconHeadMeshes.length !== 1) {
+      failLoad('O GLB extraído não contém exatamente uma malha skinned para cabeça e outra para asas dorsais.', {
+        headMeshes: falconHeadMeshes.length,
+        dorsalWingMeshes: dorsalWingMeshes.length
+      });
       return;
-    }
-    for (const wingMesh of dorsalWingMeshes) {
-      wingMesh.position.y += 0.08;
-      wingMesh.position.z -= 0.50;
     }
     root.add(falconModel);
 
-    // Alinha o pivô ósseo Head do falcão ao antigo encaixe Head do leão.
-    // A geometria e os pesos de skin continuam intactos; somente o root do conjunto
-    // extraído recebe a translação de montagem.
+    // Alinha o pivô original do falcão ao socket Head do Lion antes de aplicar
+    // os deslocamentos locais dos ossos.
     root.updateMatrixWorld(true);
-    // The Lion's original Head socket sits partly inside its mane. Move the
-    // falcon skull slightly forward/up so the hooked beak and eye clear the ruff.
     const targetWorld = lionHeadNode.getWorldPosition(new THREE.Vector3());
-    targetWorld.add(new THREE.Vector3(0, 0.12, 0.42).applyQuaternion(root.quaternion));
+    targetWorld.add(new THREE.Vector3(0, 0.04, 0.12).applyQuaternion(root.quaternion));
     const sourceWorld = head.getWorldPosition(new THREE.Vector3());
     const targetLocal = root.worldToLocal(targetWorld.clone());
     const sourceLocal = root.worldToLocal(sourceWorld.clone());
     falconModel.position.add(targetLocal.sub(sourceLocal));
     root.updateMatrixWorld(true);
 
+    // Bone sockets: wrappers de transformação entre cada osso e seu pai.
+    // A identidade/nome do bone, skin weights e tracks de animação permanecem.
+    function insertBoneSocket(bone, name, offset, uniformScale = 1) {
+      const parent = bone.parent;
+      if (!parent) throw new Error(`Falcon bone ${bone.name} has no parent socket.`);
+      const socket = new THREE.Group();
+      socket.name = name;
+      socket.position.set(offset[0], offset[1], offset[2]);
+      socket.scale.setScalar(uniformScale);
+      parent.add(socket);
+      socket.add(bone);
+      return socket;
+    }
+
+    // Cabeça maior e um pouco à frente da juba. O pescoço continua controlando
+    // a inclinação e a mandíbula mantém seu pivô nativo.
+    const headSocket = insertBoneSocket(
+      head,
+      'Freak Falcon Head Assembly Socket',
+      [0, 0.08, 0.22],
+      1.25
+    );
+
+    // Desloca cada hierarquia de penas para o meio do dorso do Lion sem mover
+    // a malha skinned inteira nem alterar a bind pose dos vértices.
+    const leftWingSocket = insertBoneSocket(
+      wingArmLeft,
+      'Freak Left Dorsal Wing Socket',
+      [0, 0.08, -0.42]
+    );
+    const rightWingSocket = insertBoneSocket(
+      wingArmRight,
+      'Freak Right Dorsal Wing Socket',
+      [0, 0.08, -0.42]
+    );
+    root.updateMatrixWorld(true);
+    root.userData.assemblySockets = {
+      head: headSocket.name,
+      leftWing: leftWingSocket.name,
+      rightWing: rightWingSocket.name
+    };
+
     headPivot = head;
     jawPivot = jaw;
     falconBasePosition = falconModel.position.clone();
 
     // Animações nativas do Peregrine controlam cabeça, pescoço, mandíbula e
-    // penas individuais. O rig do fornecedor já recolhe as asas ao longo das costas
-    // em Idle/Walk/Call; os roots foram deslocados para o meio do dorso do Lion.
+    // penas individuais. Os wrappers dos ossos mantêm os pesos e os tracks originais,
+    // enquanto corrigem o encaixe da cabeça e das raízes das asas no corpo leonino.
     // Fly/Glide continuam fora do escopo atual.
     falconMixer = new THREE.AnimationMixer(falconModel);
     const idle = findClip(gltf.animations || [], 'idle');

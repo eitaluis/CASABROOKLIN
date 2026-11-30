@@ -58,7 +58,19 @@
     "geometryBakedStatic": false,
     "headNeckJawRemainSkinned": true,
     "dorsalWingsRemainSkinned": true,
-    "customBoneRotations": []
+    "customBoneRotations": [],
+    "wingRootOffsetsInArmatureSpace": {
+      "Wing_Arm_L": [
+        0.0,
+        0.1,
+        -0.48
+      ],
+      "Wing_Arm_R": [
+        0.0,
+        0.1,
+        -0.48
+      ]
+    }
   },
   "sourceMaterials": [
     "Beak",
@@ -69,5 +81,5 @@
     "Leg",
     "Plumage"
   ],
-  "outputBytes": 1755376
+  "outputBytes": 1758772
 }

@@ -74,9 +74,41 @@ if head_bone is None or any(armature.pose.bones.get(name) is None for name in re
 
 bpy.context.view_layer.update()
 target = lion_head.matrix_world.translation.copy()
+# Match runtime socket offset: move the falcon skull beyond the Lion mane.
+target += Vector((0.0, 0.10, 0.27))
 source = (armature.matrix_world @ head_bone.matrix).translation.copy()
 falcon_root.location += target - source
 bpy.context.view_layer.update()
+
+def world_bounds(obj):
+    depsgraph = bpy.context.evaluated_depsgraph_get()
+    evaluated = obj.evaluated_get(depsgraph)
+    mesh = evaluated.to_mesh()
+    if not mesh or not mesh.vertices:
+        return None
+    points = [evaluated.matrix_world @ vertex.co for vertex in mesh.vertices]
+    evaluated.to_mesh_clear()
+    minimum = tuple(round(min(point[axis] for point in points), 3) for axis in range(3))
+    maximum = tuple(round(max(point[axis] for point in points), 3) for axis in range(3))
+    size = tuple(round(maximum[axis] - minimum[axis], 3) for axis in range(3))
+    return {"min": minimum, "max": maximum, "size": size}
+
+for obj in lion_objects + falcon_objects:
+    if obj.type == "MESH":
+        material_faces = {}
+        for polygon in obj.data.polygons:
+            if polygon.material_index < len(obj.material_slots):
+                mat_name = obj.material_slots[polygon.material_index].name
+            else:
+                mat_name = "none"
+            material_faces[mat_name] = material_faces.get(mat_name, 0) + 1
+        print("Freak mesh bounds:", obj.name, world_bounds(obj), "materials/faces:", material_faces)
+
+for bone_name in ["Chest", "Neck1", "Neck2", "Head", "Jaw", "Wing_Arm_L", "Wing_Arm_R"]:
+    bone = armature.pose.bones.get(bone_name)
+    if bone is not None:
+        print("Freak Falcon bone:", bone_name,
+              tuple(round(v, 3) for v in (armature.matrix_world @ bone.matrix).translation))
 
 # Keep the same authored materials but tint the falcon's feather palette toward
 # the Egyptian rust/ochre description. This is only a review render.
@@ -159,7 +191,7 @@ scene.view_settings.view_transform = "AgX"
 bpy.ops.render.render(write_still=True)
 print("Freak front preview written to", OUTPUT)
 
-# Side/top three-quarter view: dorsal brush feathers and their attachment to the back.
+# Side/top three-quarter view: dorsal feather roots should sit behind the Lion mane.
 camera.location = (4.5, 3.25, 0.15)
 target_point = Vector((0, 0.92, 0))
 direction = target_point - camera.location
@@ -167,6 +199,19 @@ camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
 scene.render.filepath = "/tmp/freak-assembly-preview-side.png"
 bpy.ops.render.render(write_still=True)
 print("Freak side/top preview written to", scene.render.filepath)
+
+# Head close-up without the wing mesh: inspect beak profile and the neck-to-mane join.
+wing_meshes = [obj for obj in falcon_objects if obj.type == "MESH" and "Wings" in obj.name]
+for wing_mesh in wing_meshes:
+    wing_mesh.hide_render = True
+head_world = (armature.matrix_world @ head_bone.matrix).translation.copy()
+camera.location = head_world + Vector((1.15, 0.58, 2.35))
+direction = head_world - camera.location
+camera.rotation_euler = direction.to_track_quat("-Z", "Y").to_euler()
+camera_data.ortho_scale = 1.85
+scene.render.filepath = "/tmp/freak-assembly-preview-head.png"
+bpy.ops.render.render(write_still=True)
+print("Freak head close-up written to", scene.render.filepath)
 
 # Record diagnostic counts in the log.
 meshes = [obj for obj in falcon_objects if obj.type == "MESH"]

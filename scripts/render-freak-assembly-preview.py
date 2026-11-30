@@ -1,4 +1,5 @@
 import bpy
+import bmesh
 from mathutils import Matrix, Vector
 from pathlib import Path
 
@@ -58,22 +59,27 @@ lion_root = make_root("Freak_Lion_Root", lion_objects, LION_SCALE)
 lion_head = next((obj for obj in lion_objects if obj.name == "Head"), None)
 if lion_head is None:
     raise SystemExit("Lion Head pivot was not found in preview import")
-lion_head.hide_render = True
-lion_head.hide_viewport = True
+# Retain only the authored mane material groups, matching the runtime.
+lion_head.data = lion_head.data.copy()
+mane_slots = {
+    index for index, material in enumerate(lion_head.data.materials)
+    if material and "mane" in material.name.lower()
+}
+if mane_slots:
+    bm = bmesh.new()
+    bm.from_mesh(lion_head.data)
+    remove_faces = [face for face in bm.faces if face.material_index not in mane_slots]
+    if remove_faces:
+        bmesh.ops.delete(bm, geom=remove_faces, context="FACES")
+    bm.to_mesh(lion_head.data)
+    bm.free()
+else:
+    lion_head.hide_render = True
+    lion_head.hide_viewport = True
 
 falcon_objects, falcon_actions = import_glb(FALCON_PARTS)
 falcon_root = make_root("Freak_Falcon_Parts_Root", falcon_objects, FALCON_SCALE)
 apply_idle_pose(falcon_objects, falcon_actions, "Peregrine")
-# Match runtime: offset the skinned wing mesh as a whole, not its bones/weights.
-dorsal_wing_meshes = [
-    obj for obj in falcon_objects
-    if obj.type == "MESH" and "DorsalWings" in obj.name
-]
-if not dorsal_wing_meshes:
-    raise SystemExit("Extracted Peregrine has no DorsalWings mesh")
-for wing_mesh in dorsal_wing_meshes:
-    wing_mesh.location.y += 0.08
-    wing_mesh.location.z -= 0.50
 armature = next((obj for obj in falcon_objects if obj.type == "ARMATURE"), None)
 if armature is None or armature.pose is None:
     raise SystemExit("Extracted Falcon parts have no armature")
@@ -82,10 +88,28 @@ required_bones = ["Neck1", "Neck2", "Jaw", "Wing_Arm_L", "Wing_Arm_R"]
 if head_bone is None or any(armature.pose.bones.get(name) is None for name in required_bones):
     raise SystemExit("Extracted Falcon armature is missing required head/wing bones")
 
+# Match the runtime's compensating parent sockets. The imported GLB has the
+# legacy wing-root correction already baked into its rest pose; this Blender
+# vector is the axis-converted equivalent of the Three.js socket [0, .56, -.32].
+bpy.context.view_layer.objects.active = armature
+bpy.ops.object.mode_set(mode="EDIT")
+edit_bones = armature.data.edit_bones
+for side in ("L", "R"):
+    root_bone = edit_bones.get(f"Wing_Arm_{side}")
+    if root_bone is None:
+        raise SystemExit(f"Missing Wing_Arm_{side} in preview rig")
+    stack = [root_bone]
+    while stack:
+        bone = stack.pop()
+        bone.head += Vector((0.0, 0.32, 0.56))
+        bone.tail += Vector((0.0, 0.32, 0.56))
+        stack.extend(list(bone.children))
+bpy.ops.object.mode_set(mode="OBJECT")
 bpy.context.view_layer.update()
+head_bone.scale = (1.25, 1.25, 1.25)
 target = lion_head.matrix_world.translation.copy()
-# Match runtime socket offset: move the falcon skull beyond the Lion mane.
-target += Vector((0.0, 0.12, 0.42))
+# GLTF [0, .04, .12] maps to Blender [0, -.12, .04].
+target += Vector((0.0, -0.12, 0.04))
 source = (armature.matrix_world @ head_bone.matrix).translation.copy()
 falcon_root.location += target - source
 bpy.context.view_layer.update()

@@ -1448,8 +1448,8 @@
         "docs/ROADMAP-CHECKLIST.md",
         "scripts/render-freak-assembly-preview.py"
       ],
-      "summary": "Replaces procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 falcon head/neck/jaw faces and 15,136 wing/feather faces. Falcon head retains armature and skinning; wing roots are rotated inward/rearward and the deformation is baked into a static horizontal dorsal feather mesh. Runtime maps Lion Idle/Walk/Run and Falcon head Idle/Walk/Call. Desktop/mobile share the same local files and logic. Browser visual QA remains pending.",
-      "date": "2026-11-29"
+      "summary": "Corrects the local Lion + Peregrine assembly: the falcon head socket follows the animated Lion Head every frame; only mane materials remain visible from the Lion head mesh; dorsal wing sockets compensate the legacy Wing_Arm root offset before applying one final dorsal placement. Head and feather meshes remain skinned and use local CC BY 4.0 GLBs. The extraction and preview scripts now share the same transforms. Browser and visual QA remain pending.",
+      "date": "2026-11-30"
     }
   ],
   "history": [
@@ -1540,8 +1540,8 @@
         "docs/ROADMAP-CHECKLIST.md",
         "scripts/render-freak-assembly-preview.py"
       ],
-      "summary": "Replaces procedural Freak anatomy and remote Lion loader with local CC BY 4.0 Vinish.dev assets. Lion GLB supplies the animated quadruped body; a Blender skin-weight extraction separates 12,021 falcon head/neck/jaw faces and 15,136 wing/feather faces. Falcon head retains armature and skinning; wing roots are rotated inward/rearward and the deformation is baked into a static horizontal dorsal feather mesh. Runtime maps Lion Idle/Walk/Run and Falcon head Idle/Walk/Call. Desktop/mobile share the same local files and logic. Browser visual QA remains pending.",
-      "date": "2026-11-29"
+      "summary": "Corrects the local Lion + Peregrine assembly: the falcon head socket follows the animated Lion Head every frame; only mane materials remain visible from the Lion head mesh; dorsal wing sockets compensate the legacy Wing_Arm root offset before applying one final dorsal placement. Head and feather meshes remain skinned and use local CC BY 4.0 GLBs. The extraction and preview scripts now share the same transforms. Browser and visual QA remain pending.",
+      "date": "2026-11-30"
     }
   ]
 }

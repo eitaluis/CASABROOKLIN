@@ -532,3 +532,12 @@ Estudo de referência: [TRAINING-ROOM-STUDY.md](TRAINING-ROOM-STUDY.md).
 - [ ] Aprovação visual final do Freak e da canoa antes de iniciar a fase de voo.
 
 **Fase de voo adiada conforme decisão do usuário:** não implementar montaria, embarque, cabos entre Freak e canoa, simulação de reboque, decolagem, controle de altitude, física aérea ou pouso nesta etapa.
+
+
+### Freak — encaixe Lion/Peregrine (30/11/2026)
+- [x] Compensar o deslocamento legado dos roots Wing_Arm_L/R antes do socket dorsal final.
+- [x] Fazer o socket da cabeça acompanhar o pivô Head do Lion após os mixers de animação.
+- [x] Preservar apenas materiais de juba do Head leonino, ocultando face felina.
+- [x] Sincronizar o script Blender de extração e a configuração do preview com os offsets documentados.
+- [ ] Renderizar e inspecionar ângulos frontal, lateral e três-quartos em Idle/Walk.
+- [ ] Validar carregamento, encaixe e performance no GitHub Pages em desktop e mobile paisagem.

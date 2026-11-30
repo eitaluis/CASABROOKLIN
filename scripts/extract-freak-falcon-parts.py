@@ -3,6 +3,7 @@ import bmesh
 import json
 import pathlib
 import sys
+from mathutils import Vector
 
 SOURCE = pathlib.Path("assets/models/vinish-peregrine-falcon.glb")
 OUTPUT = pathlib.Path("assets/models/vinish-peregrine-head-and-dorsal-wings.glb")
@@ -122,8 +123,28 @@ if len(head_armature_modifiers) != 1 or len(wing_armature_modifiers) != 1:
         f"head={len(head_armature_modifiers)}, wings={len(wing_armature_modifiers)}"
     )
 
-# Keep the source armature rest pose and native fold clips unchanged. The runtime
-# positions the extracted wing skinned mesh as a whole, keeping all feather bones.
+# Move both Wing_Arm subtrees toward the Lion's dorsal mid-back. This remains
+# a skinned rest-pose edit; native Idle/Walk/Call feather animation is retained.
+bpy.ops.object.select_all(action="DESELECT")
+armature.select_set(True)
+bpy.context.view_layer.objects.active = armature
+bpy.ops.object.mode_set(mode="EDIT")
+edit_bones = armature.data.edit_bones
+def shift_bone_subtree(root_name, offset):
+    root_bone = edit_bones.get(root_name)
+    if root_bone is None:
+        raise SystemExit(f"Missing Falcon bone for dorsal placement: {root_name}")
+    stack = [root_bone]
+    while stack:
+        bone = stack.pop()
+        bone.head += Vector(offset)
+        bone.tail += Vector(offset)
+        stack.extend(list(bone.children))
+for side in ("L", "R"):
+    shift_bone_subtree(f"Wing_Arm_{side}", (0.0, 0.10, -0.48))
+bpy.ops.object.mode_set(mode="OBJECT")
+bpy.context.view_layer.update()
+
 # Keep the original source armature for the two skinned partitions; remove the
 # whole-bird source mesh so only falcon head/neck/jaw and feather geometry export.
 bpy.data.objects.remove(source_mesh, do_unlink=True)
@@ -165,8 +186,12 @@ report = {
         "headNeckJawRemainSkinned": True,
         "dorsalWingsRemainSkinned": True,
         "customBoneRotations": [],
-        "customBoneRestOffsets": [],
-        "runtimeWholeWingMeshOffset": [0.0, 0.08, -0.50]
+        "wingRootOffsetsBlender": {
+            "Wing_Arm_L": [0.0, 0.10, -0.48],
+            "Wing_Arm_R": [0.0, 0.10, -0.48]
+        },
+        "runtimeWingSocketOffsetGltf": [0.0, 0.56, -0.32],
+        "combinedDorsalOffsetGltf": [0.0, 0.08, -0.42]
     },
     "sourceMaterials": source_materials,
     "outputBytes": OUTPUT.stat().st_size

@@ -6,6 +6,9 @@ on:
     branches: [main]
     paths:
       - ".github/workflows/vendor-freak-models.yml"
+      - "src/freak-bot.js"
+      - "scripts/extract-freak-falcon-parts.py"
+      - "scripts/render-freak-assembly-preview.py"
   pull_request:
     branches: [main]
     paths:

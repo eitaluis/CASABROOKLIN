@@ -114,27 +114,25 @@ A cena, o NPC, o barco, a lógica de interação e as animações são compartil
 - A mesma cabeça e o mesmo conjunto de asas são usados na base GLB aprovada; a recoloração do corpo foi aquecida para tons ferrugem e castanho-avermelhados.
 - Voo, montaria, mudança de proporções de Carter, barco e lógica de interação não foram alterados. Desktop e mobile compartilham a mesma geometria e animação.
 
-## 9. Montagem asset-first com Lion + Peregrine Falcon — 29/11/2026
+## 9. Montagem asset-first com Lion + Peregrine Falcon — 29/11/2026; correção de encaixe — 30/11/2026
 
-### Assets locais adquiridos e extração validada
-- Os binários originais foram baixados diretamente dos links oficiais do autor e agora estão versionados no projeto:
-  - `assets/models/vinish-lion-freak.glb` — Lion, 1.731.920 bytes, 11 nós/meshes, materiais de pelagem e clipes Idle/Walk/Run.
-  - `assets/models/vinish-peregrine-falcon.glb` — Peregrine Falcon, 2.747.968 bytes, 54 nós, uma malha skinned/um skin e clipes Idle/Walk/Peck/Call/Fly/Glide. Mantido como fonte arquivada; não é exibido inteiro.
-- A extração foi executada com sucesso no Blender 5.0.1 usando o modificador Armature e os pesos de skin:
-  - Cabeça/pescoço/mandíbula: grupos Head, Neck1, Neck2 e Jaw; 12.021 faces.
-  - Asas/penas: grupos Wing_Arm, Wing_Fore, Wing_Hand, Prim, Sec e Ter nos dois lados; 15.136 faces.
-  - Nenhuma face foi classificada simultaneamente nas duas partes; o GLB derivado ficou com 1.755.376 bytes.
-- O arquivo derivado é `assets/models/vinish-peregrine-head-and-dorsal-wings.glb`. A cabeça/pescoço/mandíbula preserva skin weights e rig; os conjuntos de penas são extraídos por seus grupos, girados sobre o dorso (+90° em Y no lado L, −90° no lado R) e têm a deformação do Armature aplicada, resultando em uma malha estática dorsal. Assim a cabeça continua animável e as penas permanecem na configuração egípcia horizontal, sem abrir como asas de voo nesta fase.
-- Atribuições CC BY 4.0 estão em `assets/models/VINISH-MODELS-CC-BY-4.0.txt`; dados técnicos e contagens estão no manifesto e em `assets/models/freak-component-extraction.json`.
+### Assets locais e procedência
+- `assets/models/vinish-lion-freak.glb` — Lion, Vinish.dev, CC BY 4.0; 1.731.920 bytes, 11 nós/meshes, materiais de pelagem e clipes Idle/Walk/Run.
+- `assets/models/vinish-peregrine-falcon.glb` — Peregrine Falcon, Vinish.dev, CC BY 4.0; 2.747.968 bytes, 54 nós, uma malha skinned/um skin e clipes Idle/Walk/Peck/Call/Fly/Glide. É a fonte arquivada; o pássaro inteiro não aparece no jogo.
+- `assets/models/vinish-peregrine-head-and-dorsal-wings.glb` — extração por pesos de skin: cabeça/pescoço/mandíbula (12.021 faces) e penas dorsais (15.136 faces), sem sobreposição entre os grupos. As duas partes permanecem skinned e compartilham o rig original.
+- Atribuições CC BY 4.0: `assets/models/VINISH-MODELS-CC-BY-4.0.txt`. Os três GLBs são locais; o runtime não depende de CDN externo.
 
-### Integração no runtime
-- O módulo `src/freak-bot.js` agora carrega os GLBs locais do mesmo domínio, sem depender do CDN do fornecedor.
-- O Lion fornece o corpo, a cauda, as quatro pernas e a locomoção. A malha original da cabeça leonina fica oculta, preservando o pivô Head e suas animações.
-- O conjunto extraído do Peregrine fornece cabeça, pescoço, mandíbula e penas das asas; a cabeça é alinhada ao pivô Head do Lion. Os mapas e materiais originais são mantidos, com tint ferrugem/ocre.
-- Idle/Walk/Call do Peregrine acionam a cabeça, o pescoço e a mandíbula; Idle/Walk/Run do Lion controlam corpo, patas e cauda. As penas dorsais ficam na pose egípcia já preparada na extração; Fly/Glide não são usados nesta etapa.
-- A mesma cena, os mesmos modelos locais e as mesmas animações são compartilhados em desktop e mobile; não existe cópia visual específica por dispositivo.
-- O antigo fallback procedural de esferas/cápsulas deixa de ser o modelo principal. Se algum dos dois GLBs locais não carregar, Freak fica oculto e envia uma mensagem de erro em vez de exibir a geometria improvisada anterior.
-- O spawn, a IA de acompanhar Carter, a interação E/mobile, a canoa e a escada não foram alterados nesta integração.
+### Montagem no runtime
+- O Lion fornece tronco, juba, cauda, quatro membros e locomoção. A cabeça leonina não é simplesmente desligada: materiais que não sejam `Fur_Mane` são ocultados para conservar a juba e remover o rosto felino sob a cabeça de falcão.
+- O Peregrine fornece cabeça, pescoço, mandíbula e penas das asas. A cabeça permanece ligada ao pivô animado do Lion: o socket é recalculado a cada frame depois dos mixers, evitando que a cabeça fique suspensa ou se solte quando o corpo anda, gira ou acompanha Carter.
+- O arquivo derivado versionado conserva um deslocamento antigo nos ossos `Wing_Arm_L/R` (Y −0,48 e Z −0,10 em espaço glTF). A montagem anterior adicionava outro deslocamento sem compensá-lo. A correção atual usa socket `[0, 0.56, -0.32]`, que compensa o offset legado e aplica uma única montagem dorsal final `[0, 0.08, -0.42]`.
+- `scripts/extract-freak-falcon-parts.py` agora reproduz esse posicionamento no rig de origem. `scripts/render-freak-assembly-preview.py` foi alinhado aos mesmos valores para a próxima renderização de revisão.
+- As malhas de cabeça e penas continuam skinned; as animações originais Idle/Walk/Call do Peregrine continuam disponíveis. Fly/Glide, montaria e navegação aérea permanecem fora desta etapa.
+- Desktop e mobile usam a mesma cena, os mesmos arquivos e as mesmas transformações. Apenas os controles/UI variam.
+
+### Estado honesto de validação
+- **Integrado no código e documentado:** correção do deslocamento legado das asas, socket dinâmico da cabeça, preservação de materiais da juba e sincronização dos scripts de extração/preview.
+- **Ainda não testado/visualmente aprovado:** render final do Blender após esses ajustes, carregamento real no GitHub Pages, encaixe em câmera de jogo e QA desktop/mobile. Não marcar Freak como visualmente aprovado até conferir os ângulos frontal, lateral e três-quartos em idle e walk.
 
 ## 10. QA pendente
 

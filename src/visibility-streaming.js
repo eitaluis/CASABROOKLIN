@@ -2,15 +2,20 @@
  // interactive objects, rooms or gameplay state are owned by this module.
 export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }) {
   const cells = new Map();
-  const managed = new WeakSet();
   const ownedGeometry = new Map();
+  // All procedural meshes are created synchronously before this module starts.
+  // Imported landmark groups are intentionally left to native frustum culling.
+  const pending = root.children.filter(child => child.isMesh && child.geometry);
+  let cursor = 0;
+  for (const child of pending) {
+    ownedGeometry.set(child.geometry, (ownedGeometry.get(child.geometry) || 0) + 1);
+  }
   const frustum = new THREE.Frustum();
   const projection = new THREE.Matrix4();
   const box = new THREE.Box3();
   const center = new THREE.Vector3();
   const extent = new THREE.Vector3();
   const cameraPosition = new THREE.Vector3();
-  let lastScan = -Infinity;
   let lastEviction = -Infinity;
   let evictions = 0;
   let visibleCount = 0;
@@ -19,9 +24,10 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
   // Leave lights, sky/clouds, broad land/water meshes and imported hierarchies
   // to the normal Three.js frustum culler; never evict shared resources.
   function indexChildren() {
-    root.updateWorldMatrix(true, true);
-    for (const child of [...root.children]) {
-      if (managed.has(child)) continue;
+    // Bound CPU work per frame; never rescan thousands of completed objects.
+    const end = Math.min(pending.length, cursor + 80);
+    for (; cursor < end; cursor++) {
+      const child = pending[cursor];
       if (!child.isMesh || !child.geometry || !child.visible ||
           /abóbada atmosférica|nuvem|cloud/i.test(child.name)) continue;
       box.setFromObject(child);
@@ -34,30 +40,24 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
       if (!cell) {
         const group = new THREE.Group();
         group.name = 'WaterfrontVisibilityCell:' + key;
-        managed.add(group);
         root.add(group);
         cell = { group, bounds: new THREE.Box3(), padded: new THREE.Box3(),
-          lastVisible: -Infinity, everVisible: false, evicted: false, meshes: [] };
+          lastVisible: -Infinity, everVisible: false, evicted: false, hasEvictions: false, meshes: [] };
         cells.set(key, cell);
       }
-      managed.add(child);
-      // Root and cell transforms are identity; attach also preserves world transforms.
-      cell.group.attach(child);
+      // The cell transform is identity relative to the original root, so
+      // reparenting preserves the child's exact local and world transforms.
+      cell.group.add(child);
       cell.bounds.union(box);
       cell.padded.copy(cell.bounds).expandByScalar(12);
       cell.meshes.push(child);
-      const g = child.geometry;
-      ownedGeometry.set(g, (ownedGeometry.get(g) || 0) + 1);
       cell.evicted = false;
     }
   }
 
   function update(time) {
     if (!root || !camera) return;
-    if (time - lastScan > 3) {
-      indexChildren();
-      lastScan = time;
-    }
+    if (cursor < pending.length) indexChildren();
     camera.updateMatrixWorld(true);
     camera.getWorldPosition(cameraPosition);
     projection.multiplyMatrices(camera.projectionMatrix, camera.matrixWorldInverse);
@@ -72,6 +72,10 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
       if (visible) {
         cell.lastVisible = time;
         cell.everVisible = true;
+        if (cell.hasEvictions) {
+          for (const mesh of cell.meshes) delete mesh.userData.visibilityGpuEvicted;
+          cell.hasEvictions = false;
+        }
         cell.evicted = false;
         visibleCount++;
       }
@@ -94,6 +98,7 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
         if (!['BoxGeometry','CylinderGeometry','TubeGeometry','PlaneGeometry'].includes(mesh.geometry.type)) continue;
         mesh.geometry.dispose();
         mesh.userData.visibilityGpuEvicted = true;
+        cell.hasEvictions = true;
         evictions++;
         budget--;
       }
@@ -102,20 +107,13 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
         ownedGeometry.get(mesh.geometry) !== 1 ||
         !['BoxGeometry','CylinderGeometry','TubeGeometry','PlaneGeometry'].includes(mesh.geometry.type));
     }
-    // Clear eviction markers only on cells that actually become relevant again.
-    for (const cell of cells.values()) {
-      if (cell.group.visible && !cell.evicted) {
-        for (const mesh of cell.meshes) {
-          if (mesh.userData.visibilityGpuEvicted) delete mesh.userData.visibilityGpuEvicted;
-        }
-      }
-    }
+
   }
 
   return {
     update,
     getStatus: () => ({
-      spatialCells: cells.size, visibleCells: visibleCount,
+      spatialCells: cells.size, pendingMeshes: pending.length - cursor, visibleCells: visibleCount,
       hiddenCells: cells.size - visibleCount, gpuGeometryEvictions: evictions
     })
   };

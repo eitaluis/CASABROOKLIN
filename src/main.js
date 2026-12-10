@@ -1,5 +1,5 @@
 import * as THREE from 'three';
-import { createHousePopulation } from './house-population.js?v=residents-20261210a';
+import { createHousePopulation } from './house-population.js?v=residents-20261210b';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=camera-cells-20261210c';

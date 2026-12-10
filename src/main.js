@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createHousePopulation } from './house-population.js?v=residents-20261210a';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=camera-cells-20261210c';
@@ -132,6 +133,7 @@ magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot);
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
+const housePopulation = createHousePopulation({ THREE, roomRoots, isTouchDevice, interactables });
 let revealCameraCue=()=>{};
 let mansionPerceived=false;
 const exterior = buildExterior({
@@ -145,6 +147,7 @@ const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: wat
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   zone: activeRoomName,
+  population: housePopulation.getStatus(),
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
@@ -242,6 +245,7 @@ function ensureRoom(name) {
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
   }
+  housePopulation.ensure(name);
 }
 trainingRoom = {
   getStatus: () => trainingRoomImpl?.getStatus?.() || {
@@ -647,6 +651,7 @@ function interactWithNearby() {
   let nearest = null;
   let nearestDistance = Infinity;
   for (const item of interactables) {
+    if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
     const distance = p.distanceTo(item.position);
     if (distance <= item.radius && distance < nearestDistance) {
       nearest = item;
@@ -844,10 +849,12 @@ function animate() {
   protectionSystem.update(dt);
   updateVitalsHud(dt);
   const trainingStatus = trainingRoom.getStatus();
+  housePopulation.update(activeRoomName, time, controller.getPosition(), trainingStatus);
   let nearbyTrainingItem=null, nearbyTrainingDistance=Infinity;
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();
     for(const item of interactables){
+      if(item.kind==='house-resident' && !item.isAvailable?.()) continue;
       const distance=player.distanceTo(item.position);
       if(distance<=item.radius&&distance<nearbyTrainingDistance){
         nearbyTrainingItem=item;nearbyTrainingDistance=distance;
@@ -865,7 +872,8 @@ function animate() {
   }
   // Companheiros e transportes exteriores mantêm o prompt acessível em qualquer zona.
   for (const item of interactables) {
-    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat') continue;
+    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident') continue;
+    if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
     const distance = controller.getPosition().distanceTo(item.position);
     if (distance <= item.radius && distance < nearbyTrainingDistance) {
       nearbyTrainingItem = item;

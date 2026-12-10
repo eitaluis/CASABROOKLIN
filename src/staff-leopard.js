@@ -34,7 +34,6 @@ export function createStaffLeopard({
   let mixer = null;
   let actions = {};
   let activeAction = null;
-  let bones = {};
   let target = null;
   let attackTime = 0;
   let attackResolved = false;
@@ -42,6 +41,7 @@ export function createStaffLeopard({
   let floorY = 0;
   let lastDirection = new THREE.Vector3(0, 0, 1);
   let summonZone = null;
+  let summonBounds = null;
   let loadAttemptIndex = 0;
   let disposed = false;
 
@@ -113,10 +113,6 @@ export function createStaffLeopard({
   // Pré-carrega o modelo aprovado e tenta a URL alternativa do mesmo asset se necessário.
   loadLeopardAsset();
 
-  function normalizeName(value) {
-    return String(value || '').toLowerCase().replace(/[^a-z0-9]/g, '');
-  }
-
   function play(name, fade = 0.22) {
     const action = actions[name];
     if (!action) return false;
@@ -144,7 +140,11 @@ export function createStaffLeopard({
       mixer?.stopAllAction();
       leopard = null;
     }
-    leopard = cloneSkeleton(sourceScene);
+    // The outer group owns world position, heading and transformation scale.
+    // GLB animation tracks can only animate the cloned model below it.
+    const model = cloneSkeleton(sourceScene);
+    leopard = new THREE.Group();
+    leopard.add(model);
     leopard.name = 'Leopardo invocado do cajado de Carter';
     leopard.position.copy(position);
     leopard.position.y = floorY;
@@ -156,26 +156,13 @@ export function createStaffLeopard({
       node.receiveShadow = true;
     });
     scene.add(leopard);
-    mixer = new THREE.AnimationMixer(leopard);
+    mixer = new THREE.AnimationMixer(model);
     actions = {};
     activeAction = null;
     for (const key of ['idle', 'walk', 'trot', 'run', 'sit', 'roar']) {
       const clip = findClip(key);
       if (clip) actions[key] = mixer.clipAction(clip);
     }
-    bones = {};
-    leopard.traverse((node) => {
-      if (!node.isBone) return;
-      const name = normalizeName(node.name);
-      if (!bones.head && /(head|skull)/.test(name)) bones.head = node;
-      if (!bones.neck && /neck/.test(name)) bones.neck = node;
-      if (!bones.spine && /(spine|chest|torso)/.test(name)) bones.spine = node;
-      if (!bones.frontLeft && /(front|fore).*(left|l)(upper|shoulder|leg|limb)/.test(name)) bones.frontLeft = node;
-      if (!bones.frontRight && /(front|fore).*(right|r)(upper|shoulder|leg|limb)/.test(name)) bones.frontRight = node;
-      if (!bones.hindLeft && /(hind|back).*(left|l)(upper|hip|leg|limb)/.test(name)) bones.hindLeft = node;
-      if (!bones.hindRight && /(hind|back).*(right|r)(upper|hip|leg|limb)/.test(name)) bones.hindRight = node;
-    });
-    bones.base = new Map(Object.values(bones).filter((bone) => bone?.isBone).map((bone) => [bone, bone.rotation.clone()]));
     play('idle');
     return true;
   }
@@ -189,6 +176,11 @@ export function createStaffLeopard({
   }
 
   function isBlocked(position) {
+    if (summonBounds) {
+      const [minX, maxX, minZ, maxZ] = summonBounds;
+      if (position.x < minX + 0.18 || position.x > maxX - 0.18 ||
+          position.z < minZ + 0.18 || position.z > maxZ - 0.18) return true;
+    }
     return colliders.some((collider) =>
       position.x > collider.minX - 0.22 && position.x < collider.maxX + 0.22 &&
       position.z > collider.minZ - 0.22 && position.z < collider.maxZ + 0.22 &&
@@ -199,7 +191,7 @@ export function createStaffLeopard({
   function nearestTarget(position, zone) {
     const candidates = getTargets({ position: position.clone(), zone }) || [];
     let nearest = null;
-    let best = 24;
+    let best = zone === 'training' ? 45 : 24;
     for (const candidate of candidates) {
       const point = candidate.position || candidate.state?.group?.position;
       if (!point) continue;
@@ -251,6 +243,7 @@ export function createStaffLeopard({
           state = 'idle';
           stateTime = 0;
           summonZone = null;
+          summonBounds = null;
           onMessage('Cajado recolhido. Ele voltou para a mão de Carter.');
           return 'Cajado recolhido.';
         }
@@ -274,12 +267,8 @@ export function createStaffLeopard({
     onMessage('O cajado se transforma em um leopardo.');
   }
 
-  function summon({ staff: staffObject, position, forward, zone }) {
-    if (state !== 'idle' || !staffObject) return false;
-    if (zone !== 'dock') {
-      onMessage('O cajado só invoca o leopardo do lado de fora da Brooklyn House.');
-      return false;
-    }
+  function summon({ staff: staffObject, position, forward, zone, floor, bounds }) {
+    if (state !== 'idle' || !staffObject || !zone) return false;
     if (loadState === 'error') {
       loadAttemptIndex = 0;
       onMessage('O modelo do leopardo falhou antes. Tentando carregar novamente.');
@@ -287,13 +276,17 @@ export function createStaffLeopard({
     }
     staff = staffObject;
     summonZone = zone;
-    floorY = position.y;
+    floorY = Number.isFinite(floor) ? floor : position.y;
+    summonBounds = bounds || null;
     setDirection(forward);
     const start = staff.position.clone();
     const direction = lastDirection.clone();
+    const lastSafe = position.clone();
+    lastSafe.y = floorY;
     flight = {
       position: start,
-      velocity: direction.multiplyScalar(7.4).add(new THREE.Vector3(0, 2.15, 0)),
+      lastSafe,
+      velocity: direction.multiplyScalar(zone === 'dock' ? 7.4 : 5.2).add(new THREE.Vector3(0, 2.15, 0)),
       elapsed: 0,
       zone
     };
@@ -304,12 +297,7 @@ export function createStaffLeopard({
     return true;
   }
 
-  function resetProceduralPose() {
-    for (const [bone, base] of (bones.base || new Map())) bone.rotation.copy(base);
-  }
-
   function beginHunt(nextTarget) {
-    resetProceduralPose();
     target = nextTarget;
     state = 'hunting';
     stateTime = 0;
@@ -317,7 +305,6 @@ export function createStaffLeopard({
   }
 
   function beginSniffing() {
-    resetProceduralPose();
     target = null;
     state = 'sniffing';
     stateTime = 0;
@@ -325,12 +312,11 @@ export function createStaffLeopard({
   }
 
   function beginResting() {
-    resetProceduralPose();
     state = 'lying';
     stateTime = 0;
-    // Vinish supplies Sit, not a lying clip. The runtime adds a low resting pose
-    // over the rig; this remains subject to visual review against the actual skeleton.
-    play('sit');
+    // Keep the approved rig in its native idle pose. The old additive
+    // per-frame bone rotations could fold unkeyed bones and spin the body.
+    play('idle');
   }
 
   function beginPounce(nextTarget) {
@@ -343,40 +329,32 @@ export function createStaffLeopard({
     play('roar', 0.12);
   }
 
-  function updateProceduralPose(time) {
-    if (!leopard) return;
-    if (state === 'sniffing') {
-      if (bones.head) bones.head.rotation.x += 0.22 + Math.sin(time * 5.5) * 0.045;
-      if (bones.neck) bones.neck.rotation.x += 0.08;
-    }
-    if (state === 'lying') {
-      leopard.position.y = floorY - 0.10;
-      if (bones.spine) bones.spine.rotation.x -= 0.18;
-      if (bones.head) bones.head.rotation.x += 0.12;
-      if (bones.frontLeft) bones.frontLeft.rotation.x -= 0.62;
-      if (bones.frontRight) bones.frontRight.rotation.x -= 0.62;
-      if (bones.hindLeft) bones.hindLeft.rotation.x += 0.42;
-      if (bones.hindRight) bones.hindRight.rotation.x += 0.42;
-    } else if (state !== 'transforming') {
-      leopard.position.y = floorY;
-    }
-  }
-
   function update(dt, playerPosition, forward, zone) {
     if (disposed || state === 'idle') return;
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
-    // A altura fica fixa no local do arremesso: entrar na casa não move o leopardo.
-    mixer?.update(dt);
-    updateProceduralPose(stateTime);
+    // Do not advance the skeletal pose while shrinking back into the staff.
+    if (state !== 'transforming-back') mixer?.update(dt);
 
     if (state === 'staff-flight' && flight && staff) {
       flight.elapsed += dt;
       flight.velocity.y -= 9.81 * dt;
+      const previous = flight.position.clone();
       flight.position.addScaledVector(flight.velocity, dt);
+      // Check the horizontal path at paw height, not just the airborne staff:
+      // the leopard must never materialize inside a wall or furniture.
+      const steps = Math.max(1, Math.ceil(Math.hypot(flight.position.x - previous.x, flight.position.z - previous.z) / 0.12));
+      let blocked = false;
+      for (let i = 1; i <= steps; i++) {
+        const point = previous.clone().lerp(flight.position, i / steps);
+        point.y = floorY;
+        if (isBlocked(point)) { blocked = true; break; }
+        flight.lastSafe.copy(point);
+      }
       staff.position.copy(flight.position);
       staff.rotation.z += dt * 7.5;
-      if (flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05) {
+      if (blocked || flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05) {
+        flight.position.copy(flight.lastSafe);
         flight.position.y = floorY + 0.055;
         staff.position.copy(flight.position);
         staff.quaternion.setFromUnitVectors(up, lastDirection);
@@ -458,12 +436,18 @@ export function createStaffLeopard({
       const direction = target.position.clone().sub(leopard.position).setY(0);
       if (direction.lengthSq() > 0.001) setDirection(direction);
       const lunge = Math.sin(phase * Math.PI);
-      leopard.position.addScaledVector(lastDirection, dt * (phase < 0.55 ? 2.8 : -1.4));
+      const lungePosition = leopard.position.clone().addScaledVector(lastDirection, dt * (phase < 0.55 ? 2.8 : -1.4));
+      lungePosition.y = floorY;
+      if (!isBlocked(lungePosition)) leopard.position.copy(lungePosition);
       leopard.position.y = floorY + lunge * 0.28;
       if (!attackResolved && attackTime >= 0.22) {
         attackResolved = true;
-        const message = attackTarget(target.state || target, lastDirection.clone());
-        if (message) onMessage(message);
+        const livePosition = target.state?.group?.position || target.position;
+        const inReach = Math.hypot(livePosition.x - leopard.position.x, livePosition.z - leopard.position.z) <= 1.85;
+        if (inReach) {
+          const message = attackTarget(target.state || target, lastDirection.clone());
+          if (message) onMessage(message);
+        }
         attackCooldown = 0.9;
       }
       if (attackTime >= 0.46) {
@@ -482,9 +466,8 @@ export function createStaffLeopard({
     }
 
     if (state === 'lying' && leopard) {
-      play('sit');
+      play('idle');
       if (stateTime >= 6.5) {
-        resetProceduralPose();
         state = 'transforming-back';
         stateTime = 0;
       }
@@ -496,6 +479,7 @@ export function createStaffLeopard({
       leopard.scale.setScalar(Math.max(0.001, fade));
       if (stateTime >= 0.72) {
         const dropPosition = leopard.position.clone();
+        // Preserve the last movement heading; animation cannot rotate the staff.
         lastDirection.set(Math.sin(leopard.rotation.y), 0, Math.cos(leopard.rotation.y));
         scene.remove(leopard);
         mixer?.stopAllAction();

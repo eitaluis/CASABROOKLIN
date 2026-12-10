@@ -8,7 +8,7 @@ import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-2
 import { buildTrainingRoom } from './training-room.js?v=shabti-startup-optimized-20261128a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
-import { createStaffLeopard } from './staff-leopard.js?v=leopard-local-glb-20261128a';
+import { createStaffLeopard } from './staff-leopard.js?v=leopard-indoor-stable-return-20261210a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-assembly-rig-correction-20261130a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
@@ -490,12 +490,10 @@ const inventory = createInventory({
   setControlsLocked: controller.setLocked,
   canUse: weapon => {
     if (weapon !== 'staff') return true;
-    const practice = trainingRoom.getStatus();
-    const isTrainingOrb = controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive;
-    return controller.zone === 'dock' || isTrainingOrb;
+    return Boolean(zones[controller.zone]);
   },
   onBlockedUse: weapon => {
-    if (weapon === 'staff') toast('Para invocar o leopardo, Carter precisa estar do lado de fora da Brooklyn House.');
+    if (weapon === 'staff') toast('Não foi possível usar o cajado neste ambiente.');
   },
   onUse: (weapon) => {
     const practice = trainingRoom.getStatus();
@@ -512,10 +510,6 @@ const inventory = createInventory({
       if (practiceResult) toast(practiceResult);
       return;
     }
-    if (weapon === 'staff' && controller.zone !== 'dock') {
-      toast('O cajado só pode se transformar em leopardo do lado de fora da Brooklyn House.');
-      return;
-    }
     if (weapon === 'staff') {
       const staffObject = inventory.releaseStaff();
       if (!staffObject) return;
@@ -523,7 +517,9 @@ const inventory = createInventory({
         staff: staffObject,
         position: controller.getPosition(),
         forward: controller.getForward(),
-        zone: controller.zone
+        zone: controller.zone,
+        floor: controller.isAirborne ? zones[controller.zone].base : controller.getPosition().y,
+        bounds: zones[controller.zone].bounds
       });
       if (!launched) {
         inventory.reclaimStaff();

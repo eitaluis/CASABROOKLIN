@@ -53,7 +53,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const pos = new THREE.Vector3(), scale = new THREE.Vector3(), up = new THREE.Vector3(0,1,0);
   const q = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), localQ = new THREE.Quaternion();
   const matrix = new THREE.Matrix4(), color = new THREE.Color(), axis = new THREE.Vector3();
-  let activeName = '', lastTick = -Infinity, visibleCount = 0;
+  let activeName = '', lastTick = -Infinity, visibleCount = 0, wasAllowed = false;
   function ensure(name) {
     if (!specs[name] || rooms.has(name)) return;
     const group = new THREE.Group(); group.name = 'Moradores da Casa · '+name;
@@ -105,9 +105,10 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       const duelTime=time*1.55+(n.x<-25?0:1.6)+(n.z>0?2:0)+(sh?Math.PI:0);
       const strike=Math.pow(Math.max(0,Math.sin(duelTime)),3);
       const walkPhase=t*2.5;
-      const dx=walking?Math.sin(t*.65)*(n.path||.6):0;
-      const dz=spar?Math.cos(duelTime)*.08:0;
-      const yaw=n.yaw+(walking?(Math.cos(t*.65)>0?Math.PI/2:-Math.PI/2):0);
+      const walkOrbit=t*.65;
+      const dx=walking?Math.sin(walkOrbit)*(n.path||.6):0;
+      const dz=walking?Math.cos(walkOrbit)*.36:spar?Math.cos(duelTime)*.08:0;
+      const yaw=walking?Math.atan2(Math.cos(walkOrbit)*(n.path||.6),-Math.sin(walkOrbit)*.36):n.yaw;
       yawQ.setFromAxisAngle(up,yaw);
       const originX=n.x+dx, originY=n.y, originZ=n.z+dz;
       const breath=Math.sin(t*2.0)*.009;
@@ -197,7 +198,11 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         if(spar&&s===1){
           const end=[hand[0]+.06,hand[1]+.35-strike*.20,hand[2]+.10+strike*.35];
           limb(sh?p.bronze:0x826341,hand,end,.027);
-          orb(sh?p.gold:0xb69b65,...end,.035,.035,.035);
+          if(sh){
+            const curve=[end[0]+.055,end[1]+.07,end[2]+.075];
+            const tip=[curve[0]+.09,curve[1]+.015,curve[2]+.055];
+            limb(p.gold,end,curve,.032);limb(p.bronze,curve,tip,.024);
+          }else orb(0xb69b65,...end,.035,.035,.035);
         }
         if(sh&&s===-1){
           orb(p.gold,hand[0],hand[1],hand[2]+.07,.15,.21,.047);
@@ -222,11 +227,11 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const room=rooms.get(name);
     const allowed=!!room && !(name==='training' && (trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive));
     for(const [key,r] of rooms)r.group.visible=key===name&&allowed;
-    if(!allowed){visibleCount=0;activeName=name;return;}
-    if(activeName!==name || time-lastTick>=1/(isTouchDevice?12:20)){
+    if(!allowed){visibleCount=0;activeName=name;wasAllowed=false;return;}
+    if(!wasAllowed || activeName!==name || time-lastTick>=1/(isTouchDevice?12:20)){
       drawRoom(room,time,player);lastTick=time;
     }
-    activeName=name;
+    activeName=name;wasAllowed=true;
   }
   return {ensure,update,getStatus:()=>({room:activeName,visible:visibleCount,loadedRooms:rooms.size})};
 }

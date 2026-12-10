@@ -42,6 +42,60 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       person('Shabti de prática C','shabti',-19.5,16.875,6.5,0,'shabti',p.clay,p.indigo,p.clay)
     ]
   };
+  // Deterministic schedules preserve each resident's identity across room changes.
+  // The library currently has no physical hall portal, so the unseen connection
+  // is represented by a timed transit after traversing the actual library stair.
+  const mobileOmit=new Set(['Omar','Samir','Lina','Farid','Layla','Nabil','Shabti de prática C']);
+  const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:zone})))
+    .filter(n=>!isTouchDevice||!mobileOmit.has(n.name));
+  const routines={
+    Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,0], Amir:[128,45,54,58],
+    ...(isTouchDevice?{}:{Omar:[190,48,35,62],Amina:[260,65,45,52]})
+  };
+  const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:36},(_,i)=>{
+    const t=(i+1)/36,a=2*Math.PI*(1-t);
+    return [10.35*Math.cos(a),-17.4+10.4*t,-.5+10.35*Math.sin(a)];
+  })];
+  const hallStair=[[-5.65,13.175,8.2],[-5.65,13.175,7.95],[-5.65,16.875,-1.59],[-5.65,16.875,-1.93],[-7.9,16.875,-1.93],[-8.3,16.875,-1.93],[-8.3,16.875,-.5],[-12.55,16.875,-.5],[-13.95,16.875,-.5],[-15.45,16.875,-.5]];
+  const trainingAccess=[[-15.45,16.875,-.5],[-17.2,16.875,-.5],[-18.4,16.875,2.2],[-18.4,16.875,4.5]];
+  const length=points=>points.slice(1).reduce((sum,b,i)=>sum+Math.hypot(...b.map((v,j)=>v-points[i][j])),0);
+  function walkPath(points,progress){
+    let remaining=Math.max(0,Math.min(1,progress))*length(points);
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],d=Math.hypot(...b.map((v,j)=>v-a[j]));
+      if(remaining<=d||i===points.length-1){
+        const t=d?Math.min(1,remaining/d):0;
+        return {x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,z:a[2]+(b[2]-a[2])*t,yaw:Math.atan2(b[0]-a[0],b[2]-a[2]),activity:'walk',travel:true};
+      }remaining-=d;
+    }
+  }
+  const plans=new Map();
+  for(const [index,n] of roster.entries()){
+    const r=routines[n.name];if(!r)continue;
+    const [offset,studyTime,restTime,trainTime]=r, slot=index%4, lateral=(slot-1.5)*.75;
+    const study=[5.1+lateral,-17.4,3.7+slot*.55],rest=[-5.65+lateral,13.175,8.9+slot*.4],train=[-18.4-lateral,16.875,4.5+slot*.55];
+    const lib=[study,...libraryStair],access=[rest,hallStair[0]],hall=[...access,...hallStair.slice(1)],court=[...trainingAccess,train];
+    const segments=[];
+    const hold=(zone,point,duration,activity,yaw)=>segments.push({zone,point,duration,activity,yaw});
+    const walk=(zone,points)=>segments.push({zone,points,duration:length(points)/.95});
+    const hidden=()=>segments.push({zone:null,duration:12});
+    hold('library',study,studyTime,'read',Math.PI);walk('library',lib);hidden();
+    walk('hall',access.slice().reverse());hold('hall',rest,restTime,'listen',-.65);
+    if(trainTime){walk('hall',hall);walk('training',court);hold('training',train,trainTime,'observe',-Math.PI/2);
+      walk('training',court.slice().reverse());walk('hall',hall.slice().reverse());}
+    walk('hall',access);hidden();walk('library',lib.slice().reverse());
+    plans.set(n.name,{offset,segments,total:segments.reduce((s,v)=>s+v.duration,0)});
+  }
+  function sample(n,time){
+    const plan=plans.get(n.name);if(!plan)return {...n,zone:n.homeZone};
+    let t=((time+plan.offset)%plan.total+plan.total)%plan.total;
+    for(const seg of plan.segments){
+      if(t>=seg.duration){t-=seg.duration;continue;}
+      if(!seg.zone)return null;
+      const pose=seg.points?walkPath(seg.points,t/seg.duration):{x:seg.point[0],y:seg.point[1],z:seg.point[2],yaw:seg.yaw,activity:seg.activity};
+      return {...n,...pose,zone:seg.zone};
+    }return null;
+  }
   const geometries = {
     round:new THREE.SphereGeometry(1,12,9),
     tube:new THREE.CylinderGeometry(1,1,1,10,1),
@@ -58,42 +112,34 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     if (!specs[name] || rooms.has(name)) return;
     const group = new THREE.Group(); group.name = 'Moradores da Casa · '+name;
     roomRoots[name].add(group);
-    const people = specs[name].slice();
-    // Mobile uses the same residents and layouts, with fewer background walkers/observers.
-    if (isTouchDevice) {
-      const omit = name==='hall' ? ['Omar','Samir'] : name==='library' ? ['Lina'] : ['Farid','Layla','Nabil','Shabti de prática C'];
-      for(let i=people.length-1;i>=0;i--) if(omit.includes(people[i].name)) people.splice(i,1);
-    }
+    const people=[];
+    const capacity=roster.filter(n=>n.homeZone===name||plans.has(n.name)).length;
     const batches={};
     for (const [key,geo] of Object.entries(geometries)) {
-      const mesh=new THREE.InstancedMesh(geo,material,people.length*48);
+      const mesh=new THREE.InstancedMesh(geo,material,capacity*48);
       mesh.name='NPC batch · '+key; mesh.count=0; mesh.frustumCulled=false;
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.castShadow=false; mesh.receiveShadow=false; group.add(mesh); batches[key]=mesh;
     }
     const room={group,people,batches}; rooms.set(name,room);
-    for(const npc of people) {
-      if(npc.age==='shabti'||npc.activity==='walk') continue;
-      const lines={
-        read:'Estou tentando decifrar estes hieróglifos. Cada palavra tem seu próprio poder.',
-        talk:'A Casa está cheia de aprendizes hoje. Ainda temos muito a estudar.',
-        listen:'Os magos mais experientes dizem que a prática exige paciência.',
-        sit:'Descansar também faz parte do treinamento de um mago.',
-        spar:'Treino com um shabti de prática. A prova oficial começa no quadro da aula.'
-      };
-      interactables.push({kind:'house-resident',zone:name,name:npc.name,label:'Conversar com '+npc.name,
-        prompt:'E / INTERAGIR · Conversar com '+npc.name,
-        position:new THREE.Vector3(npc.x,npc.y+(npc.activity==='sit'?-.48:0),npc.z),radius:1.3,
-        isAvailable:()=>room.group.visible && activeName===name,
-        onInteract:()=>npc.name+': '+lines[npc.activity]});
-    }
+  }
+  const currentResidents=new Map();
+  const lines={read:'Estou estudando os hieróglifos. Cada palavra tem seu próprio poder.',talk:'A Casa está cheia de aprendizes hoje.',listen:'Depois do estudo, gosto de descansar um pouco.',sit:'Descansar também faz parte do treinamento.',spar:'A prova oficial começa no quadro da aula.',observe:'Estou observando a técnica dos magos antes de praticar.',walk:'Estou a caminho da minha próxima atividade.'};
+  for(const npc of roster){
+    if(npc.age==='shabti')continue;
+    const item={kind:'house-resident',zone:npc.homeZone,name:npc.name,label:'Conversar com '+npc.name,
+      prompt:'E / INTERAGIR · Conversar com '+npc.name,
+      position:new THREE.Vector3(npc.x,npc.y,npc.z),radius:1.3,
+      isAvailable:()=>currentResidents.has(npc.name),
+      onInteract:()=>npc.name+': '+(lines[currentResidents.get(npc.name)?.activity]||'Até logo!')};
+    npc.dialogueItem=item;interactables.push(item);
   }
   function drawRoom(room,time,player) {
     const {batches}=room;
     const counts={round:0,tube:0,taper:0,box:0};
     visibleCount=0;
     for(let i=0;i<room.people.length;i++){
-      const n=room.people[i], phase=i*1.71;
+      const n=room.people[i], phase=roster.findIndex(r=>r.name===n.name)*1.71;
       if(player && Math.hypot(n.x-player.x,n.z-player.z)>27) continue;
       visibleCount++;
       const child=n.age==='child', teen=n.age==='teen', sh=n.age==='shabti';
@@ -106,12 +152,12 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       const strike=Math.pow(Math.max(0,Math.sin(duelTime)),3);
       const walkPhase=t*2.5;
       const walkOrbit=t*.65;
-      const dx=walking?Math.sin(walkOrbit)*(n.path||.6):0;
-      const dz=walking?Math.cos(walkOrbit)*.36:spar?Math.cos(duelTime)*.08:0;
-      const yaw=walking?Math.atan2(Math.cos(walkOrbit)*(n.path||.6),-Math.sin(walkOrbit)*.36):n.yaw;
+      const dx=walking&&!n.travel?Math.sin(walkOrbit)*(n.path||.6):0;
+      const dz=walking&&!n.travel?Math.cos(walkOrbit)*.36:spar?Math.cos(duelTime)*.08:0;
+      const yaw=walking&&!n.travel?Math.atan2(Math.cos(walkOrbit)*(n.path||.6),-Math.sin(walkOrbit)*.36):n.yaw;
       yawQ.setFromAxisAngle(up,yaw);
       const originX=n.x+dx, originY=n.y, originZ=n.z+dz;
-      const breath=Math.sin(t*2.0)*.009;
+      const breath=Math.sin(t*2.0)*.009+(walking?Math.abs(Math.sin(walkPhase))*.025:0);
       const hip=sit?.11:.86+breath-(spar?.055:0);
       const shoulder=hip+.45, neck=shoulder+.10, headY=neck+.14;
       const body=n.clothes, trim=sh?p.gold:(i%2?p.ochre:p.linen);
@@ -227,11 +273,21 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const room=rooms.get(name);
     const allowed=!!room && !(name==='training' && (trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive));
     for(const [key,r] of rooms)r.group.visible=key===name&&allowed;
-    if(!allowed){visibleCount=0;activeName=name;wasAllowed=false;return;}
+    if(!allowed){currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
     if(!wasAllowed || activeName!==name || time-lastTick>=1/(isTouchDevice?12:20)){
+      room.people=roster.map(n=>sample(n,time)).filter(n=>n&&n.zone===name);
+      currentResidents.clear();
+      for(const n of room.people){
+        if(!n.dialogueItem)continue;
+        if(player&&Math.hypot(n.x-player.x,n.z-player.z)>27)continue;
+        const t=time+roster.findIndex(r=>r.name===n.name)*1.71, orbit=t*.65;
+        const walking=n.activity==='walk'&&!n.travel;
+        n.dialogueItem.position.set(n.x+(walking?Math.sin(orbit)*(n.path||.6):0),n.y-(n.activity==='sit'?.48:0),n.z+(walking?Math.cos(orbit)*.36:0));
+        n.dialogueItem.zone=name;currentResidents.set(n.name,n);
+      }
       drawRoom(room,time,player);lastTick=time;
     }
     activeName=name;wasAllowed=true;
   }
-  return {ensure,update,getStatus:()=>({room:activeName,visible:visibleCount,loadedRooms:rooms.size})};
+  return {ensure,update,getStatus:()=>({room:activeName,visible:visibleCount,loadedRooms:rooms.size,scheduledResidents:plans.size,activities: [...currentResidents.values()].map(n=>({name:n.name,activity:n.activity}))})};
 }

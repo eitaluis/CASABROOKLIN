@@ -5,13 +5,13 @@ import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=camera-cells-20261210c';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
-import { buildLibrary } from './library.js?v=library-papyrus-tangentrotation-fix-20261127b';
+import { buildLibrary } from './library.js?v=library-sector-memory-20261210e';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
 import { buildTrainingRoom } from './training-room.js?v=room-isolation-20261210b';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
 import { createStaffLeopard } from './staff-leopard.js?v=leopard-indoor-stable-return-20261210a';
-import { createFreakCompanion } from './freak-bot.js?v=freak-assembly-rig-correction-20261130a';
+import { createFreakCompanion } from './freak-bot.js?v=freak-deferred-20261210e';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
@@ -163,6 +163,7 @@ scene.traverse(node => {
 });
 function activateRoom(name) {
   activeRoomName = name;
+  waterfrontEnvironment.visible = name !== 'library';
   for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
   portalRoot.visible = name === 'hall' || name === 'training';
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
@@ -924,7 +925,7 @@ function animate() {
   exterior.update(dt, time);
   freakPapyrusBoat.update(time);
   drawMap();
-  visibilityStreaming.update(time);
+  if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
   else renderer.render(scene, camera);
 }

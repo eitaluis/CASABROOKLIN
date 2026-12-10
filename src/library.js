@@ -41,12 +41,12 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   });
   for (let i = interactables.length - 1; i >= 0; i--) {
     const name = interactables[i].name || '';
-    if (
+    if (interactables[i].position?.y < -3 && (
       name.includes('papiro da galeria inferior') ||
       name.includes('shabti ') ||
       name.includes('estatueta ') ||
       name.includes('mesa de leitura da biblioteca')
-    ) interactables.splice(i, 1);
+    )) interactables.splice(i, 1);
   }
 
   const stone = new THREE.MeshStandardMaterial({
@@ -132,13 +132,15 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   // Os sinais são uma interpretação decorativa; o romance não fixa o conteúdo das inscrições.
   function makeWallFresco() {
     const canvas = document.createElement('canvas');
-    canvas.width = 4096;
-    canvas.height = 2048;
+    // Same authored coordinates, half-resolution backing store.
+    canvas.width = 2048;
+    canvas.height = 1024;
     const g = canvas.getContext('2d');
+    g.scale(0.5, 0.5);
     g.fillStyle = '#bba071';
-    g.fillRect(0, 0, canvas.width, canvas.height);
+    g.fillRect(0, 0, 4096, 2048);
     const cols = 24, rows = 8;
-    const cellW = canvas.width / cols, cellH = canvas.height / rows;
+    const cellW = 4096 / cols, cellH = 2048 / rows;
 
     for (let row = 0; row < rows; row++) {
       for (let col = 0; col < cols; col++) {
@@ -247,8 +249,8 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   // Alpha map perfura a superfície exatamente nas coordenadas UV de cada cavidade.
   // O túnel, o fundo recuado e a cápsula instanciada ficam visíveis através da abertura.
   const nicheAlphaCanvas = document.createElement('canvas');
-  nicheAlphaCanvas.width = 4096;
-  nicheAlphaCanvas.height = 2048;
+  nicheAlphaCanvas.width = 2048;
+  nicheAlphaCanvas.height = 1024;
   const alphaContext = nicheAlphaCanvas.getContext('2d');
   alphaContext.fillStyle = '#ffffff';
   alphaContext.fillRect(0, 0, nicheAlphaCanvas.width, nicheAlphaCanvas.height);
@@ -347,13 +349,33 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     depthWrite: false
   });
 
+  // Spatially bounded angular sectors and height bands retain every niche.
   function instanced(name, geometry, material, count, castShadow = false) {
-    const mesh = new THREE.InstancedMesh(geometry, material, count);
-    mesh.name = name;
-    mesh.castShadow = castShadow;
-    mesh.receiveShadow = true;
-    scene.add(mesh);
-    return mesh;
+    const colsPerSector = 10, rowsPerBand = 10;
+    const copies = count / nicheCount;
+    const batches = [];
+    for (let band = 0; band < rows / rowsPerBand; band++) {
+      for (let sector = 0; sector < columns / colsPerSector; sector++) {
+        const mesh = new THREE.InstancedMesh(geometry, material, colsPerSector * rowsPerBand * copies);
+        mesh.name = name + ' · ' + band + ':' + sector;
+        mesh.castShadow = castShadow;
+        mesh.receiveShadow = true;
+        scene.add(mesh);
+        batches.push(mesh);
+      }
+    }
+    return {
+      setMatrixAt(index, matrix) {
+        const niche = Math.floor(index / copies), copy = index % copies;
+        const row = Math.floor(niche / columns), col = niche % columns;
+        const band = Math.floor(row / rowsPerBand), sector = Math.floor(col / colsPerSector);
+        const mesh = batches[band * (columns / colsPerSector) + sector];
+        const localIndex = ((row % rowsPerBand) * colsPerSector + col % colsPerSector) * copies + copy;
+        mesh.setMatrixAt(localIndex, matrix);
+        mesh.instanceMatrix.needsUpdate = true;
+      },
+      finalize() { for (const mesh of batches) { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 0.2; } }
+    };
   }
   const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, stone, nicheCount, true);
   const nicheTunnels = instanced('túneis de pedra dos nichos', nicheTunnelGeometry, nicheStone, nicheCount);
@@ -456,7 +478,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
             record.sheet.visible = record.opened;
             const capPosition = capsuleMatrix(surface, record.opened ? 0.31 : 0.18, 0, 0.255);
             setMatrix(capsuleRightCaps, index, capPosition.pos, capPosition.q);
-            capsuleRightCaps.instanceMatrix.needsUpdate = true;
+            
             return record.opened
               ? 'A cápsula desliza e revela o papiro guardado no interior.'
               : 'O papiro volta para dentro da cápsula e a tampa é fechada.';
@@ -466,13 +488,8 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     }
   }
   for (const mesh of [nicheRings, nicheTunnels, nicheBacks, capsuleBodies, capsuleLeftCaps, capsuleRightCaps, capsuleRings, capsuleScrolls, capsuleLabels]) {
-    mesh.instanceMatrix.needsUpdate = true;
-    mesh.computeBoundingSphere();
+    mesh.finalize();
   }
-  nicheRings.castShadow = true;
-  nicheBacks.castShadow = false;
-  capsuleBodies.castShadow = false;
-  capsuleLabels.castShadow = false;
 
   // Escadaria monumental: três lances curvos contínuos, três patamares e corrimãos.
   const stairRadius = 10.35;

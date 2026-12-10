@@ -147,7 +147,8 @@ export function createFreakCompanion({
     root.visible = false;
     root.userData.loadError = true;
     if (error) console.error('CASABROOKLIN: falha ao montar Freak com os GLBs locais.', error);
-    notify(message);
+    root.userData.loadMessage = message;
+    console.warn('[Freak] ' + message);
   }
 
   function preserveLionManeOnly() {
@@ -346,7 +347,12 @@ export function createFreakCompanion({
       failLoad('Não foi possível carregar o corpo local de leão de Freak.', error);
     });
   }
-  loadLocalAssets();
+  let requested = false;
+  function requestAssets() {
+    if (requested || disposed) return;
+    requested = true;
+    loadLocalAssets();
+  }
 
   const interactable = {
     kind: 'freak-companion',
@@ -357,7 +363,8 @@ export function createFreakCompanion({
     position: root.position,
     radius: 4.6,
     onInteract: () => {
-      if (!loaded) return failed ? 'Freak não conseguiu carregar os modelos locais.' : 'Freak ainda está se formando. Aguarde o carregamento terminar.';
+      requestAssets();
+      if (!loaded) return failed ? 'Freak não conseguiu carregar os modelos locais.' : 'Freak ainda está se formando.';
       reactionTime = 2.7;
       if (!following) {
         following = true;
@@ -382,6 +389,10 @@ export function createFreakCompanion({
 
   function update(dt, playerPosition, zone) {
     if (disposed) return;
+    const nearRoof = playerPosition && (zone === 'dock' || zone === 'hall') && playerPosition.distanceTo(root.position) < 20;
+    if (nearRoof) requestAssets();
+    root.visible = loaded && (zone === 'dock' || zone === 'hall');
+    if (!root.visible) return;
     elapsed += dt;
     reactionTime = Math.max(0, reactionTime - dt);
     mixer?.update(dt);

@@ -5,7 +5,7 @@ import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=urban-
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-papyrus-tangentrotation-fix-20261127b';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=shabti-startup-optimized-20261128a';
+import { buildTrainingRoom } from './training-room.js?v=room-isolation-20261210b';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
 import { createStaffLeopard } from './staff-leopard.js?v=leopard-indoor-stable-return-20261210a';
@@ -25,18 +25,25 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 const canvas=document.getElementById('scene');
 const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820;
+// The balanced profile avoids large SSAO/bloom/shadow buffers by default.
+// The original cinematic rendering remains an explicit desktop opt-in.
+const cinematicQuality = !isTouchDevice && new URLSearchParams(location.search).get('quality') === 'high';
+let graphicsDegraded = false;
+let graphicsContextLost = false;
+const pixelRatio = () => Math.min(window.devicePixelRatio || 1,
+  graphicsDegraded ? 0.65 : isTouchDevice ? 0.8 : cinematicQuality ? 1.35 : 1);
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
 const renderer=new THREE.WebGLRenderer({
   canvas,
-  antialias:!isTouchDevice,
-  powerPreference:isTouchDevice?'low-power':'high-performance',
+  antialias:cinematicQuality,
+  powerPreference:cinematicQuality?'high-performance':'default',
   precision:isTouchDevice?'mediump':'highp'
 });
-renderer.setPixelRatio(Math.min(window.devicePixelRatio||1,isTouchDevice?0.85:1.45));
+renderer.setPixelRatio(pixelRatio());
 renderer.setSize(window.innerWidth,window.innerHeight);
-renderer.shadowMap.enabled=!isTouchDevice;
+renderer.shadowMap.enabled=cinematicQuality;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x83949a);scene.fog=new THREE.FogExp2(0x87979a,.0048);
@@ -47,7 +54,7 @@ camera.rotation.order='YXZ';
 // Desktop keeps the cinematic post-processing stack. Mobile renders directly
 // to the canvas to avoid multiple full-resolution GPU render targets.
 let composer = null;
-if (!isTouchDevice) {
+if (cinematicQuality) {
   composer = new EffectComposer(renderer);
   composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));
   composer.setSize(window.innerWidth, window.innerHeight);
@@ -64,7 +71,7 @@ if (!isTouchDevice) {
   composer.addPass(new OutputPass());
 }
 const hemi=new THREE.HemisphereLight(0xd2e0e1,0x4a382b,1.8);scene.add(hemi);
-const sun=new THREE.DirectionalLight(0xffd7a0,2.35);sun.position.set(-42,58,35);sun.castShadow=!isTouchDevice;sun.shadow.mapSize.set(isTouchDevice?512:2048,isTouchDevice?512:2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.00025;scene.add(sun);
+const sun=new THREE.DirectionalLight(0xffd7a0,2.35);sun.position.set(-42,58,35);sun.castShadow=cinematicQuality;sun.shadow.mapSize.set(isTouchDevice?512:2048,isTouchDevice?512:2048);sun.shadow.camera.left=-90;sun.shadow.camera.right=90;sun.shadow.camera.top=90;sun.shadow.camera.bottom=-90;sun.shadow.bias=-.00025;scene.add(sun);
 const fill=new THREE.DirectionalLight(0x9dbbc7,.78);fill.position.set(50,24,-40);scene.add(fill);
 const clock=new THREE.Clock();
 const colliders=[];const animated=[];const clickable=[];const interactables=[];
@@ -107,6 +114,23 @@ const world = buildWorld({
   cedarMat, darkGlass, plaster
 });
 const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup } = world;
+// Dedicated groups prevent the renderer from traversing every previously visited
+// room and including their point lights in the current room's shader.
+const roomRoots = {};
+for (const name of ['hall','library','training','bedroom']) {
+  const root = new THREE.Group();
+  root.name = 'BrooklynRoom:' + name;
+  roomRoots[name] = root;
+}
+const portalRoot = new THREE.Group();
+portalRoot.name = 'BrooklynRoom:shared-training-portal';
+for (const child of [...magicalInteriorGroup.children]) {
+  roomRoots[child.position.y < -3 ? 'library' : 'hall'].add(child);
+}
+magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot);
+for (const root of Object.values(roomRoots)) root.visible = false;
+portalRoot.visible = false;
+let activeRoomName = 'dock';
 let revealCameraCue=()=>{};
 let mansionPerceived=false;
 const exterior = buildExterior({
@@ -116,6 +140,22 @@ const exterior = buildExterior({
 const waterfrontEnvironment = buildWaterfrontEnvironment({
   THREE, scene, isTouchDevice, brickTexture: brick
 });
+// Exterior lamps do not illuminate the magical interior. Keep exterior geometry
+// visible through windows and on terraces, but omit its irrelevant light uniforms.
+const exteriorLights = [];
+scene.traverse(node => {
+  if ((node.isPointLight || node.isSpotLight) && !magicalInteriorGroup.getObjectById(node.id)) {
+    exteriorLights.push({node, visible:node.visible});
+  }
+});
+function activateRoom(name) {
+  activeRoomName = name;
+  for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
+  portalRoot.visible = name === 'hall' || name === 'training';
+  for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
+  renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
+  renderer.setPixelRatio(pixelRatio());
+}
 
 // Ambientes internos são construídos sob demanda, igualmente no desktop e no mobile.
 // As listas compartilhadas permitem que o controlador receba rampas, plataformas,
@@ -158,16 +198,20 @@ let trainingRoom = null;
 function ensureRoom(name) {
   if (name === 'dock') return;
   if (!interiorDetailsBuilt) {
+    const before = new Set(magicalInteriorGroup.children);
     buildInteriorDetails({ THREE, scene:magicalInteriorGroup, interactables });
+    for (const child of [...magicalInteriorGroup.children]) {
+      if (!before.has(child)) roomRoots[child.position.y < -3 ? 'library' : 'hall'].add(child);
+    }
     interiorDetailsBuilt = true;
   }
   if (name === 'library' && !libraryScene) {
-    libraryScene = buildLibrary({ THREE, scene:magicalInteriorGroup, interactables, colliders, limestone });
+    libraryScene = buildLibrary({ THREE, scene:roomRoots.library, interactables, colliders, limestone });
     walkableCurves.push(...(libraryScene.stairPaths || []));
   }
   if (name === 'hall' && !grandSalon) {
     grandSalon = buildGrandSalon({
-      THREE, scene:magicalInteriorGroup, animated, camera, isTouchDevice, colliders, interactables, groundSurfaces
+      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, colliders, interactables, groundSurfaces
     });
     fireLight = grandSalon.fireLight;
     stairRamps.push(...(grandSalon.stairRamps || []));
@@ -175,13 +219,14 @@ function ensureRoom(name) {
   }
   if (name === 'bedroom' && !bedroomScene) {
     bedroomScene = buildBedroom({
-      THREE, scene:magicalInteriorGroup, renderer, isTouchDevice,
+      THREE, scene:roomRoots.bedroom, renderer, isTouchDevice,
       colliders, groundSurfaces, interactables, floorY:zones.bedroom.base
     });
   }
   if (name === 'training' && !trainingRoomImpl) {
     trainingRoomImpl = buildTrainingRoom({
-      THREE, scene:magicalInteriorGroup, zones, groundSurfaces, colliders, interactables, animated,
+      THREE, scene:roomRoots.training, legacyScene:roomRoots.hall, portalScene:portalRoot,
+      zones, groundSurfaces, colliders, interactables, animated,
       onPlayerHit: handlePlayerHit
     });
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
@@ -385,6 +430,7 @@ const controller = createThirdPersonController({
     // A casca externa invisível escreve profundidade para ocultar a mansão do lado de fora.
     // Dentro dos cômodos, essa máscara deve ser desligada para não encobrir as paredes internas.
     ensureRoom(name);
+    activateRoom(name);
     mansionRevealGroup.visible = name === 'dock';
     magicalInteriorGroup.visible = name !== 'dock';
     document.getElementById('zoneName').textContent = zone.label;
@@ -739,6 +785,7 @@ function drawMap() {
 
 function animate() {
   requestAnimationFrame(animate);
+  if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
   const dt = Math.min(clock.getDelta(), 0.04);
   const movementState = controller.update(dt);
   character.updateHorusAvatar?.(dt);
@@ -748,6 +795,12 @@ function animate() {
   }
   const time = clock.elapsedTime;
   for (const item of animated) {
+    // A hidden room must not keep animating its torches and decorative particles.
+    let visible = true;
+    for (let node = item.obj; node; node = node.parent) {
+      if (!node.visible) { visible = false; break; }
+    }
+    if (!visible) continue;
     if (item.spin) item.obj.rotation.z = time * 0.18;
     if (item.particle) {
       const rise = (time * 0.78 + item.phase) % 1;
@@ -764,12 +817,15 @@ function animate() {
       item.obj.rotation.z = (item.baseRotationZ ?? 0) + Math.sin(time * 6.2 + item.phase) * 0.055;
     }
   }
-  if (fireLight) fireLight.intensity = 4.25 + Math.sin(time * 8.7) * 0.72;
-  grandSalon?.update?.(time);
-  bedroomScene?.update?.(time, dt);
-  const libraryMessage = libraryScene?.update?.(time, dt);
+  if (activeRoomName === 'hall') {
+    if (fireLight) fireLight.intensity = 4.25 + Math.sin(time * 8.7) * 0.72;
+    grandSalon?.update?.(time);
+  }
+  if (activeRoomName === 'bedroom') bedroomScene?.update?.(time, dt);
+  const libraryMessage = activeRoomName === 'library' ? libraryScene?.update?.(time, dt) : null;
   if (libraryMessage) toast(libraryMessage);
-  const trainingMessage = trainingRoom.update(time, dt, controller.getPosition(), controller.getForward());
+  const trainingMessage = activeRoomName === 'training'
+    ? trainingRoom.update(time, dt, controller.getPosition(), controller.getForward()) : null;
   if (trainingMessage) toast(trainingMessage);
   staffLeopard?.update(dt, controller.getPosition(), controller.getForward(), controller.zone);
   freakBot.update(dt, controller.getPosition(), controller.zone);
@@ -850,15 +906,30 @@ function animate() {
   exterior.update(dt, time);
   freakPapyrusBoat.update(time);
   drawMap();
-  if (composer) composer.render();
+  if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
   else renderer.render(scene, camera);
 }
+
+// Keep the current session and room if the browser temporarily loses WebGL.
+canvas.addEventListener('webglcontextlost', event => {
+  event.preventDefault();
+  graphicsContextLost = true;
+  graphicsDegraded = true;
+  toast('O navegador perdeu o contexto 3D. Tentando recuperar o jogo em qualidade reduzida.');
+});
+canvas.addEventListener('webglcontextrestored', () => {
+  graphicsContextLost = false;
+  renderer.shadowMap.enabled = false;
+  renderer.setPixelRatio(pixelRatio());
+  renderer.setSize(window.innerWidth, window.innerHeight);
+  toast('Contexto 3D recuperado. Qualidade reduzida para manter a estabilidade.');
+});
 
 window.addEventListener('resize', () => {
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.fov = window.innerHeight > window.innerWidth ? 70 : 58;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isTouchDevice ? 0.85 : 1.45));
+  renderer.setPixelRatio(pixelRatio());
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) {
     composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));

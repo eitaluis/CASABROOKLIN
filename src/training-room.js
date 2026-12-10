@@ -4,7 +4,7 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 // Reconstrução 3D jogável: quadra de madeira, abóbada pintada, efígies de Rá/cestas,
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
 export function buildTrainingRoom({
-  THREE, scene, zones, groundSurfaces, colliders, interactables, animated,
+  THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated,
   onPlayerHit = () => {}
 }) {
   const floorY = 16.875;
@@ -68,7 +68,11 @@ export function buildTrainingRoom({
     mesh.position.set(pos[0], pos[1], pos[2]);
     mesh.castShadow = cast;
     mesh.receiveShadow = true;
-    scene.add(mesh);
+    // Walls and the connecting bridge stay visible from both sides of the portal.
+    const shared = name.startsWith('parede do salão com portal de treinamento') ||
+      name.startsWith('fachada oeste recortada') ||
+      name === 'passarela de calcário para a sala de treinamento';
+    (shared ? portalScene : scene).add(mesh);
     if (collide) collidable(pos[0], pos[1], pos[2], size[0], size[1], size[2]);
     return mesh;
   }
@@ -87,7 +91,7 @@ export function buildTrainingRoom({
 
   // O ponto exato de encaixe com o salão é uma interpretação da planta.
   // As paredes originais são recortadas no vão da porta do segundo pavimento.
-  scene.traverse((obj) => {
+  legacyScene.traverse((obj) => {
     if (obj.name === 'lateral oeste da mansão') obj.visible = false;
     if (obj.name === 'parede lateral do salão' && obj.position.x < 0) obj.visible = false;
     // A fachada exterior recortava a sala ao nível do piso e competia com as paredes internas.

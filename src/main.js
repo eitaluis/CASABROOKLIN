@@ -1,7 +1,8 @@
 import * as THREE from 'three';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127a';
-import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=urban-horizon-continuity-20261127a';
+import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=camera-cells-20261210c';
+import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210c';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-papyrus-tangentrotation-fix-20261127b';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
@@ -139,6 +140,15 @@ const exterior = buildExterior({
 });
 const waterfrontEnvironment = buildWaterfrontEnvironment({
   THREE, scene, isTouchDevice, brickTexture: brick
+});
+const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
+window.brooklynPerformance = () => ({
+  ...visibilityStreaming.getStatus(),
+  zone: activeRoomName,
+  drawCalls: renderer.info.render.calls,
+  triangles: renderer.info.render.triangles,
+  gpuGeometries: renderer.info.memory.geometries,
+  gpuTextures: renderer.info.memory.textures
 });
 // Exterior lamps do not illuminate the magical interior. Keep exterior geometry
 // visible through windows and on terraces, but omit its irrelevant light uniforms.
@@ -906,6 +916,7 @@ function animate() {
   exterior.update(dt, time);
   freakPapyrusBoat.update(time);
   drawMap();
+  visibilityStreaming.update(time);
   if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
   else renderer.render(scene, camera);
 }

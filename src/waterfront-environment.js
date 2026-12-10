@@ -419,16 +419,31 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     }
   }
 
-  // Janelas em lote para reduzir draw calls em desktop e, sobretudo, mobile.
-  if (windowMatrices.length) {
-    const windows = new THREE.InstancedMesh(windowGeometry, windowGlass, windowMatrices.length);
-    windows.name = 'janelas repetidas das fachadas do waterfront';
-    windowMatrices.forEach((matrix, index) => windows.setMatrixAt(index, matrix));
-    windows.instanceMatrix.needsUpdate = true;
-    windows.castShadow = false;
-    windows.receiveShadow = false;
-    env.add(windows);
+  // Preserve all instance transforms but use bounded batches per spatial cell.
+  // A single city-wide InstancedMesh prevented the renderer from culling
+  // thousands of windows on the other side of the camera.
+  function addSpatialWindowBatches(name, geometry, material, matrices) {
+    const bins = new Map();
+    const cellSize = 64;
+    for (const matrix of matrices) {
+      const e = matrix.elements;
+      const key = Math.floor(e[12] / cellSize) + ':' + Math.floor(e[14] / cellSize);
+      if (!bins.has(key)) bins.set(key, []);
+      bins.get(key).push(matrix);
+    }
+    for (const [key, batch] of bins) {
+      const mesh = new THREE.InstancedMesh(geometry, material, batch.length);
+      mesh.name = name + ' · célula ' + key;
+      batch.forEach((matrix, index) => mesh.setMatrixAt(index, matrix));
+      mesh.instanceMatrix.needsUpdate = true;
+      mesh.computeBoundingBox();
+      mesh.computeBoundingSphere();
+      mesh.castShadow = false;
+      mesh.receiveShadow = false;
+      env.add(mesh);
+    }
   }
+  addSpatialWindowBatches('janelas repetidas das fachadas do waterfront', windowGeometry, windowGlass, windowMatrices);
 
   // Torres art déco e modernas genéricas fazem a transição até o skyline real.
   // O horizonte antigo em torres isoladas foi substituído pelas três faixas urbanas abaixo.
@@ -654,14 +669,7 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     ['janelas frias do horizonte urbano', horizonCoolMatrices, horizonCoolGlass],
     ['janelas acesas do horizonte urbano', horizonWarmMatrices, horizonWarmGlass]
   ]) {
-    if (!matrices.length) continue;
-    const instances = new THREE.InstancedMesh(horizonWindowGeometry, material, matrices.length);
-    instances.name = name;
-    matrices.forEach((matrix, index) => instances.setMatrixAt(index, matrix));
-    instances.instanceMatrix.needsUpdate = true;
-    instances.castShadow = false;
-    instances.receiveShadow = false;
-    env.add(instances);
+    addSpatialWindowBatches(name, horizonWindowGeometry, material, matrices);
   }
 
   // Abóbada atmosférica em gradiente, para evitar o fundo uniforme quase branco.

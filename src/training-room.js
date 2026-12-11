@@ -1,5 +1,47 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+// Batch only opaque, fixed pieces under the same moving parent. Keep the
+// original meshes (without a render layer) for individual break-apart pieces.
+function batchShabtiRenderParts(root, THREE) {
+  const parents = [];
+  root.traverse(node => { if (node.isGroup) parents.push(node); });
+  for (const parent of parents) {
+    const batches = new Map();
+    for (const child of parent.children) {
+      const g = child.geometry, m = child.material;
+      if (!child.isMesh || child.children.length || !child.visible || child.userData.miniatureOnly ||
+          !g?.isBufferGeometry || !m?.isMaterial || m.transparent ||
+          child.scale.x * child.scale.y * child.scale.z <= 0) continue;
+      const layout = Object.entries(g.attributes).sort(([a], [b]) => a.localeCompare(b))
+        .map(([key, a]) => [key,a.itemSize,a.normalized,a.array?.constructor.name].join(':')).join(',');
+      const key = [m.id, !!g.index, layout, child.layers.mask, child.castShadow,
+        child.receiveShadow, child.renderOrder].join('|');
+      if (!batches.has(key)) batches.set(key, []);
+      batches.get(key).push(child);
+    }
+    for (const pieces of batches.values()) {
+      if (pieces.length < 2) continue;
+      const geometryCopies = pieces.map(piece => {
+        piece.updateMatrix();
+        return piece.geometry.clone().applyMatrix4(piece.matrix);
+      });
+      const merged = mergeGeometries(geometryCopies);
+      for (const geometry of geometryCopies) geometry.dispose();
+      if (!merged) continue;
+      const first = pieces[0], batch = new THREE.Mesh(merged, first.material);
+      batch.name = 'lote de renderização · ' + parent.name;
+      batch.userData.shabtiDrawBatch = true;
+      batch.layers.mask = first.layers.mask;
+      batch.castShadow = first.castShadow;
+      batch.receiveShadow = first.receiveShadow;
+      batch.renderOrder = first.renderOrder;
+      for (const piece of pieces) piece.layers.disableAll();
+      parent.add(batch);
+    }
+  }
+}
 // Brooklyn House — Sala de Treinamento
 // Reconstrução 3D jogável: quadra de madeira, abóbada pintada, efígies de Rá/cestas,
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
@@ -1160,6 +1202,7 @@ export function buildTrainingRoom({
   for (const child of [...shabtiTemplate.children]) shabtiWarriorForm.add(child);
   shabtiTemplate.add(shabtiWarriorForm);
   shabtiWarriorForm.visible = false;
+  batchShabtiRenderParts(shabtiWarriorForm, THREE);
   const shabtiMuseumScanRoot = new THREE.Group();
   shabtiMuseumScanRoot.name = 'shabti-museum-scan';
   shabtiTemplate.add(shabtiMuseumScanRoot);
@@ -1182,6 +1225,7 @@ export function buildTrainingRoom({
   const museumModelPromises = new Map();
   const museumQueue = [];
   let museumLoading = false, museumNextAt = 0;
+  let deferredMuseumResult = null;
   let roomElapsed = 0;
   const museumRecovery = new URLSearchParams(location.search).get('museum') === 'off' ||
     (() => { try { return sessionStorage.getItem('brooklyn.training.recovery') === '1'; } catch { return false; } })();
@@ -1191,9 +1235,23 @@ export function buildTrainingRoom({
     }
     return museumModelPromises.get(key);
   }
-  function updateMuseumQueue(dt, playerPosition) {
+  function updateMuseumQueue(dt) {
     roomElapsed += dt;
-    if (museumRecovery || museumLoading || roomElapsed < 5 || roomElapsed < museumNextAt || !museumQueue.length) return;
+    // An approved exhibit remains available outside combat, but its fetch,
+    // GLTF parsing and attachment should not compete with an active drill.
+    if (shabtiActive || targetPracticeActive) {
+      museumNextAt = Math.max(museumNextAt, roomElapsed + 2);
+      return;
+    }
+    if (museumRecovery || museumLoading || roomElapsed < 5 || roomElapsed < museumNextAt) return;
+    if (deferredMuseumResult) {
+      const {job, model} = deferredMuseumResult;
+      deferredMuseumResult = null;
+      museumNextAt = roomElapsed + 4;
+      job.resolve(model);
+      return;
+    }
+    if (!museumQueue.length) return;
     // Prioritize the shabti model; load a single scan only after gameplay settles.
     const nextIndex = museumQueue.findIndex(item => item.key === 'shabtiRamose');
     const job = museumQueue.splice(nextIndex < 0 ? 0 : nextIndex, 1)[0];
@@ -1203,7 +1261,10 @@ export function buildTrainingRoom({
       let meshes = 0;
       result.scene?.traverse(object => { if (object.isMesh && object.geometry?.attributes?.position?.count) meshes++; });
       if (!meshes) throw new Error('GLB sem malhas renderizáveis: ' + job.key);
-      job.resolve(result.scene);
+      // A load already in flight can finish during a class. Delay its
+      // expensive clone/fit/attachment work until there is time between drills.
+      if (shabtiActive || targetPracticeActive) deferredMuseumResult = {job, model: result.scene};
+      else job.resolve(result.scene);
     }).catch(error => {
       console.warn('Não foi possível carregar o scan arqueológico ' + job.key, error);
       job.resolve(null);
@@ -1385,7 +1446,7 @@ export function buildTrainingRoom({
     if (!source) {
       for (const state of shabtiWarriors) {
         state.scanRoot.visible = false;
-        state.warriorForm.visible = !state.active;
+        state.warriorForm.visible = true;
       }
       return;
     }
@@ -1428,8 +1489,10 @@ export function buildTrainingRoom({
   function createShabtiDebris(state, impactDirection = null, impactSource = 'HA-DI') {
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
     state.group.updateMatrixWorld(true);
-    state.group.traverse(object => {
-      if (!object.isMesh || !object.visible || object.userData?.miniatureOnly || object.name === 'corpo mumiforme contínuo') return;
+    state.warriorForm.traverseVisible(object => {
+      // Never break the hidden museum scan, hidden crack stages, or merged render proxies into extra meshes.
+      if (!object.isMesh || object.userData?.miniatureOnly || object.userData?.shabtiDrawBatch ||
+          object.name === 'corpo mumiforme contínuo') return;
       object.updateWorldMatrix(true, false);
       const position = new THREE.Vector3(), quaternion = new THREE.Quaternion(), scale = new THREE.Vector3();
       object.matrixWorld.decompose(position, quaternion, scale);
@@ -1834,7 +1897,7 @@ export function buildTrainingRoom({
     let message = null;
     latestPlayerPosition.copy(playerPosition);
     latestForward.copy(forward).setY(0).normalize();
-    updateMuseumQueue(dt, playerPosition);
+    updateMuseumQueue(dt);
     playerInvulnerability = Math.max(0, playerInvulnerability - dt);
     if (ballHeld) {
       const dir = forward.clone().setY(0).normalize();

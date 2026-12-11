@@ -11,6 +11,12 @@ const bagDownloadUrl = 'https://files.innerscene.com/library/crossbody-bag-42a4e
 
 const selectedClips = [
   {
+    slug: 'overhandthrow', id: 'overhandthrow', name: 'Arremesso do cajado',
+    category: 'Actions', loop: false,
+    sourcePage: 'https://kinemiq.app/animations/action-overhand-throw/',
+    sourceLibrary: 'Universal Animation Library by Quaternius'
+  },
+  {
     slug: 'sprint_shield_loop', id: 'sprint_shield_loop', name: 'Corrida com cajado',
     category: 'Locomotion', loop: true,
     sourcePage: 'https://kinemiq.app/animations/run-sprint-with-a-shield/',
@@ -154,16 +160,16 @@ async function prepare() {
     author: 'Quaternius (Universal Animation Library / Universal Animation Library 2), distributed by KinemIQ',
     license: 'CC0-1.0',
     homepage: 'https://kinemiq.app/animations/',
-    description: 'Oito clipes CC0 escolhidos para Carter Kane, baixados do catálogo KinemIQ e retargetados para o rig Ara por ara3d pack.',
+    description: 'Nove clipes CC0 escolhidos para Carter Kane, baixados do catálogo KinemIQ e retargetados para o rig Ara por ara3d pack.',
     animations
   };
   await writeFile(path.join(buildDir, 'pack.json'), JSON.stringify(pack, null, 2) + '\n');
   await writeFile(path.join(buildDir, 'source-credits.json'), JSON.stringify({
     generatedAt: new Date().toISOString(),
     bagAsset: { source: 'Innerscene - original model', url: 'https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2', license: 'CC0-1.0', file: 'assets/models/carter/innerscene-crossbody-bag.glb', bytes: bagBuffer.byteLength },
-    sourceLibrary: 'KinemIQ public animation library; all eight selected clips are Quaternius Universal Animation Library / Universal Animation Library 2',
+    sourceLibrary: 'KinemIQ public animation library; all nine selected clips are Quaternius Universal Animation Library / Universal Animation Library 2',
     sourceCreditsPage: 'https://kinemiq.app/sources/',
-    licensingNote: 'Each of the eight selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these six selected clips. Page-level source and licence are recorded on each clip below.',
+    licensingNote: 'Each of the nine selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these nine selected clips. Page-level source and licence are recorded on each clip below.',
     clips: creditRecords
   }, null, 2) + '\n');
   console.log('Pack source preparado com ' + animations.length + ' animações.');
@@ -188,6 +194,10 @@ async function publish() {
       hipsBuffer.writeInt16LE(0, frame * 6 + 4);
     }
     sprint.motion.hips = hipsBuffer.toString('base64');
+  }
+  const throwMotion = pack.animations?.find(animation => animation.id === 'overhandthrow')?.motion;
+  if (!throwMotion?.bones?.includes('RightHand') || !Number.isInteger(throwMotion.frames) || Math.abs(throwMotion.frames - 41) > 2 || throwMotion.loop !== false) {
+    throw new Error('Arremesso: o retarget precisa preservar 41 frames, a mão direita e a execução única.');
   }
   await writeFile(finalPack, JSON.stringify(pack, null, 2) + '\n');
   await copyFile(path.join(buildDir, 'source-credits.json'), finalCredits);

@@ -1,5 +1,5 @@
 {
-  "generatedAt": "2026-12-11T01:01:17.733Z",
+  "generatedAt": "2026-12-11T01:02:59.459Z",
   "bagAsset": {
     "source": "Innerscene - original model",
     "url": "https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2",
@@ -7,10 +7,22 @@
     "file": "assets/models/carter/innerscene-crossbody-bag.glb",
     "bytes": 3687552
   },
-  "sourceLibrary": "KinemIQ public animation library; all eight selected clips are Quaternius Universal Animation Library / Universal Animation Library 2",
+  "sourceLibrary": "KinemIQ public animation library; all nine selected clips are Quaternius Universal Animation Library / Universal Animation Library 2",
   "sourceCreditsPage": "https://kinemiq.app/sources/",
-  "licensingNote": "Each of the eight selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these six selected clips. Page-level source and licence are recorded on each clip below.",
+  "licensingNote": "Each of the nine selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these nine selected clips. Page-level source and licence are recorded on each clip below.",
   "clips": [
+    {
+      "id": "overhandthrow",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/overhandthrow.glb",
+      "sourcePage": "https://kinemiq.app/animations/action-overhand-throw/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 172408,
+      "assetExtras": null
+    },
     {
       "id": "sprint_shield_loop",
       "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sprint_shield_loop.glb",

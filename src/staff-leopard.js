@@ -44,6 +44,123 @@ export function createStaffLeopard({
   let summonBounds = null;
   let loadAttemptIndex = 0;
   let disposed = false;
+  const reveal = { value: 1 };
+  let spellVfx = null;
+  let revealRoarPlayed = false;
+
+  // Original Three.js adaptation of the approved emissive-dissolve direction.
+  // The alpha threshold changes the silhouette without moving skeletal joints.
+  function addEmissiveDissolve(material) {
+    if (!material.isMeshStandardMaterial || material.userData.staffDissolve) return;
+    material.userData.staffDissolve = true;
+    const baseCompile = material.onBeforeCompile;
+    const baseKey = material.customProgramCacheKey();
+    material.onBeforeCompile = function(shader, renderer) {
+      baseCompile.call(this, shader, renderer);
+      shader.uniforms.staffReveal = reveal;
+      shader.vertexShader = 'varying vec3 vStaffRevealPos;\n' + shader.vertexShader.replace(
+        '#include <begin_vertex>', '#include <begin_vertex>\nvStaffRevealPos = position;'
+      );
+      shader.fragmentShader = `
+        uniform float staffReveal;
+        varying vec3 vStaffRevealPos;
+        float staffGlyphNoise(vec3 p) {
+          p = fract(p * vec3(0.1031, 0.1030, 0.0973));
+          p += dot(p, p.yxz + 33.33);
+          return fract((p.x + p.y) * p.z);
+        }
+        ` + shader.fragmentShader.replace('#include <emissivemap_fragment>', `
+          #include <emissivemap_fragment>
+          if (staffReveal < 0.999) {
+            if (staffReveal <= 0.001) discard;
+            vec3 p = vStaffRevealPos;
+            float field = staffGlyphNoise(floor(p * 125.0)) * 0.36
+                          + staffGlyphNoise(floor(p * 19.0)) * 0.37
+                          + clamp(p.y / 0.85, 0.0, 1.0) * 0.27;
+            float cut = (1.0 - staffReveal) * 1.14 - 0.06;
+            if (field < cut) discard;
+            float rim = 1.0 - smoothstep(0.0, 0.082, field - cut);
+            totalEmissiveRadiance += rim * vec3(2.85, 1.43, 0.31);
+          }
+        `);
+    };
+    material.customProgramCacheKey = () => baseKey + ':staff-emissive-dissolve-v1';
+    material.needsUpdate = true;
+  }
+
+  function ensureSpellVfx() {
+    if (spellVfx) return;
+    const count = 28;
+    const positions = new Float32Array(count * 3);
+    const geo = new THREE.BufferGeometry();
+    geo.setAttribute('position', new THREE.BufferAttribute(positions, 3).setUsage(THREE.DynamicDrawUsage));
+    const sparksMaterial = new THREE.PointsMaterial({
+      color: 0xffcf70, size: 0.093, opacity: 0, transparent: true,
+      depthWrite: false, blending: THREE.AdditiveBlending, toneMapped: false
+    });
+    const smokeMaterial = new THREE.SpriteMaterial({color:0xbd854e,opacity:0,transparent:true,depthWrite:false});
+    const sparks = new THREE.Points(geo, sparksMaterial);
+    sparks.name = 'Faíscas do cajado';
+    sparks.frustumCulled = false;
+    const smoke = new THREE.Sprite(smokeMaterial);
+    smoke.name = 'Poeira do cajado';
+    smoke.position.y = 0.2;
+    const group = new THREE.Group();
+    group.name='Transição cajado-leopardo';
+    group.visible=false;
+    group.add(sparks, smoke);
+    scene.add(group);
+    spellVfx = {group, sparks, smoke, positions, count};
+    const textureLoader = new THREE.TextureLoader();
+    for (const [file, material] of [['kenney-spark-07.png.b64',sparksMaterial],['kenney-smoke-03.png.b64',smokeMaterial]]) {
+      // These CC0 sprites were already vendored for HA-DI. No new external fetch.
+      fetch(new URL('../assets/vfx/' + file, import.meta.url))
+        .then(response => response.ok ? response.text() : null)
+        .then(base64 => {
+          if (!base64 || disposed) return;
+          textureLoader.load('data:image/png;base64,' + base64.trim(), texture => {
+            if (disposed) { texture.dispose(); return; }
+            texture.colorSpace = THREE.SRGBColorSpace;
+            material.map = texture;
+            material.needsUpdate = true;
+          }, undefined, () => {});
+        }).catch(() => {});
+    }
+    return spellVfx;
+  }
+
+  function showSpellVfx(position, progress, phase) {
+    if (!spellVfx) return;
+    const {group,sparks,smoke,positions,count} = spellVfx;
+    const flightTrail = phase === 'flight';
+    const reverse = phase === 'return';
+    const pulse = flightTrail ? 0.52 : Math.sin(Math.PI * progress);
+    group.visible = pulse > 0.02;
+    if (!group.visible) return;
+    group.position.copy(position);
+    const age = reverse ? 1 - progress : progress;
+    const radius = flightTrail ? 0.13 : 0.20 + 0.75 * age;
+    for (let j = 0; j < count; j++) {
+      const theta = j * 2.399963 + age * 4.1;
+      const spread = radius * (0.35 + 0.65 * ((j * 13) % count) / count);
+      const shift = flightTrail ? -((j % 8) / 8) * 0.63 : 0;
+      positions[3*j] = Math.cos(theta) * spread + lastDirection.x * shift;
+      positions[3*j+1] = flightTrail ? Math.sin(theta) * 0.09 : 0.08 + age * (0.12 + (j % 9) * 0.082);
+      positions[3*j+2] = Math.sin(theta) * spread + lastDirection.z * shift;
+    }
+    sparks.geometry.attributes.position.needsUpdate = true;
+    sparks.material.opacity = sparks.material.map ? pulse * 0.86 : 0;
+    smoke.material.opacity = !flightTrail && smoke.material.map ? pulse * 0.22 : 0;
+    smoke.scale.setScalar(0.55 + age * 1.2);
+  }
+
+  function hideSpellVfx() {
+    if (spellVfx) spellVfx.group.visible = false;
+  }
+
+  function leopardCastsShadow(enabled) {
+    leopard?.traverse(node => { if (node.isMesh) node.castShadow = enabled; });
+  }
 
   let loadAttemptId = 0;
   function loadLeopardAsset() {
@@ -99,6 +216,7 @@ export function createStaffLeopard({
             const mats = Array.isArray(node.material) ? node.material : [node.material];
             for (const mat of mats) {
               if ('roughness' in mat && mat.roughness < 0.42) mat.roughness = 0.42;
+              addEmissiveDissolve(mat);
             }
           }
         });
@@ -212,6 +330,7 @@ export function createStaffLeopard({
 
   function makeStaffPickable(message = 'O leopardo voltou a ser o cajado. Aproxime-se para recolhê-lo.') {
     if (!staff) return;
+    hideSpellVfx();
     state = 'staff-dropped';
     stateTime = 0;
     if (leopard) {
@@ -262,6 +381,9 @@ export function createStaffLeopard({
       makeStaffPickable();
       return;
     }
+    reveal.value = 0;
+    leopardCastsShadow(false);
+    revealRoarPlayed = false;
     state = 'transforming';
     stateTime = 0;
     onMessage('O cajado se transforma em um leopardo.');
@@ -275,6 +397,8 @@ export function createStaffLeopard({
       loadLeopardAsset();
     }
     staff = staffObject;
+    ensureSpellVfx();
+    reveal.value = 1;
     summonZone = zone;
     floorY = Number.isFinite(floor) ? floor : position.y;
     summonBounds = bounds || null;
@@ -353,12 +477,14 @@ export function createStaffLeopard({
       }
       staff.position.copy(flight.position);
       staff.rotation.z += dt * 7.5;
+      showSpellVfx(staff.position, flight.elapsed, 'flight');
       if (blocked || flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05) {
         flight.position.copy(flight.lastSafe);
         flight.position.y = floorY + 0.055;
         staff.position.copy(flight.position);
         staff.quaternion.setFromUnitVectors(up, lastDirection);
         flight = null;
+        hideSpellVfx();
         state = loadState === 'loaded' ? 'transforming' : 'awaiting-model';
         stateTime = 0;
         if (loadState === 'loaded') beginTransformation();
@@ -377,14 +503,20 @@ export function createStaffLeopard({
     if (state === 'transforming') {
       if (!leopard && sourceScene) attachLeopard(staff.position, lastDirection);
       if (leopard) {
-        const scale = THREE.MathUtils.smoothstep(stateTime, 0, 0.72);
-        leopard.scale.setScalar(scale);
+        const phase = THREE.MathUtils.clamp(stateTime / 0.82, 0, 1);
+        reveal.value = THREE.MathUtils.smoothstep(phase, 0.06, 0.94);
+        showSpellVfx(leopard.position, phase, 'enter');
+        if (!revealRoarPlayed && phase >= 0.48) {
+          revealRoarPlayed = true;
+          play('roar', 0.14);
+        }
       }
-      if (stateTime >= 0.72) {
+      if (stateTime >= 0.82) {
+        reveal.value = 1;
+        leopardCastsShadow(true);
+        hideSpellVfx();
         state = 'hunting';
         stateTime = 0;
-        if (leopard) leopard.scale.setScalar(1);
-        play('idle');
       }
       return;
     }
@@ -468,6 +600,7 @@ export function createStaffLeopard({
     if (state === 'lying' && leopard) {
       play('idle');
       if (stateTime >= 6.5) {
+        leopardCastsShadow(false);
         state = 'transforming-back';
         stateTime = 0;
       }
@@ -475,8 +608,9 @@ export function createStaffLeopard({
     }
 
     if (state === 'transforming-back' && leopard && staff) {
-      const fade = 1 - THREE.MathUtils.smoothstep(stateTime, 0, 0.72);
-      leopard.scale.setScalar(Math.max(0.001, fade));
+      const phase = THREE.MathUtils.clamp(stateTime / 0.72, 0, 1);
+      reveal.value = 1 - THREE.MathUtils.smoothstep(phase, 0.06, 0.94);
+      showSpellVfx(leopard.position, phase, 'return');
       if (stateTime >= 0.72) {
         const dropPosition = leopard.position.clone();
         // Preserve the last movement heading; animation cannot rotate the staff.

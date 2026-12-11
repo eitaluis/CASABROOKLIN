@@ -8,6 +8,7 @@ export function createInventory({
   character,
   onUse = () => {},
   canUse = () => true,
+  staffSpellContext = () => 'spell',
   onBlockedUse = () => {},
   setControlsLocked = () => {},
   handBoneCandidates = ['weaponr', 'righthand', 'mixamorigrighthand', 'handr', 'righthandindex1'],
@@ -716,6 +717,10 @@ export function createInventory({
   let transition = null;
   let queuedItem = null;
   let staffWorldDropped = false;
+  let pendingStaffThrow = null;
+  const staffThrowAction = 'carter-moves/overhandthrow';
+  // Source clip: the lead elbow extends sharply in frame 12, at 30 fps.
+  const staffReleaseAt = 12 / 30;
   let attackRemaining = 0;
   let attackDuration = 0.44;
   const restRotation = socket.rotation.clone();
@@ -832,7 +837,7 @@ export function createInventory({
   };
 
   const use = () => {
-    if (transition) return;
+    if (transition || pendingStaffThrow) return;
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     if (!armed) {
       character.attack?.(false);
@@ -844,8 +849,14 @@ export function createInventory({
       return;
     }
     if (activeItem === 'staff') {
-      // O cajado usa o gesto corporal de arremesso do Ara; o asset é destacado
-      // do socket e passa a existir no mundo compartilhado desktop/mobile.
+      const castContext = staffSpellContext();
+      // The staff stays in the hand until the approved clip's release marker.
+      // The separate HA-DI target drill keeps the old immediate action.
+      if (castContext && character.playAction?.(staffThrowAction, { fade: 0.10, interruptOnMovement: false })) {
+        pendingStaffThrow = { castContext };
+        return;
+      }
+      // A missing or as-yet unpublished optional animation must not disable the spell.
       const throwStarted = character.playAction?.('throw_grenade', { fade: 0.14, interruptOnMovement: false });
       if (!throwStarted) character.attack?.(true);
       onUse(activeItem);
@@ -903,6 +914,17 @@ export function createInventory({
       return true;
     },
     update(dt) {
+      if (pendingStaffThrow) {
+        if (transition || activeItem !== 'staff' || staffWorldDropped
+            || staffSpellContext() !== pendingStaffThrow.castContext
+            || character.activeActionId !== staffThrowAction) {
+          pendingStaffThrow = null;
+        } else if (character.activeActionElapsed >= staffReleaseAt) {
+          pendingStaffThrow = null;
+          if (canUse('staff')) onUse('staff');
+          else onBlockedUse('staff');
+        }
+      }
       if (transition) {
         transition.elapsed = Math.min(transition.duration, transition.elapsed + dt);
         const progress = transition.elapsed / transition.duration;

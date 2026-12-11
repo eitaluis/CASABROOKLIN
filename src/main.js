@@ -9,13 +9,13 @@ import { buildLibrary } from './library.js?v=library-sector-memory-20261210e';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
 import { buildTrainingRoom } from './training-room.js?v=training-class-stability-20261211b';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
-import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
-import { createStaffLeopard } from './staff-leopard.js?v=leopard-indoor-stable-return-20261210a';
+import { createInventory } from './inventory.js?v=staff-overhand-20261211a';
+import { createStaffLeopard } from './staff-leopard.js?v=staff-overhand-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-deferred-20261210e';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
-import { createCharacter } from './character.js?v=carter-ap3-protection-ninjajump-start-20261129a';
+import { createCharacter } from './character.js?v=staff-overhand-20261211a';
 import { createThirdPersonController } from './third-person.js?v=stair-surface-priority-20261129a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -581,6 +581,11 @@ let staffLeopard = null;
 const inventory = createInventory({
   THREE, scene, character,
   setControlsLocked: controller.setLocked,
+  staffSpellContext: () => {
+    const practice = trainingRoom.getStatus();
+    if (controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) return null;
+    return controller.zone;
+  },
   canUse: weapon => {
     if (weapon !== 'staff') return true;
     return Boolean(zones[controller.zone]);

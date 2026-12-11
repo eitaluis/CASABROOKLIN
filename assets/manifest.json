@@ -3,6 +3,17 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "carter-injury-limp-right",
+      "source": "https://kinemiq.app/animations/walk-limping-right/",
+      "author": "The 100STYLE Dataset — Ian Mason, Sebastian Starke and Taku Komura (2022)",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "format": "Ara pack v1 (retargeted from GLB)",
+      "file": "assets/animations/carter-injury.ara-pack.json",
+      "credits": "assets/animations/carter-injury-source-credits.json",
+      "role": "Caminhada ferida assimétrica, sem deslocamento no clipe; somente Carter ferido em movimento. Não substitui a defesa agachada."
+    },
+    {
       "id": "three-js",
       "source": "https://github.com/mrdoob/three.js",
       "version": "0.165.0",

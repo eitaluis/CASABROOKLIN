@@ -16,7 +16,7 @@ import { createFreakCompanion } from './freak-bot.js?v=freak-deferred-20261210e'
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
-import { createCharacter } from './character.js?v=vitals-recovery-20261211a';
+import { createCharacter } from './character.js?v=carter-injury-limp-20261211a';
 import { createThirdPersonController } from './third-person.js?v=stair-surface-priority-20261129a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

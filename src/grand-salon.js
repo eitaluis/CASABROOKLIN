@@ -1,14 +1,44 @@
-import * as THREE from 'three';
-import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
+import * as ThreeEngine from 'three';
+import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { VolumetricFire } from './vendor/volumetric-fire.js?v=mit-volumetric-fire-webgl2-20261126a';
+
+// Lightweight constructors are scoped to this builder, never the shared
+// Three namespace or another room. A Hall build is synchronous.
+const THREE={...ThreeEngine};
+let lightBuild=null;
+const geometryCaps={
+  TubeGeometry:[[1,20],[3,6]],CylinderGeometry:[[3,14],[4,2]],
+  TorusGeometry:[[2,5],[3,24]],LatheGeometry:[[1,16]],
+  SphereGeometry:[[1,12],[2,8]],CapsuleGeometry:[[2,3],[3,6]],
+  CircleGeometry:[[1,24]]
+};
+const lightGeometry=Object.fromEntries(Object.entries(geometryCaps).map(([name,spec])=>[
+  name,class extends ThreeEngine[name]{
+    constructor(...args){
+      for(const [index,cap] of spec)if(typeof args[index]==='number')args[index]=Math.min(args[index],cap);
+      super(...args);
+    }
+  }
+]));
+function RoundedBoxGeometry(w,h,d,segments,radius){
+  if(!lightBuild)return new FullRoundedBoxGeometry(w,h,d,segments,radius);
+  const key=[w,h,d,radius].join('|');
+  let g=lightBuild.get(key);
+  if(!g){
+    g=new FullRoundedBoxGeometry(w,h,d,1,radius);
+    lightBuild.set(key,g);
+  }
+  return g;
+}
 
 function assetUrl(path) {
   return new URL('../assets/' + path, import.meta.url).href;
 }
 
 function bindPbrMaps(material, setId, repeat=[1,1], includeColor=false) {
+  if(lightBuild)return;
   const loader = new THREE.TextureLoader();
   const configure = (texture, colorSpace) => {
     texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
@@ -44,8 +74,10 @@ function addBoxCollider(colliders, x, y, z, width, height, depth) {
 function seeded(seed) { let n=seed>>>0; return () => ((n=(n*1664525+1013904223)>>>0)/4294967296); }
 
 function tex(draw, w=1024, h=1024, rx=1, ry=1) {
-  const c=document.createElement('canvas'); c.width=w; c.height=h;
-  draw(c.getContext('2d'),w,h);
+  const c=document.createElement('canvas');
+  const scale=lightBuild?Math.min(1,256/Math.max(w,h)):1;
+  c.width=Math.max(1,Math.round(w*scale));c.height=Math.max(1,Math.round(h*scale));
+  const ctx=c.getContext('2d');ctx.scale(scale,scale);draw(ctx,w,h);
   const t=new THREE.CanvasTexture(c); t.colorSpace=THREE.SRGBColorSpace;
   t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry); t.anisotropy=8; return t;
 }
@@ -680,7 +712,7 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
     {x:4.85,z:-4.6,rotation:-Math.PI/2,side:'leste'}
   ];
 
-  loader.load(source,gltf=>{
+  if(!lightBuild)loader.load(source,gltf=>{
     try {
       const sourceRoot=gltf.scene;
       sourceRoot.updateMatrixWorld(true);
@@ -1057,6 +1089,8 @@ function addFire(scene,animated,camera,isTouchDevice=false) {
   ember.name='leito de brasas incandescentes';
   ember.scale.set(1.55,.13,.28);ember.position.set(0,13.53,-9.25);scene.add(ember);
 
+  let volume;
+  if(!lightBuild){
   const textureLoader=new THREE.TextureLoader();
   const noise=textureLoader.load(assetUrl('fire/nzw.png'));
   noise.wrapS=noise.wrapT=THREE.RepeatWrapping;
@@ -1067,7 +1101,7 @@ function addFire(scene,animated,camera,isTouchDevice=false) {
   profile.colorSpace=THREE.NoColorSpace;
   profile.minFilter=THREE.LinearFilter;profile.magFilter=THREE.LinearFilter;
 
-  const volume=new VolumetricFire({
+  volume=new VolumetricFire({
     camera,textureNoise:noise,textureProfile:profile,
     width:3.5,height:2.1,depth:.66,
     // Smaller slices and a denser control lattice reduce the faceted edges of the flame.
@@ -1089,8 +1123,9 @@ function addFire(scene,animated,camera,isTouchDevice=false) {
     {pos:new THREE.Vector3(-.04,1.02,0),scale:new THREE.Vector3(.12,1,.055),rot:new THREE.Quaternion().setFromEuler(new THREE.Euler(0,0,-.08))}
   ]);
   scene.add(volume);
+  }
 
-  for(let i=0;i<22;i++){
+  for(let i=0;i<(lightBuild?6:22);i++){
     const mat=new THREE.MeshBasicMaterial({color:i%5===0?0xffe4a3:0xffa13b,transparent:true,opacity:.82,blending:THREE.AdditiveBlending});
     const spark=new THREE.Mesh(new THREE.SphereGeometry(.016+(i%3)*.009,10,8),mat);
     spark.name='faísca ascendente da lareira';
@@ -1117,6 +1152,7 @@ function addFire(scene,animated,camera,isTouchDevice=false) {
   return {
     fireLight:light,
     update(time){
+      if(!volume)return;
       camera.updateMatrixWorld(true);
       scene.updateMatrixWorld(true);
       volume.update(time);
@@ -1522,11 +1558,20 @@ function createWallFluteRack(scene,side,wood,brass,iron,colliders,interactables)
 }
 
 function addSideTerraceGlassDoors(scene,brass,stone,colliders,interactables) {
-  const windowGlass=new THREE.MeshPhysicalMaterial({
+  // Physical transmission redraws opaque scene into an extra render target.
+  // Keep the same glass planes/doors and use single-pass tinted glazing only
+  // on the deliberately lightweight Hall profile.
+  const windowGlass=lightBuild?new THREE.MeshStandardMaterial({
+    color:0x89958c,roughness:.42,transparent:true,opacity:.8,side:THREE.DoubleSide,
+    depthWrite:false,forceSinglePass:true
+  }):new THREE.MeshPhysicalMaterial({
     color:0x89958c,metalness:.08,roughness:.42,transmission:.025,
     thickness:.08,transparent:false,opacity:1,side:THREE.DoubleSide,depthWrite:true
   });
-  const doorGlass=new THREE.MeshPhysicalMaterial({
+  const doorGlass=lightBuild?new THREE.MeshStandardMaterial({
+    color:0xa9b7aa,roughness:.3,transparent:true,opacity:.72,side:THREE.DoubleSide,
+    depthWrite:false,forceSinglePass:true
+  }):new THREE.MeshPhysicalMaterial({
     color:0xa9b7aa,metalness:.04,roughness:.3,transmission:.1,
     thickness:.12,transparent:false,opacity:1,side:THREE.DoubleSide,depthWrite:true
   });
@@ -1688,7 +1733,7 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
   poolBed.name='bacia de pedra escura da piscina do terraço';
   poolBed.position.set(14.0,12.78,24.0);poolBed.receiveShadow=true;scene.add(poolBed);
   const water=new THREE.Mesh(new RoundedBoxGeometry(4.45,.05,7.45,8,.04),
-    new THREE.MeshPhysicalMaterial({color:0x668e94,roughness:.16,metalness:.2,transparent:true,opacity:.82,transmission:.2}));
+    new THREE.MeshPhysicalMaterial({color:0x668e94,roughness:.16,metalness:.2,transparent:true,opacity:.82,transmission:lightBuild?0:.2}));
   water.name='água da piscina do terraço';water.position.set(14.0,12.99,24.0);scene.add(water);
   for(const [x,z,w,d] of [
     [14.0,19.95,5.3,.42],[14.0,28.05,5.3,.42],[11.55,24.0,.42,8.1],[16.45,24.0,.42,8.1]
@@ -2524,7 +2569,17 @@ function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePla
   }
 }
 
-export function buildGrandSalon({
+export function buildGrandSalon(config) {
+  if(!config.lightHall)return buildHall(config);
+  lightBuild=new Map();
+  Object.assign(THREE,lightGeometry);
+  try{return buildHall(config);}
+  finally{
+    for(const name of Object.keys(lightGeometry))THREE[name]=ThreeEngine[name];
+    lightBuild=null;
+  }
+}
+function buildHall({
   THREE: T,
   scene,
   animated=[],
@@ -2535,14 +2590,14 @@ export function buildGrandSalon({
   interactables=[],
   groundSurfaces=[]
 }) {
-  if(mobileGeometryBudget)hallRoundedByRoot.set(scene,new Map());
+  if(mobileGeometryBudget&&!lightBuild)hallRoundedByRoot.set(scene,new Map());
   const stone=stoneMaterial();
   stone.color.set(0xe3cfaa); // limestone remains warm under the local PBR maps
   const walnut=woodMaterial();
   const marble=marbleMaterial();
   const brass=new T.MeshStandardMaterial({color:0xb78d4f,metalness:.72,roughness:.29});
   const pale=new T.MeshStandardMaterial({color:0xd3c09a,roughness:.9});
-  const floorMaterial=new T.MeshStandardMaterial({color:0xffffff,roughness:.72});
+  const floorMaterial=new T.MeshStandardMaterial({color:lightBuild?0xe3cfaa:0xffffff,map:lightBuild?stone.map:null,roughness:.72});
 
   // Real PBR maps from CC0 Poly Haven / ambientCG sets, kept local in the project.
   bindPbrMaps(stone,'tile-limestone-beige',[2.2,1.7],false);
@@ -2715,8 +2770,8 @@ export function buildGrandSalon({
   // Fallback sofa proportions match the physical Poly Haven model. It disappears only
   // after the local GLB has loaded successfully.
   const sofaFallbacks=[
-    createSofa(scene,-4.35,-4.6,Math.PI/2,upholstery,darkWood,brass),
-    createSofa(scene,4.35,-4.6,-Math.PI/2,upholstery,darkWood,brass)
+    createSofa(scene,lightBuild?-4.85:-4.35,-4.6,Math.PI/2,upholstery,darkWood,brass),
+    createSofa(scene,lightBuild?4.85:4.35,-4.6,-Math.PI/2,upholstery,darkWood,brass)
   ];
   loadSofaAssets(scene,sofaFallbacks,colliders,interactables);
 

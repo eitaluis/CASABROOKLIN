@@ -14,7 +14,7 @@ import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=wil
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-mobile-niches-20261211a';
-import { buildGrandSalon } from './grand-salon.js?v=grand-salon-mobile-budget-20261211a';
+import { buildGrandSalon } from './grand-salon.js?v=grand-salon-light-entry-20261211a';
 import { buildTrainingRoom } from './training-room.js?v=training-bridge-20261211a-hi-nehm-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
@@ -40,6 +40,8 @@ const canvas=document.getElementById('scene');
 const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820;
 // The balanced profile avoids large SSAO/bloom/shadow buffers by default.
 // The original cinematic rendering remains an explicit desktop opt-in.
+// Explicit opt-out is for inspection only; no automatic upgrade/reload.
+const lightHall=isTouchDevice && new URLSearchParams(location.search).get('hall')!=='full';
 const cinematicQuality = !isTouchDevice && new URLSearchParams(location.search).get('quality') === 'high';
 let graphicsDegraded = false;
 let graphicsContextLost = false;
@@ -192,9 +194,13 @@ const exterior = buildExterior({
 const waterfrontEnvironment = buildWaterfrontEnvironment({
   THREE, scene, isTouchDevice, brickTexture: brick
 });
+const hallWindowDetail=lightHall?waterfrontEnvironment.children
+  .filter(node=>node.isMesh&&/^(?:janela|friso|rebaixo|quebra-sol|beiral|cornija|marcação de faixa|pilastra vertical da fachada|embasamento de cantaria|escada vertical de incêndio|corrimão da escada de incêndio|patamar de escada de incêndio|guarda-corpo .*escada de incêndio)/i.test(node.name))
+  .map(node=>({node,mask:node.layers.mask})):[];
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   zone: activeRoomName,
+  hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
   pixelRatio: renderer.getPixelRatio(),
   renderProfile: graphicsDegraded ? "recovery" : mobileResolution?.tier ?? "desktop",
@@ -219,6 +225,7 @@ function activateRoom(name) {
   activeRoomName = name;
   waterfrontEnvironment.visible = name !== 'library' && name !== 'training';
   for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
+  if(lightHall)for(const item of hallWindowDetail) item.node.layers.mask=name==='hall'?(item.mask&~1):item.mask;
   portalRoot.visible = name === 'hall' || name === 'training';
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
   renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
@@ -294,7 +301,7 @@ function ensureRoom(name) {
   }
   if (name === 'hall' && !grandSalon) {
     grandSalon = buildGrandSalon({
-      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, colliders, interactables, groundSurfaces
+      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, lightHall, colliders, interactables, groundSurfaces
     });
     fireLight = grandSalon.fireLight;
     stairRamps.push(...(grandSalon.stairRamps || []));
@@ -566,7 +573,7 @@ const controller = createThirdPersonController({
     syncNavTarget(name);
     const notices = {
       dock: 'Margem do Brooklyn — do lado de fora, o que se vê é apenas o antigo galpão industrial.',
-      hall: 'Grande Salão — quatro alturas, três níveis de balcões e Tot ao centro.',
+      hall: lightHall ? 'Grande Salão · modo leve para celular.' : 'Grande Salão — quatro alturas, três níveis de balcões e Tot ao centro.',
       library: 'Biblioteca subterrânea — câmara circular escavada na rocha.',
       bedroom: 'Quarto de Carter — suíte moderna com kitchenette, banheiro e deck panorâmico sobre o East River.',
       training: 'Sala de Treinamento — quadra, cestas solares de Rá e desafios mágicos.'

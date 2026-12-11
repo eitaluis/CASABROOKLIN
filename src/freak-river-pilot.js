@@ -1,8 +1,9 @@
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-river-20261211a';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,RIVER_ROUTE,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-river-20261211a';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-manual-river-20261211a';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-manual-river-20261211a';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true}) {
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
+  let returnPath=null, returnStall=0, previewOwns=false;
   let flightObstacles=[];
   const target=new THREE.Vector3(), eye=new THREE.Vector3(), seatPoint=new THREE.Vector3(), forward=new THREE.Vector3();
   const toVector=p=>new THREE.Vector3(p.x,p.y,p.z);
@@ -28,13 +29,14 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     validateDockAndReturn: ({hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw),
     validateWalkingExit: (point,{hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw)&&clearWalkingExit(point,colliders),
     readExit:()=>WALKING_EXIT,
-    readNearbyDock:()=>bridge.snapshot().phase==='flight'&&routeLeg>=RIVER_ROUTE.length?MOORING:null,
+    readNearbyDock:()=>bridge.snapshot().phase==='flight'&&returnPath&&routeLeg>=returnPath.length?MOORING:null,
     claimCarterAndFreakControls(){
-      if(!canBoardCarter()||freak.beginTow(towOwner)!==true)return false;
-      if(!character.sitDown?.()){freak.endTow(towOwner);return false;}
+      if(!canBoardCarter()||(!previewOwns&&freak.beginTow(towOwner)!==true))return false;
+      if(!character.sitDown?.()){if(!previewOwns)freak.endTow(towOwner);return false;}
+      previewOwns=false;
       character.lookAt?.(null);
       controller.setLocked(true);
-      routeLeg=0;tripStarted=false;cameraSet=false;
+      routeLeg=0;tripStarted=false;cameraSet=false;returnPath=null;returnStall=0;
       return true;
     },
     restoreCarterAndFreakControls(exit){
@@ -44,7 +46,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       if(escape)controller.placeAt(escape,escape.clone().add(new THREE.Vector3(1,0,0)));
       // Never leave a canceled seating callback/control lock behind on teleport.
       if(!character.standFromSeat?.(()=>controller.setLocked(false))) controller.setLocked(false);
-      routeLeg=0;tripStarted=false;cameraSet=false;
+      routeLeg=0;tripStarted=false;cameraSet=false;returnPath=null;returnStall=0;
     },
     hasCurrentRoomOwnership:()=>controller.zone==='dock',
     applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,moored,wingMotion}){
@@ -54,15 +56,17 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       target.copy(seatPoint).add(forward.set(-Math.sin(flightYaw),0,-Math.cos(flightYaw)));
       character.faceTarget?.(target);
       freak.setTowPose(towOwner,{position:puller,yaw:flightYaw,wingMotion:wingMotion??'flap'});
-      eye.set(hull.x+Math.sin(flightYaw)*7.8,hull.y+4.25,hull.z+Math.cos(flightYaw)*7.8);
+      // An offset chase lets the driver read Freak, both cables and the bow.
+      eye.set(hull.x+Math.sin(flightYaw)*7.35-Math.cos(flightYaw)*3.4,hull.y+3.95,
+        hull.z+Math.cos(flightYaw)*7.35+Math.sin(flightYaw)*3.4);
       if(!cameraSet){camera.position.copy(eye);cameraSet=true;}
       else camera.position.lerp(eye,1-Math.exp(-6*dt));
-      target.set(hull.x-Math.sin(flightYaw)*2.8,hull.y+1.5,hull.z-Math.cos(flightYaw)*2.8);
+      target.set(hull.x-Math.sin(flightYaw)*3.3,hull.y+1.72,hull.z-Math.cos(flightYaw)*3.3);
       camera.lookAt(target);
     },
     updateTowFromExistingAnchors(){},
     onTransportState(event){
-      if(event==='flight') toast('Freak segue sobre o East River. A canoa volta ao atracadouro pela mesma margem.');
+      if(event==='flight') toast('Você pilota sobre o East River. Interaja para voltar à doca.');
       if(event==='docked') toast('Canoa atracada. Interaja para desembarcar em terra firme.');
       if(event==='takeoff-obstructed'||event==='landing-obstructed') toast('Passagem obstruída. A canoa mantém a posição segura.');
     }
@@ -83,25 +87,52 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       tripStarted=true; // A failed launch should offer a dry exit, not trap Carter on board.
       return 'A saída está obstruída. Interaja para desembarcar.';
     }
-    return 'Freak mantém o curso e retorna à margem do Brooklyn.';
+    if(s.phase==='flight'&&!returnPath){returnPath=riverReturnWaypoints(s.pose);routeLeg=0;returnStall=0;return 'Freak iniciou o retorno assistido à doca.';}
+    return returnPath?'Retorno assistido à doca em andamento.':'Freak prepara a canoa para o voo.';
   }
-  function update(frameDt){
+  function update(frameDt,input={}) {
     dt=frameDt;
     let s=bridge.snapshot();
     if(!s.occupied)return s;
-    if(s.phase==='flight'&&routeLeg<RIVER_ROUTE.length&&reachedWaypoint(s.pose,RIVER_ROUTE[routeLeg]))routeLeg++;
-    if(s.phase==='flight'&&routeLeg>=RIVER_ROUTE.length)bridge.interact();
-    s=bridge.update(dt,{waypoint:RIVER_ROUTE[routeLeg]});
+    if(s.phase==='flight'&&returnPath&&routeLeg<returnPath.length&&reachedWaypoint(s.pose,returnPath[routeLeg]))routeLeg++;
+    if(s.phase==='flight'&&returnPath&&routeLeg>=returnPath.length)bridge.interact();
+    const before=s.pose;
+    const waypoint=returnPath?.[routeLeg];
+    s=bridge.update(dt,waypoint?{waypoint}:returnPath?{hold:true}:{manual:true,...input});
+    if(returnPath&&s.phase==='flight'){
+      const moved=Math.hypot(s.pose.hull.x-before.hull.x,s.pose.hull.y-before.hull.y,s.pose.hull.z-before.hull.z);
+      const turned=Math.abs(Math.sin(s.pose.yaw-before.yaw));
+      returnStall=moved>.0001||turned>.0001?0:returnStall+dt;
+      if(returnStall>1.6){returnPath=null;toast('Retorno interrompido por uma obstrução. Você voltou a pilotar.');}
+    }
     if(s.occupied)character.updateFallback?.(dt,0);
     return s;
+  }
+
+  function preview({allowed=true}={}){
+    const p=controller.getPosition();
+    const nearby=allowed&&!isRiding()&&controller.zone==='dock'&&
+      p.x>=21&&p.x<=30.5&&p.z>=30&&p.z<=51&&Math.abs(p.y)<1.6;
+    if(!nearby){if(previewOwns){freak.endTow(towOwner);previewOwns=false;}return;}
+    if(!rigReady()){freak.prepareTow?.();return;}
+    if(!previewOwns)previewOwns=freak.beginTow(towOwner)===true;
+    // Lift the waiting rig above the opaque quay coping, so the player can
+    // actually see Freak from dry footing without needing to board first.
+    if(previewOwns)freak.setTowPose(towOwner,{
+      position:{x:MOORING.x+2.65,y:MOORING.y+3.55,z:MOORING.z+5.15},
+      yaw:MOORING.yaw,wingMotion:'flap'
+    });
   }
   function prompt(){
     const s=bridge.snapshot();
     if(s.phase==='boarded')return tripStarted?'E / INTERAGIR · desembarcar':'E / INTERAGIR · decolar';
-    if(s.occupied)return 'FREAK · sobrevoo do East River e retorno à margem';
+    if(s.phase==='flight'&&!returnPath)return 'FREAK · W/A/S/D · ESPAÇO/SHIFT · E / INTERAGIR para voltar à doca';
+    if(s.occupied)return returnPath?'FREAK · retorno assistido à doca':'FREAK · decolando';
     return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':'E / INTERAGIR · examinar barco de Freak';
   }
   const cancelAtDock = () => bridge.snapshot().phase==='boarded' && bridge.interact();
+  const isPreviewing=()=>previewOwns;
+  const isManual=()=>bridge.snapshot().phase==='flight'&&!returnPath;
   const refreshTow = () => { if (isRiding()) boat.setTowEndpoint(freak.getCarriageTowPoint()); };
-  return {isRiding,interact,update,prompt,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
+  return {isRiding,isManual,isPreviewing,interact,update,preview,prompt,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
 }

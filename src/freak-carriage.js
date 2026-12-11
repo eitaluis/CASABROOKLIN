@@ -79,6 +79,7 @@ export function createFreakCarriage({
       rise=(q.y-pose.y)/dt;pose=q;return;
     }
     if(phase!=='flight')return;
+    if(input.hold){speed=rise=0;return;}
     if (pt(input.waypoint)) {
       const target=input.waypoint, dx=target.x-pose.x, dz=target.z-pose.z;
       const distance=length(pose,target);
@@ -92,18 +93,24 @@ export function createFreakCarriage({
       return;
     }
     const forward=norm(input.throttle), steer=norm(input.steer), lift=norm(input.lift);
-    const desiredSpeed=5+forward*5;
+    const desiredSpeed=input.manual ? Math.max(0,forward)*8.5 : 5+forward*5;
     speed=mix(speed,desiredSpeed,1-Math.exp(-1.9*dt));
     rise=mix(rise,lift*3.1,1-Math.exp(-3*dt));
     const yaw=angle(pose.yaw-steer*1.05*dt);
+    const floor=input.manual ? Math.max(bounds.y[0],Math.min(pose.y,2.65)) : bounds.y[0];
+    const ceiling=input.manual ? Math.min(bounds.y[1],7.8) : bounds.y[1];
     const q={
-      x:pose.x-Math.sin(yaw)*speed*dt,y:clamp(pose.y+rise*dt,bounds.y[0],bounds.y[1]),
+      x:pose.x-Math.sin(yaw)*speed*dt,y:clamp(pose.y+rise*dt,floor,ceiling),
       z:pose.z-Math.cos(yaw)*speed*dt,yaw,
     };
     if(check(pose,q)){rise=(q.y-pose.y)/dt;pose=q;return;}
     const turnOnly={...pose,y:q.y,yaw};
     if(check(pose,turnOnly)){rise=(turnOnly.y-pose.y)/dt;pose=turnOnly;speed=0;}
-    else {speed=rise=0;}
+    else {
+      const climbOnly={...pose,y:q.y};
+      if(input.manual&&check(pose,climbOnly)){rise=(climbOnly.y-pose.y)/dt;pose=climbOnly;speed=0;}
+      else {speed=rise=0;}
+    }
   }
   function update(dt,input={}){
     let left=clamp(Number.isFinite(dt)?dt:0,0,.12);

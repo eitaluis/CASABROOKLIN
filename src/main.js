@@ -20,7 +20,7 @@ import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-river-20261211a';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-manual-river-20261211a';
 import { createMagicSystem } from './magic-system.js?v=hi-nehm-20261211a';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-falcon-poses-ndah-snap-20261211a';
@@ -736,7 +736,7 @@ function falconSafeDock(p,zone){
   return zone==='dock'&&Math.abs(p.y)<=.08&&p.x>=-26&&p.x<=28&&p.z>=20&&p.z<=55&&falconPointClear(p,{...p,y:p.y+.95},.60);
 }
 function falconControlState(){
-  const stick=controller.sampleMovementStick();
+  const stick=controller.sampleMovementStick?.() || {forward:0,turn:0};
   const k=(a,b)=>Number(falconKeys.has(a)||falconKeys.has(b));
   return { forward:stick.forward+k('KeyW','ArrowUp')-k('KeyS','ArrowDown'),
     turn:stick.turn+k('KeyD','ArrowRight')-k('KeyA','ArrowLeft'),
@@ -792,7 +792,11 @@ falconSpell=createCarterFalconSpell({
   }
 });
 falconTouch?.addEventListener('click',toggleFalconInteraction);
-document.getElementById('falconLand')?.addEventListener('click',toggleFalconInteraction);
+const airLandButton=document.getElementById('falconLand');
+airLandButton?.addEventListener('click',()=>{
+  if(freakRiverPilot?.isRiding()) return toast(freakRiverPilot.interact());
+  toggleFalconInteraction();
+});
 for(const [id,dir] of [['falconUp',1],['falconDown',-1]]) {
   const btn=document.getElementById(id);
   btn?.addEventListener('pointerdown',event=>{
@@ -809,6 +813,9 @@ window.addEventListener('keydown',event=>{
     event.preventDefault();event.stopImmediatePropagation();
     if(!event.repeat)toggleFalconInteraction();
     return;
+  }
+  if(freakRiverPilot?.isManual()&&flightKeys.has(event.code)){
+    event.preventDefault();falconKeys.add(event.code);event.stopImmediatePropagation();return;
   }
   if(!falconSpell.active||event.code==='Escape')return;
   if(flightKeys.has(event.code)){event.preventDefault();falconKeys.add(event.code);}
@@ -865,6 +872,7 @@ function interactWithNearby() {
   let nearestDistance = Infinity;
   for (const item of interactables) {
     if ((item.kind === 'house-resident'||item.kind==='hi-nehm-demo') && !item.isAvailable?.()) continue;
+    if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     const distance = p.distanceTo(item.position);
     if (distance <= item.radius && distance < nearestDistance) {
       nearest = item;
@@ -1024,6 +1032,7 @@ function drawMap() {
   g.fillStyle = '#e7dec9'; g.font = '8px DM Sans'; g.fillText('VOCÊ', mx + 8, my + 3);
 }
 
+let wasSteeringFreak=false;
 let lastTrainingHeartbeat = -Infinity;
 let lastTrainingPhase = '';
 const renderScene = () => renderer.render(scene, camera);
@@ -1035,10 +1044,21 @@ function animate() {
   const dt = Math.min(frameDelta, 0.04);
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
-  if(ridingFreak) freakRiverPilot.update(dt);
+  const steeringFreak = freakRiverPilot.isManual();
+  if(steeringFreak!==wasSteeringFreak){falconKeys.clear();falconClimb=0;wasSteeringFreak=steeringFreak;}
+  if(falconPager){
+    const falconFlying=['flight','landing','reverting'].includes(falconSpell?.phase);
+    falconPager.hidden=!steeringFreak&&!falconFlying;
+    falconPager.setAttribute('aria-label',steeringFreak?'Controles da canoa':'Controles do falcão');
+    if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
+  }
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
-  if(ridingFreak)movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
+  if(ridingFreak){
+    const input=falconControlState();
+    freakRiverPilot.update(dt,{throttle:input.forward,steer:input.turn,lift:input.vertical});
+    movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
+  }
   else if (falconSpell?.active && !['concentrating','takeoff'].includes(falconSpell.phase)) {
     character.updateFallback(dt,0);
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
@@ -1084,6 +1104,7 @@ function animate() {
     ? trainingRoom.update(time, dt, controller.getPosition(), controller.getForward()) : null;
   if (trainingMessage) toast(trainingMessage);
   staffLeopard?.update(dt, controller.getPosition(), controller.getForward(), controller.zone);
+  freakRiverPilot.preview({allowed:!falconSpell?.active});
   freakBot.update(dt, controller.getPosition(), controller.zone);
   if(ridingFreak) freakRiverPilot.refreshTow();
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
@@ -1117,6 +1138,7 @@ function animate() {
   for (const item of interactables) {
     if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident') continue;
     if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
+    if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     const distance = controller.getPosition().distanceTo(item.position);
     if (distance <= item.radius && distance < nearbyTrainingDistance) {
       nearbyTrainingItem = item;
@@ -1124,7 +1146,7 @@ function animate() {
     }
   }
   if(ridingFreak){
-    interactionPrompt.textContent=freakRiverPilot.prompt().replaceAll('E / INTERAGIR',isTouchDevice?'TOQUE · INTERAGIR':'E / INTERAGIR');
+    interactionPrompt.textContent=isTouchDevice&&steeringFreak?'FREAK · joystick para pilotar · SUBIR / DESCER · VOLTAR':freakRiverPilot.prompt().replaceAll('E / INTERAGIR',isTouchDevice?'TOQUE · INTERAGIR':'E / INTERAGIR');
     interactionPrompt.hidden=false;
     const interactButton = document.getElementById('interactButton');
     if(interactButton && isTouchDevice) interactButton.hidden=false;

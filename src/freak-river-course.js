@@ -1,4 +1,4 @@
-import { createFreakCarriage } from './freak-carriage.js?v=freak-river-20261211a';
+import { createFreakCarriage } from './freak-carriage.js?v=freak-manual-river-20261211a';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
 // (deck near z=112); neither crossing the river nor city overflight is enabled.
@@ -56,6 +56,20 @@ export function sweepRiverAssembly(from,to,colliders) {
     if(!clearAssembly(a,colliders))return false;
   }
   return true;
+}
+
+// A home command first rises in place, then crosses open water, aligns over
+// the river before approaching the original slip. No hard repositioning.
+export function riverReturnWaypoints(pose) {
+  const { x,y,z }=pose.hull;
+  const clearance=Math.max(y,4.5);
+  return [
+    {x,y:clearance,z,yaw:pose.yaw},
+    {x:46,y:clearance,z:43,yaw:pose.yaw},
+    {x:46,y:4.8,z:37,yaw:Math.PI},
+    {x:39,y:4.2,z:36,yaw:Math.PI},
+    {x:33.4,y:3.05,z:41.1,yaw:Math.PI}
+  ];
 }
 
 export function clearWalkingExit(point, colliders) {

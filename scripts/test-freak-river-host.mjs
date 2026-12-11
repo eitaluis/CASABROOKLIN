@@ -30,12 +30,23 @@ assert.match(pilot.interact(),/seguro/);assert.equal(lock,false);assert.equal(to
 outlet=true;seatAvailable=false;
 assert.match(pilot.interact(),/seguro/);assert.equal(lock,false);assert.equal(towed,null);
 seatAvailable=true;
+pilot.preview();assert.ok(towed,'dock preview claims rig without walking lock');assert.equal(lock,false);
 assert.match(pilot.interact(),/acomoda/);assert.equal(lock,true);assert.ok(towed);
 assert.equal(pilot.cancelAtDock(),true);assert.equal(lock,false);assert.equal(towed,null);
 assert.match(pilot.interact(),/acomoda/);
 assert.match(pilot.interact(),/deixa a água/);
 assert.equal(pilot.cancelAtDock(),false);
 const phases=new Set();
+for(let i=0;i<70&&pilot.snapshot().phase==='takeoff';i++)phases.add(pilot.update(1/30).phase);
+assert.equal(pilot.isManual(),true);
+const initial=pilot.snapshot().pose;
+for(let i=0;i<36;i++)pilot.update(1/30,{throttle:0,steer:-1,lift:1});
+assert.ok(pilot.snapshot().pose.hull.y>initial.hull.y+.4,'lift responds before any route');
+assert.notEqual(pilot.snapshot().pose.yaw,initial.yaw,'steer changes heading');
+for(let i=0;i<80;i++)pilot.update(1/30,{throttle:1,steer:0,lift:0});
+assert.ok(Math.abs(pilot.snapshot().pose.hull.x-initial.hull.x)>3,'forward thrust controls travel');
+assert.match(pilot.interact(),/retorno assistido/);
+assert.equal(pilot.isManual(),false);
 for(let i=0;i<3000;i++){
  const s=pilot.update(1/30);phases.add(s.phase);
  if(phases.has('flight')&&s.phase==='boarded')break;

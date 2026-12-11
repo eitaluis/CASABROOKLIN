@@ -5,7 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Cabeça, mandíbula, pescoço e penas das asas: partes extraídas por pesos de skin
 // do Peregrine Falcon, Vinish.dev. O pássaro inteiro não é exibido.
 const LION_URL = './assets/models/vinish-lion-freak.glb';
-const FALCON_PARTS_URL = './assets/models/vinish-peregrine-head-and-dorsal-wings.glb?v=freak-assembly-rig-correction-20261130a';
+const FALCON_PARTS_URL = './assets/models/vinish-freak-head-and-dorsal-wings-native-bind.glb?v=freak-native-bind-20261211a';
 const LION_CREDIT = '"Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0.';
 const FALCON_CREDIT = '"Peregrine Falcon" by vinish.dev (https://vinish.dev/free-3d-models/eagles-hawks-and-owls), CC BY 4.0. Head/neck and dorsal feather geometry extracted by vertex skin weights; adapted for CASABROOKLIN.';
 const FALCON_PARTS_SCALE = 1.55;
@@ -42,6 +42,12 @@ export function createFreakCompanion({
   let headPivot = null;
   let jawPivot = null;
   let headAssemblySocket = null;
+  let wingMounts = [];
+  let carriagePose = null;
+  let carriageFlightInset = 0;
+  const towPoint = new THREE.Vector3();
+  const wingTarget = new THREE.Vector3();
+  const wingPoint = new THREE.Vector3();
   let falconBasePosition = null;
   let loaded = false;
   let failed = false;
@@ -185,13 +191,67 @@ export function createFreakCompanion({
     if (!headAssemblySocket || !headPivot || !lionHeadNode) return;
     root.updateMatrixWorld(true);
     const targetWorld = lionHeadNode.getWorldPosition(new THREE.Vector3());
-    targetWorld.add(new THREE.Vector3(0, 0.04, 0.12).applyQuaternion(root.quaternion));
+    targetWorld.add(new THREE.Vector3(0, 0.07, 0.235).applyQuaternion(root.quaternion));
     const socketParent = headAssemblySocket.parent;
     socketParent.updateWorldMatrix(true, false);
     const targetLocal = socketParent.worldToLocal(targetWorld);
     const scaledHeadPivotOffset = headPivot.position.clone().multiplyScalar(headAssemblySocket.scale.x);
     headAssemblySocket.position.copy(targetLocal.sub(scaledHeadPivotOffset));
+    for (const { bone, socket, torso, torsoAnchor } of wingMounts) {
+      // Track the lion's animated shoulder, not the original bird's global
+      // flight motion. Native wing rotations/weights and all clip data stay intact.
+      torso.localToWorld(wingTarget.copy(torsoAnchor));
+      socket.parent.worldToLocal(wingTarget);
+      socket.position.copy(wingTarget.sub(bone.position));
+    }
     falconModel?.updateMatrixWorld(true);
+    for (const { socket, torso, seam } of wingMounts) {
+      if (!seam) continue;
+      // Pin a real weighted vertex at the feather root; the skinned mesh's
+      // seam is offset from the publisher bird's mathematical pivot.
+      seam.mesh.getVertexPosition(seam.index, wingPoint).applyMatrix4(seam.mesh.matrixWorld);
+      wingTarget.copy(seam.anchor);
+      wingTarget.y -= carriageFlightInset;
+      wingTarget.x -= Math.sign(wingTarget.x) * carriageFlightInset * 0.22;
+      torso.localToWorld(wingTarget);
+      socket.parent.worldToLocal(wingTarget);
+      socket.parent.worldToLocal(wingPoint);
+      socket.position.add(wingTarget.sub(wingPoint));
+    }
+    falconModel?.updateMatrixWorld(true);
+  }
+
+  function chooseWingSeam(bone, torso, meshes, sign) {
+    const boneWorld = bone.getWorldPosition(new THREE.Vector3());
+    const inverseRoot = root.matrixWorld.clone().invert();
+    const boneRoot = boneWorld.applyMatrix4(inverseRoot);
+    let best = null, bestScore = Infinity;
+    const meshPoint = new THREE.Vector3();
+    const local = new THREE.Vector3();
+    for (const mesh of meshes) {
+      const { skinIndex, skinWeight } = mesh.geometry.attributes;
+      if (!skinIndex || !skinWeight) continue;
+      const directions = new Set();
+      bone.traverse(node => { const i = mesh.skeleton.bones.indexOf(node); if (i >= 0) directions.add(i); });
+      const seen = new Set(), index = mesh.geometry.index;
+      for (let k = 0, count = index?.count ?? skinIndex.count; k < count; k++) {
+        const i = index?.getX(k) ?? k;
+        if (seen.has(i)) continue;
+        seen.add(i);
+        let support=0;
+        for (let c=0;c<4;c++) if (directions.has(skinIndex.getComponent(i,c))) support += skinWeight.getComponent(i,c);
+        if (support < .92) continue;
+        mesh.getVertexPosition(i, meshPoint).applyMatrix4(mesh.matrixWorld);
+        local.copy(meshPoint).applyMatrix4(inverseRoot);
+        if (local.x * sign < .08) continue;
+        const score = local.distanceToSquared(boneRoot);
+        if (score < bestScore) {
+          bestScore = score;
+          best = { mesh, index:i, anchor:torso.worldToLocal(meshPoint.clone()) };
+        }
+      }
+    }
+    return best;
   }
 
   function attachFalconParts(gltf) {
@@ -227,21 +287,41 @@ export function createFreakCompanion({
     recolorFalconParts(falconModel);
     falconModel.scale.setScalar(FALCON_PARTS_SCALE);
 
-    const dorsalWingMeshes = skinnedMeshes.filter(node => /DorsalWings/i.test(node.name));
-    const falconHeadMeshes = skinnedMeshes.filter(node => /FalconHead/i.test(node.name));
-    if (dorsalWingMeshes.length !== 1 || falconHeadMeshes.length !== 1) {
-      failLoad('O GLB extraído não contém exatamente uma malha skinned para cabeça e outra para asas dorsais.', {
-        headMeshes: falconHeadMeshes.length,
-        dorsalWingMeshes: dorsalWingMeshes.length
+    // glTF has one named node per logical part, but Three splits each material
+    // primitive into its own SkinnedMesh under that node. Validate parts rather
+    // than rejecting multi-material skins (head has five; wings have two).
+    const collectSkinnedParts = partName => {
+      const parts = [];
+      falconModel.traverse(node => {
+        if (node.name !== partName) return;
+        const meshes = [];
+        node.traverse(child => {
+          if (child.isSkinnedMesh && child.skeleton?.bones?.length
+            && child.geometry?.getAttribute('skinIndex') && child.geometry?.getAttribute('skinWeight')) {
+            meshes.push(child);
+          }
+        });
+        parts.push(meshes);
+      });
+      return parts;
+    };
+    const dorsalWingParts = collectSkinnedParts('FreakDorsalWings');
+    const falconHeadParts = collectSkinnedParts('FreakFalconHead');
+    if (dorsalWingParts.length !== 1 || falconHeadParts.length !== 1
+      || !dorsalWingParts[0].length || !falconHeadParts[0].length) {
+      failLoad('O GLB extraído não contém os dois nós skinned esperados para cabeça e asas dorsais.', {
+        headPrimitives: falconHeadParts.map(meshes => meshes.length),
+        dorsalWingPrimitives: dorsalWingParts.map(meshes => meshes.length)
       });
       return;
     }
+    root.userData.partPrimitives = {head: falconHeadParts[0].length, wings: dorsalWingParts[0].length};
     root.add(falconModel);
 
     // Align the falcon skull to the animated Lion head pivot.
     root.updateMatrixWorld(true);
     const targetWorld = lionHeadNode.getWorldPosition(new THREE.Vector3());
-    targetWorld.add(new THREE.Vector3(0, 0.04, 0.12).applyQuaternion(root.quaternion));
+    targetWorld.add(new THREE.Vector3(0, 0.07, 0.235).applyQuaternion(root.quaternion));
     const sourceWorld = head.getWorldPosition(new THREE.Vector3());
     const targetLocal = root.worldToLocal(targetWorld.clone());
     const sourceLocal = root.worldToLocal(sourceWorld.clone());
@@ -260,10 +340,9 @@ export function createFreakCompanion({
       return socket;
     }
 
-    // The currently vendored extracted GLB already has the old rest-pose
-    // offset baked into Wing_Arm_L/R (glTF Y -0.48, Z -0.10). Compensate it
-    // before applying a single dorsal placement of (0, +0.08, -0.42).
-    const wingSocketOffset = [0, 0.56, -0.32];
+    // This derivative keeps the native bind + clip data, with no baked wing
+    // translation. Seed a symmetrical shoulder fit, then pin the true wing roots.
+    const wingSocketOffset = [0.12, 0.01, -0.55];
     headAssemblySocket = insertBoneSocket(
       head, 'Freak Falcon Head Assembly Socket', [0, 0, 0], 1.25
     );
@@ -271,7 +350,7 @@ export function createFreakCompanion({
       wingArmLeft, 'Freak Left Dorsal Wing Socket', wingSocketOffset
     );
     const rightWingSocket = insertBoneSocket(
-      wingArmRight, 'Freak Right Dorsal Wing Socket', wingSocketOffset
+      wingArmRight, 'Freak Right Dorsal Wing Socket', [-wingSocketOffset[0], wingSocketOffset[1], wingSocketOffset[2]]
     );
     root.updateMatrixWorld(true);
     headPivot = head;
@@ -281,8 +360,8 @@ export function createFreakCompanion({
       head: headAssemblySocket.name,
       leftWing: leftWingSocket.name,
       rightWing: rightWingSocket.name,
-      legacyWingOffsetCompensated: true,
-      combinedDorsalOffset: [0, 0.08, -0.42]
+      nativeBindPreserved: true,
+      pinnedToAnimatedLionShoulders: true
     };
     root.userData.falconSourceMeshes = skinnedMeshes.map(mesh => mesh.name);
     syncFalconHeadToLion();
@@ -290,7 +369,7 @@ export function createFreakCompanion({
     // Animações nativas do Peregrine controlam cabeça, pescoço, mandíbula e
     // penas individuais. Os wrappers dos ossos mantêm os pesos e os tracks originais,
     // enquanto corrigem o encaixe da cabeça e das raízes das asas no corpo leonino.
-    // Fly/Glide continuam fora do escopo atual.
+    // Fly/Glide can only be driven by an opt-in verified carriage adapter.
     falconMixer = new THREE.AnimationMixer(falconModel);
     const idle = findClip(gltf.animations || [], 'idle');
     const walk = findClip(gltf.animations || [], 'walk');
@@ -298,7 +377,20 @@ export function createFreakCompanion({
     if (idle) falconActions.idle = falconMixer.clipAction(idle);
     if (walk) falconActions.walk = falconMixer.clipAction(walk);
     if (call) falconActions.call = falconMixer.clipAction(call);
+    for (const id of ['fly','glide']) {
+      const clip = findClip(gltf.animations || [], id);
+      if (clip) falconActions[id] = falconMixer.clipAction(clip);
+    }
     playFalcon('idle', 0);
+    falconMixer.update(0);
+    syncFalconHeadToLion();
+    const torso = model.getObjectByName('Lion') || model;
+    wingMounts = [[wingArmLeft, leftWingSocket, 1], [wingArmRight, rightWingSocket, -1]].map(([bone, socket, sign]) => ({
+      bone, socket, torso, torsoAnchor: torso.worldToLocal(bone.getWorldPosition(new THREE.Vector3())),
+      seam: chooseWingSeam(bone, torso, dorsalWingParts[0], sign)
+    }));
+    root.userData.weightedSeams = wingMounts.map(mount => mount.seam?.index ?? null);
+    syncFalconHeadToLion();
 
     preserveLionManeOnly();
     loaded = true;
@@ -363,6 +455,7 @@ export function createFreakCompanion({
     position: root.position,
     radius: 4.6,
     onInteract: () => {
+      if (carriagePose) return 'Freak está ligado ao barco.';
       requestAssets();
       if (!loaded) return failed ? 'Freak não conseguiu carregar os modelos locais.' : 'Freak ainda está se formando.';
       reactionTime = 2.7;
@@ -387,8 +480,75 @@ export function createFreakCompanion({
     );
   }
 
+
+  function towRigReady() {
+    return loaded && !disposed && Boolean(falconActions.fly && falconActions.glide)
+      && wingMounts.length === 2 && wingMounts.every(mount => mount.seam);
+  }
+
+  function canTow(owner) {
+    return towRigReady() && (!carriagePose || carriagePose.owner === owner);
+  }
+
+  function prepareTow() {
+    if (disposed || failed) return false;
+    requestAssets();
+    return true;
+  }
+
+  function beginTow(owner) {
+    if (owner == null || carriagePose || !canTow(owner)) return false;
+    const previous = { position:root.position.clone(), yaw:root.rotation.y, following };
+    carriagePose = { owner, previous, wingMotion:null };
+    return true;
+  }
+
+  function setTowPose(owner,{position, yaw, wingMotion = null} = {}) {
+    if (!carriagePose || carriagePose.owner !== owner || !towRigReady() || !position
+      || ![position.x, position.y, position.z, yaw].every(Number.isFinite)
+      || ![null, 'flap', 'glide'].includes(wingMotion)) return false;
+    carriagePose.wingMotion = wingMotion;
+    root.position.set(position.x,position.y,position.z);
+    // Game motion yaw 0 => -Z, while the approved asset faces +Z at zero.
+    root.rotation.y = yaw + Math.PI;
+    return true;
+  }
+
+  function endTow(owner) {
+    if (!carriagePose || carriagePose.owner !== owner) return false;
+    const previous = carriagePose.previous;
+    root.position.copy(previous.position);
+    root.rotation.y = previous.yaw;
+    following = previous.following;
+    carriagePose = null;
+    carriageFlightInset = 0;
+    playFalcon('idle', 0.12);
+    playLion('idle', 0.12);
+    syncFalconHeadToLion();
+    return true;
+  }
+
+  function getCarriageTowPoint() {
+    if (!carriagePose || !towRigReady()) return null;
+    // Existing lion neck/torso junction, on the rear of the mane and clear
+    // of legs or wing sweep. The dock host applies its two current tow eyes.
+    return root.localToWorld(towPoint.set(0, 0.98, 0.55)).clone();
+  }
+
   function update(dt, playerPosition, zone) {
     if (disposed) return;
+    if (carriagePose) {
+      root.visible = towRigReady() && zone === 'dock';
+      if (!root.visible) return;
+      const id = carriagePose.wingMotion === 'flap' ? 'fly' : carriagePose.wingMotion === 'glide' ? 'glide' : 'idle';
+      carriageFlightInset = THREE.MathUtils.lerp(carriageFlightInset, id === 'idle' ? 0 : 0.16, 1-Math.exp(-10*dt));
+      playFalcon(id, 0.16);
+      playLion('idle', 0.16);
+      mixer?.update(dt);
+      falconMixer?.update(dt);
+      syncFalconHeadToLion();
+      return;
+    }
     const nearRoof = playerPosition && (zone === 'dock' || zone === 'hall') && playerPosition.distanceTo(root.position) < 20;
     if (nearRoof) requestAssets();
     root.visible = loaded && (zone === 'dock' || zone === 'hall');
@@ -477,6 +637,12 @@ export function createFreakCompanion({
     dispose,
     get loaded() { return loaded; },
     get failed() { return failed; },
-    get following() { return following; }
+    get following() { return following; },
+    canTow,
+    prepareTow,
+    beginTow,
+    setTowPose,
+    endTow,
+    getCarriageTowPoint
   };
 }

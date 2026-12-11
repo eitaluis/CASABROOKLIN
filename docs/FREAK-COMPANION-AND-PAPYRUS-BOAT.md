@@ -5,6 +5,10 @@
 **Status:** integrado no código; QA real de navegador pendente  
 **Escopo:** construir Freak como bot e a embarcação separada. Voo e reboque não fazem parte desta fase.
 
+## Atualização de 11/12/2026 — integração piloto no East River
+
+O registro abaixo preserva o histórico de 28/11. A atualização mantém o Lion e a canoa existentes e substitui somente o componente derivado de cabeça e penas pela versão de bind nativo compactada. Os clipes de voo nativos só são usados durante o reboque com posse exclusiva do rig. A canoa passa a permitir embarque, percurso guiado e retorno à amarração original, sem sobrevoo da cidade e sem alterar a forma do casco. Consulte [piloto do Freak](FREAK-RIVER-PILOT.md) e [atribuição](OPEN-SOURCES.md#freak--grifo-egípcio-companheiro-e-barco-de-papiro--28112026).
+
 ## 1. Base narrativa
 
 ### Canônico textual

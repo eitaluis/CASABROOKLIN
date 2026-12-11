@@ -1,0 +1,48 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {createFreakRiverPilot} from '../src/freak-river-pilot.js';
+import {WALKING_EXIT} from '../src/freak-river-course.js';
+
+const THREE=await import(process.argv[2]?pathToFileURL(process.argv[2]).href:'three');
+const makeVector=p=>new THREE.Vector3(p.x,p.y,p.z);
+const player=makeVector(WALKING_EXIT), boatPosition=new THREE.Vector3();
+let lock=false, towed, sitting=false, prepare=0, ready=false, seatAvailable=true, outlet=true, wingPose, clearance=[];
+const character={
+  model:{position:player},sitDown(){if(!seatAvailable)return false;sitting=true;return true;},
+  standFromSeat(fn){if(!sitting)return false;sitting=false;fn?.();return true;},
+  get isSitting(){return sitting;}
+};
+const controller={getPosition:()=>player,setLocked:v=>{lock=v;},placeAt:p=>player.copy(p),zone:'dock',isAirborne:false};
+const boat={boat:{},towAnchors:[{},{}],applyRidePose:p=>boatPosition.copy(makeVector(p)),
+  resetRidePose:()=>{},setTowEndpoint:()=>{}};
+const freak={prepareTow(){prepare++;},canTow(owner){return ready&&(!towed||towed===owner);},
+  beginTow(owner){if(!this.canTow(owner))return false;towed=owner;return true;},
+  setTowPose(owner,pose){assert.equal(owner,towed);wingPose=pose.wingMotion;return true;},
+  endTow(owner){assert.equal(owner,towed);towed=null;return true;},
+  getCarriageTowPoint(){return new THREE.Vector3(0,1,0);}};
+const pilot=createFreakRiverPilot({THREE,character,controller,camera:new THREE.PerspectiveCamera(),
+ boat,freak,colliders:clearance,toast:()=>{},canBoardCarter:()=>outlet});
+assert.match(pilot.interact(),/ainda não está pronto/);
+assert.equal(prepare,1);
+assert.equal(lock,false);
+ready=true;outlet=false;
+assert.match(pilot.interact(),/seguro/);assert.equal(lock,false);assert.equal(towed,undefined);
+outlet=true;seatAvailable=false;
+assert.match(pilot.interact(),/seguro/);assert.equal(lock,false);assert.equal(towed,null);
+seatAvailable=true;
+assert.match(pilot.interact(),/acomoda/);assert.equal(lock,true);assert.ok(towed);
+assert.equal(pilot.cancelAtDock(),true);assert.equal(lock,false);assert.equal(towed,null);
+assert.match(pilot.interact(),/acomoda/);
+assert.match(pilot.interact(),/deixa a água/);
+assert.equal(pilot.cancelAtDock(),false);
+const phases=new Set();
+for(let i=0;i<3000;i++){
+ const s=pilot.update(1/30);phases.add(s.phase);
+ if(phases.has('flight')&&s.phase==='boarded')break;
+}
+assert.deepEqual([...phases],['takeoff','flight','landing','boarded']);
+assert.equal(lock,true);assert.ok(towed);assert.equal(wingPose,'flap');
+assert.match(pilot.interact(),/desembarcou/);
+assert.deepEqual(player.toArray(),makeVector(WALKING_EXIT).toArray());
+assert.equal(lock,false);assert.equal(towed,null);
+console.log('Papyri live-host API tests passed with exact Three: rig gate, ownership, rollback, dock cancel, sequence and safe dismount.');

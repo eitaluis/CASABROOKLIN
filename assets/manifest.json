@@ -352,8 +352,22 @@
       "version": "Derived GLB 1,755,376 bytes from source GLB 2,747,968 bytes; source mesh 55,758 faces; 12,021 head/neck faces and 15,136 wing/feather faces extracted",
       "format": "GLB",
       "license": "CC BY 4.0",
+      "runtimeImported": false,
+      "role": "Superseded previous component, retained only for archive/reproducibility. Contains falcon head/neck/jaw and dorsal wing/feather partitions extracted by vertex skin weights from the original Peregrine Falcon. Head/neck/jaw retain the source Armature, skin weights, materials and animation clips. The two wing roots are rotated inward/rearward (left +90°/right −90° about local Y) and the armature deformation is baked into a static feather mesh, so the plumage lies horizontally along the lion's back instead of extending laterally as flight wings. The complete bird body/legs/tail are not displayed. Shared local asset on desktop/mobile."
+    },
+    {
+      "id": "vinish-peregrine-falcon-freak-components-native-bind",
+      "source": "https://vinish.dev/free-3d-models/eagles-hawks-and-owls",
+      "sourceDownload": "https://vinish-models.pages.dev/eagles-hawks-and-owls/peregrine-falcon.glb",
+      "sourceArchive": "assets/models/vinish-peregrine-falcon.glb",
+      "localPath": "assets/models/vinish-freak-head-and-dorsal-wings-native-bind.glb",
+      "author": "vinish.dev",
+      "format": "GLB",
+      "license": "CC BY 4.0",
+      "version": "1,601,164 bytes; SHA-256 923f50621b71d7a939601b7d865afb0b92b8bb1713b940c91f66886dd4f67f6a; 12,021 head triangles and 15,136 wing triangles; six original clips",
       "runtimeImported": true,
-      "role": "Runtime component asset for Freak. Contains falcon head/neck/jaw and dorsal wing/feather partitions extracted by vertex skin weights from the original Peregrine Falcon. Head/neck/jaw retain the source Armature, skin weights, materials and animation clips. The two wing roots are rotated inward/rearward (left +90°/right −90° about local Y) and the armature deformation is baked into a static feather mesh, so the plumage lies horizontally along the lion's back instead of extending laterally as flight wings. The complete bird body/legs/tail are not displayed. Shared local asset on desktop/mobile."
+      "role": "Preserves the approved original Peregrine head and wing triangles, original skin weights, untouched native bind matrices and animation accessor values, materials and UVs. Only absent faces/unused data were pruned; no bird trunk, legs or tail is displayed. Game sockets attach the head to the lion and insert original folded wings into the animated shoulders. Grounded behavior keeps Idle/Walk/Call; the guided papyrus boat uses original Fly/Glide only while its exclusive tow claim is active. The original Lion remains the body.",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/"
     },
     {
       "id": "vinish-peregrine-falcon-source-for-freak",

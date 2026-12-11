@@ -163,6 +163,46 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
   };
   interactables.push(interactable);
 
+  // A pulled cable reuses the existing rope material and the two modeled tow eyes.
+  const ropeGeometry = new THREE.CylinderGeometry(.031, .031, 1, 6);
+  const cables = towAnchors.map((_,i) => {
+    const cable = new THREE.Mesh(ropeGeometry, ropeMaterial);
+    cable.name = i ? 'amarração direita até Freak' : 'amarração esquerda até Freak';
+    cable.visible = false;
+    scene.add(cable);
+    return cable;
+  });
+  const vertical = new THREE.Vector3(0, 1, 0);
+  const eye = new THREE.Vector3(), delta = new THREE.Vector3();
+
+  function applyRidePose(hull, yaw, moored) {
+    boat.position.set(hull.x, hull.y, hull.z);
+    boat.rotation.set(0, yaw, 0);
+    mooringRope.visible = moored;
+  }
+
+  function setTowEndpoint(endpoint) {
+    for (let i=0;i<cables.length;i++) {
+      const cable=cables[i];
+      cable.visible = Boolean(endpoint);
+      if (!endpoint) continue;
+      towAnchors[i].getWorldPosition(eye);
+      delta.copy(endpoint).sub(eye);
+      const length=delta.length();
+      if (length < .01) { cable.visible=false; continue; }
+      cable.position.copy(eye).addScaledVector(delta,.5);
+      cable.quaternion.setFromUnitVectors(vertical,delta.divideScalar(length));
+      cable.scale.set(1,length,1);
+    }
+  }
+
+  function resetRidePose() {
+    boat.position.copy(basePosition);
+    boat.rotation.set(0,0,0);
+    mooringRope.visible=true;
+    setTowEndpoint(null);
+  }
+
   function update(time) {
     boat.position.y = basePosition.y + Math.sin(time * 0.82) * 0.025;
     boat.rotation.z = Math.sin(time * 0.7) * 0.0035;
@@ -171,10 +211,11 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
 
   function dispose() {
     scene.remove(boat);
-    scene.remove(mooringRope);
+    scene.remove(mooringRope, ...cables);
+    ropeGeometry.dispose();
     const index = interactables.indexOf(interactable);
     if (index >= 0) interactables.splice(index, 1);
   }
 
-  return { boat, interactable, towAnchors, update, dispose };
+  return { boat, basePosition, interactable, towAnchors, applyRidePose, setTowEndpoint, resetRidePose, update, dispose };
 }

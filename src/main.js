@@ -14,8 +14,9 @@ import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-2026121
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=rune-staff-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
-import { createFreakCompanion } from './freak-bot.js?v=freak-deferred-20261210e';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
+import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-river-20261211a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
 import { createCharacter } from './character.js?v=carter-injury-limp-20261211a';
@@ -543,8 +544,10 @@ protectionSystem = createProtectionSystem({
   energyCost: 18,
   duration: 3.4
 });
+let freakRiverPilot = null;
 const protectionButton = document.getElementById('protectionButton');
 function activateProtection() {
+  if (freakRiverPilot?.isRiding()) return;
   const result = protectionSystem.activate();
   if (result?.message) toast(result.message);
 }
@@ -562,6 +565,7 @@ document.addEventListener('keydown', event => {
 
 const haDiButton = document.getElementById('haDiButton');
 function castHaDi() {
+  if (freakRiverPilot?.isRiding()) return;
   const result = magicSystem.castHaDi();
   if (result?.message) toast(result.message);
 }
@@ -574,6 +578,7 @@ haDiButton?.addEventListener('click', event => {
 const HORUS_AVATAR_COST = 40;
 const horusAvatarButton = document.getElementById('horusAvatarButton');
 function toggleHorusAvatar() {
+  if (freakRiverPilot?.isRiding()) return;
   if (character.isHorusAvatarActive) {
     character.setHorusAvatarActive(false);
     toast('A manifestação dourada de Hórus se desfaz ao redor de Carter.');
@@ -594,13 +599,14 @@ horusAvatarButton?.addEventListener('click', event => {
 let staffLeopard = null;
 const inventory = createInventory({
   THREE, scene, character,
-  setControlsLocked: controller.setLocked,
+  setControlsLocked: locked => { if (!freakRiverPilot?.isRiding()) controller.setLocked(locked); },
   staffSpellContext: () => {
     const practice = trainingRoom.getStatus();
     if (controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) return null;
     return controller.zone;
   },
   canUse: weapon => {
+    if (freakRiverPilot?.isRiding()) return false;
     if (weapon !== 'staff') return true;
     return Boolean(zones[controller.zone]);
   },
@@ -675,8 +681,16 @@ const freakPapyrusBoat = buildFreakPapyrusBoat({ THREE, scene, interactables });
 
 let lookingAtInspectedObject = false;
 let activeSeat = null;
+freakRiverPilot = createFreakRiverPilot({
+  THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,
+  canBoardCarter: () => !activeSeat && !character.activeActionId && !character.isHorusAvatarActive &&
+    !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'
+});
+freakPapyrusBoat.interactable.prompt = freakRiverPilot.prompt;
+freakPapyrusBoat.interactable.onInteract = freakRiverPilot.interact;
 
 function interactWithNearby() {
+  if (freakRiverPilot.isRiding()) return toast(freakRiverPilot.interact());
   // While seated, the same interaction command plays Stand up and returns Carter
   // to the clear floor outside the curved bench.
   if (activeSeat) {
@@ -716,6 +730,8 @@ function interactWithNearby() {
     return;
   }
 
+  if (nearest.kind === 'freak-papyrus-boat') return toast(freakRiverPilot.interact());
+
   if (nearest.kind === 'seat') {
     const originalPosition = controller.getPosition().clone();
     const originalForward = controller.getForward();
@@ -745,6 +761,10 @@ function interactWithNearby() {
 }
 
 window.addEventListener('keydown', event => {
+  if(freakRiverPilot.isRiding() && event.code==='Escape' && freakRiverPilot.cancelAtDock()) {
+    event.preventDefault(); toast('Carter desembarcou na margem.'); return;
+  }
+  if (freakRiverPilot.isRiding() && event.code !== 'KeyE') return;
   // Atalho 2: entra no Grande Salão a partir de qualquer ambiente.
   if ((event.code === 'Digit2' || event.code === 'Numpad2') && !event.repeat &&
       !document.activeElement?.matches('input,textarea,[contenteditable="true"]')) {
@@ -788,6 +808,13 @@ mobileMapToggle?.addEventListener('click', () => {
 });
 document.querySelectorAll('.nav button').forEach(button => {
   button.addEventListener('click', () => {
+    if (freakRiverPilot.isRiding()) {
+      if (button.dataset.zone==='dock' && freakRiverPilot.cancelAtDock()) {
+        document.getElementById('leftpanel')?.classList.remove('portrait-open');
+        return toast('Carter desembarcou na margem.');
+      }
+      return toast('Desembarque antes de trocar de ambiente.');
+    }
     if (button.dataset.place === 'freak') {
       teleportToFreak();
     } else {
@@ -859,7 +886,9 @@ function animate() {
   const frameDelta = clock.getDelta();
   const dt = Math.min(frameDelta, 0.04);
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
-  const movementState = controller.update(dt);
+  const ridingFreak = freakRiverPilot.isRiding();
+  if(ridingFreak) freakRiverPilot.update(dt);
+  const movementState = ridingFreak ? {speed:0} : controller.update(dt);
   character.updateHorusAvatar?.(dt);
   if (lookingAtInspectedObject && movementState?.speed > 0.25) {
     character.lookAt?.(null);
@@ -901,6 +930,7 @@ function animate() {
   if (trainingMessage) toast(trainingMessage);
   staffLeopard?.update(dt, controller.getPosition(), controller.getForward(), controller.zone);
   freakBot.update(dt, controller.getPosition(), controller.zone);
+  if(ridingFreak) freakRiverPilot.refreshTow();
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
   protectionSystem.update(dt);
@@ -937,10 +967,15 @@ function animate() {
       nearbyTrainingDistance = distance;
     }
   }
-  if(nearbyTrainingItem){
+  if(ridingFreak){
+    interactionPrompt.textContent=freakRiverPilot.prompt().replaceAll('E / INTERAGIR',isTouchDevice?'TOQUE · INTERAGIR':'E / INTERAGIR');
+    interactionPrompt.hidden=false;
+    const interactButton = document.getElementById('interactButton');
+    if(interactButton && isTouchDevice) interactButton.hidden=false;
+  }else if(nearbyTrainingItem){
     let prompt=typeof nearbyTrainingItem.prompt==='function'?nearbyTrainingItem.prompt():nearbyTrainingItem.prompt;
     if(!prompt)prompt=nearbyTrainingItem.label||nearbyTrainingItem.name;
-    if(isTouchDevice)prompt=String(prompt).replaceAll('E / INTERAGIR','TOQUE · INTERAGIR').replaceAll('E ·','TOQUE ·').replaceAll('F / USAR','BOTÃO USAR');
+    if(isTouchDevice)prompt=String(prompt).replaceAll('E / INTERAGIR','TOQUE · INTERAGIR').replaceAll(/\bE ·/g,'TOQUE ·').replaceAll('F / USAR','BOTÃO USAR');
     interactionPrompt.textContent=prompt;
     interactionPrompt.hidden=false;
     const interactButton = document.getElementById('interactButton');
@@ -979,7 +1014,7 @@ function animate() {
   }
   inventory.update(dt);
   exterior.update(dt, time);
-  freakPapyrusBoat.update(time);
+  if (!ridingFreak) freakPapyrusBoat.update(time);
   drawMap();
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   const trainingPhase = activeRoomName !== 'training' ? '' :

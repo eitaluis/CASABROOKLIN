@@ -497,6 +497,9 @@ A implementação aprovada foi construída com geometria e texturas originais do
 
 ## Freak — grifo egípcio companheiro e barco de papiro — 28/11/2026
 
+**Atualização 11/12/2026 (uso no jogo):** [Peregrine Falcon](https://vinish.dev/free-3d-models/eagles-hawks-and-owls) por **vinish.dev**, [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/), [GLB original](https://vinish-models.pages.dev/eagles-hawks-and-owls/peregrine-falcon.glb). A adaptação compacta preserva triângulos de cabeça e asas, materiais, UVs, pesos, matrizes de bind e valores dos clipes nativos; foram removidas faces/partes não usadas e o encaixe com o Lion é resolvido por soquetes e ajuste de pose no jogo. Binário local: `assets/models/vinish-freak-head-and-dorsal-wings-native-bind.glb` (1.601.164 bytes; SHA-256 `923f50621b71d7a939601b7d865afb0b92b8bb1713b940c91f66886dd4f67f6a`). Lion continua como corpo de Freak. Fly/Glide são usados só enquanto o Freak reboca a canoa de papiro na rota piloto guiada. O componente anterior está arquivado, não importado pelo runtime. As seções seguintes descrevem o histórico.
+
+
 | Fonte | Criador / licença | Dados técnicos | Uso e estado |
 |---|---|---|---|
 | [Lion — Free Wildlife 3D Models](https://vinish.dev/free-3d-models/wildlife) | vinish.dev; CC BY 4.0; atribuição: "Lion" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0 | GLB 1,7 MB; 30.859 triângulos; 0,79 × 2,31 × 1,41 m; +Y para cima; frente +Z; origem no chão; nós Head, Tail e membros separados; clipes Idle, Walk e Run; rig por animação de nós, sem skinning | Corpo leonino de Freak. Binário original versionado localmente em `assets/models/vinish-lion-freak.glb`; Idle/Walk/Run são usados pelo NPC. O pivô `Head` permanece na hierarquia, mas sua malha é ocultada para receber a cabeça do falcão. Sem dependência do CDN no runtime. |

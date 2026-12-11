@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-resolution-20261211a';
 import { createHousePopulation } from './house-population.js?v=npc-network-retry-20261211a';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127a';
@@ -10,8 +11,8 @@ import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-2
 import { buildTrainingRoom } from './training-room.js?v=boot-restore-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
-import { createInventory } from './inventory.js?v=staff-overhand-20261211a';
-import { createStaffLeopard } from './staff-leopard.js?v=staff-overhand-20261211a';
+import { createInventory } from './inventory.js?v=rune-staff-20261211a';
+import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-deferred-20261210e';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
@@ -33,6 +34,7 @@ const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || window.i
 const cinematicQuality = !isTouchDevice && new URLSearchParams(location.search).get('quality') === 'high';
 let graphicsDegraded = false;
 let graphicsContextLost = false;
+const mobileResolution = isTouchDevice ? createAdaptiveResolution() : null;
 // A persistent breadcrumb distinguishes a browser/process restart from a JS exception.
 const trainingKey = 'brooklyn.training.entry';
 let previousTrainingEntry = null;
@@ -56,8 +58,8 @@ window.addEventListener('error', event => {
 window.addEventListener('unhandledrejection', event => {
   if (activeRoomName === 'training') trainingBreadcrumb('promise-rejection', String(event.reason));
 });
-const pixelRatio = () => Math.min(window.devicePixelRatio || 1,
-  graphicsDegraded ? 0.65 : isTouchDevice ? 0.8 : cinematicQuality ? 1.35 : 1);
+const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
+  graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
@@ -67,7 +69,7 @@ const renderer=new THREE.WebGLRenderer({
   powerPreference:cinematicQuality?'high-performance':'default',
   precision:isTouchDevice?'mediump':'highp'
 });
-renderer.setPixelRatio(pixelRatio());
+applySceneResolution();
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=cinematicQuality;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
@@ -172,6 +174,8 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   zone: activeRoomName,
   population: housePopulation.getStatus(),
+  pixelRatio: renderer.getPixelRatio(),
+  renderProfile: graphicsDegraded ? "recovery" : mobileResolution?.tier ?? "desktop",
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
@@ -192,7 +196,7 @@ function activateRoom(name) {
   portalRoot.visible = name === 'hall' || name === 'training';
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
   renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
-  renderer.setPixelRatio(pixelRatio());
+  mobileResolution?.resetSamples();
 }
 
 // Ambientes internos são construídos sob demanda, igualmente no desktop e no mobile.
@@ -847,7 +851,9 @@ let lastTrainingPhase = '';
 function animate() {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
-  const dt = Math.min(clock.getDelta(), 0.04);
+  const frameDelta = clock.getDelta();
+  const dt = Math.min(frameDelta, 0.04);
+  if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const movementState = controller.update(dt);
   character.updateHorusAvatar?.(dt);
   if (lookingAtInspectedObject && movementState?.speed > 0.25) {
@@ -993,6 +999,7 @@ canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   graphicsContextLost = true;
   graphicsDegraded = true;
+  mobileResolution?.resetSamples();
   if (activeRoomName === 'training') {
     trainingBreadcrumb('webgl-context-lost');
     try { sessionStorage.setItem('brooklyn.training.recovery', '1'); } catch {}
@@ -1002,16 +1009,20 @@ canvas.addEventListener('webglcontextlost', event => {
 canvas.addEventListener('webglcontextrestored', () => {
   graphicsContextLost = false;
   renderer.shadowMap.enabled = false;
-  renderer.setPixelRatio(pixelRatio());
+  applySceneResolution();
   renderer.setSize(window.innerWidth, window.innerHeight);
   toast('Contexto 3D recuperado. Qualidade reduzida para manter a estabilidade.');
 });
 
+document.addEventListener('visibilitychange', () => mobileResolution?.resetSamples());
+
 window.addEventListener('resize', () => {
+  mobileResolution?.resetSamples();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.fov = window.innerHeight > window.innerWidth ? 70 : 58;
   camera.updateProjectionMatrix();
-  renderer.setPixelRatio(pixelRatio());
+  if (graphicsContextLost) return;
+  applySceneResolution();
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) {
     composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));

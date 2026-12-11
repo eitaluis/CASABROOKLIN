@@ -88,58 +88,9 @@ export function createInventory({
   const items = new Map();
 
   function buildStaff() {
-    const group = new THREE.Group();
-
-    // Fallback de proporção/material próximo ao asset aprovado da Polyfork.
-    // O asset principal é carregado abaixo: 1,8 m, madeira, ponteiras de ferro
-    // e duas faixas de tecido na região de empunhadura.
-    const fallbackWood = new THREE.MeshStandardMaterial({
-      color: 0x805735, roughness: 0.78, metalness: 0.02
-    });
-    const fallbackIron = new THREE.MeshStandardMaterial({
-      color: 0x6b6d69, roughness: 0.5, metalness: 0.72
-    });
-    const fallbackCloth = new THREE.MeshStandardMaterial({
-      color: 0xb9a27b, roughness: 0.96, metalness: 0
-    });
-
-    const shaft = new THREE.Mesh(
-      new THREE.CylinderGeometry(0.04, 0.04, 1.8, 16, 1),
-      fallbackWood
-    );
-    shaft.name = 'PolyforkQuarterstaffFallbackShaft';
-    shaft.castShadow = true;
-    shaft.receiveShadow = true;
-    group.add(shaft);
-
-    for (const y of [-0.88, 0.88]) {
-      const cap = new THREE.Mesh(
-        new THREE.CylinderGeometry(0.0405, 0.0405, 0.04, 16),
-        fallbackIron
-      );
-      cap.position.y = y;
-      cap.castShadow = true;
-      group.add(cap);
-    }
-
-    for (const y of [-0.11, 0.11]) {
-      const wrap = new THREE.Mesh(
-        new THREE.TorusGeometry(0.0405, 0.0045, 8, 28),
-        fallbackCloth
-      );
-      wrap.rotation.x = Math.PI / 2;
-      wrap.position.y = y;
-      wrap.castShadow = true;
-      group.add(wrap);
-    }
-
-    const item = registerItem(
-      'staff',
-      group,
-      'weapon',
-      "Monk's Quarterstaff da Polyfork: haste de madeira de 1,8 m, ponteiras de ferro e duas faixas de tecido"
-    );
-    item.userData.assetState = 'loading-approved-polyfork-glb';
+    const item = registerItem('staff', new THREE.Group(), 'weapon',
+      'Rune Staff da Vinish: haste de madeira escura, ferro e pedra azul.');
+    item.userData.assetState = 'pending';
     return item;
   }
 
@@ -568,23 +519,10 @@ export function createInventory({
   buildBrownTwine();
   buildEbonyCat();
 
-  // Asset aprovado por Luis: Monk's Quarterstaff — Polyfork / Lucas Martinic.
-  // O rig Ara define WeaponR no centro da mão fechada; +Y sai do topo do punho.
-  // O GLB tem 1,8 m, +Y vertical e origem no chão, portanto deslocamos 0,9 m
-  // para baixo e deixamos o eixo do bastão coincidir com o eixo de WeaponR.
-  // O modelo aprovado recebe material bege uniforme solicitado, preservando silhueta e escala.
+  // Modelo local de Carter, aprovado com os materiais originais da Vinish.
   const approvedStaffLoader = new GLTFLoader();
-  const approvedStaffUrl = 'https://polyfork.dev/cdn/monk-s-quarterstaff-cbdadd.glb';
+  const approvedStaffUrl = new URL('../assets/models/rune-staff-vinish.glb?v=rune-staff-20261211a', import.meta.url);
   const approvedStaffItem = items.get('staff');
-
-  function disposeFallbackTree(root) {
-    root.traverse((node) => {
-      if (!node.isMesh) return;
-      node.geometry?.dispose?.();
-      const materials = Array.isArray(node.material) ? node.material : [node.material];
-      materials.forEach((material) => material?.dispose?.());
-    });
-  }
 
   const approvedKhopeshLoader = new GLTFLoader();
   const approvedKhopeshUrl = 'https://vinish-models.pages.dev/swords/khopesh.glb';
@@ -614,45 +552,37 @@ export function createInventory({
     }
   );
 
-  approvedStaffLoader.load(
-    approvedStaffUrl,
-    (gltf) => {
-      const model = gltf.scene;
-      model.name = 'PolyforkMonksQuarterstaff';
-      model.position.set(0, -0.9, 0);
-      model.scale.setScalar(1);
-      const beigeWood = new THREE.MeshStandardMaterial({
-        color: 0xcdbb98, roughness: 0.86, metalness: 0.0,
-        vertexColors: false
-      });
-      model.traverse((node) => {
+  async function loadApprovedStaff() {
+    if (['loading','loaded'].includes(approvedStaffItem.userData.assetState)) return;
+    approvedStaffItem.userData.assetState = 'loading';
+    refresh();
+    const abort = new AbortController();
+    const timer = setTimeout(() => abort.abort(), 12000);
+    try {
+      const response = await fetch(approvedStaffUrl, { signal: abort.signal });
+      if (!response.ok) throw Error('GLB HTTP ' + response.status);
+      const buffer = await response.arrayBuffer();
+      const {scene:model} = await approvedStaffLoader.parseAsync(buffer, new URL('.', approvedStaffUrl).href);
+      model.name = 'VinishRuneStaffGLB';
+      // A empunhadura de couro do GLB vai de 0,82 a 1,00 m acima do pé.
+      // Alinhe o centro real do couro a WeaponR, sem reescalar o modelo.
+      model.position.set(0, -0.91, 0);
+      model.traverse(node => {
         if (!node.isMesh) return;
-        // O GLB usa cores por vértice; apenas trocar material.color multiplica
-        // essas cores e deixa a haste manchada. Removemos o atributo para obter
-        // o bege uniforme aprovado, sem alterar a geometria ou os 1,8 m.
-        if (node.geometry?.attributes?.color) node.geometry.deleteAttribute('color');
-        node.material = beigeWood;
         node.castShadow = true;
         node.receiveShadow = true;
       });
-
-      // Remove apenas o fallback: o GLB aprovado passa a ser o único cajado equipado.
-      for (const fallback of [...approvedStaffItem.children]) {
-        approvedStaffItem.remove(fallback);
-        disposeFallbackTree(fallback);
-      }
       approvedStaffItem.add(model);
       approvedStaffItem.userData.assetState = 'loaded';
-      approvedStaffItem.userData.assetSource = approvedStaffUrl;
-      approvedStaffItem.userData.description =
-        "Monk's Quarterstaff da Polyfork, 1,8 m, madeira, ponteiras de ferro e duas faixas de tecido; mão no centro da empunhadura";
-    },
-    undefined,
-    (error) => {
-      approvedStaffItem.userData.assetState = 'fallback';
-      console.warn('CASABROOKLIN: não foi possível carregar o GLB aprovado da Polyfork; mantendo o fallback local.', error);
+      approvedStaffItem.userData.assetSource = approvedStaffUrl.href;
+    } catch (error) {
+      approvedStaffItem.userData.assetState = 'unavailable';
+      console.warn('CASABROOKLIN: cajado rúnico local indisponível; toque no item para tentar de novo.', error);
+    } finally {
+      clearTimeout(timer);
+      refresh();
     }
-  );
+  }
 
   // The portal stays in chest space while the right hand reaches through it.
   // Ara's use_press clip places the right-hand contact at (-0.20, -0.16, 0.46)
@@ -758,6 +688,8 @@ export function createInventory({
         state.textContent = transition.mode === 'retrieve' ? 'RETIRANDO' : 'GUARDANDO';
       } else if (id === 'staff' && staffWorldDropped) {
         state.textContent = 'NO CHÃO';
+      } else if (id === 'staff' && approvedStaffItem.userData.assetState !== 'loaded') {
+        state.textContent = approvedStaffItem.userData.assetState === 'unavailable' ? 'TENTAR DE NOVO' : 'CARREGANDO';
       } else {
         state.textContent = activeItem === id ? 'EM MÃOS' : 'NO DUAT';
       }
@@ -814,7 +746,13 @@ export function createInventory({
 
   const equip = (name) => {
     if (!items.has(name)) return;
-    if (name === 'staff' && staffWorldDropped) return;
+    if (name === 'staff') {
+      if (staffWorldDropped) return;
+      if (approvedStaffItem.userData.assetState !== 'loaded') {
+        void loadApprovedStaff();
+        return;
+      }
+    }
     if (transition) {
       queuedItem = name;
       return;
@@ -885,6 +823,7 @@ export function createInventory({
   });
 
   refresh();
+  void loadApprovedStaff();
 
   return {
     toggle, equip, unequip, use,

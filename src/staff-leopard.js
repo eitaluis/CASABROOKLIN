@@ -46,18 +46,18 @@ export function createStaffLeopard({
   let disposed = false;
   const reveal = { value: 1 };
   let spellVfx = null;
-  let revealRoarPlayed = false;
+  const staffReveal = { value: 1 };
 
   // Original Three.js adaptation of the approved emissive-dissolve direction.
   // The alpha threshold changes the silhouette without moving skeletal joints.
-  function addEmissiveDissolve(material) {
+  function addEmissiveDissolve(material, opacity = reveal) {
     if (!material.isMeshStandardMaterial || material.userData.staffDissolve) return;
     material.userData.staffDissolve = true;
     const baseCompile = material.onBeforeCompile;
     const baseKey = material.customProgramCacheKey();
     material.onBeforeCompile = function(shader, renderer) {
       baseCompile.call(this, shader, renderer);
-      shader.uniforms.staffReveal = reveal;
+      shader.uniforms.staffReveal = opacity;
       shader.vertexShader = 'varying vec3 vStaffRevealPos;\n' + shader.vertexShader.replace(
         '#include <begin_vertex>', '#include <begin_vertex>\nvStaffRevealPos = position;'
       );
@@ -183,8 +183,7 @@ export function createStaffLeopard({
       loadState = 'error';
       console.warn('CASABROOKLIN: os endereços do leopardo Vinish.dev falharam.', error);
       const message = 'Não foi possível carregar o arquivo local do leopardo. O cajado ficará no chão para recolher.';
-      if (state === 'awaiting-model') makeStaffPickable(message);
-      else if (state !== 'idle') onMessage(message);
+      if (state !== 'idle' && state !== 'staff-dropped') onMessage(message);
     };
     const timeoutId = setTimeout(() => failAttempt(new Error('Tempo limite de 15 segundos no GLB do leopardo.')), 15000);
     loader.load(
@@ -220,8 +219,6 @@ export function createStaffLeopard({
             }
           }
         });
-        // O GLB pode terminar de carregar após o pouso do cajado.
-        if (state === 'awaiting-model' || (state === 'staff-dropped' && staff)) beginTransformation();
       },
       undefined,
       failAttempt
@@ -230,6 +227,8 @@ export function createStaffLeopard({
 
   // Pré-carrega o modelo aprovado e tenta a URL alternativa do mesmo asset se necessário.
   loadLeopardAsset();
+  // Warm the approved, already-local smoke and sparks before the first throw.
+  ensureSpellVfx();
 
   function play(name, fade = 0.22) {
     const action = actions[name];
@@ -265,7 +264,6 @@ export function createStaffLeopard({
     leopard.add(model);
     leopard.name = 'Leopardo invocado do cajado de Carter';
     leopard.position.copy(position);
-    leopard.position.y = floorY;
     leopard.rotation.y = Math.atan2(direction.x, direction.z);
     leopard.scale.setScalar(1);
     leopard.traverse((node) => {
@@ -341,6 +339,7 @@ export function createStaffLeopard({
       actions = {};
       activeAction = null;
     }
+    staffReveal.value = 1;
     staff.visible = true;
     staff.position.y = floorY + 0.055;
     staff.quaternion.setFromUnitVectors(up, lastDirection);
@@ -372,21 +371,13 @@ export function createStaffLeopard({
     onMessage(message);
   }
 
-  function beginTransformation() {
-    if (!staff || !sourceScene) return;
-    removeStaffInteractable();
-    const position = staff.position.clone();
-    staff.visible = false;
-    if (!attachLeopard(position, lastDirection)) {
-      makeStaffPickable();
-      return;
-    }
-    reveal.value = 0;
-    leopardCastsShadow(false);
-    revealRoarPlayed = false;
-    state = 'transforming';
-    stateTime = 0;
-    onMessage('O cajado se transforma em um leopardo.');
+  function prepareStaffMaterials() {
+    // Keep the same uniform if the approved GLB finishes swapping in for its fallback mid-flight.
+    staff.traverse(node => {
+      if (!node.isMesh) return;
+      const materials = Array.isArray(node.material) ? node.material : [node.material];
+      for (const material of materials) if (material) addEmissiveDissolve(material, staffReveal);
+    });
   }
 
   function summon({ staff: staffObject, position, forward, zone, floor, bounds }) {
@@ -397,7 +388,7 @@ export function createStaffLeopard({
       loadLeopardAsset();
     }
     staff = staffObject;
-    ensureSpellVfx();
+    staffReveal.value = 1;
     reveal.value = 1;
     summonZone = zone;
     floorY = Number.isFinite(floor) ? floor : position.y;
@@ -412,7 +403,7 @@ export function createStaffLeopard({
       lastSafe,
       velocity: direction.multiplyScalar(zone === 'dock' ? 7.4 : 5.2).add(new THREE.Vector3(0, 2.15, 0)),
       elapsed: 0,
-      zone
+      morphStarted: null
     };
     state = 'staff-flight';
     stateTime = 0;
@@ -457,10 +448,11 @@ export function createStaffLeopard({
     if (disposed || state === 'idle') return;
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
-    // Do not advance the skeletal pose while shrinking back into the staff.
+    // Hold the skeletal pose while the leopard dissolves back into the staff.
     if (state !== 'transforming-back') mixer?.update(dt);
 
     if (state === 'staff-flight' && flight && staff) {
+      prepareStaffMaterials();
       flight.elapsed += dt;
       flight.velocity.y -= 9.81 * dt;
       const previous = flight.position.clone();
@@ -475,46 +467,52 @@ export function createStaffLeopard({
         if (isBlocked(point)) { blocked = true; break; }
         flight.lastSafe.copy(point);
       }
+      if (blocked) {
+        // Stop outside the obstacle, but preserve the remaining vertical arc.
+        flight.position.x = flight.lastSafe.x;
+        flight.position.z = flight.lastSafe.z;
+        flight.velocity.x = 0;
+        flight.velocity.z = 0;
+      }
+      const landed = flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05;
+      if (landed) flight.position.y = floorY + 0.055;
       staff.position.copy(flight.position);
       staff.rotation.z += dt * 7.5;
-      showSpellVfx(staff.position, flight.elapsed, 'flight');
-      if (blocked || flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05) {
-        flight.position.copy(flight.lastSafe);
-        flight.position.y = floorY + 0.055;
-        staff.position.copy(flight.position);
-        staff.quaternion.setFromUnitVectors(up, lastDirection);
+      const height = Math.max(0, flight.position.y - floorY - 0.055);
+      const timeToFloor = (flight.velocity.y + Math.sqrt(flight.velocity.y ** 2 + 2 * 9.81 * height)) / 9.81;
+      const morphDuration = 0.34;
+      if (!landed && !leopard && sourceScene && flight.elapsed >= 0.085 &&
+          Math.min(timeToFloor - dt, 1.05 - flight.elapsed) >= morphDuration &&
+          attachLeopard(flight.position, lastDirection)) {
+        flight.morphStarted = flight.elapsed;
+        reveal.value = 0;
+        leopardCastsShadow(false);
+        onMessage('O cajado se transforma em um leopardo no ar.');
+      }
+
+      if (leopard) {
+        leopard.position.copy(flight.position);
+        const phase = THREE.MathUtils.clamp((flight.elapsed - flight.morphStarted) / morphDuration, 0, 1);
+        reveal.value = THREE.MathUtils.smoothstep(phase, 0, 1);
+        staffReveal.value = 1 - THREE.MathUtils.smoothstep(phase, 0.22, 0.84);
+        staff.visible = phase < 0.84;
+        if (phase < 1) showSpellVfx(leopard.position, Math.max(0.045, phase), 'enter');
+        else showSpellVfx(leopard.position, flight.elapsed, 'flight');
+      } else {
+        showSpellVfx(staff.position, flight.elapsed, 'flight');
+      }
+      if (landed) {
         flight = null;
         hideSpellVfx();
-        state = loadState === 'loaded' ? 'transforming' : 'awaiting-model';
-        stateTime = 0;
-        if (loadState === 'loaded') beginTransformation();
-        else if (loadState === 'error') makeStaffPickable('Não foi possível carregar o arquivo local do leopardo. O cajado ficou no chão para recolher.');
-      }
-      return;
-    }
-
-    if (state === 'awaiting-model') {
-      if (loadState === 'loaded') beginTransformation();
-      else if (loadState === 'error') makeStaffPickable('Não foi possível carregar o arquivo local do leopardo. O cajado ficou no chão para recolher.');
-      else if (stateTime > 12) makeStaffPickable('O carregamento do leopardo demorou mais de 12 segundos. O cajado ficou no chão para recolher.');
-      return;
-    }
-
-    if (state === 'transforming') {
-      if (!leopard && sourceScene) attachLeopard(staff.position, lastDirection);
-      if (leopard) {
-        const phase = THREE.MathUtils.clamp(stateTime / 0.82, 0, 1);
-        reveal.value = THREE.MathUtils.smoothstep(phase, 0.06, 0.94);
-        showSpellVfx(leopard.position, phase, 'enter');
-        if (!revealRoarPlayed && phase >= 0.48) {
-          revealRoarPlayed = true;
-          play('roar', 0.14);
+        if (!leopard) {
+          makeStaffPickable('Não deu tempo de transformar. Recolha o cajado e tente de novo.');
+          return;
         }
-      }
-      if (stateTime >= 0.82) {
+        staff.visible = false;
         reveal.value = 1;
+        leopard.position.y = floorY;
         leopardCastsShadow(true);
-        hideSpellVfx();
+        play('roar', 0.14);
         state = 'hunting';
         stateTime = 0;
       }

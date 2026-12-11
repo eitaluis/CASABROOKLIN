@@ -131,6 +131,8 @@
    #bottom{padding-bottom:4px}
  }
  @media (orientation:landscape) and (min-height:431px){#mobile{bottom:18px}}
+ /* Leave the entire right-side touch grid tappable, including its second row. */
+ @media (orientation:landscape){#horusAvatarButton{right:calc(190px + env(safe-area-inset-right))}}
 }
 
 
@@ -274,7 +276,8 @@
 <aside id="inventoryPanel" hidden aria-label="Inventário do Carter">
   <div class="inventory-head"><div><div class="inventory-kicker">DUAT · ARTEFATOS</div><h2>Inventário</h2></div><button id="inventoryClose" type="button" aria-label="Fechar inventário">×</button></div>
   <div id="inventoryStatus">MÃOS LIVRES · OBJETOS NO DUAT</div>
-  <button class="inventory-item" data-equip="staff" type="button"><span class="inventory-symbol">⌁</span><span><strong>Cajado mágico</strong><small>Madeira escura, bronze e lápis-lazúli</small></span><em>EQUIPAR</em></button>
+  <button class="inventory-item" data-equip="staff" type="button"><span class="inventory-symbol">⌁</span><span><strong>Cajado mágico</strong><small>Rune Staff · madeira, ferro e pedra azul</small></span><em>EQUIPAR</em></button>
+  <p style="font-size:8px;color:#a6afa8;margin:2px 0 7px">Cajado: <a style="color:inherit" href="https://vinish.dev/free-3d-models/wands-and-staffs" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   <button class="inventory-item" data-equip="khopesh" type="button"><span class="inventory-symbol">𓆣</span><span><strong>Khopesh egípcio</strong><small>Espada curva de bronze ou ferro</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="wax_shabti" type="button"><span class="inventory-symbol">𓀀</span><span><strong>Shabti de cera</strong><small>Miniatura mumiforme para invocação</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="magic_box" type="button"><span class="inventory-symbol">▣</span><span><strong>Caixa de magia</strong><small>Estojo portátil de instrumentos</small></span><em>NO DUAT</em></button>
@@ -325,7 +328,7 @@
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=npc-network-retry-20261211a');
+        await import('./src/main.js?v=brooklyn-sharp-magic-20261211a');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

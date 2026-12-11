@@ -86,11 +86,15 @@
       "license": "MIT"
     },
     {
-      "id": "polyfork-monk-quarterstaff",
-      "source": "https://polyfork.dev/asset/monk-s-quarterstaff-cbdadd",
-      "version": "GLB 57 KB; 496 triangles; 0.08 × 1.8 × 0.08 m",
-      "role": "approved Carter quarterstaff loaded at runtime through GLTFLoader from Polyfork CDN; original wood/iron/cloth material preserved; local WeaponR grip pivot is centered by offsetting origin -0.9m on Y",
-      "license": "commercial hotlink/use allowed without attribution; CC BY 4.0 if redistributing the mesh; direct CDN use is not redistribution"
+      "id": "vinish-carter-rune-staff",
+      "source": "https://vinish.dev/free-3d-models/wands-and-staffs",
+      "directDownload": "https://vinish-models.pages.dev/wands-and-staffs/rune-staff.glb",
+      "localPath": "assets/models/rune-staff-vinish.glb",
+      "author": "vinish.dev",
+      "license": "CC BY 4.0; https://creativecommons.org/licenses/by/4.0/",
+      "version": "GLB 2, 440188 bytes, 5198 triangles, 8 embedded JPEGs, no decoder extensions",
+      "role": "Carter's equipped, thrown, recovered Rune Staff, author-blue stone/materials unmodified. Local Y -0.91 m puts leather grip center in Ara WeaponR; no change to throw timing or gameplay.",
+      "sha256": "0229fa618393c39ce3e9692d5140520c6b768a228e45d2d09335f0533e4f1c54"
     },
     {
       "id": "tevy-cc0-bedroom-double-bed",
@@ -386,8 +390,8 @@
     {
       "id": "egyptian-staff-and-khopesh",
       "path": "src/inventory.js",
-      "role": "procedural local fallback for the externally loaded Polyfork quarterstaff; khopesh remains the current procedural model until a replacement is approved",
-      "license": "project-original-code; primary staff asset is the Polyfork runtime GLB listed in runtimeAssets"
+      "role": "Inventory attaches the locally included Vinish Rune Staff to WeaponR and shows a retry state on loading failure instead of substituting the former staff.",
+      "license": "project-original-code; see current Rune Staff entry for mesh license"
     },
     {
       "id": "great-hall-sculpted-finish",
@@ -1099,8 +1103,8 @@
       "source": "https://polyfork.dev/asset/monk-s-quarterstaff-cbdadd",
       "license": "commercial use and hotlinking allowed without attribution; mesh redistribution CC BY 4.0",
       "author": "Lucas Martinic / Polyfork",
-      "role": "user-approved runtime GLB for Carter's quarterstaff; 1.8m wooden pole with iron end caps and two cloth grip bands; original appearance retained",
-      "runtimeImported": true
+      "role": "Historical staff approved in November 2026, replaced in the runtime by Vinish Rune Staff on 2026-12-11.",
+      "runtimeImported": false
     },
     {
       "id": "vinish-leather-satchel-alternative",

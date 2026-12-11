@@ -528,3 +528,7 @@ A nova canoa fica atracada perto do East River, separada do barco de chegada de 
 - A correção da bolsa mantém o GLB Innerscene CC0 e a fita personalizada; apenas a orientação local do corpo foi ajustada para alinhar seu eixo maior ao chão, sem substituir malha, alça ou encaixe.
 
 - Identificadores de origem dos dois clipes defensivos: `idle_shield_break` (Block — with the shield) e `crouch_idle_loop` (Idle — crouching). Os IDs internos vieram dos links de abertura no KinemIQ Studio; não usar os slugs legíveis das páginas como nomes de GLB.
+
+### Rune Staff de Carter
+
+«Rune Staff» por [Vinish.Dev](https://vinish.dev/free-3d-models/wands-and-staffs), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Arquivo original](https://vinish-models.pages.dev/wands-and-staffs/rune-staff.glb), vendorizado sem alterar o binário em `assets/models/rune-staff-vinish.glb`. Deslocamento de empunhadura e efeito temporário de dissolução são aplicados no jogo; materiais e pedra azul originais em repouso. Este substitui o anterior Polyfork no jogo.

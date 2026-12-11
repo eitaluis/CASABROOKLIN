@@ -1,5 +1,14 @@
 // Ambient residents: lightweight articulated silhouettes, shared instanced geometry,
 // no extra models, lights, combat targets, colliders or per-character animation mixers.
+// Keep age legible from the gameplay camera: each age has its own body plan,
+// not a uniformly scaled adult. Dimensions are local to the existing rig.
+const AGES = Object.freeze({
+  child:{scale:.81,leg:.65,torso:.405,neck:.092,width:.85,headX:1.17,headY:1.06,jaw:.83,arm:.86,shoe:.85,eye:1.17},
+  teen:{scale:.92,leg:.87,torso:.405,neck:.095,width:.92,headX:.99,headY:.98,jaw:.93,arm:.93,shoe:.96,eye:1.04},
+  adult:{scale:1,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
+  shabti:{scale:1.05,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
+});
+
 export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [] }) {
   const palette = {
     linen:0xd9c8a7, indigo:0x30475d, teal:0x366c68, ochre:0xb58b50,
@@ -9,14 +18,14 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const p = palette;
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
-  const bench = (name,angle,skin,hair,clothes,age='adult') => person(name,age,
-    Math.sin(angle)*3.34,13.66,-.5+Math.cos(angle)*3.34,angle+Math.PI,'sit',skin,hair,clothes);
+  const bench = (name,angle,skin,hair,clothes,age='adult',extras={}) => person(name,age,
+    Math.sin(angle)*3.34,13.66,-.5+Math.cos(angle)*3.34,angle+Math.PI,'sit',skin,hair,clothes,extras);
   const specs = {
     hall:[
       bench('Nadia',.84,0x8b573b,0x211c1a,p.teal),
       bench('Amir',1.10,0xbb8761,0x3a261b,p.linen,'teen'),
-      bench('Maya',4.12,0xa56d4c,0x251c19,p.plum),
-      bench('Samir',5.36,0xd3a77f,0x433227,p.indigo,'teen'),
+      bench('Maya',4.12,0xa56d4c,0x251c19,p.plum,'adult',{seatPartner:'Samir'}),
+      bench('Samir',4.46,0xd3a77f,0x433227,p.indigo,'teen',{seatPartner:'Maya'}),
       person('Leila','adult',-6.1,13.175,3.9,Math.PI/2,'talk',0x754a35,0x211a16,p.olive,{hairStyle:'bun'}),
       person('Ibrahim','adult',-4.75,13.175,3.9,-Math.PI/2,'listen',0xc08b66,0x47352b,p.ochre),
       person('Yasmin','child',5.6,13.175,3.7,.5,'read',0xb77c53,0x201915,p.plum,{hairStyle:'long'}),
@@ -45,11 +54,13 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   // Deterministic schedules preserve each resident's identity across room changes.
   // The library currently has no physical hall portal, so the unseen connection
   // is represented by a timed transit after traversing the actual library stair.
-  const mobileOmit=new Set(['Omar','Samir','Lina','Farid','Layla','Nabil','Shabti de prática C']);
+  // Samir remains in the mobile hall so the same seated vignette is readable.
+  const mobileOmit=new Set(['Omar','Lina','Farid','Layla','Nabil','Shabti de prática C']);
   const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:zone})))
     .filter(n=>!isTouchDevice||!mobileOmit.has(n.name));
+  const residentIndex=new Map(roster.map((n,i)=>[n.name,{...n,phase:i*1.71}]));
   const routines={
-    Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,0], Amir:[128,45,54,58],
+    Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,45], Amir:[128,45,54,58],
     ...(isTouchDevice?{}:{Omar:[190,48,35,62],Amina:[260,65,45,52]})
   };
   const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:36},(_,i)=>{
@@ -84,7 +95,14 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     if(trainTime){walk('hall',hall);walk('training',court);hold('training',train,trainTime,'observe',-Math.PI/2);
       walk('training',court.slice().reverse());walk('hall',hall.slice().reverse());}
     walk('hall',access);hidden();walk('library',lib.slice().reverse());
-    plans.set(n.name,{offset,segments,total:segments.reduce((s,v)=>s+v.duration,0)});
+    // Let the younger observer be discoverable on a first visit. She still
+    // follows the same study / hall / training route on subsequent cycles.
+    let phaseOffset=offset;
+    if(n.name==='Yasmin'){
+      const firstObserve=segments.findIndex(s=>s.activity==='observe');
+      if(firstObserve>=0)phaseOffset=segments.slice(0,firstObserve).reduce((sum,s)=>sum+s.duration,3);
+    }
+    plans.set(n.name,{offset:phaseOffset,segments,total:segments.reduce((s,v)=>s+v.duration,0)});
   }
   function sample(n,time){
     const plan=plans.get(n.name);if(!plan)return {...n,zone:n.homeZone};
@@ -125,13 +143,23 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   }
   const currentResidents=new Map();
   const lines={read:'Estou estudando os hieróglifos. Cada palavra tem seu próprio poder.',talk:'A Casa está cheia de aprendizes hoje.',listen:'Depois do estudo, gosto de descansar um pouco.',sit:'Descansar também faz parte do treinamento.',spar:'A prova oficial começa no quadro da aula.',observe:'Estou observando a técnica dos magos antes de praticar.',walk:'Estou a caminho da minha próxima atividade.'};
+  const residentLines={
+    Mina:{read:'Estou seguindo os sinais com o dedo. Esse aqui parece uma coruja!'},
+    Samir:{sit:'A Maya estava me contando como foi o treino dela.'},
+    Maya:{sit:'O Samir tem curiosidade sobre os shabtis. Estou contando como foi meu primeiro treino.'},
+    Tariq:{spar:'Estou treinando com o shabti. Na sua prova, o pátio fica livre para você.'},
+    Yasmin:{observe:'Quero aprender o movimento. Por enquanto vou ficar aqui olhando.'}
+  };
   for(const npc of roster){
     if(npc.age==='shabti')continue;
     const item={kind:'house-resident',zone:npc.homeZone,name:npc.name,label:'Conversar com '+npc.name,
       prompt:'E / INTERAGIR · Conversar com '+npc.name,
       position:new THREE.Vector3(npc.x,npc.y,npc.z),radius:1.3,
       isAvailable:()=>currentResidents.has(npc.name),
-      onInteract:()=>npc.name+': '+(lines[currentResidents.get(npc.name)?.activity]||'Até logo!')};
+      onInteract:()=>{
+        const activity=currentResidents.get(npc.name)?.activity;
+        return npc.name+': '+(residentLines[npc.name]?.[activity]||lines[activity]||'Até logo!');
+      }};
     npc.dialogueItem=item;interactables.push(item);
   }
   function drawRoom(room,time,player) {
@@ -139,30 +167,41 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const counts={round:0,tube:0,taper:0,box:0};
     visibleCount=0;
     for(let i=0;i<room.people.length;i++){
-      const n=room.people[i], phase=roster.findIndex(r=>r.name===n.name)*1.71;
+      const n=room.people[i], phase=residentIndex.get(n.name).phase;
       if(player && Math.hypot(n.x-player.x,n.z-player.z)>27) continue;
       visibleCount++;
       const child=n.age==='child', teen=n.age==='teen', sh=n.age==='shabti';
-      const h=child?.66:teen?.87:sh?1.05:1;
+      const rig=AGES[n.age]||AGES.adult, h=rig.scale;
       const sit=n.activity==='sit', reading=n.activity==='read', walking=n.activity==='walk';
-      const spar=n.activity==='spar'||sh, talk=n.activity==='talk';
+      const spar=n.activity==='spar'||sh, talk=n.activity==='talk', observing=n.activity==='observe';
+      const partner=sit&&n.seatPartner?residentIndex.get(n.seatPartner):null;
       const t=time+phase;
       // Smooth alternating blows and blocks, shared phase between each pair.
       const duelTime=time*1.55+(n.x<-25?0:1.6)+(n.z>0?2:0)+(sh?Math.PI:0);
       const strike=Math.pow(Math.max(0,Math.sin(duelTime)),3);
-      const walkPhase=t*2.5;
+      const guard=Math.pow(Math.max(0,-Math.sin(duelTime)),2);
+      const walkPhase=t*(child?3.08:teen?2.64:2.5);
       const walkOrbit=t*.65;
       const dx=walking&&!n.travel?Math.sin(walkOrbit)*(n.path||.6):0;
       const dz=walking&&!n.travel?Math.cos(walkOrbit)*.36:spar?Math.cos(duelTime)*.08:0;
-      const yaw=walking&&!n.travel?Math.atan2(Math.cos(walkOrbit)*(n.path||.6),-Math.sin(walkOrbit)*.36):n.yaw;
+      let yaw=walking&&!n.travel?Math.atan2(Math.cos(walkOrbit)*(n.path||.6),-Math.sin(walkOrbit)*.36):n.yaw;
+      const conversationalBeat=.5+.5*Math.sin(time*1.22);
+      const speaking=partner?(teen?conversationalBeat:1-conversationalBeat):0;
+      if(partner){
+        const toPartner=Math.atan2(partner.x-n.x,partner.z-n.z);
+        const turn=Math.atan2(Math.sin(toPartner-yaw),Math.cos(toPartner-yaw));
+        yaw+=Math.max(-.35,Math.min(.35,turn))*(.6+.4*speaking);
+      }
+      if(observing&&child){yaw-=.52+Math.sin(t*.63)*.12;}
       yawQ.setFromAxisAngle(up,yaw);
       const originX=n.x+dx, originY=n.y, originZ=n.z+dz;
       const breath=Math.sin(t*2.0)*.009+(walking?Math.abs(Math.sin(walkPhase))*.025:0);
-      const hip=sit?.11:.86+breath-(spar?.055:0);
-      const shoulder=hip+.45, neck=shoulder+.10, headY=neck+.14;
+      const hip=sit?.11:rig.leg+breath-(spar?.045+guard*.025:0);
+      const shoulder=hip+rig.torso, neck=shoulder+rig.neck, headY=neck+.132;
+      const torsoRatio=rig.torso/.45;
       const body=n.clothes, trim=sh?p.gold:(i%2?p.ochre:p.linen);
       const skin=n.skin, pants=sh?0x306763:(i%3===0?0x51534b:0x353b40);
-      const width=child?.90:teen?.95:1;
+      const width=rig.width;
       function part(kind,c,x,y,z,sx,sy,sz,rotation=null){
         const mesh=batches[kind], index=counts[kind]++;
         if(index>=mesh.instanceMatrix.count) return;
@@ -181,29 +220,36 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         part('taper',c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len+.018,tip,localQ);
       }
       // Sculpted overlapping volumes, layered cloth, belt, collar and cuffs.
-      orb(body,0,hip+.13,0,.183*width,.19,.116);
-      part('taper',body,0,hip+.25,0,.218*width,.42,.14);
-      orb(body,0,shoulder-.075,0,.238*width,.15,.13);
+      orb(body,0,hip+.13*torsoRatio,0,.183*width,.19*torsoRatio,.116);
+      part('taper',body,0,hip+.25*torsoRatio,0,.218*width,.42*torsoRatio,.14);
+      orb(body,0,shoulder-.075*torsoRatio,0,.238*width,.15*torsoRatio,.13);
       part('tube',trim,0,hip+.065,0,.188*width,.045,.123);
-      orb(trim,0,neck-.04,0,.128,.038,.109);
-      orb(skin,0,neck+.006,0,.07,.09,.065);
-      const nod=reading?-.045:Math.sin(t*.85)*.017;
-      const headZ=reading?.055:0;
-      orb(skin,0,headY+nod,headZ,.117*(child?1.15:1),.158,.115);
-      orb(skin,0,headY-.075+nod,headZ+.018,.091,.073,.092);
-      orb(n.hair,0,headY+.078+nod,headZ-.025,.125,.102,.116);
-      orb(n.hair,0,headY+.01+nod,headZ-.079,.12,.114,.065);
-      if(n.hairStyle==='bun') orb(n.hair,0,headY+.10+nod,headZ-.115,.067,.067,.065);
-      if(n.hairStyle==='long') {
-        for(const s of [-1,1]) orb(n.hair,s*.10,headY-.04,headZ-.065,.048,.17,.067);
+      orb(trim,0,neck-.04,0,.128*width,.038,.109);
+      orb(skin,0,neck+.006,0,.07*width,.09,.065);
+      const tracing=reading&&child;
+      const trace=.5-.5*Math.cos(t*1.9), row=.5+.5*Math.sin(t*.89);
+      const nod=reading?-.049+Math.sin(t*.87)*(child?.028:.009):
+        observing&&child?.018+Math.sin(t*1.5)*.025:Math.sin(t*.85)*.017;
+      const headZ=reading?.055:observing&&child?.035:0;
+      const faceX=tracing?(trace-.5)*.033:partner?(speaking-.5)*.022:0;
+      // Keep facial features and hair attached while the child tracks the scroll.
+      function headOrb(c,x,y,z,sx,sy,sz){
+        orb(c,faceX+x*rig.headX,headY+nod+y*rig.headY,headZ+z,sx*rig.headX,sy*rig.headY,sz);
       }
+      headOrb(skin,0,0,0,.117,.158,.115);
+      headOrb(skin,0,-.075,.018,.091*rig.jaw,.073*rig.jaw,.092);
+      headOrb(n.hair,0,.078,-.025,.125,.102,.116);
+      headOrb(n.hair,0,.01,-.079,.12,.114,.065);
+      if(n.hairStyle==='bun')headOrb(n.hair,0,.10,-.115,.067,.067,.065);
+      if(n.hairStyle==='long')for(const s of [-1,1])headOrb(n.hair,s*.10,-.04,-.065,.048,.17,.067);
       for(const s of [-1,1]){
-        orb(skin,s*.116,headY-.018+nod,headZ,.023,.038,.025);
-        orb(sh?0xe0d29a:0x2b211c,s*.046,headY+.012+nod,headZ+.104,.018,.011,.010);
-        orb(n.hair,s*.046,headY+.037+nod,headZ+.104,.026,.005,.009);
+        headOrb(skin,s*.116,-.018,0,.023,.038,.025);
+        if(child)headOrb(skin,s*.059,-.041,.059,.048,.040,.045);
+        headOrb(sh?0xe0d29a:0x2b211c,s*.046,.012+(tracing?-.008:0),.105,.018*rig.eye,.011*rig.eye,.010);
+        headOrb(n.hair,s*.046,.037,.104,.026,.005,.009);
       }
-      orb(skin,0,headY-.021+nod,headZ+.119,.019,.028,.024);
-      orb(0x785349,0,headY-.069+nod,headZ+.100,.036,.007,.009);
+      headOrb(skin,0,-.021,.119,child?.016:.019,child?.021:.028,.024);
+      headOrb(0x785349,0,child?-.057:-.069,.107,.036*rig.jaw,.007+speaking*.003,.009);
       if(sh){
         for(const s of [-1,1]){
           part('taper',p.indigo,s*.11,headY-.06,-.005,.059,.27,.078);
@@ -217,30 +263,46 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         if(sit){
           knee=[x,hip-.08,.37];ankle=[x,-.37,.42];
         }else{
-          const step=walking?Math.sin(walkPhase+s*Math.PI/2)*.16:0;
-          knee=[x,.43,step*.50+(spar?.055:0)];
-          ankle=[x,.075+Math.max(0,step)*.18,step];
+          const step=walking?Math.sin(walkPhase+s*Math.PI/2)*(child?.125:.16):0;
+          const footwork=spar?s*(strike-guard*.5)*.11:0;
+          knee=[x,rig.leg*.50,step*.50+(spar?.055+footwork*.55:0)];
+          ankle=[x,.075+Math.max(0,step)*.18,step+footwork];
         }
-        limb(pants,[x,hip,0],knee,.085);
-        orb(pants,...knee,.071,.075,.071);
-        limb(pants,knee,ankle,.061);
-        orb(0x302b28,ankle[0],ankle[1]-.023,ankle[2]+.045,.077,.052,.139);
+        limb(pants,[x,hip,0],knee,.085*width);
+        orb(pants,...knee,.071*width,.075,.071*width);
+        limb(pants,knee,ankle,.061*width);
+        orb(0x302b28,ankle[0],ankle[1]-.023,ankle[2]+.045,.077*rig.shoe,.052,.139*rig.shoe);
         const start=[s*.227*width,shoulder-.015,0];
-        let elbow=[s*.26,hip+.19,.025], hand=[s*.24,hip+.015,.06];
-        if(reading){elbow=[s*.23,hip+.18,.17];hand=[s*.155,hip+.30,.37];}
-        else if(sit){elbow=[s*.24,hip+.19,.16];hand=[s*.12,hip+.10,.33];}
-        else if(spar){
-          elbow=[s*.27,hip+.27,.12+strike*.12];
+        let elbow=[s*.26*width,hip+.19,.025], hand=[s*.24*width,hip+.015+(child?.06:0),.06], finger;
+        if(reading){
+          elbow=[s*.23*width,hip+.18,.17];hand=[s*.155,hip+.30,.37];
+          if(tracing&&s===1){
+            // Glyph path lies on the same tilted scroll plane as the paper.
+            const line=.041-.085*row;
+            finger=[-.082+.17*trace,hip+.322+line*.796,.382-line*.605];
+            hand=[finger[0]+.038,finger[1]-.032,finger[2]+.031];
+          }
+        }else if(sit){
+          elbow=[s*.24*width,hip+.19,.16];hand=[s*.12,hip+.10,.33];
+          if(partner&&teen&&s===1){
+            elbow=[.235,hip+.19+speaking*.06,.145];
+            hand=[.12+speaking*.08,hip+.10+speaking*.23,.33+speaking*.035];
+          }
+        }else if(spar){
+          elbow=[s*.27*width,hip+.27,.12+strike*.12];
           hand=s===1?[s*(.20-.04*strike),hip+.34+strike*.13,.29+strike*.32]:
-            [s*.19,hip+.39,.27];
+            [s*.19,hip+.39+guard*.07,.27+guard*.09];
+        }else if(observing&&child){
+          elbow=[s*.19,hip+.18,.085];hand=[s*.037,hip+.15,.205+Math.sin(t*.94)*.019];
         }else if(talk&&s===1){
           const g=.5+.5*Math.sin(t*2.1);elbow=[.25,hip+.27,.1];hand=[.19+g*.08,hip+.31+g*.15,.20+g*.1];
         }else if(walking){hand[2]=Math.sin(walkPhase-s*Math.PI/2)*.16;}
-        orb(body,...start,.085,.092,.09);
-        limb(body,start,elbow,.074);
-        orb(body,...elbow,.058,.065,.061);
-        limb(skin,elbow,hand,.048);
-        orb(skin,...hand,.051,.061,.043);
+        orb(body,...start,.085*rig.arm,.092*rig.arm,.09*rig.arm);
+        limb(body,start,elbow,.074*rig.arm);
+        orb(body,...elbow,.058*rig.arm,.065*rig.arm,.061*rig.arm);
+        limb(skin,elbow,hand,.048*rig.arm);
+        orb(skin,...hand,.051*rig.arm,.061*rig.arm,.043*rig.arm);
+        if(finger)limb(skin,hand,finger,.016);
         if(spar&&s===1){
           const end=[hand[0]+.06,hand[1]+.35-strike*.20,hand[2]+.10+strike*.35];
           limb(sh?p.bronze:0x826341,hand,end,.027);
@@ -280,7 +342,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       for(const n of room.people){
         if(!n.dialogueItem)continue;
         if(player&&Math.hypot(n.x-player.x,n.z-player.z)>27)continue;
-        const t=time+roster.findIndex(r=>r.name===n.name)*1.71, orbit=t*.65;
+        const t=time+residentIndex.get(n.name).phase, orbit=t*.65;
         const walking=n.activity==='walk'&&!n.travel;
         n.dialogueItem.position.set(n.x+(walking?Math.sin(orbit)*(n.path||.6):0),n.y-(n.activity==='sit'?.48:0),n.z+(walking?Math.cos(orbit)*.36:0));
         n.dialogueItem.zone=name;currentResidents.set(n.name,n);

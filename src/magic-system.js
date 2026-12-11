@@ -217,6 +217,7 @@ export function createMagicSystem({
   let casting = false;
   let castElapsed = 0;
   let activeTarget = null;
+  let castZone = null;
   let pointStarted = false;
   let impactApplied = false;
   let impactActive = false;
@@ -560,11 +561,12 @@ export function createMagicSystem({
     controller.setLocked(false);
     casting = false;
     activeTarget = null;
+    castZone = null;
     impactApplied = false;
   }
 
   function canCastHaDi() {
-    if (casting || controller.zone !== 'training' || !canSpendEnergy(spellCost)) return false;
+    if (casting || !canSpendEnergy(spellCost)) return false;
     return Boolean(trainingRoom.findHaDiTarget({
       position: controller.getPosition(),
       forward: controller.getForward(),
@@ -585,7 +587,7 @@ export function createMagicSystem({
     if (!target) {
       return {
         success: false,
-        message: 'HA-DI exige um Shabti desperto à sua frente, entre 3,5 e 12,5 metros.'
+        message: 'Aponte para um objeto inteiro ou para um Shabti desperto durante a aula.'
       };
     }
 
@@ -593,6 +595,7 @@ export function createMagicSystem({
       return { success: false, message: 'Não foi possível consumir a energia necessária para HA-DI.' };
     }
     activeTarget = target;
+    castZone = controller.zone;
     casting = true;
     castElapsed = 0;
     pointStarted = false;
@@ -615,7 +618,7 @@ export function createMagicSystem({
   function update(dt) {
     if (casting) {
       castElapsed += dt;
-      if (controller.zone !== 'training') {
+      if (controller.zone !== castZone) {
         finishCast();
       } else {
         updateGlyphAnchor();
@@ -641,8 +644,9 @@ export function createMagicSystem({
         // no instante em que o gesto Point alcança a extensão máxima.
         if (castElapsed >= 0.82 && !impactApplied && activeTarget) {
           impactApplied = true;
-          const targetFloorY = activeTarget.state.group.position.y;
-          const impactPosition = activeTarget.state.group.position.clone()
+          const isProp = activeTarget.kind === 'spell-prop';
+          const targetFloorY = isProp ? activeTarget.impactFloor : activeTarget.state.group.position.y;
+          const impactPosition = isProp ? activeTarget.position.clone() : activeTarget.state.group.position.clone()
             .add(new THREE.Vector3(0, 1.05 * activeTarget.state.fullScale, 0));
           const destroyed = trainingRoom.applyHaDi(activeTarget);
           if (destroyed) createImpact(impactPosition, targetFloorY);

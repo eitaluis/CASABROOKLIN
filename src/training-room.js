@@ -1,3 +1,4 @@
+import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -47,8 +48,9 @@ function batchShabtiRenderParts(root, THREE) {
 // Reconstrução 3D jogável: quadra de madeira, abóbada pintada, efígies de Rá/cestas,
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
 export function buildTrainingRoom({
-  THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated,
-  onPlayerHit = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null
+  THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated, camera=null,
+  onPlayerHit = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
+  readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false
 }) {
   const floorY = 16.875;
   const centerX = -25.35;
@@ -1415,6 +1417,7 @@ export function buildTrainingRoom({
       hitStartPosition:group.position.clone(),hitYaw:0,
       breakTimer:0,breakDuration:.62,breakDirection:new THREE.Vector3(0,0,1),
       breakStartPosition:group.position.clone(),breakKind:'khopesh',breakYaw:0,
+      rubble:null,rubblePosition:group.position.clone(),
       cracksFirst:group.getObjectByName('rachaduras primeiro impacto do shabti'),
       cracksFinal:group.getObjectByName('rachaduras finais do shabti')
     };
@@ -1439,6 +1442,14 @@ export function buildTrainingRoom({
         state.stumbleSpeed=2.8; state.stumbleTimer=wall.dist/state.stumbleSpeed+0.5;
         return 'SA-PER — “errar”. Você marcou o shabti com o hieróglifo. Ele vai cambalear e bater contra a parede.';
       }
+    });
+    addInteractable({
+      kind:'training-shabti-rubble', zone:'training',
+      name:'Fragmentos do shabti '+(index+1), label:'HI-NEHM · remontar shabti',
+      position:state.rubblePosition, radius:HI_NEHM.range,
+      prompt:'E / INTERAGIR · HI-NEHM · remontar shabti (16 de energia)',
+      isAvailable:()=>canSeeShabtiRubble(state),
+      onInteract:()=>repairShabti(state)
     });
     return state;
   });
@@ -1465,6 +1476,114 @@ export function buildTrainingRoom({
   }).catch(error => console.warn('[training shabti scan]', error));
   let shabtiActive=false,shabtiRemaining=0;
   const shabtiDebris=[];
+  const SHABTI_REPAIR_DURATION=1.2;
+  let currentTrainingTime=0, nextShabtiRepair=0, repairGlyph=null;
+
+  function ensureRepairGlyph(){
+    if(repairGlyph)return;
+    // Same font and additive CanvasTexture technique as the approved HA-DI
+    // inscription, but the source word hnm (join) is a distinct sequence.
+    const glyphCanvas=document.createElement('canvas');
+    glyphCanvas.width=384;glyphCanvas.height=192;
+    const glyphCtx=glyphCanvas.getContext('2d');
+    if(!glyphCtx)return;
+    const texture=new THREE.CanvasTexture(glyphCanvas);
+    texture.colorSpace=THREE.SRGBColorSpace;
+    function paint(){
+      glyphCtx.clearRect(0,0,384,192);
+      glyphCtx.textAlign='center';glyphCtx.textBaseline='middle';
+      glyphCtx.font='100px "Noto Sans Egyptian Hieroglyphs", serif';
+      glyphCtx.shadowBlur=21;glyphCtx.shadowColor='#f8b94d';
+      glyphCtx.fillStyle='#ffe4a5';glyphCtx.fillText('𓎛𓈖𓅓',192,90);
+      texture.needsUpdate=true;
+    }
+    paint();
+    document.fonts?.load('100px "Noto Sans Egyptian Hieroglyphs"').then(paint).catch(()=>{});
+    repairGlyph=new THREE.Mesh(new THREE.PlaneGeometry(1.36,.68),new THREE.MeshBasicMaterial({
+      map:texture,color:0xffffff,transparent:true,depthWrite:false,
+      toneMapped:false,side:THREE.DoubleSide,blending:THREE.AdditiveBlending
+    }));
+    repairGlyph.name='HI-NEHM · hieróglifo hnm';
+    repairGlyph.visible=false;
+    repairGlyph.renderOrder=12;
+    scene.add(repairGlyph);
+  }
+
+  function updateRepairGlyph(){
+    if(!repairGlyph)return;
+    const active=shabtiWarriors.find(state=>state.rubble?.repair);
+    repairGlyph.visible=!!active;
+    if(!active)return;
+    const progress=active.rubble.repair.elapsed/SHABTI_REPAIR_DURATION;
+    repairGlyph.position.copy(active.rubblePosition);
+    repairGlyph.position.y+=1.30+.34*progress;
+    if(camera)repairGlyph.quaternion.copy(camera.quaternion);
+    repairGlyph.scale.setScalar(.62+.38*THREE.MathUtils.smoothstep(progress,0,.2));
+    repairGlyph.material.opacity=THREE.MathUtils.smoothstep(progress,0,.13)
+      *(1-THREE.MathUtils.smoothstep(progress,.76,1));
+  }
+
+  function canSeeShabtiRubble(state) {
+    const rubble=state.rubble;
+    return !!rubble && !rubble.repair && !state.active && !targetPracticeActive
+      && state.magicRespawnTimer>0 && rubble.livePieces>=2;
+  }
+
+  function disposeShabtiPiece(index) {
+    const piece=shabtiDebris[index];
+    scene.remove(piece.mesh);
+    if(piece.ownsGeometry)piece.mesh.geometry.dispose();
+    for(const {material} of piece.opacityStates)material.dispose();
+    piece.removed=true;
+    piece.rubble.livePieces--;
+    shabtiDebris.splice(index,1);
+  }
+
+  function clearShabtiRubble(state) {
+    if(!state.rubble)return;
+    for(let i=shabtiDebris.length-1;i>=0;i--) {
+      if(shabtiDebris[i].rubble===state.rubble)disposeShabtiPiece(i);
+    }
+    state.rubble=null;
+  }
+
+  function repairShabti(state) {
+    if(!canSeeShabtiRubble(state))return 'Já não há fragmentos disponíveis para remontar.';
+    const caster=readRepairCaster();
+    if(caster?.zone!=='training'||!caster.position||caster.health<=0
+      ||caster.position.distanceTo(state.rubblePosition)>HI_NEHM.range
+      ||!repairLineOfSight(caster.position,state.rubblePosition))
+      return 'Aproxime-se dos fragmentos do shabti, sem obstáculos no caminho.';
+    if(currentTrainingTime<nextShabtiRepair)return 'Aguarde um instante para conjurar Hi-nehm novamente.';
+    if(!Number.isFinite(caster.energy)||caster.energy<HI_NEHM.cost||!spendRepairEnergy(HI_NEHM.cost))
+      return 'Hi-nehm precisa de 16 pontos de energia.';
+    const rubble=state.rubble;
+    rubble.repair={elapsed:0};
+    ensureRepairGlyph();
+    nextShabtiRepair=currentTrainingTime+HI_NEHM.cooldown;
+    for(const piece of rubble.pieces) {
+      if(piece.removed)continue;
+      piece.rebuildFrom=piece.mesh.position.clone();
+      piece.rebuildRotation=piece.mesh.quaternion.clone();
+      piece.rebuildScale=piece.mesh.scale.clone();
+      for(const {material} of piece.opacityStates) {
+        if(material.emissive){material.emissive.setHex(0xf7c87c);material.emissiveIntensity=.03;}
+      }
+    }
+    return 'HI-NEHM! Os fragmentos do shabti começam a se unir.';
+  }
+
+  function finishShabtiRepair(state) {
+    const rubble=state.rubble;
+    clearShabtiRubble(state);
+    if(shabtiActive){
+      if(rubble.counted)shabtiRemaining=Math.min(shabtiWarriors.length,shabtiRemaining+1);
+      resetShabtiAt(state,state.rubblePosition,{animate:false,updateOrigin:false});
+      return 'Shabti restaurado. O guerreiro voltou à aula!';
+    }
+    restoreShabtiMiniature(state,state.rubblePosition);
+    return 'Estatueta shabti restaurada.';
+  }
   const maxPlayerHealth=5;
   let playerHealth=maxPlayerHealth,playerInvulnerability=0;
   function healthUnits(snapshot) {
@@ -1496,8 +1615,27 @@ export function buildTrainingRoom({
     for (const object of state.miniatureOnlyObjects) object.visible = visible;
   }
   function createShabtiDebris(state, impactDirection = null, impactSource = 'HA-DI') {
+    clearShabtiRubble(state);
+    state.rubblePosition.copy(state.group.position).setY(floorY);
+    const rubble=state.rubble={pieces:[],livePieces:0,counted:impactSource!=='HA-DI',repair:null};
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
-    state.group.updateMatrixWorld(true);
+    state.group.updateWorldMatrix(true,true);
+    const toUpright=scene.matrixWorld.clone().multiply(new THREE.Matrix4().compose(
+      state.rubblePosition,
+      new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0,1,0),state.group.rotation.y),
+      state.group.scale
+    )).multiply(state.group.matrixWorld.clone().invert());
+    const uprightRotation=new THREE.Quaternion().setFromRotationMatrix(
+      new THREE.Matrix4().extractRotation(toUpright)
+    );
+    function addPiece(piece){
+      piece.rubble=rubble;
+      piece.rebuildTo=piece.mesh.position.clone().applyMatrix4(toUpright);
+      piece.rebuildTargetRotation=piece.mesh.quaternion.clone().premultiply(uprightRotation);
+      rubble.pieces.push(piece);
+      rubble.livePieces++;
+      shabtiDebris.push(piece);
+    }
     state.warriorForm.traverseVisible(object => {
       // Never break the hidden museum scan, hidden crack stages, or merged render proxies into extra meshes.
       if (!object.isMesh || object.userData?.miniatureOnly || object.userData?.shabtiDrawBatch ||
@@ -1521,7 +1659,7 @@ export function buildTrainingRoom({
       const velocity = direction.multiplyScalar(1.8 + Math.random() * 3.8);
       velocity.y += 1.5 + Math.random() * 2.8;
       const pieceMaterials = Array.isArray(piece.material) ? piece.material : [piece.material];
-      shabtiDebris.push({
+      addPiece({
         mesh: piece, velocity,
         spin: new THREE.Vector3((Math.random() - 0.5) * 10, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 10),
         radius, life: 0, ownsGeometry: false,
@@ -1551,7 +1689,7 @@ export function buildTrainingRoom({
       if (impactDirection && impactDirection.lengthSq() > 0.001) shardDirection.addScaledVector(impactDirection, impactSource === 'leopardo' ? 1.05 : 0.7).normalize();
       const velocity = shardDirection.multiplyScalar(2.4 + Math.random() * 3.8);
       const shardMaterials = Array.isArray(shard.material) ? shard.material : [shard.material];
-      shabtiDebris.push({
+      addPiece({
         mesh: shard, velocity,
         spin: new THREE.Vector3((Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12),
         radius: size, life: 0, ownsGeometry: true,
@@ -1567,6 +1705,19 @@ export function buildTrainingRoom({
   function updateShabtiDebris(dt) {
     for (let i = shabtiDebris.length - 1; i >= 0; i--) {
       const piece = shabtiDebris[i];
+      if(piece.rubble.repair){
+        const progress=THREE.MathUtils.clamp(piece.rubble.repair.elapsed/SHABTI_REPAIR_DURATION,0,1);
+        const advance=progress*progress*(3-2*progress);
+        piece.mesh.position.copy(piece.rebuildFrom).lerp(piece.rebuildTo,advance);
+        piece.mesh.position.y+=Math.sin(Math.PI*advance)*(.42+piece.radius*.16);
+        piece.mesh.quaternion.copy(piece.rebuildRotation).slerp(piece.rebuildTargetRotation,advance);
+        const blend=THREE.MathUtils.smoothstep(progress,.78,1);
+        piece.mesh.scale.copy(piece.rebuildScale).lerp(piece.baseScale,advance).multiplyScalar(1-.38*blend);
+        for(const {material} of piece.opacityStates) {
+          if(material.emissive)material.emissiveIntensity=.025+.27*Math.sin(Math.PI*progress);
+        }
+        continue;
+      }
       piece.life += dt;
 
       // As peças descansam por pelo menos dez segundos. Depois, cada uma inicia
@@ -1586,11 +1737,7 @@ export function buildTrainingRoom({
         for (const state of piece.opacityStates) state.material.opacity = state.opacity * (1 - fade);
         piece.mesh.scale.copy(piece.baseScale).multiplyScalar(1 - fade * 0.18);
         if (fade >= 1) {
-          scene.remove(piece.mesh);
-          if (piece.ownsGeometry) piece.mesh.geometry.dispose();
-          if (Array.isArray(piece.mesh.material)) piece.mesh.material.forEach(material => material.dispose());
-          else piece.mesh.material.dispose();
-          shabtiDebris.splice(i, 1);
+          disposeShabtiPiece(i);
         }
         continue;
       }
@@ -1627,32 +1774,54 @@ export function buildTrainingRoom({
       );
       if (farFromPlayer && farFromOthers) { spawn = candidate; break; }
     }
-    state.origin.copy(spawn);
+    resetShabtiAt(state,spawn);
+  }
+
+  function resetShabtiAt(state,spawn,{animate=true,updateOrigin=true}={}) {
+    if(updateOrigin)state.origin.copy(spawn);
     state.group.position.copy(spawn);
     state.group.rotation.set(0, 0, 0);
-    state.group.scale.setScalar(state.miniScale);
+    state.group.scale.setScalar(animate?state.miniScale:state.fullScale);
     state.group.visible = true;
     state.warriorForm.visible = true;
     state.scanRoot.visible = false;
-    setMiniatureOnlyVisibility(state, true);
+    setMiniatureOnlyVisibility(state,animate);
     state.health = 2;
-    state.spawnProgress = 0;
+    state.spawnProgress = animate?0:1;
     state.hitAt = 0; state.breakTimer = 0;
     state.defeatTime = 0; state.magicRespawnTimer = 0;
     resetShabtiCracks(state);
     state.active = true;
     state.defeated = false;
+    state.marked=false; state.stumbleTimer=0;
     state.aiState = 'approach';
     state.windup = 0; state.strike = 0; state.strikeResolved = false;
     state.attackCooldown = 0.85 + Math.random() * 0.55;
     state.swordArm.rotation.set(0, 0, -0.78);
     state.shieldArm.rotation.set(0, 0, 0.78);
-    state.leftLeg.visible = false; state.rightLeg.visible = false;
+    state.leftLeg.visible=!animate; state.rightLeg.visible=!animate;
     state.leftLeg.rotation.set(0, 0, 0); state.rightLeg.rotation.set(0, 0, 0);
+    state.swordForearm.rotation.set(0,0,0); state.shieldForearm.rotation.set(0,0,0);
     state.aura.position.copy(spawn);
-    state.aura.visible = true;
+    state.aura.visible=animate;
     state.aura.scale.setScalar(1);
     state.beamMat.opacity = 0.16;
+  }
+
+  function restoreShabtiMiniature(state,position=state.origin) {
+    state.group.visible=true; state.group.position.copy(position);
+    state.group.rotation.set(0,0,0); state.group.scale.setScalar(state.miniScale);
+    state.warriorForm.visible=!state.scanRoot.children.length;
+    state.scanRoot.visible=!!state.scanRoot.children.length;
+    setMiniatureOnlyVisibility(state,true);
+    state.active=false; state.defeated=false; state.spawnProgress=1;
+    state.magicRespawnTimer=0; state.defeatTime=0; state.breakTimer=0; state.hitAt=0;
+    state.health=2; state.aura.visible=false; state.aiState='idle';state.marked=false;
+    state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);
+    state.swordForearm.rotation.set(0,0,0);state.shieldForearm.rotation.set(0,0,0);
+    state.leftLeg.visible=false;state.rightLeg.visible=false;
+    state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
+    resetShabtiCracks(state);
   }
 
   function findHaDiTarget({ position, forward, zone }) {
@@ -1693,6 +1862,7 @@ export function buildTrainingRoom({
     shabtiActive=true; shabtiRemaining=shabtiWarriors.length;
     playerHealth=maxPlayerHealth; playerInvulnerability=0;
     for(const state of shabtiWarriors){
+      clearShabtiRubble(state);
       removeShabtiCollider(state); state.health=2; state.spawnProgress=0; state.magicRespawnTimer=0; state.aiState='approach';
       state.windup=0;state.strike=0;state.strikeResolved=false;state.attackCooldown=.7+state.index*.22;state.moveSpeed=1.18+(state.index%2)*.15;
       state.hitAt=0;state.breakTimer=0;state.defeatTime=0;state.magicRespawnTimer=0;
@@ -1905,6 +2075,7 @@ export function buildTrainingRoom({
 
   function update(time, dt, playerPosition, forward) {
     let message = null;
+    currentTrainingTime+=dt;
     latestPlayerPosition.copy(playerPosition);
     latestForward.copy(forward).setY(0).normalize();
     updateMuseumQueue(dt);
@@ -1980,22 +2151,19 @@ export function buildTrainingRoom({
         break;
       }
     }
+    for (const state of shabtiWarriors) {
+      if(state.rubble?.repair)state.rubble.repair.elapsed+=dt;
+    }
     updateShabtiDebris(dt);
     for (const state of shabtiWarriors) {
-      if (state.magicRespawnTimer > 0) {
-        if (shabtiActive) {
-          state.magicRespawnTimer = Math.max(0, state.magicRespawnTimer - dt);
-          if (state.magicRespawnTimer <= 0) respawnShabtiRandomly(state, playerPosition);
-        } else {
-          state.magicRespawnTimer = Math.max(0, state.magicRespawnTimer - dt);
-          if (state.magicRespawnTimer <= 0) {
-            state.group.visible = true; state.group.position.copy(state.origin);
-            state.group.rotation.set(0, 0, 0); state.group.scale.setScalar(state.miniScale);
-            state.warriorForm.visible=!state.scanRoot.children.length;state.scanRoot.visible=!!state.scanRoot.children.length;
-            setMiniatureOnlyVisibility(state, true);
-            state.defeated = false; state.spawnProgress = 1; state.aura.visible = false;
-            state.breakTimer = 0; state.hitAt = 0; resetShabtiCracks(state);
-          }
+      if(state.rubble?.repair){
+        if(state.rubble.repair.elapsed>=SHABTI_REPAIR_DURATION)message=finishShabtiRepair(state);
+      }else if(state.magicRespawnTimer>0){
+        state.magicRespawnTimer=Math.max(0,state.magicRespawnTimer-dt);
+        if(state.magicRespawnTimer<=0) {
+          clearShabtiRubble(state);
+          if(shabtiActive)respawnShabtiRandomly(state,playerPosition);
+          else restoreShabtiMiniature(state);
         }
       }
       if (state.active) {
@@ -2186,6 +2354,7 @@ export function buildTrainingRoom({
         }
       }
     }
+    updateRepairGlyph();
     for (const target of targets) {
       const glowing = target.hitUntil > time;
       target.glow.material = glowing ? whiteGlow : target.restMaterial;

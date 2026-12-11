@@ -30,8 +30,23 @@ assert.match(pilot.interact(),/seguro/);assert.equal(lock,false);assert.equal(to
 outlet=true;seatAvailable=false;
 assert.match(pilot.interact(),/seguro/);assert.equal(lock,false);assert.equal(towed,null);
 seatAvailable=true;
+player.set(29.05,0,34.8);
+assert.match(pilot.prompt(),/margem seca/);
+assert.equal(pilot.actionLabel(),null,'do not advertise boarding from the wooden pier');
+assert.match(pilot.interact(),/margem seca/);
+player.set(30.05,0,41.1);
+assert.equal(pilot.isBoardingAvailable(),false,'do not board from the water beyond the safe bank');
+player.set(29.45,0,41.1);
+controller.isAirborne=true;
+assert.equal(pilot.actionLabel(),null,'no boarding while airborne');
+controller.isAirborne=false;
+const obstruction={minX:29.4,maxX:29.58,minY:.2,maxY:1.3,minZ:40.8,maxZ:41.24};
+clearance.push(obstruction);
+assert.equal(pilot.actionLabel(),null,'collider at bank disallows boarding through it');
+clearance.pop();
+assert.equal(pilot.actionLabel(),'EMBARCAR','dry edge next to tie rope is a safe boarding position');
 pilot.preview();assert.ok(towed,'dock preview claims rig without walking lock');assert.equal(lock,false);
-assert.match(pilot.interact(),/acomoda/);assert.equal(lock,true);assert.ok(towed);
+assert.match(pilot.interact(),/acomoda/);assert.equal(lock,true);assert.ok(towed);assert.equal(pilot.actionLabel(),'DECOLAR');
 assert.equal(pilot.cancelAtDock(),true);assert.equal(lock,false);assert.equal(towed,null);
 assert.match(pilot.interact(),/acomoda/);
 assert.match(pilot.interact(),/deixa a água/);
@@ -53,6 +68,7 @@ for(let i=0;i<3000;i++){
 }
 assert.deepEqual([...phases],['takeoff','flight','landing','boarded']);
 assert.equal(lock,true);assert.ok(towed);assert.equal(wingPose,'flap');
+assert.equal(pilot.actionLabel(),'SAIR');
 assert.match(pilot.interact(),/desembarcou/);
 assert.deepEqual(player.toArray(),makeVector(WALKING_EXIT).toArray());
 assert.equal(lock,false);assert.equal(towed,null);

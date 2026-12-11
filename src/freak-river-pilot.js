@@ -1,5 +1,5 @@
 import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=boat-carter-camera-20261211a';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=williamsburg-flight-course-20261211a';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=brooklyn-dry-boarding-20261211a';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[]}) {
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
@@ -9,6 +9,10 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   const toVector=p=>new THREE.Vector3(p.x,p.y,p.z);
   const distanceToBoat=p=>Math.hypot(p.x-MOORING.x,p.z-MOORING.z);
   const towOwner={};
+  const onBoardingBank=(p=controller.getPosition())=>controller.zone==='dock'&&
+    distanceToBoat(p)<=8.35&&clearBoardingBank(p,colliders);
+  const canApproach=()=>!controller.isAirborne&&onBoardingBank();
+  const canClaimCarter=()=>canApproach()&&canBoardCarter()&&clearWalkingExit(WALKING_EXIT,colliders);
   const rigReady=()=>typeof freak.canTow==='function'&&typeof freak.beginTow==='function'&&
     typeof freak.setTowPose==='function'&&typeof freak.endTow==='function'&&
     typeof freak.getCarriageTowPoint==='function'&&freak.canTow(towOwner)===true;
@@ -19,11 +23,10 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     readLaunch(){
       const rider=controller.getPosition();
       return {rider,hull:MOORING,yaw:MOORING.yaw,zone:controller.zone,bounds:riverBounds,
-        grounded:!controller.isAirborne&&atDryExit(rider)};
+        grounded:!controller.isAirborne&&onBoardingBank(rider)};
     },
     canReachExistingSeat(rider,assembly,zone) {
-      return zone==='dock'&&atDryExit(rider)&&distanceToBoat(rider)<=8.35&&
-        canBoardCarter()&&clearWalkingExit(WALKING_EXIT,colliders);
+      return zone==='dock'&&onBoardingBank(rider)&&canClaimCarter();
     },
     sweepHullFreakAndTow: (from,to)=>sweepRiverAssembly(from,to,flightObstacles,riverBounds),
     validateDockAndReturn: ({hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw),
@@ -87,7 +90,8 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   function interact(){
     const s=bridge.snapshot();
     if(!s.occupied){
-      if(controller.zone!=='dock'||!atDryExit(controller.getPosition()))return 'Aproxime-se da margem pelo lado seco, junto ao cabeço de amarração.';
+      if(!canApproach())return 'Vá pela margem seca até a corda da canoa, junto ao cabeço de amarração.';
+      if(!canClaimCarter())return 'Não é seguro embarcar com uma ação ativa. Fique de pé e encerre a magia.';
       if(!rigReady()){freak.prepareTow?.();return 'A canoa está atracada. Freak ainda não está pronto para rebocá-la.';}
       flightObstacles=riverBounds===RIVER_BOUNDS
         ? colliders.filter(c=>c.maxX>=31&&c.minX<=75&&c.maxZ>=15&&c.minZ<=85&&c.minY<=14)
@@ -144,11 +148,19 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     if(s.phase==='boarded')return tripStarted?'E / INTERAGIR · desembarcar':'E / INTERAGIR · decolar';
     if(s.phase==='flight'&&!returnPath)return 'FREAK · mover e mirar a câmera para subir/descer · E / VOLTAR à doca';
     if(s.occupied)return returnPath?'FREAK · retorno assistido à doca':'FREAK · decolando';
-    return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':'E / INTERAGIR · examinar barco de Freak';
+    if(!canApproach())return 'CANOA DE FREAK · siga pela margem seca até a amarra.';
+    if(!canClaimCarter())return 'CANOA DE FREAK · fique de pé e encerre a magia ativa.';
+    return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':'CANOA DE FREAK · preparando o reboque…';
   }
+  const isBoardingAvailable=()=>!isRiding()&&canClaimCarter()&&rigReady();
+  const actionLabel=()=>{
+    const s=bridge.snapshot();
+    if(s.phase==='boarded')return tripStarted?'SAIR':'DECOLAR';
+    return isBoardingAvailable()?'EMBARCAR':null;
+  };
   const cancelAtDock = () => bridge.snapshot().phase==='boarded' && bridge.interact();
   const isPreviewing=()=>previewOwns;
   const isManual=()=>bridge.snapshot().phase==='flight'&&!returnPath;
   const refreshTow = () => { if (isRiding()) boat.setTowEndpoint(freak.getCarriageTowPoint()); };
-  return {isRiding,isManual,isPreviewing,interact,update,preview,prompt,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
+  return {isRiding,isManual,isPreviewing,interact,update,preview,prompt,isBoardingAvailable,actionLabel,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
 }

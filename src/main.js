@@ -15,15 +15,16 @@ import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-ce
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-mobile-niches-20261211a';
 import { buildGrandSalon } from './grand-salon.js?v=grand-salon-light-entry-20261211a';
-import { buildTrainingRoom } from './training-room.js?v=training-bridge-20261211a-hi-nehm-20261211a';
+import { buildTrainingRoom } from './training-room.js?v=training-shabti-repair-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=williamsburg-flight-host-20261211a';
-import { createMagicSystem } from './magic-system.js?v=hi-nehm-20261211a';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=brooklyn-dry-boarding-20261211a';
+import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
+import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-horus-c-20261211a';
 import { createThirdPersonController } from './third-person.js?v=camera-horus-c-20261211a';
@@ -316,10 +317,14 @@ function ensureRoom(name) {
   if (name === 'training' && !trainingRoomImpl) {
     trainingRoomImpl = buildTrainingRoom({
       THREE, scene:roomRoots.training, legacyScene:roomRoots.hall, portalScene:portalRoot,
-      zones, groundSurfaces, colliders, interactables, animated,
+      zones, groundSurfaces, colliders, interactables, animated, camera,
       onPlayerHit: handlePlayerHit,
       onChallengeStart: retryDefeatedCarter,
-      getPlayerHealth: getCarterHealth
+      getPlayerHealth:getCarterHealth,
+      readRepairCaster:()=>({position:controller.getPosition(),zone:controller.zone,
+        energy:playerVitals.energy,health:playerVitals.health}),
+      spendRepairEnergy:playerVitals.spendEnergy,
+      repairLineOfSight:(a,b)=>repairLineClear(a,b,colliders)
     });
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
     // Separate inert demonstration: no registration in class warriors, target
@@ -341,6 +346,7 @@ function ensureRoom(name) {
     });
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
   }
+  spellProps.ensure(name);
   housePopulation.ensure(name);
 }
 trainingRoom = {
@@ -508,14 +514,25 @@ interactionPrompt.style.cssText=[
   'color:#f0e4ca','font:600 11px/1.55 DM Sans,sans-serif',
   'letter-spacing:.055em','text-align:center','pointer-events:none'
 ].join(';');
-document.body.appendChild(interactionPrompt);
+document.getElementById('bottomMessages').prepend(interactionPrompt);
 const interactionPromptStyle=document.createElement('style');
 interactionPromptStyle.textContent=[
-  '#interactionPrompt[hidden]{display:none!important}',
-  '@media(max-width:900px) and (pointer:coarse){#interactionPrompt{bottom:140px!important;max-width:calc(100vw - 32px);padding:8px 11px;font-size:9px;line-height:1.45}}',
-  '@media(max-height:430px) and (pointer:coarse){#interactionPrompt{bottom:100px!important;max-width:calc(100vw - 180px);font-size:8px;padding:6px 8px}}'
+  '#interactionPrompt[hidden]{display:none!important}'
 ].join('');
 document.head.appendChild(interactionPromptStyle);
+const touchActions=document.querySelector('#mobile .actions');
+if (touchActions && typeof ResizeObserver !== 'undefined') {
+  // Update layout only when the existing visible action stack changes height.
+  new ResizeObserver(([entry])=> {
+    document.documentElement.style.setProperty('--touch-actions-height', Math.ceil(entry.contentRect.height)+'px');
+  }).observe(touchActions);
+}
+if (typeof ResizeObserver !== 'undefined') {
+  const moveTrainingStatus=()=>trainingHud.style.setProperty('top',
+    Math.ceil(vitalsHud.getBoundingClientRect().bottom+10)+'px','important');
+  new ResizeObserver(moveTrainingStatus).observe(vitalsHud);
+  window.addEventListener('resize',moveTrainingStatus);
+}
 
 function toast(message) {
   const element = document.getElementById('toast');
@@ -599,8 +616,28 @@ function teleportToFreak() {
   return true;
 }
 
+const readSpellPropPlayer = () => ({ position:controller.getPosition(), forward:controller.getForward(), zone:controller.zone });
+const referenceCrate = scene.getObjectByName('caixote industrial de madeira');
+const referenceCrateModels = referenceCrate ? [referenceCrate, ...scene.children.filter(n=>
+  n.name === 'travessa do caixote' && Math.abs(n.position.x-referenceCrate.position.x)<.01
+    && Math.abs(n.position.z-referenceCrate.position.z)<1)] : [];
+const spellProps = createSpellProps({
+  THREE, roomRoots, zones, colliders, interactables, crateModels:referenceCrateModels,
+  readPlayer:readSpellPropPlayer, lineClear:repairLineClear, spendEnergy:playerVitals.spendEnergy,
+  canSpendEnergy:playerVitals.canSpendEnergy,
+  blocked:() => {
+    const status=trainingRoom.getStatus();
+    return (controller.zone==='training' && (status.challengeActive || status.targetPracticeActive))
+      || Boolean(freakRiverPilot?.isRiding() || falconSpell?.active || activeSeat);
+  },
+  onMessage:toast
+});
+const spellTargets = {
+  findHaDiTarget: context => trainingRoom.findHaDiTarget(context) ?? spellProps.findHaDiTarget(context),
+  applyHaDi: target => target.kind==='spell-prop' ? spellProps.applyHaDi(target) : trainingRoom.applyHaDi(target)
+};
 const magicSystem = createMagicSystem({
-  scene, camera, character, controller, trainingRoom,
+  scene, camera, character, controller, trainingRoom:spellTargets,
   canSpendEnergy: playerVitals.canSpendEnergy,
   spendEnergy: playerVitals.spendEnergy,
   spellCost: 30
@@ -912,11 +949,13 @@ function interactWithNearby() {
   }
 
   const p = controller.getPosition();
+  if(freakRiverPilot.isBoardingAvailable()) return toast(freakRiverPilot.interact());
   let nearest = null;
   let nearestDistance = Infinity;
   for (const item of interactables) {
-    if ((item.kind === 'house-resident'||item.kind==='hi-nehm-demo') && !item.isAvailable?.()) continue;
+    if (item.isAvailable?.() === false) continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
+    if ((item.kind==='spell-prop'||item.kind==='training-shabti-rubble')&&magicSystem.isCasting)continue;
     const distance = p.distanceTo(item.position);
     if (distance <= item.radius && distance < nearestDistance) {
       nearest = item;
@@ -980,7 +1019,7 @@ window.addEventListener('keydown', event => {
     interactWithNearby();
   }
   if (event.code === 'KeyG' && !event.repeat && document.getElementById('startscreen').classList.contains('hidden')) {
-    if (controller.zone === 'training') castHaDi();
+    if (controller.zone === 'training' || spellProps.findHaDiTarget(readSpellPropPlayer())) castHaDi();
   }
 });
 
@@ -1163,6 +1202,7 @@ function animate() {
   if(ridingFreak) freakRiverPilot.refreshTow();
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
+  spellProps.update(Math.min(frameDelta,.14));
   hiNehmDemo?.update(dt);
   protectionSystem.update(dt);
   updateVitalsHud(dt);
@@ -1172,7 +1212,8 @@ function animate() {
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();
     for(const item of interactables){
-      if((item.kind==='house-resident'||item.kind==='hi-nehm-demo') && !item.isAvailable?.()) continue;
+      if(item.isAvailable?.() === false) continue;
+      if((item.kind==='spell-prop'||item.kind==='training-shabti-rubble')&&magicSystem.isCasting)continue;
       const distance=player.distanceTo(item.position);
       if(distance<=item.radius&&distance<nearbyTrainingDistance){
         nearbyTrainingItem=item;nearbyTrainingDistance=distance;
@@ -1190,7 +1231,8 @@ function animate() {
   }
   // Companheiros e transportes exteriores mantêm o prompt acessível em qualquer zona.
   for (const item of interactables) {
-    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident') continue;
+    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop') continue;
+    if (item.kind === 'spell-prop' && (magicSystem.isCasting || !item.isAvailable())) continue;
     if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     const distance = controller.getPosition().distanceTo(item.position);
@@ -1199,30 +1241,50 @@ function animate() {
       nearbyTrainingDistance = distance;
     }
   }
+  const interactButton = document.getElementById('interactButton');
+  const touchLayout=window.matchMedia('(pointer: coarse)').matches;
+  const readyToBoard=freakRiverPilot.isBoardingAvailable();
+  document.body.classList.toggle('freak-riding',ridingFreak);
+  if (readyToBoard) nearbyTrainingItem=freakPapyrusBoat.interactable;
+  let actionText='INTERAGIR';
+  let showAction=Boolean(activeSeat);
+  let prompt='';
   if(ridingFreak){
-    interactionPrompt.textContent=isTouchDevice&&steeringFreak?'FREAK · joystick para pilotar · SUBIR / DESCER · VOLTAR':freakRiverPilot.prompt().replaceAll('E / INTERAGIR',isTouchDevice?'TOQUE · INTERAGIR':'E / INTERAGIR');
-    interactionPrompt.hidden=false;
-    const interactButton = document.getElementById('interactButton');
-    if(interactButton && isTouchDevice) interactButton.hidden=false;
+    prompt=touchLayout && steeringFreak
+      ? 'FREAK · joystick e câmera para pilotar · VOLTAR à doca'
+      : freakRiverPilot.prompt();
+    const label=freakRiverPilot.actionLabel();
+    if(label){actionText=label;showAction=true;}
   }else if(nearbyTrainingItem){
-    let prompt=typeof nearbyTrainingItem.prompt==='function'?nearbyTrainingItem.prompt():nearbyTrainingItem.prompt;
+    prompt=typeof nearbyTrainingItem.prompt==='function'?nearbyTrainingItem.prompt():nearbyTrainingItem.prompt;
     if(!prompt)prompt=nearbyTrainingItem.label||nearbyTrainingItem.name;
-    if(isTouchDevice)prompt=String(prompt).replaceAll('E / INTERAGIR','TOQUE · INTERAGIR').replaceAll(/\bE ·/g,'TOQUE ·').replaceAll('F / USAR','BOTÃO USAR');
-    interactionPrompt.textContent=prompt;
-    interactionPrompt.hidden=false;
-    const interactButton = document.getElementById('interactButton');
-    if (interactButton && isTouchDevice) interactButton.hidden = false;
-  }else{
-    interactionPrompt.hidden=true;
-    const interactButton = document.getElementById('interactButton');
-    if (interactButton && isTouchDevice) interactButton.hidden = !activeSeat;
+    if(nearbyTrainingItem===freakPapyrusBoat.interactable){
+      if(readyToBoard){actionText='EMBARCAR';showAction=true;}
+    }else showAction=true;
+  }
+  if(touchLayout&&prompt){
+    prompt=actionText!=='INTERAGIR'&&prompt.startsWith('E / INTERAGIR')
+      ? 'CANOA DE FREAK · toque em '+actionText
+      : String(prompt).replaceAll('E / INTERAGIR','TOQUE · INTERAGIR')
+        .replaceAll(/\bE ·/g,'TOQUE ·').replaceAll('F / USAR','BOTÃO USAR').replaceAll(' · G · HA-DI','');
+  }
+  if(interactionPrompt.textContent!==prompt)interactionPrompt.textContent=prompt;
+  interactionPrompt.hidden=!prompt;
+  if(interactButton){
+    if(interactButton.textContent!==actionText){
+      interactButton.textContent=actionText;
+      interactButton.setAttribute('aria-label',actionText==='INTERAGIR'?'Interagir com objeto próximo':actionText);
+    }
+    interactButton.hidden=!touchLayout||!showAction;
   }
   if (haDiButton) {
-    const showHaDi = controller.zone === 'training' && trainingStatus.challengeActive;
+    const propTarget = spellProps.findHaDiTarget(readSpellPropPlayer());
+    const showHaDi = controller.zone === 'training' && trainingStatus.challengeActive || Boolean(propTarget);
     haDiButton.hidden = !showHaDi;
+    haDiButton.setAttribute('aria-label',propTarget ? 'Conjurar HA-DI no objeto' : 'Conjurar HA-DI no Shabti');
     haDiButton.disabled = !showHaDi || !magicSystem.canCastHaDi();
     haDiButton.title = haDiButton.disabled
-      ? (playerVitals.energy < 30 ? 'Energia insuficiente: HA-DI custa 30 pontos.' : 'Fique de frente para um Shabti desperto, entre 3,5 e 12,5 metros.')
+      ? (playerVitals.energy < 30 ? 'Energia insuficiente: HA-DI custa 30 pontos.' : 'Aponte para um objeto inteiro ou um shabti desperto.')
       : 'Conjurar HA-DI · custo 30 de energia';
   }
   if (horusAvatarButton) {
@@ -1319,9 +1381,8 @@ try {
   document.getElementById('loading').classList.add('done');
   if (roomEntry.previous && roomEntry.previous.room !== 'dock') {
     const tray = document.createElement('aside');
-    tray.style.cssText = 'position:fixed;z-index:9;left:50%;bottom:max(12px,env(safe-area-inset-bottom));' +
-      'transform:translateX(-50%);max-width:calc(100vw - 26px);width:max-content;padding:10px;' +
-      'background:#0a1719f0;border:1px solid #a68b56;border-radius:10px;color:#eee;text-align:center;font:13px sans-serif';
+    tray.style.cssText = 'max-width:100%;width:max-content;box-sizing:border-box;padding:8px;' +
+      'background:#0a1719f0;border:1px solid #a68b56;border-radius:10px;color:#eee;text-align:center;font:12px sans-serif;pointer-events:auto';
     tray.setAttribute('aria-label', 'Último local visitado');
     const dismiss = document.createElement('button');
     dismiss.type = 'button'; dismiss.textContent = 'Ficar na doca'; dismiss.style.margin = '0 5px';
@@ -1332,7 +1393,7 @@ try {
         tray.remove();
       }})) {
       dismiss.addEventListener('click', () => tray.remove());
-      document.body.appendChild(tray);
+      document.getElementById('bottomMessages').appendChild(tray);
     }
   }
   animate();

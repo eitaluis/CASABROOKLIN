@@ -1,0 +1,5 @@
+# Hi-nehm: recuperar o guerreiro shabti
+
+Hi-nehm significa «unir» no [material oficial dos Kane](https://rickriordan.com/wp-content/uploads/2016/04/Kane-Chronicles-Celebration-Kit.pdf#page=7). O sinal luminoso 𓎛𓈖𓅓 para hnm é discutido, com referência à cena do romance, em [Aegyptiaca](https://journals.ub.uni-heidelberg.de/index.php/aegyp/article/download/105657/106137#page=12). A reconstrução de um inimigo de treinamento é adaptação jogável. O sinal HA-DI é diferente e seu efeito aprovado não foi substituído.
+
+Quando o guerreiro se despedaçar, chegue a até 4,5 m das lascas e use **E / INTERAGIR** (toque em **INTERAGIR** no celular). O feitiço consome 16 de energia; não há gasto se o alvo não estiver mais disponível, estiver fora do alcance ou bloqueado. Os fragmentos existentes se unem, e o shabti original volta sem duplicar o guerreiro. Durante a aula volta a lutar; se a aula terminou, volta como miniatura sem reabrir o desafio. Quando não conjurado, o desaparecimento e retorno antigos permanecem. Nenhum novo modelo, textura baixada ou outra dependência.

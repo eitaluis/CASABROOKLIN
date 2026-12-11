@@ -17,6 +17,9 @@ const mix=(a,b,t)=>a+(b-a)*t;
 const intersect=(p,rx,base,top,rz,c)=>p.x+rx>c.minX&&p.x-rx<c.maxX&&p.y+top>c.minY&&p.y+base<c.maxY&&p.z+rz>c.minZ&&p.z-rz<c.maxZ;
 const nearMooring=hull=>Math.abs(hull.x-MOORING.x)<.16&&Math.abs(hull.z-MOORING.z)<.16;
 export const atDryExit=p=>p.x>=25.3&&p.x<=29.15&&p.z>=38.3&&p.z<=44.5&&Math.abs(p.y)<.22;
+// Keep the boarding patch on the solid bank, with room for Carter at the
+// outer edge. The original stricter dry dismount anchor stays unchanged.
+export const atBoardingBank=p=>p.x>=25.3&&p.x<=29.65&&p.z>=37.7&&p.z<=45.1&&Math.abs(p.y)<.22;
 export const atRiverDock=(hull, yaw)=>nearMooring(hull)&&Math.abs(hull.y-MOORING.y)<.05&&Math.cos(yaw)<-.998;
 export function reachedWaypoint(pose, p) {
   return dist(pose.hull,p)<.035 && (!Number.isFinite(p.yaw)||Math.cos(pose.yaw-p.yaw)>.999);
@@ -72,8 +75,12 @@ export function riverReturnWaypoints(pose) {
   ];
 }
 
+const clearFooting=(point,colliders)=>!colliders.some(c=>intersect(point,.32,.06,1.72,.32,c));
 export function clearWalkingExit(point, colliders) {
-  return atDryExit(point)&&!colliders.some(c=>intersect(point,.32,.06,1.72,.32,c));
+  return atDryExit(point)&&clearFooting(point,colliders);
+}
+export function clearBoardingBank(point,colliders) {
+  return atBoardingBank(point)&&clearFooting(point,colliders);
 }
 
 // Validate the exact integrator and every turn before boarding; don't discover

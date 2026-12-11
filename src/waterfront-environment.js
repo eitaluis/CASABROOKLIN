@@ -2,6 +2,7 @@
    As massas próximas usam geometria original. Modelos CC0 do GitHub entram somente
    como marcos distantes, depois de conferência de licença e estrutura do GLB. */
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { createEastRiverSkyMaterial } from './east-river-sky.js?v=east-river-sky-b3-20261211a';
 
 export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture }) {
   const env = new THREE.Group();
@@ -672,64 +673,14 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     addSpatialWindowBatches(name, horizonWindowGeometry, material, matrices);
   }
 
-  // Abóbada atmosférica em gradiente, para evitar o fundo uniforme quase branco.
-  const skyGeometry = new THREE.SphereGeometry(880, 32, 18);
-  const skyPositions = skyGeometry.attributes.position;
-  const skyColors = [];
-  const skyHorizon = new THREE.Color(0xc0b49b);
-  const skyMiddle = new THREE.Color(0x88a7b3);
-  const skyZenith = new THREE.Color(0x5e7d8c);
-  for (let i = 0; i < skyPositions.count; i++) {
-    const height = THREE.MathUtils.clamp(skyPositions.getY(i) / 880, -1, 1);
-    const color = height < .22
-      ? skyHorizon.clone().lerp(skyMiddle, THREE.MathUtils.smoothstep(height, -.12, .22))
-      : skyMiddle.clone().lerp(skyZenith, THREE.MathUtils.smoothstep(height, .22, .92));
-    skyColors.push(color.r, color.g, color.b);
-  }
-  skyGeometry.setAttribute('color', new THREE.Float32BufferAttribute(skyColors, 3));
-  const skyDome = new THREE.Mesh(skyGeometry, new THREE.MeshBasicMaterial({
-    vertexColors: true, side: THREE.BackSide, fog: false, depthWrite: false
-  }));
+  // Mantém a mesma abóbada e visibilidade do East River; substitui somente
+  // o gradiente interpolado e os antigos painéis de nuvem pelo céu B.
+  const skyDome = new THREE.Mesh(
+    new THREE.SphereGeometry(880, 32, 18),
+    createEastRiverSkyMaterial(THREE)
+  );
   skyDome.name = 'abóbada atmosférica azul do East River';
   env.add(skyDome);
-
-  // Nuvens altas e finas em painéis difusos para quebrar o vazio do céu.
-  const cloudCanvas = document.createElement('canvas');
-  cloudCanvas.width = 512; cloudCanvas.height = 192;
-  const cloudContext = cloudCanvas.getContext('2d');
-  for (const [cx, cy, radius] of [
-    [86, 108, 68], [142, 82, 74], [212, 112, 86], [286, 82, 76], [360, 112, 84], [430, 94, 62]
-  ]) {
-    const gradient = cloudContext.createRadialGradient(cx, cy, 2, cx, cy, radius);
-    gradient.addColorStop(0, 'rgba(255,249,235,.34)');
-    gradient.addColorStop(.52, 'rgba(255,249,235,.18)');
-    gradient.addColorStop(1, 'rgba(255,249,235,0)');
-    cloudContext.fillStyle = gradient;
-    cloudContext.fillRect(cx - radius, cy - radius, radius * 2, radius * 2);
-  }
-  const cloudTexture = new THREE.CanvasTexture(cloudCanvas);
-  cloudTexture.colorSpace = THREE.SRGBColorSpace;
-  const cloudMaterial = new THREE.MeshBasicMaterial({
-    map: cloudTexture, transparent: true, opacity: .52, depthWrite: false,
-    side: THREE.DoubleSide, fog: false
-  });
-  const cloudPlacements = [
-    { x: -120, y: 112, z: -560, w: 260, h: 52, ry: 0 },
-    { x: 170, y: 132, z: -590, w: 300, h: 58, ry: .05 },
-    { x: 465, y: 108, z: -550, w: 250, h: 50, ry: -.06 },
-    { x: -520, y: 118, z: -80, w: 260, h: 50, ry: Math.PI / 2 },
-    { x: 880, y: 116, z: -80, w: 300, h: 56, ry: -Math.PI / 2 },
-    { x: -100, y: 126, z: 610, w: 280, h: 52, ry: Math.PI },
-    { x: 380, y: 112, z: 630, w: 260, h: 48, ry: Math.PI }
-  ];
-  for (const cloud of cloudPlacements) {
-    const plane = new THREE.Mesh(new THREE.PlaneGeometry(cloud.w, cloud.h), cloudMaterial);
-    plane.name = 'nuvem alta difusa sobre o skyline';
-    plane.position.set(cloud.x, cloud.y, cloud.z);
-    plane.rotation.y = cloud.ry;
-    env.add(plane);
-  }
-  cloudTexture.anisotropy = isTouchDevice ? 2 : 8;
 
   // Modelos CC0 do GitHub — marcos distantes do horizonte de Manhattan.
   // Fonte: alexwohlbruck/landmarks; modelos CC0-1.0, geometria Y-up em metros.

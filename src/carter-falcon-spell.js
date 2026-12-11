@@ -1,5 +1,6 @@
+import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=carter-falcon-flight-20261211a';
+import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-camera-steering-20261211a';
 
 const key = name => name.toLowerCase().replace(/[^a-z]/g,'');
 const finite = v => Number.isFinite(v) ? v : 0;
@@ -99,6 +100,7 @@ export function createCarterFalconSpell({
   scene.add(shell);
   const birdReveal={value:0},humanReveal={value:1};
   const cameraTarget=new THREE.Vector3();
+  const cameraAnchor=new THREE.Vector3();
   const lookAt=new THREE.Vector3();
   const motes=createFlightMotes(THREE,scene);
   const flight=createCarterFalconFlight({
@@ -256,7 +258,9 @@ export function createCarterFalconSpell({
     } else if(state.phase==='flight'||state.phase==='landing'||state.phase==='reverting') {
       shell.visible=true;
       shell.position.set(state.position.x,state.position.y,state.position.z);
-      shell.rotation.set(state.pitch,state.yaw+Math.PI,state.bank,'YXZ');
+      const modelRotation=peregrineModelEuler(state);
+      shell.rotation.set(modelRotation.x,modelRotation.y,modelRotation.z,'YXZ');
+      if(!wasCameraFlying)cameraAnchor.copy(shell.position);
       if(state.phase==='reverting') {
         character.model.visible=true;
         humanReveal.value=THREE.MathUtils.smoothstep(phaseTime,.04,.36);
@@ -268,11 +272,15 @@ export function createCarterFalconSpell({
         playBird(state.phase==='landing'?'land':state.wingMotion==='glide'?'glide':'fly');
       }
       mixer?.update(dt);
-      const forwardX=-Math.sin(state.yaw), forwardZ=-Math.cos(state.yaw);
+      const viewYaw=Number.isFinite(input.cameraYaw)?input.cameraYaw:state.yaw;
+      const viewPitch=finite(input.cameraPitch);
+      const forwardX=-Math.sin(viewYaw),forwardZ=-Math.cos(viewYaw);
       const cameraDistance=state.phase==='reverting'?3.7:3.65;
-      cameraTarget.set(shell.position.x-forwardX*cameraDistance,shell.position.y+1.25,shell.position.z-forwardZ*cameraDistance);
-      camera.position.lerp(cameraTarget,1-Math.exp(-5.4*Math.max(0,finite(dt))));
-      lookAt.set(shell.position.x+forwardX*1.05,shell.position.y+.62,shell.position.z+forwardZ*1.05);
+      cameraAnchor.lerp(shell.position,1-Math.exp(-12*Math.max(0,finite(dt))));
+      cameraTarget.set(cameraAnchor.x-forwardX*cameraDistance,
+        Math.max(.32,cameraAnchor.y+1.11-Math.sin(viewPitch)*.88),cameraAnchor.z-forwardZ*cameraDistance);
+      camera.position.copy(cameraTarget);
+      lookAt.set(cameraAnchor.x+forwardX*1.05,cameraAnchor.y+.64+Math.tan(viewPitch)*2.65,cameraAnchor.z+forwardZ*1.05);
       camera.lookAt(lookAt);
     } else {
       character.model.visible=savedVisibility;
@@ -294,6 +302,7 @@ export function createCarterFalconSpell({
     get active(){return owned;},
     get phase(){return flight.snapshot().phase;},
     get loadState(){return loadState;},
+    getFlightState(){return flight.snapshot();},
     dispose(){disposed=true;abort();motes.dispose();mixer?.stopAllAction();disposeActor(actor);scene.remove(shell);}
   };
 }

@@ -1,3 +1,4 @@
+import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 // Model-neutral staging module. No renderer, asset, DOM, or pre-existing character imports.
 // Game axes: y up, yaw 0 -> -Z, positive yaw -> -X, as in third-person.js.
 // Host must supply approved-rig readiness, a swept volume query and a dynamic safe-landing query.
@@ -7,7 +8,6 @@ const angle = (a) => Math.atan2(Math.sin(a), Math.cos(a));
 const lerp = (a, b, k) => a + (b - a) * k;
 const ease = (frequency, dt) => 1 - Math.exp(-frequency * dt);
 const finite = (v, value = 0) => Number.isFinite(v) ? v : value;
-const axis = (v) => clamp(finite(v), -1, 1);
 const point = (v) => v && ['x', 'y', 'z'].every(k => Number.isFinite(v[k]));
 const xyz = (v) => ({x: v.x, y: v.y, z: v.z});
 const dist = (a,b) => Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
@@ -94,14 +94,16 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
       vy=height*step/(d*dt);bank=lerp(bank,0,ease(9,dt));pitch=lerp(pitch,-.13,ease(7,dt));return;
     }
     if(phase!=='flight')return;
-    const strafe=axis(input.turn), throttle=axis(input.forward), climb=axis(input.vertical);
-    yaw=angle(yaw-strafe*1.65*dt);
-    const targetSpeed=throttle>=0?4.5+throttle*4.5:4.5+throttle*3.1;
-    const oldX=vx,oldZ=vz;
-    vx=lerp(oldX,-Math.sin(yaw)*targetSpeed,ease(3.4,dt));
-    vz=lerp(oldZ,-Math.cos(yaw)*targetSpeed,ease(3.4,dt));
-    vy=lerp(vy,climb*4.0,ease(4.2,dt));
-    let q={x:clamp(p.x+vx*dt,volume.minX,volume.maxX),y:clamp(p.y+vy*dt,volume.minY,volume.maxY),z:clamp(p.z+vz*dt,volume.minZ,volume.maxZ)};
+    const target=getFalconMovement(input,yaw);
+    const twist=angle(target.yaw-yaw);
+    yaw=angle(yaw+twist*ease(8,dt));
+    vx=lerp(vx,-Math.sin(target.yaw)*target.speed,ease(5.6,dt));
+    vz=lerp(vz,-Math.cos(target.yaw)*target.speed,ease(5.6,dt));
+    vy=lerp(vy,target.lift,ease(5.6,dt));
+    // Allow a deliberate low pass, but only the checked landing phase may
+    // reach the real ground. No free joystick dive through the surface.
+    const flightFloor=Math.max(volume.minY,home.y+.54);
+    let q={x:clamp(p.x+vx*dt,volume.minX,volume.maxX),y:clamp(p.y+vy*dt,flightFloor,volume.maxY),z:clamp(p.z+vz*dt,volume.minZ,volume.maxZ)};
     // Avoid sticking the controls when pressing forward into an edge. First
     // try the full sweep, then vertical/horizontal separately, never tunnel.
     if(!clear(p,q)){
@@ -109,7 +111,7 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
       q=clear(p,h)?h:clear(p,v)?v:p;
     }
     vx=(q.x-p.x)/dt;vy=(q.y-p.y)/dt;vz=(q.z-p.z)/dt;p=q;
-    bank=lerp(bank,-strafe*.53,ease(6,dt));
+    bank=lerp(bank,clamp(-twist*.66,-.52,.52),ease(12,dt));
     pitch=lerp(pitch,clamp(vy/11,-.34,.34),ease(5,dt));
   }
   function update(dt,input={}) {

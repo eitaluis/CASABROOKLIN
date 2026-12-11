@@ -232,7 +232,8 @@
 
 }
 
-#falconAirControls,#falconCast[hidden],#falconAirControls[hidden]{display:none!important}
+body.falcon-active,body.falcon-active #scene{touch-action:none}
+#falconAirControls,#falconCast[hidden],#falconAirControls[hidden],#falconAirControls button[hidden]{display:none!important}
 @media(max-width:1050px) and (pointer:coarse){
   body.falcon-active #mobile .actions > :not(#falconCast),body.falcon-active #horusAvatarButton{display:none!important}
   body.falcon-in-flight #mobile .actions{display:none!important}
@@ -278,7 +279,7 @@
     <button id="protectionButton" type="button" aria-label="Ativar proteção com varinha" title="Proteção · Q">PROTEGER</button>
     <button id="haDiButton" type="button" hidden aria-label="Conjurar HA-DI no Shabti">HA-DI</button>
   </div>
-  <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconUp" type="button">SUBIR</button><button id="falconDown" type="button">DESCER</button><button id="falconLand" type="button">POUSAR</button></div>
+  <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconUp" type="button" hidden>SUBIR</button><button id="falconDown" type="button" hidden>DESCER</button><button id="falconLand" type="button">POUSAR</button></div>
 </div>
 <button id="horusAvatarButton" type="button" aria-label="Invocar Avatar de Hórus" aria-pressed="false">HÓRUS</button>
 <button id="inventoryToggle" type="button">INVENTÁRIO <span>· I</span></button>
@@ -337,7 +338,7 @@
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=brooklyn-elenco-magic-walk-freak-manual-20261211a');
+        await import('./src/main.js?v=brooklyn-falcon-camera-steering-20261211a');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

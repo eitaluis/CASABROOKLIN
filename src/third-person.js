@@ -1,3 +1,5 @@
+import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
+
 export function createThirdPersonController({ THREE, camera, canvas, character, zones, colliders = [], stairRamps = [], walkablePlatforms = [], walkableCurves = [], zonePortals = [], spiralStair = null, onZoneChange }) {
   const keys = new Set();
   const touch = { moveX: 0, moveY: 0, sprint: false };
@@ -242,16 +244,18 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       : 'TERCEIRA PESSOA<br>CLIQUE NA CENA PARA GIRAR A CÂMERA';
   });
 
+  let falconView = null;
   document.addEventListener('mousemove', (event) => {
     if (!pointerLocked) return;
+    if(falconView){adjustFalconView(falconView,event.movementX,event.movementY,false);return;}
     cameraYaw -= event.movementX * 0.0027;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + event.movementY * 0.0018, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
   });
 
   // Em telas sensíveis ao toque, arrastar sobre a cena orbita a câmera sem Pointer Lock.
-  let touchLook = null;
+  let touchLook = null, flightTouchLook=null;
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch') return;
+    if (event.pointerType !== 'touch' || touchLook || falconView) return;
     touchLook = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
   canvas.addEventListener('pointermove', (event) => {
@@ -268,6 +272,39 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   };
   canvas.addEventListener('pointerup', releaseTouchLook);
   canvas.addEventListener('pointercancel', releaseTouchLook);
+  canvas.addEventListener('lostpointercapture', releaseTouchLook);
+
+  // Safari/Chromium can cancel one of two simultaneous pointer gestures.
+  // A native touch ID keeps the right-hand camera independent from the
+  // left joystick's pointer capture and continues through HUD boundaries.
+  canvas.addEventListener('touchstart',event=>{
+    if(!falconView||flightTouchLook)return;
+    const bounds=canvas.getBoundingClientRect();
+    for(const finger of event.changedTouches){
+      if(finger.clientX < bounds.left+bounds.width*.5)continue;
+      flightTouchLook={id:finger.identifier,x:finger.clientX,y:finger.clientY};
+      event.preventDefault();
+      break;
+    }
+  },{passive:false});
+  window.addEventListener('touchmove',event=>{
+    if(!falconView||!flightTouchLook)return;
+    for(const finger of event.changedTouches){
+      if(finger.identifier!==flightTouchLook.id)continue;
+      adjustFalconView(falconView,finger.clientX-flightTouchLook.x,finger.clientY-flightTouchLook.y);
+      flightTouchLook.x=finger.clientX;flightTouchLook.y=finger.clientY;
+      event.preventDefault();
+      break;
+    }
+  },{passive:false});
+  const releaseFlightTouch=event=>{
+    if(!flightTouchLook)return;
+    for(const finger of event.changedTouches){
+      if(finger.identifier===flightTouchLook.id){flightTouchLook=null;break;}
+    }
+  };
+  window.addEventListener('touchend',releaseFlightTouch);
+  window.addEventListener('touchcancel',releaseFlightTouch);
 
   canvas.addEventListener('click', () => {
     if (document.getElementById('startscreen')?.classList.contains('hidden')) capturePointer();
@@ -624,6 +661,8 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     capturePointer,
     getPosition,
     sampleMovementStick() { return {forward:-touch.moveY,turn:touch.moveX}; },
+    setFalconView(active) { touchLook=null;flightTouchLook=null;falconView=active?{yaw:cameraYaw,pitch:0}:null; },
+    getFalconView() { return falconView || {yaw:cameraYaw,pitch:0}; },
     focusOnRoof,
     triggerHit() {
       cameraShakeRemaining = 0.42;

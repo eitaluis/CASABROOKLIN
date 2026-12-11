@@ -47,7 +47,7 @@ function batchShabtiRenderParts(root, THREE) {
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
 export function buildTrainingRoom({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated,
-  onPlayerHit = () => {}
+  onPlayerHit = () => {}, onChallengeStart = () => {}
 }) {
   const floorY = 16.875;
   const centerX = -25.35;
@@ -1680,6 +1680,7 @@ export function buildTrainingRoom({
   }
 
   function startShabtiChallenge() {
+    onChallengeStart();
     shabtiActive=true; shabtiRemaining=shabtiWarriors.length;
     playerHealth=maxPlayerHealth; playerInvulnerability=0;
     for(const state of shabtiWarriors){
@@ -2096,17 +2097,27 @@ export function buildTrainingRoom({
           if(!state.strikeResolved&&state.strike<.25){
             state.strikeResolved=true;
             if(distance<2.8&&playerInvulnerability<=0){
-              playerHealth=Math.max(0,playerHealth-1);playerInvulnerability=1.35;
-              onPlayerHit({
+              const fallbackHealth=Math.max(0,playerHealth-1);
+              playerInvulnerability=1.35;
+              const damageResult=onPlayerHit({
                 damage:1,
-                health:playerHealth,
+                health:fallbackHealth,
                 maxHealth:maxPlayerHealth,
                 warrior:state.index,
                 attacker:enemyPosition.clone(),
                 playerPosition:playerPosition.clone()
               });
-              message='O guerreiro shabti acertou Carter. Vitalidade: '+playerHealth+'/'+maxPlayerHealth+'.';
-              if(playerHealth<=0){
+              const hasSharedHealth=Number.isFinite(damageResult?.health) &&
+                Number.isFinite(damageResult?.maxHealth) && damageResult.maxHealth>0;
+              if (hasSharedHealth) {
+                playerHealth=THREE.MathUtils.clamp(damageResult.health/damageResult.maxHealth,0,1)*maxPlayerHealth;
+              } else if (!damageResult?.blocked) playerHealth=fallbackHealth;
+              if (!damageResult?.blocked) {
+                const shownHealth=hasSharedHealth?Math.ceil(damageResult.health):playerHealth;
+                const shownMax=hasSharedHealth?damageResult.maxHealth:maxPlayerHealth;
+                message='O guerreiro shabti acertou Carter. Vitalidade: '+shownHealth+'/'+shownMax+'.';
+              }
+              if(!damageResult?.blocked&&playerHealth<=0){
                 shabtiActive=false;shabtiRemaining=0;
                 for(const warrior of shabtiWarriors){if(warrior.active){warrior.active=false;warrior.defeated=true;warrior.defeatTime=2.4;removeShabtiCollider(warrior);}}
                 playerHealth=maxPlayerHealth;message='A prova foi interrompida. Os shabtis encolheram; aproxime-se do quadro para tentar novamente.';

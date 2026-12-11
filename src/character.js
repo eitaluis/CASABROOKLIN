@@ -100,10 +100,11 @@ export async function createCharacter({
   let sprintArmed = false;
   // Keep three distinct Ara clips in the blend. Reusing walk_slouch as both
   // walk and run creates two actions for the same clip and can stall the gait.
-  // Injured movement is slowed by the controller, so the normal run clip is
-  // retained as a valid upper blend endpoint but sprint remains disabled.
+  // Injured movement uses the existing slouch walk, not a permanent crouch.
+  // The controller slows it and suppresses sprint; the separate protection
+  // crouch remains an authored action, not part of injury locomotion.
   const locomotionOptions = () => injured
-    ? { idle: 'crouch', walk: 'walk_slouch', run: 'run', smoothing: 0.18 }
+    ? { idle: 'idle', walk: 'walk_slouch', run: 'run', smoothing: 0.18 }
     : {
         run: hero.clip(sprintArmed ? CARTER_MOVE_CLIPS.sprintArmed : CARTER_MOVE_CLIPS.sprintUnarmed)
           ? (sprintArmed ? CARTER_MOVE_CLIPS.sprintArmed : CARTER_MOVE_CLIPS.sprintUnarmed)

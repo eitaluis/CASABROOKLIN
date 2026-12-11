@@ -6,7 +6,7 @@ import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
-const [threePath, prior, next, main] = process.argv.slice(2);
+const [threePath, prior, next, main, vitalsModule] = process.argv.slice(2);
 assert(threePath && prior && next && main, 'Usage: node --experimental-default-type=module scripts/validate-training-class.mjs /path/to/three.mjs baseline-source local-source main-source');
 const moduleURL = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 const sourceURL = input => input.startsWith('https://')
@@ -40,13 +40,13 @@ globalThis.sessionStorage = {getItem:()=>null,setItem:noop,removeItem:noop};
 globalThis.__loads = [];
 const layer = new THREE.Layers();
 const forward = new THREE.Vector3(0,0,1);
-function boot(build, museum = 'off') {
+function boot(build, museum = 'off', callbacks = {}) {
   globalThis.location = {search:'?museum=' + museum};
   globalThis.__loads = [];
   const scene = new THREE.Scene(), colliders = [], interactables = [];
   let hit = 0, clock = 0;
   const runtime = build({THREE,scene,groundSurfaces:[],colliders,interactables,animated:[],
-    zones:{hall:{bounds:[-15,21,-16,16]}},onPlayerHit(){hit++;}});
+    zones:{hall:{bounds:[-15,21,-16,16]}},onPlayerHit(damage){hit++;return callbacks.onPlayerHit?.(damage);},onChallengeStart:callbacks.onChallengeStart});
   const board = interactables.find(o=>o.name.startsWith('Quadro da aula'));
   const targets = interactables.find(o=>o.name.startsWith('Quadro de prática'));
   assert(board && targets);
@@ -159,3 +159,40 @@ const magicTarget=wrapper.findHaDiTarget({position:aimAt,forward,zone:'training'
 assert(magicTarget,'the spell targeting query used every class frame must be usable');
 assert.equal(wrapper.applyHaDi(magicTarget),true);
 console.log('PASS: class board, all four actors, incoming hits, victory, fragments, restart, target drill, deferred room assets, scan isolation, and HA-DI runtime facade');
+
+if (vitalsModule) {
+  const {createPlayerVitals} = await import(sourceURL(vitalsModule));
+  const sharedVitals = createPlayerVitals();
+  let blockNext = true;
+  const testGame = boot(buildNext, 'off', {
+    onPlayerHit({damage,maxHealth}) {
+      if (blockNext) blockNext=false;
+      else sharedVitals.takeDamage(damage*sharedVitals.maxHealth/maxHealth);
+      return {blocked:testGame.hit===1, health:sharedVitals.health,maxHealth:sharedVitals.maxHealth};
+    },
+    onChallengeStart() { sharedVitals.retryAfterDefeat(); }
+  });
+  start(testGame);
+  const nearby = () => testGame.warriors[0].position.clone().add(new THREE.Vector3(0,0,1.8));
+  for(let i=0;i<120 && testGame.hit===0;i++) testGame.tick(1/60,nearby());
+  assert.equal(testGame.hit,1);
+  assert.equal(sharedVitals.health,100);
+  assert.equal(testGame.runtime.getStatus().playerHealth,5,'blocking may not burn a hidden training hit');
+  for(let i=0;i<240 && testGame.hit<2;i++) testGame.tick(1/60,nearby());
+  assert.equal(sharedVitals.health,80);
+  // Skip four damage-free seconds and replenish 15 health; next landed
+  // Shabti hit must see 95 instead of using the stale 4/5 challenge count.
+  sharedVitals.advance(9);
+  assert.equal(sharedVitals.health,95);
+  for(let i=0;i<240 && testGame.hit<3;i++) testGame.tick(1/60,nearby());
+  assert.equal(sharedVitals.health,75);
+  assert.equal(testGame.runtime.getStatus().playerHealth,3.75);
+  for(let i=0;i<1500 && testGame.runtime.getStatus().challengeActive;i++) testGame.tick(1/60,nearby());
+  assert.equal(testGame.runtime.getStatus().challengeActive,false);
+  assert.equal(sharedVitals.health,0);
+  sharedVitals.advance(20);
+  assert.equal(sharedVitals.health,0);
+  assert.match(testGame.board.onInteract(), /Aula iniciada/);
+  assert.equal(sharedVitals.health,100,'the existing explicit restart recovers health from a loss');
+  console.log('PASS: training blocks, 20 health per landed hit, recovery synchronized, defeat, and manual retry');
+}

@@ -7,7 +7,8 @@ import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-ce
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-sector-memory-20261210e';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=training-class-stability-20261211b';
+import { buildTrainingRoom } from './training-room.js?v=vitals-recovery-20261211a';
+import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=staff-overhand-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-overhand-20261211a';
@@ -15,7 +16,7 @@ import { createFreakCompanion } from './freak-bot.js?v=freak-deferred-20261210e'
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-papyrus-boat-20261128a';
 import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
 import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
-import { createCharacter } from './character.js?v=staff-overhand-20261211a';
+import { createCharacter } from './character.js?v=vitals-recovery-20261211a';
 import { createThirdPersonController } from './third-person.js?v=stair-surface-priority-20261129a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -264,7 +265,8 @@ function ensureRoom(name) {
     trainingRoomImpl = buildTrainingRoom({
       THREE, scene:roomRoots.training, legacyScene:roomRoots.hall, portalScene:portalRoot,
       zones, groundSurfaces, colliders, interactables, animated,
-      onPlayerHit: handlePlayerHit
+      onPlayerHit: handlePlayerHit,
+      onChallengeStart: retryDefeatedCarter
     });
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
@@ -287,7 +289,13 @@ trainingRoom = {
 };
 
 // Estado de jogo global: a vida persiste entre ambientes e a energia recarrega em tempo real.
-const playerVitals = { health: 100, maxHealth: 100, energy: 100, maxEnergy: 100, energyRegen: 8 };
+const playerVitals = createPlayerVitals();
+function syncCarterInjury() {
+  character.setInjured?.(playerVitals.injured);
+}
+function retryDefeatedCarter() {
+  if (playerVitals.retryAfterDefeat()) syncCarterInjury();
+}
 const damageOverlay = document.createElement('div');
 damageOverlay.id = 'damageOverlay';
 damageOverlay.style.cssText = [
@@ -307,11 +315,13 @@ function flashPlayerDamage() {
 }
 let protectionSystem = null;
 function handlePlayerHit(hit) {
-  if (protectionSystem?.tryBlockHit(hit)) return;
+  if (protectionSystem?.tryBlockHit(hit)) {
+    return { blocked:true, health:playerVitals.health, maxHealth:playerVitals.maxHealth };
+  }
   const damage = Math.round((playerVitals.maxHealth / (hit.maxHealth || 5)) * (hit.damage || 1));
-  const previousHealth = playerVitals.health;
-  playerVitals.health = Math.max(0, playerVitals.health - damage);
-  character.setInjured?.(playerVitals.health <= 50);
+  const wasInjured = playerVitals.injured;
+  playerVitals.takeDamage(damage);
+  syncCarterInjury();
   const toAttacker = hit.attacker && hit.playerPosition
     ? hit.attacker.clone().sub(hit.playerPosition).setY(0).normalize()
     : new THREE.Vector3(0, 0, 1);
@@ -325,9 +335,10 @@ function handlePlayerHit(hit) {
   character.playReaction?.(hitDirection);
   controller.triggerHit?.();
   flashPlayerDamage();
-  if (previousHealth > 50 && playerVitals.health <= 50) {
+  if (!wasInjured && playerVitals.injured) {
     toast('Carter está ferido. Os movimentos ficam mais pesados.');
   }
+  return { blocked:false, health:playerVitals.health, maxHealth:playerVitals.maxHealth };
 }
 
 // Sala de treinamento também é construída apenas na primeira entrada.
@@ -402,7 +413,8 @@ document.head.appendChild(vitalsHudStyle);
 document.body.appendChild(vitalsHud);
 
 function updateVitalsHud(dt) {
-  playerVitals.energy = Math.min(playerVitals.maxEnergy, playerVitals.energy + playerVitals.energyRegen * dt);
+  playerVitals.advance(dt);
+  syncCarterInjury();
   const healthPercent = Math.max(0, playerVitals.health / playerVitals.maxHealth * 100);
   const energyPercent = Math.max(0, playerVitals.energy / playerVitals.maxEnergy * 100);
   healthBar.fill.style.width = healthPercent + '%';
@@ -449,7 +461,7 @@ const character = await createCharacter({
   }
 });
 character.model.position.set(...zones.dock.pos);
-character.setInjured?.(playerVitals.health <= 50);
+syncCarterInjury();
 if (character.human) character.human.reset();
 
 let activeNavTarget = 'dock';
@@ -509,22 +521,14 @@ function teleportToFreak() {
 
 const magicSystem = createMagicSystem({
   scene, camera, character, controller, trainingRoom,
-  canSpendEnergy: (amount) => playerVitals.energy >= amount,
-  spendEnergy: (amount) => {
-    if (playerVitals.energy < amount) return false;
-    playerVitals.energy = Math.max(0, playerVitals.energy - amount);
-    return true;
-  },
+  canSpendEnergy: playerVitals.canSpendEnergy,
+  spendEnergy: playerVitals.spendEnergy,
   spellCost: 30
 });
 protectionSystem = createProtectionSystem({
   THREE, scene, character, controller,
-  canSpendEnergy: (amount) => playerVitals.energy >= amount,
-  spendEnergy: (amount) => {
-    if (playerVitals.energy < amount) return false;
-    playerVitals.energy = Math.max(0, playerVitals.energy - amount);
-    return true;
-  },
+  canSpendEnergy: playerVitals.canSpendEnergy,
+  spendEnergy: playerVitals.spendEnergy,
   energyCost: 18,
   duration: 3.4
 });
@@ -564,11 +568,10 @@ function toggleHorusAvatar() {
     toast('A manifestação dourada de Hórus se desfaz ao redor de Carter.');
     return;
   }
-  if (playerVitals.energy < HORUS_AVATAR_COST) {
+  if (!playerVitals.spendEnergy(HORUS_AVATAR_COST)) {
     toast('Energia insuficiente para invocar o Avatar de Hórus. São necessários 40 pontos.');
     return;
   }
-  playerVitals.energy = Math.max(0, playerVitals.energy - HORUS_AVATAR_COST);
   character.setHorusAvatarActive(true);
   toast('O Avatar de Combate de Hórus envolve Carter. Seus movimentos são compartilhados.');
 }
@@ -597,11 +600,10 @@ const inventory = createInventory({
     const practice = trainingRoom.getStatus();
     if (weapon === 'staff' && controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) {
       const spellCost = 12;
-      if (playerVitals.energy < spellCost) {
+      if (!playerVitals.spendEnergy(spellCost)) {
         toast('Energia insuficiente para lançar o orbe de treino.');
         return;
       }
-      playerVitals.energy = Math.max(0, playerVitals.energy - spellCost);
       const practiceResult = trainingRoom.onWeaponUse({
         weapon, position: controller.getPosition(), forward: controller.getForward(), zone: controller.zone
       });

@@ -1,3 +1,4 @@
+import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -463,6 +464,9 @@ export function buildTrainingRoom({
   const openingHalf = openingWidth / 2;
   const openingStart = centerZ - openingHalf;
   const openingEnd = centerZ + openingHalf;
+  const canCullExteriorBridge = createTrainingBridgeOcclusion(THREE, {
+    room, westWallX, eastWallX, floorY, springY, openingStart, openingEnd
+  });
   // A parede leste já foi reconstruída por rebuildSideWall() sobre a parede original.
   // Não criar uma segunda camada de caixas coplanares: isso provocava z-fighting e cintilação.
   addBox('base do portal', [eastWallX, floorY + 0.08, centerZ], [0.5, 0.16, openingWidth], limestone, false, false);
@@ -2214,6 +2218,7 @@ export function buildTrainingRoom({
   });
 
   return {
+    canCullExteriorBridge,
     walkablePlatforms,
     zonePortals,
     onWeaponUse,

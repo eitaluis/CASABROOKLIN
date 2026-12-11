@@ -1,14 +1,15 @@
 import * as THREE from 'three';
-import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-resolution-20261211a';
+import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
+import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=npc-network-retry-20261211a';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
-import { buildExterior } from './exterior.js?v=urban-horizon-continuity-20261127a';
+import { buildExterior } from './exterior.js?v=training-bridge-20261211a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=camera-cells-20261210c';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-sector-memory-20261210e';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=boot-restore-20261211a';
+import { buildTrainingRoom } from './training-room.js?v=training-bridge-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=rune-staff-20261211a';
@@ -196,7 +197,9 @@ function activateRoom(name) {
   portalRoot.visible = name === 'hall' || name === 'training';
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
   renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
+  const tierChanged = mobileResolution?.setTrainingFocus(name === 'training');
   mobileResolution?.resetSamples();
+  if (tierChanged && !graphicsContextLost && !graphicsDegraded) applySceneResolution();
 }
 
 // Ambientes internos são construídos sob demanda, igualmente no desktop e no mobile.
@@ -848,6 +851,8 @@ function drawMap() {
 
 let lastTrainingHeartbeat = -Infinity;
 let lastTrainingPhase = '';
+const renderScene = () => renderer.render(scene, camera);
+
 function animate() {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
@@ -986,7 +991,9 @@ function animate() {
     if (trainingPhase) trainingBreadcrumb('before-render:' + trainingPhase);
   }
   if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
-  else renderer.render(scene, camera);
+  else if (activeRoomName === 'training' && trainingRoomImpl?.canCullExteriorBridge(camera)) {
+    renderWithOccludedBridge(exterior.bridgeGroup, true, renderScene);
+  } else renderScene();
   if (trainingPhase && (trainingPhaseChanged || time - lastTrainingHeartbeat > 1)) {
     lastTrainingHeartbeat = time;
     trainingBreadcrumb('rendering:' + trainingPhase, JSON.stringify({calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,

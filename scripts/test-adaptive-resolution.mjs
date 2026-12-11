@@ -40,3 +40,22 @@ assert.equal(applyRenderPixelRatio(renderer, 3, CONTEXT_RECOVERY_PIXEL_RATIO), t
 assert.equal(dpr, 0.65);
 assert.equal(resizes, 3);
 console.log('Adaptive resolution tests passed: balanced/sharp/fallback, jitter, resize, context recovery.');
+
+const training = createAdaptiveResolution();
+assert.equal(feed(training, 48, 3_300), 1);
+assert.equal(training.cap, 0.8, 'a slow exterior can reduce its own tier');
+assert.equal(training.setTrainingFocus(true), true);
+assert.equal(training.cap, 1, 'training does not inherit the exterior fallback');
+assert.equal(feed(training, 1000 / 30, 8_000), 0);
+assert.equal(feed(training, 45, 8_000), 0, 'moderate slowdowns do not pixelate training');
+assert.equal(training.setTrainingFocus(true), false, 'same-area notifications do not reset the tier');
+assert.equal(feed(training, 60, 2_000), 0, 'fallback needs three full severe windows');
+assert.equal(feed(training, 60, 2_000), 1, 'fallback still protects the frame rate');
+assert.equal(training.cap, 0.8);
+assert.equal(feed(training, 1000 / 30, 6_000), 1, 'healthy 30 fps restores balanced training');
+assert.equal(training.cap, 1);
+assert.equal(feed(training, 16.67, 4_300), 1);
+assert.equal(training.cap, 1.15, 'fast training retains the sharp tier');
+assert.equal(training.setTrainingFocus(false), true);
+assert.equal(training.cap, 0.8, 'leaving training restores the general adaptive tier');
+console.log('Training clarity tests passed: zone isolation, stable 30fps, severe fallback/recovery, sharp.');

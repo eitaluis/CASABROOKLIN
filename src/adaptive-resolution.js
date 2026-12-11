@@ -4,9 +4,12 @@ export const CONTEXT_RECOVERY_PIXEL_RATIO = 0.65;
 const WINDOW_MS = 1000;
 const SETTLE_MS = 750;
 const MAX_SAMPLE_MS = 100;
+const TRAINING_SLOW_MS = 52;
+const TRAINING_RECOVER_MS = 34;
 
 export function createAdaptiveResolution() {
   let tier = 'balanced';
+  let previousRoomTier = null;
   let samples = 0;
   let duration = 0;
   let slowWindows = 0;
@@ -16,6 +19,22 @@ export function createAdaptiveResolution() {
   function resetSamples() {
     samples = duration = slowWindows = fastWindows = 0;
     settle = SETTLE_MS;
+  }
+
+  // A busy dock can legitimately end up at .8. It must not dictate the
+  // training room's resolution, whose visible scene and workload differ.
+  function setTrainingFocus(active) {
+    if (active === (previousRoomTier !== null)) return false;
+    const before = tier;
+    if (active) {
+      previousRoomTier = tier;
+      tier = 'balanced';
+    } else {
+      tier = previousRoomTier;
+      previousRoomTier = null;
+    }
+    resetSamples();
+    return tier !== before;
   }
 
   function sample(frameMs) {
@@ -33,11 +52,14 @@ export function createAdaptiveResolution() {
     samples = duration = 0;
     // A 30 fps display can stay balanced. Only ample headroom earns sharp,
     // and promotion takes longer than a fallback under sustained pressure.
-    const slow = tier === 'sharp' ? average >= 27 : tier === 'balanced' && average >= 36;
-    const fast = tier === 'fallback' ? average <= 24 : tier === 'balanced' && average <= 20;
+    const training = previousRoomTier !== null;
+    const slow = tier === 'sharp' ? average >= 27 :
+      tier === 'balanced' && average >= (training ? TRAINING_SLOW_MS : 36);
+    const fast = tier === 'fallback' ? average <= (training ? TRAINING_RECOVER_MS : 24) :
+      tier === 'balanced' && average <= 20;
     slowWindows = slow ? slowWindows + 1 : 0;
     fastWindows = fast ? fastWindows + 1 : 0;
-    if (slowWindows >= 2) {
+    if (slowWindows >= (training && tier === 'balanced' ? 3 : 2)) {
       tier = tier === 'sharp' ? 'balanced' : 'fallback';
     } else if (fastWindows >= (tier === 'fallback' ? 5 : 3)) {
       tier = tier === 'fallback' ? 'balanced' : 'sharp';
@@ -52,6 +74,7 @@ export function createAdaptiveResolution() {
     get tier() { return tier; },
     get cap() { return MOBILE_PIXEL_RATIOS[tier]; },
     resetSamples,
+    setTrainingFocus,
     sample
   };
 }

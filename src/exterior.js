@@ -462,6 +462,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
   });
 
   return {
+    bridgeGroup,
     update(dt, time = 0) {
       if (door) {
         doorProgress += (doorTarget - doorProgress) * Math.min(1, dt * 2.0);

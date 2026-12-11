@@ -3,6 +3,8 @@
 const PILOT = {
   Mina:{room:'library',file:'mina.glb',height:1.22},
   Sami:{room:'hall',file:'child-02.glb',height:1.25},
+  Nour:{room:'library',file:'nour.glb',height:1.51},
+  Samir:{room:'hall',file:'samir.glb',height:1.55},
 };
 const RIG = {
   head:['head'],
@@ -21,6 +23,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   const entries=new Map();
   let inFlight=false, loader=null;
   const V=()=>new THREE.Vector3(), Q=()=>new THREE.Quaternion();
+  const hipPoint=V(), kneePoint=V(), anklePoint=V(), target=V(), line=V(), pole=V(), bend=V();
   const p=V(), at=V(), end=V(), goal=V(), old=V(), forward=V();
   const worldQ=Q(), parentQ=Q(), delta=Q(), headQ=Q();
   const axisX=new THREE.Vector3(1,0,0);
@@ -56,7 +59,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           loader=new GLTFLoader();
         }
       }
-      const url=new URL('../assets/models/house-npcs/'+spec.file+'?v=rocketbox-pilot-20261211a',import.meta.url);
+      const url=new URL('../assets/models/house-npcs/'+spec.file+'?v=mixed-npc-pilot-20261211a',import.meta.url);
       const response=await load(url);
       if(!response.ok)throw Error('GLB HTTP '+response.status);
       const {scene}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
@@ -111,10 +114,28 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     group.worldToLocal(p);
     aim(group,foot,toe,p.x,p.y-.015,p.z+.10);
   }
+  function seatedLeg(group,hip,knee,ankle,localFloor){
+    hip.getWorldPosition(hipPoint);group.worldToLocal(hipPoint);
+    knee.getWorldPosition(kneePoint);group.worldToLocal(kneePoint);
+    ankle.getWorldPosition(anklePoint);group.worldToLocal(anklePoint);
+    const l1=hipPoint.distanceTo(kneePoint),l2=kneePoint.distanceTo(anklePoint);
+    if(l1<.01||l2<.01)return;
+    target.set(hipPoint.x,localFloor+.075,hipPoint.z+.37);
+    line.subVectors(target,hipPoint);
+    const distance=Math.max(Math.abs(l1-l2)+.001,Math.min(l1+l2-.001,line.length()));
+    line.normalize();
+    const along=(l1*l1-l2*l2+distance*distance)/(2*distance);
+    const off=Math.sqrt(Math.max(0,l1*l1-along*along));
+    pole.set(0,0,1).addScaledVector(line,-line.z).normalize();
+    bend.copy(hipPoint).addScaledVector(line,along).addScaledVector(pole,off);
+    aim(group,hip,knee,bend.x,bend.y,bend.z);
+    target.copy(hipPoint).addScaledVector(line,distance);
+    aim(group,knee,ankle,target.x,target.y,target.z);
+  }
   function draw(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
-    if(!spec||spec.room!==n.zone||!['read','walk','listen','talk'].includes(n.activity))return false;
+    if(!spec||spec.room!==n.zone||!['read','walk','listen','talk','sit'].includes(n.activity))return false;
     const distance=pose.distance;
     if(distance>(isTouchDevice?13:17))return false;
     let entry=entries.get(n.name);
@@ -128,20 +149,29 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
-    const walking=n.activity==='walk',reading=n.activity==='read',talk=n.activity==='talk';
+    const walking=n.activity==='walk',reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
     const phase=t*(walking?6.5:1.6),swing=walking?Math.sin(phase):0;
     group.position.set(pose.x,pose.y+(walking?Math.abs(swing)*.028:Math.sin(phase)*.004),pose.z);
     group.rotation.y=pose.yaw;
     for(const [joint,q] of entry.rest)joint.quaternion.copy(q);
     group.updateWorldMatrix(true,true);
+    if(sitting){
+      b.lHip.getWorldPosition(p);group.worldToLocal(p);
+      group.position.y+=.105-p.y; // bench anchor is the seat; root of standing GLB is at the feet
+      group.updateWorldMatrix(true,true);
+    }
+    const localFloor=pose.y-.485-group.position.y;
     for(const side of ['l','r']){
       const sign=side==='l'?1:-1,step=swing*sign;
       const knee=b[side+'Knee'],foot=b[side+'Foot'];
-      knee.getWorldPosition(p);group.worldToLocal(p);
-      const kneeY=p.y;
-      aim(group,b[side+'Hip'],knee,p.x,kneeY+Math.max(0,step)*.035,step*.088);
-      foot.getWorldPosition(p);group.worldToLocal(p);
-      aim(group,knee,foot,p.x,Math.max(.045,p.y+Math.max(0,step)*.029),step*.16);
+      if(sitting)seatedLeg(group,b[side+'Hip'],knee,foot,localFloor);
+      else{
+        knee.getWorldPosition(p);group.worldToLocal(p);
+        const kneeY=p.y;
+        aim(group,b[side+'Hip'],knee,p.x,kneeY+Math.max(0,step)*.035,step*.088);
+        foot.getWorldPosition(p);group.worldToLocal(p);
+        aim(group,knee,foot,p.x,Math.max(.045,p.y+Math.max(0,step)*.029),step*.16);
+      }
       toeAim(group,foot,b[side+'Toe']);
       const elbow=b[side+'Elbow'],hand=b[side+'Hand'];
       if(reading){
@@ -150,6 +180,10 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         aim(group,b[side+'Upper'],elbow,sign*.18,h*.58,.095);
         if(side==='r')aim(group,elbow,hand,-.067+.137*trace,pose.paperY+line*.645,pose.paperZ-line*.490);
         else aim(group,elbow,hand,.127,pose.paperY-.015,pose.paperZ-.004);
+      }else if(sitting){
+        const gesture=side==='r'?Math.pow(.5+.5*Math.sin(t*1.22),3)*h*.12:0;
+        aim(group,b[side+'Upper'],elbow,sign*.185,h*.66+gesture*.45,.11);
+        aim(group,elbow,hand,sign*.12,h*.56+gesture,.28+gesture*.25);
       }else{
         const gesture=talk&&side==='r'?(.5+.5*Math.sin(phase))*h*.13:0;
         aim(group,b[side+'Upper'],elbow,sign*.155,h*.67+gesture*.25,-step*.055);

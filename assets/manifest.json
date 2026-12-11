@@ -3,6 +3,50 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "brooklyn-npc-nour-ara",
+      "source": "https://ara3dgen.com/docs/characters/",
+      "author": "Ara / MakeHuman CC0 character data",
+      "localPath": "assets/models/house-npcs/nour.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0 for Ara character output",
+      "runtimeImported": true,
+      "version": "The Cool Kid, Ara 0.18.1; 7,799 triangles, 529,336 bytes",
+      "role": "Offline-baked and optimized pilot adolescent; reuses the existing reading pose and room slot."
+    },
+    {
+      "id": "brooklyn-npc-samir-ara",
+      "source": "https://ara3dgen.com/docs/characters/",
+      "author": "Ara / MakeHuman CC0 character data",
+      "localPath": "assets/models/house-npcs/samir.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0 for Ara character output",
+      "runtimeImported": true,
+      "version": "The Schoolboy, Ara 0.18.1; 7,800 triangles, 395,136 bytes",
+      "role": "Offline-baked and optimized pilot adolescent; reuses the existing seated conversation and room slot."
+    },
+    {
+      "id": "brooklyn-npc-mina-rocketbox",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Children/Female_Child_02",
+      "author": "Microsoft Research — Rocketbox",
+      "localPath": "assets/models/house-npcs/mina.glb",
+      "format": "GLB 2",
+      "license": "MIT; licenses/microsoft-rocketbox-MIT.txt",
+      "runtimeImported": true,
+      "version": "Child pilot; 6,870 triangles, 80 source joint slots, 2 embedded textures, 420,576 bytes",
+      "role": "Localized import for Mina in the library, posed by the existing NPC activity system; original FBX converted to compact GLB."
+    },
+    {
+      "id": "brooklyn-npc-sami-rocketbox",
+      "source": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Children/Male_Child_01",
+      "author": "Microsoft Research — Rocketbox",
+      "localPath": "assets/models/house-npcs/child-02.glb",
+      "format": "GLB 2",
+      "license": "MIT; licenses/microsoft-rocketbox-MIT.txt",
+      "runtimeImported": true,
+      "version": "Child pilot; 6,660 triangles, 80 source joint slots, 2 embedded textures, 407,164 bytes",
+      "role": "Localized import for Sami in the hall, replacing the ambient walker slot; original FBX converted to compact GLB."
+    },
+    {
       "id": "three-js",
       "source": "https://github.com/mrdoob/three.js",
       "version": "0.165.0",

@@ -266,7 +266,8 @@ function ensureRoom(name) {
       THREE, scene:roomRoots.training, legacyScene:roomRoots.hall, portalScene:portalRoot,
       zones, groundSurfaces, colliders, interactables, animated,
       onPlayerHit: handlePlayerHit,
-      onChallengeStart: retryDefeatedCarter
+      onChallengeStart: retryDefeatedCarter,
+      getPlayerHealth: getCarterHealth
     });
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
@@ -292,6 +293,9 @@ trainingRoom = {
 const playerVitals = createPlayerVitals();
 function syncCarterInjury() {
   character.setInjured?.(playerVitals.injured);
+}
+function getCarterHealth() {
+  return { health:playerVitals.health, maxHealth:playerVitals.maxHealth };
 }
 function retryDefeatedCarter() {
   if (playerVitals.retryAfterDefeat()) syncCarterInjury();

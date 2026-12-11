@@ -46,7 +46,7 @@ function boot(build, museum = 'off', callbacks = {}) {
   const scene = new THREE.Scene(), colliders = [], interactables = [];
   let hit = 0, clock = 0;
   const runtime = build({THREE,scene,groundSurfaces:[],colliders,interactables,animated:[],
-    zones:{hall:{bounds:[-15,21,-16,16]}},onPlayerHit(damage){hit++;return callbacks.onPlayerHit?.(damage);},onChallengeStart:callbacks.onChallengeStart});
+    zones:{hall:{bounds:[-15,21,-16,16]}},onPlayerHit(damage){hit++;return callbacks.onPlayerHit?.(damage);},onChallengeStart:callbacks.onChallengeStart,getPlayerHealth:callbacks.getPlayerHealth});
   const board = interactables.find(o=>o.name.startsWith('Quadro da aula'));
   const targets = interactables.find(o=>o.name.startsWith('Quadro de prática'));
   assert(board && targets);
@@ -170,7 +170,8 @@ if (vitalsModule) {
       else sharedVitals.takeDamage(damage*sharedVitals.maxHealth/maxHealth);
       return {blocked:testGame.hit===1, health:sharedVitals.health,maxHealth:sharedVitals.maxHealth};
     },
-    onChallengeStart() { sharedVitals.retryAfterDefeat(); }
+    onChallengeStart() { sharedVitals.retryAfterDefeat(); },
+    getPlayerHealth() { return {health:sharedVitals.health,maxHealth:sharedVitals.maxHealth}; }
   });
   start(testGame);
   const nearby = () => testGame.warriors[0].position.clone().add(new THREE.Vector3(0,0,1.8));
@@ -184,6 +185,7 @@ if (vitalsModule) {
   // Shabti hit must see 95 instead of using the stale 4/5 challenge count.
   sharedVitals.advance(9);
   assert.equal(sharedVitals.health,95);
+  assert.equal(testGame.runtime.getStatus().playerHealth,4.75);
   for(let i=0;i<240 && testGame.hit<3;i++) testGame.tick(1/60,nearby());
   assert.equal(sharedVitals.health,75);
   assert.equal(testGame.runtime.getStatus().playerHealth,3.75);

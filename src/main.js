@@ -14,7 +14,7 @@ import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=wil
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-mobile-niches-20261211a';
-import { buildGrandSalon } from './grand-salon.js?v=grand-salon-batch-20261211a';
+import { buildGrandSalon } from './grand-salon.js?v=grand-salon-mobile-budget-20261211a';
 import { buildTrainingRoom } from './training-room.js?v=training-bridge-20261211a-hi-nehm-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
@@ -294,7 +294,7 @@ function ensureRoom(name) {
   }
   if (name === 'hall' && !grandSalon) {
     grandSalon = buildGrandSalon({
-      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, colliders, interactables, groundSurfaces
+      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, colliders, interactables, groundSurfaces
     });
     fireLight = grandSalon.fireLight;
     stairRamps.push(...(grandSalon.stairRamps || []));
@@ -1057,7 +1057,7 @@ let wasSteeringFreak=false;
 let lastTrainingHeartbeat = -Infinity;
 let lastTrainingPhase = '';
 const renderScene = () => {
-  if (activeRoomName === 'hall') grandSalon?.prepareRender?.(camera);
+  if (activeRoomName === 'hall') grandSalon?.prepareRender?.(camera,canvas.height);
   renderer.render(scene, camera);
 };
 

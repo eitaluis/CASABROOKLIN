@@ -15,7 +15,8 @@ function bindPbrMaps(material, setId, repeat=[1,1], includeColor=false) {
     texture.repeat.set(repeat[0], repeat[1]);
     texture.anisotropy = 8;
     texture.colorSpace = colorSpace;
-    texture.needsUpdate = true;
+    // TextureLoader marks this once an image exists. Marking the incomplete
+    // texture here asks WebKit to upload it on every draw of both Hall passes.
     return texture;
   };
   if (includeColor) {
@@ -154,6 +155,75 @@ function lotusColumn(scene,x,z,stone,pale,brass) {
 // Keep one instance batch per small room section. Compact the list before
 // rendering using the exact same individual bounding spheres Three formerly
 // tested, rather than drawing all triangles from every partially visible cell.
+// Detail proxy for selected tiny opaque bevels only. Original geometry is
+// retained for close views; positions, materials, UV formulas and colliders
+// are unchanged. Desktop always builds the original geometry.
+const hallRoundedByRoot=new WeakMap();
+function hallRounded(scene,w,h,d,segments,radius) {
+  const cache=hallRoundedByRoot.get(scene);
+  if(!cache)return new RoundedBoxGeometry(w,h,d,segments,radius);
+  const spec=[w,h,d,segments,radius];
+  const key=spec.join('|');
+  if(cache.has(key))return cache.get(key).far;
+  const far=new RoundedBoxGeometry(w,h,d,3,radius);
+  far.computeBoundingBox();far.computeBoundingSphere();
+  far.userData.hallRoundedSpec=spec;
+  const record={far,near:null,spec};
+  cache.set(key,record);
+  return far;
+}
+
+function createHallRoundedBudget(scene) {
+  const cache=hallRoundedByRoot.get(scene);
+  if(!cache)return ()=>{};
+  const byGeometry=new Map([...cache.values()].map(r=>[r.far,r]));
+  const tracked=[], recordByMesh=new WeakMap();
+  const model=new THREE.Matrix4(), work=new THREE.Box3(), target=new THREE.Vector3(), parentMatrix=new THREE.Matrix4();
+  function rebuildBounds() {
+    scene.updateWorldMatrix(true,true);
+    tracked.length=0;
+    scene.traverse(o=>{
+      const record=byGeometry.get(o.geometry)||recordByMesh.get(o);
+      if(!record)return;
+      recordByMesh.set(o,record);
+      const bounds=record.far.boundingBox.clone();
+      const instances=o.userData.originalHallMatrices;
+      if(instances){
+        bounds.makeEmpty();
+        for(const m of instances)bounds.union(work.copy(record.far.boundingBox).applyMatrix4(model.multiplyMatrices(o.matrixWorld,m)));
+      }else bounds.applyMatrix4(o.matrixWorld);
+      tracked.push({o,record,bounds});
+    });
+    parentMatrix.copy(scene.matrixWorld);
+  }
+  rebuildBounds();
+  let lastHeight=0,lastFov=0, first=true;
+  const cameraPrevious=new THREE.Vector3();
+  return (camera,pixelHeight)=>{
+    scene.updateWorldMatrix(true,false);
+    const movedParent=!parentMatrix.equals(scene.matrixWorld);
+    if(movedParent)rebuildBounds();
+    camera.getWorldPosition(target);
+    if(!first&&!movedParent&&lastHeight===pixelHeight&&lastFov===camera.fov&&target.distanceToSquared(cameraPrevious)<.0016)return;
+    first=false;lastHeight=pixelHeight;lastFov=camera.fov;cameraPrevious.copy(target);
+    const focal=(Math.max(180,pixelHeight||390)*.5)/Math.tan(THREE.MathUtils.degToRad(camera.fov)*.5);
+    for(const {o,record,bounds} of tracked){
+      const radius=record.spec[4];
+      const maxError=radius*(1-Math.cos(Math.PI/12));
+      // Keep the original wherever the additional curve chord could move a
+      // visible edge >0.45px, with stable hysteresis on the way back out.
+      const threshold=Math.max(.9,maxError*focal/.45);
+      const promote=bounds.distanceToPoint(target)<threshold*(o.geometry===record.near?1.18:1);
+      if(promote&&!record.near){
+        record.near=new RoundedBoxGeometry(...record.spec);
+        record.near.computeBoundingBox();record.near.computeBoundingSphere();
+        record.near.userData.hallRoundedSpec=record.spec;
+      }
+      o.geometry=promote?record.near:record.far;
+    }
+  };
+}
+
 const hallBatchesByRoot=new WeakMap();
 function addOpaqueInstances(scene, geometry, material, transforms, name, castShadow=false, receiveShadow=false) {
   if (!transforms.length) return;
@@ -221,9 +291,9 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   ],24);
   const balusterTrim=new THREE.MeshStandardMaterial({color:0xb58a4c,metalness:.7,roughness:.3});
 
-  const treads=new RoundedBoxGeometry(width,thick,depth+.04,8,.035);
-  const risers=new RoundedBoxGeometry(width-.06,rise+.015,.085,6,.018);
-  const nosings=new RoundedBoxGeometry(width-.08,.04,.085,6,.012);
+  const treads=hallRounded(scene,width,thick,depth+.04,8,.035);
+  const risers=hallRounded(scene,width-.06,rise+.015,.085,6,.018);
+  const nosings=hallRounded(scene,width-.08,.04,.085,6,.012);
   const collars=new THREE.TorusGeometry(.075,.014,8,20);
   // Six-step chunks avoid making the whole flight one giant culling unit.
   for(let first=0;first<count;first+=6) {
@@ -254,13 +324,13 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   const slopeRotation=-direction*slopeAngle;
   // Full limestone cheek walls support the stair instead of leaving floating treads.
   for(const side of [-1,1]) {
-    const cheek=new THREE.Mesh(new RoundedBoxGeometry(.34,.62,slopeLength+.36,10,.055),stone);
+    const cheek=new THREE.Mesh(hallRounded(scene,.34,.62,slopeLength+.36,10,.055),stone);
     cheek.name='parede lateral maciça de calcário da escadaria monumental';
     cheek.position.set(centerX+side*(width/2+.19),(baseY+topY)/2-.16,(startZ+endZ)/2);
     cheek.rotation.x=slopeRotation;
     cheek.castShadow=true;cheek.receiveShadow=true;scene.add(cheek);
 
-    const cap=new THREE.Mesh(new RoundedBoxGeometry(.4,.11,slopeLength+.34,10,.035),stone);
+    const cap=new THREE.Mesh(hallRounded(scene,.4,.11,slopeLength+.34,10,.035),stone);
     cap.name='coroamento contínuo da lateral da escadaria';
     cap.position.copy(cheek.position);
     cap.position.y+=.31*Math.cos(slopeAngle);
@@ -284,7 +354,7 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   );
 
   const landingZ=endZ+direction*.34;
-  const landing=new THREE.Mesh(new RoundedBoxGeometry(landingWidth,.25,landingDepth,12,.045),stone);
+  const landing=new THREE.Mesh(hallRounded(scene,landingWidth,.25,landingDepth,12,.045),stone);
   landing.name='patamar amplo de calcário da escadaria monumental';
   landing.position.set(centerX,topY-.125,landingZ);
   landing.castShadow=true;landing.receiveShadow=true;scene.add(landing);
@@ -296,7 +366,7 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   ],28);
   for(const [z,y] of [[startZ,baseY],[endZ+direction*.15,topY]])for(const dx of [-1,1]) {
     const x=centerX+dx*(width/2+.035);
-    const newelBase=new THREE.Mesh(new RoundedBoxGeometry(.46,.3,.46,10,.07),stone);
+    const newelBase=new THREE.Mesh(hallRounded(scene,.46,.3,.46,10,.07),stone);
     newelBase.name='pedestal quadrado de calcário do corrimão';
     newelBase.position.set(x,y+.16,z);newelBase.castShadow=true;scene.add(newelBase);
     const post=new THREE.Mesh(postGeo,stone);
@@ -802,7 +872,7 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
   const wallZ=-9.58,wallDepth=.78;
   const addBlock=(x,y,w,h,name='bloco de calcário aparelhado da parede posterior')=>{
     if(w<.08||h<.08)return;
-    const mesh=new THREE.Mesh(new RoundedBoxGeometry(w,h,wallDepth,6,.035),stone);
+    const mesh=new THREE.Mesh(hallRounded(scene,w,h,wallDepth,6,.035),stone);
     mesh.name=name;mesh.position.set(x,y,wallZ);
     mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
     addBoxCollider(colliders,x,y,wallZ,w,h,wallDepth);
@@ -2460,10 +2530,12 @@ export function buildGrandSalon({
   animated=[],
   camera,
   isTouchDevice=false,
+  mobileGeometryBudget=false,
   colliders=[],
   interactables=[],
   groundSurfaces=[]
 }) {
+  if(mobileGeometryBudget)hallRoundedByRoot.set(scene,new Map());
   const stone=stoneMaterial();
   stone.color.set(0xe3cfaa); // limestone remains warm under the local PBR maps
   const walnut=woodMaterial();
@@ -2690,9 +2762,11 @@ export function buildGrandSalon({
   sideLight.position.set(0,20.3,7.9);
   scene.add(sideLight);
 
+  const batchCull=createHallBatchCuller(scene);
+  const detailBudget=createHallRoundedBudget(scene);
   return {
     fireLight,
-    prepareRender:createHallBatchCuller(scene),
+    prepareRender(camera,pixelHeight){detailBudget(camera,pixelHeight);batchCull(camera);},
     update:fire.update,
     stairRamps,
     walkablePlatforms,

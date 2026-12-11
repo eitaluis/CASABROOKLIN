@@ -1,6 +1,7 @@
+import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=npc-network-retry-20261211a-mina-contact-v1';
+import { createImportedResidents } from './imported-house-residents.js?v=yasmin-library-20261211a';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -96,16 +97,18 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
   }
   const plans=new Map();
+  let yasminFirstIndoorChosen=false;
   for(const [index,n] of roster.entries()){
     const r=routines[n.name];if(!r)continue;
     const [offset,studyTime,restTime,trainTime]=r, slot=index%4, lateral=(slot-1.5)*.75;
     const study=[5.1+lateral,-17.4,3.7+slot*.55],rest=[-5.65+lateral,13.175,8.9+slot*.4],train=[-18.4-lateral,16.875,4.5+slot*.55];
-    const lib=[study,...libraryStair],access=[rest,hallStair[0]],hall=[...access,...hallStair.slice(1)],court=[...trainingAccess,train];
+    if(n.name==='Yasmin')study.splice(0,3,1.63,-17.4,1.66);
+    const lib=[study,...(n.name==='Yasmin'?[[1.63,-17.4,2.45]]:[]),...libraryStair],access=[rest,hallStair[0]],hall=[...access,...hallStair.slice(1)],court=[...trainingAccess,train];
     const segments=[];
     const hold=(zone,point,duration,activity,yaw)=>segments.push({zone,point,duration,activity,yaw});
     const walk=(zone,points)=>segments.push({zone,points,duration:length(points)/.95});
     const hidden=()=>segments.push({zone:null,duration:12});
-    hold('library',study,studyTime,'read',Math.PI);walk('library',lib);hidden();
+    hold('library',study,studyTime,'read',n.name==='Yasmin'?-Math.PI/2:Math.PI);walk('library',lib);hidden();
     walk('hall',access.slice().reverse());hold('hall',rest,restTime,'listen',-.65);
     if(trainTime){walk('hall',hall);walk('training',court);hold('training',train,trainTime,'observe',-Math.PI/2);
       walk('training',court.slice().reverse());walk('hall',hall.slice().reverse());}
@@ -167,7 +170,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     Samir:{sit:'A Maya estava me contando como foi o treino dela.'},
     Maya:{sit:'O Samir tem curiosidade sobre os shabtis. Estou contando como foi meu primeiro treino.'},
     Tariq:{spar:'Estou treinando com o shabti. Na sua prova, o pátio fica livre para você.'},
-    Yasmin:{observe:'Quero aprender o movimento. Por enquanto vou ficar aqui olhando.'}
+    Yasmin:{read:'Estou acompanhando os sinais. Depois quero ver como os mais velhos usam isso no treino.',observe:'Quero aprender o movimento. Por enquanto vou ficar aqui olhando.'}
   };
   for(const npc of roster){
     if(npc.age==='shabti')continue;
@@ -256,17 +259,24 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         continue;
       }
       const study=reading&&n.name==='Mina'?minaCue:null;
+      const yasminRead=reading&&n.name==='Yasmin';
       const studyHands=study?{
         l:scrollPoint(hip,h,.130,-.012),
         r:scrollPoint(hip,h,study.scan,.041-study.row*.036)
-      }:null;
-      if(studyHands&&study.gesture){
+      }:yasminRead?yasminScroll(t):null;
+      if(studyHands&&study?.gesture){
         // Lift only the tracing hand; the other hand stays on the parchment.
         studyHands.r[0]=blendExpression(studyHands.r[0],-.095,study.gesture);
         studyHands.r[1]+=study.gesture*.165;
         studyHands.r[2]-=study.gesture*.095;
       }
       function stampScroll(){
+        if(yasminRead){
+          // part() scales the world coordinates by h; reachPaper already uses world units.
+          part('box',p.paper,0,.719/h,.251/h,.28/h,.012/h,.132/h);
+          for(let j=0;j<3;j++)part('box',p.ink,-.015/h,.726/h,(.223+j*.027)/h,.145/h,.002/h,.006/h);
+          return;
+        }
         const scrollY=hip+.30;
         localQ.setFromAxisAngle(new THREE.Vector3(1,0,0),-.65);
         part('box',p.paper,0,scrollY+.012,.365,.34,.20,.016,localQ);
@@ -345,7 +355,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
           if(studyHands){
             const anchor=studyHands[s===1?'r':'l'].map(x=>x/h);
             hand=anchor;
-            if(s===1&&!study.gesture){
+            if(s===1&&!study?.gesture){
               finger=anchor;hand=[anchor[0]+.021,anchor[1]+.009,anchor[2]+.026];
             }
           }else if(tracing&&s===1){
@@ -403,6 +413,11 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   }
   function update(name,time,player,trainingStatus){
     const room=rooms.get(name);
+    if(!yasminFirstIndoorChosen&&room&&(name==='library'||name==='training')){
+      const plan=plans.get('Yasmin');
+      if(plan)plan.offset=firstYasminPhase(name,time,plan.offset);
+      yasminFirstIndoorChosen=true;
+    }
     const allowed=!!room && !(name==='training' && (trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive));
     const mina=residentIndex.get('Mina'), minaActive=allowed&&name==='library';
     const minaDistance=minaActive&&player?Math.hypot(player.x-mina.x,player.z-mina.z):Infinity;

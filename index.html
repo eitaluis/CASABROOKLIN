@@ -93,12 +93,13 @@
  #bottom{padding:5px 12px 6px}
  #hint{font-size:7px;line-height:1.4}#status{font-size:7px}
  #crosshair{width:4px;height:4px}
- #mobile{left:18px;right:18px;bottom:14px;display:flex;position:fixed;z-index:6;justify-content:space-between;align-items:flex-end;gap:16px;pointer-events:auto}
+ #mobile{left:18px;right:18px;bottom:14px;display:flex;position:fixed;z-index:6;justify-content:space-between;align-items:flex-end;gap:16px;pointer-events:none}
  #mobile .joystick{width:116px;height:116px;display:grid;place-items:center;touch-action:none;pointer-events:auto}
  #mobile .joystick-ring{width:108px;height:108px;border:1px solid rgba(226,194,133,.58);border-radius:50%;background:radial-gradient(circle,rgba(25,34,35,.52),rgba(8,14,15,.72));box-shadow:0 5px 24px #0007,inset 0 0 24px #0008;display:grid;place-items:center;backdrop-filter:blur(7px)}
  #mobile .joystick-knob{width:48px;height:48px;border:1px solid rgba(245,222,177,.9);border-radius:50%;background:linear-gradient(145deg,rgba(211,177,112,.88),rgba(103,76,43,.88));box-shadow:0 3px 12px #0008;transform:translate(0,0);pointer-events:none}
  #mobile .actions{display:flex;flex-wrap:wrap;justify-content:flex-end;align-content:flex-end;width:160px;margin:0 2px 7px 0;gap:5px}
  #mobile .actions button{width:46px;height:48px;border-radius:50%;font-size:8px;letter-spacing:.05em;background:rgba(10,17,19,.72);color:#f1dfbd;border:1px solid rgba(208,173,105,.6);font:600 9px "DM Sans";backdrop-filter:blur(8px);touch-action:none;box-shadow:0 3px 14px #0005}
+ #mobile .actions button{pointer-events:auto}
  #mobile .actions button:active{background:rgba(208,173,105,.4);transform:scale(.96)}
  #haDiButton[hidden]{display:none!important}
  #horusAvatarButton{display:none}
@@ -241,6 +242,14 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
   #mobile #falconAirControls:not([hidden]){display:flex!important;gap:6px;align-items:flex-end;pointer-events:auto}
   #falconAirControls button{width:52px;height:44px;background:#172a2d;color:#f1dfbd;border:1px solid #bba274;border-radius:22px;font:650 9px system-ui;touch-action:none}
 }
+
+.build-ui{font:12px/1.4 "DM Sans",system-ui,sans-serif;color:#d8d7c7}
+#buildEntry{margin-top:12px;display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:6px 12px}
+#buildEntry button,#buildResume{min-height:34px;border:1px solid #877450;border-radius:5px;background:#172326;color:#f3deb5;padding:5px 10px;cursor:pointer;touch-action:manipulation}
+#buildMessage{width:100%;font-size:11px}
+#buildMessage:empty{display:none}
+#buildResume{position:fixed;z-index:19;bottom:calc(132px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 11px/1.3 "DM Sans",system-ui,sans-serif}
+#buildResume[hidden]{display:none!important}
 </style>
 </head>
 <body>
@@ -304,6 +313,11 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
 </aside>
 <div id="rotateNotice"><div class="rotate-card"><span class="phone">▱</span><h2>Gire seu celular</h2><p>A Brooklyn House foi preparada para explorar em modo paisagem. Vire o aparelho de lado para continuar.</p></div></div>
 <div id="startscreen"><div class="startcard"><img class="start-symbol" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt="Olho de Hórus"><div class="kicker">As Crônicas dos Kane · Uma experiência em terceira pessoa</div><h2>BROOKLYN<br><span>HOUSE</span></h2><p>À margem do East River, um antigo armazém esconde muito mais do que aparenta. Atravesse a doca, descubra a entrada e explore a casa dos Kane.</p><div class="startmeta"><span>Brooklyn, New York</span><span>Exploração · Mistério · Magia</span></div><button id="enter">Explorar em terceira pessoa&nbsp; ↗</button>
+      <div id="buildEntry" class="build-ui">
+        <span id="buildLabel">Versão desta sessão</span>
+        <button id="buildCheck" type="button">Buscar atualização</button>
+        <small id="buildMessage" aria-live="polite"></small>
+      </div>
       </div></div>
 <script type="importmap">
 {
@@ -315,7 +329,7 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
   }
 }
 </script>
-<script>
+<script id="brooklynBootstrap">
   // A tela inicial é independente do motor 3D. O jogo só começa a importar
   // Three.js, Carter e os ambientes depois de uma ação explícita do usuário.
   (() => {
@@ -339,7 +353,7 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=brooklyn-williamsburg-peregrine-motion-20261211a');
+        await import('./src/main.js?v=brooklyn-williamsburg-biblioteca-20261211a');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');
@@ -368,4 +382,6 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
     console.error('[Brooklyn House] Unhandled rejection:', event.reason);
   });
 </script>
+<button id="buildResume" type="button" hidden>Atualização disponível · Reabrir</button>
+<script type="module" src="./src/build-update.mjs?v=home-version-check-20261211a"></script>
 </body></html>

@@ -4,7 +4,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vertical-approved-20261211a';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=npc-network-retry-20261211a-npc-stage-v1';
+import { createHousePopulation } from './house-population.js?v=yasmin-library-20261211a';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=training-bridge-20261211a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';

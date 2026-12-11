@@ -1,6 +1,7 @@
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. No GLB is requested or shown in training.
 const PILOT = {
+  Yasmin:{room:'library',file:'yasmin.glb',height:1.20},
   Mina:{room:'library',file:'mina.glb',height:1.22},
   Sami:{room:'hall',file:'child-02.glb',height:1.25},
   Nour:{room:'library',file:'nour.glb',height:1.51},
@@ -67,7 +68,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           loader=new GLTFLoader();
         }
       }
-      const url=new URL('../assets/models/house-npcs/'+spec.file+'?v=mixed-npc-pilot-20261211a',import.meta.url);
+      const url=new URL('../assets/models/house-npcs/'+spec.file+(name==='Yasmin'?'?v=yasmin-library-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
       let response;
       try { response=await load(url); }
       catch(error) { transient=true; throw error; }
@@ -83,7 +84,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       model.traverse(o=>{
         if(o.isBone){
           byName.set(keyOf(o.name),o);
-          if(name==='Mina'){
+          if(name==='Mina'||name==='Yasmin'){
             const marker=o.name.toLowerCase().replace(/^bip\d+\s*/,'').replace(/[^a-z0-9]/g,'');
             if(marker==='lfinger1')paperBones.lPaper=o;
             if(marker==='rfinger12')paperBones.rPaper=o;

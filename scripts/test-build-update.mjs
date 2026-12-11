@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {readBuild,formatBuild,shortBuildId,freshURL} from '../src/build-update.mjs';
+const html=readFileSync(new URL('../index.html',import.meta.url),'utf8');
+const city='brooklyn-williamsburg-peregrine-motion-20261211a',sky='brooklyn-east-river-sky-b-20261211a';
+assert.ok(readBuild(html), 'the boot import is the source of truth');
+assert.match(formatBuild(city),/^Versão 11\/12\/2026 · Williamsburg · [A-Z0-9]{6}$/);
+assert.match(formatBuild(sky),/^Versão 11\/12\/2026 · Céu B · [A-Z0-9]{6}$/);
+assert.notEqual(shortBuildId(city),shortBuildId(city.slice(0,-1)+'b'));
+assert.notEqual(shortBuildId(city),shortBuildId(sky));
+assert.equal(readBuild('<meta content="src/main.js?v=other">'),'');
+assert.equal(readBuild("import ( \"src/main.js?v=night-20261212a\" )"),'night-20261212a');
+const player='https://eitaluis.github.io/CASABROOKLIN/index.html?quality=high&museum=off#outside';
+assert.equal(freshURL(player,123,true).href,'https://eitaluis.github.io/CASABROOKLIN/?atualizar=123');
+assert.equal(freshURL(player,123).href,'https://eitaluis.github.io/CASABROOKLIN/index.html?quality=high&museum=off&atualizar=123#outside');
+console.log(formatBuild(readBuild(html)));
+console.log('Same-day distinct build IDs, canonical check and query-preserving reload verified.');

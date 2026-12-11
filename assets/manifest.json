@@ -3,6 +3,17 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "name": "Yasmin — Female Child 01 (Rocketbox adapted rig)",
+      "category": "NPC / personagem",
+      "status": "approved-pilot-staged",
+      "origin": "Microsoft Rocketbox (Female_Child_01; Microsoft Corporation)",
+      "sourceUrl": "https://github.com/microsoft/Microsoft-Rocketbox/tree/0943055db6ec570bcef9f2c8b41c9e5467c808f9/Assets/Avatars/Children/Female_Child_01",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/microsoft/Microsoft-Rocketbox/blob/0943055db6ec570bcef9f2c8b41c9e5467c808f9/LICENSE.md",
+      "localPath": "assets/models/house-npcs/yasmin.glb",
+      "notes": "Adapted brown-skin and dark hair/plum palette of original NPC, shortened lower Rest rig geometry without uniform scaling, 7102 triangles, 80 joints, 406756 bytes. Library-only imported pilot; default procedural fallback remains."
+    },
+    {
       "id": "carter-injury-limp-right",
       "source": "https://kinemiq.app/animations/walk-limping-right/",
       "author": "The 100STYLE Dataset — Ian Mason, Sebastian Starke and Taku Komura (2022)",

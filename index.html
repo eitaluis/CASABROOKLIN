@@ -348,6 +348,10 @@ body.freak-manual-air #mobile .actions{display:none!important}
 <aside id="inventoryPanel" hidden aria-label="Inventário do Carter">
   <div class="inventory-head"><div><div class="inventory-kicker">DUAT · ARTEFATOS</div><h2>Inventário</h2></div><button id="inventoryClose" type="button" aria-label="Fechar inventário">×</button></div>
   <div id="inventoryStatus">MÃOS LIVRES · OBJETOS NO DUAT</div>
+  <p id="manhattanCredits" hidden style="font-size:8px;color:#a6afa8;margin:2px 0 7px">Manhattan:
+    <a style="color:inherit" href="https://vinish.dev/free-3d-models/usa-cities/new-york-midtown#brick-building-with-water-tower" target="_blank" rel="noopener noreferrer">Brick Building With Water Tower</a> e
+    <a style="color:inherit" href="https://vinish.dev/free-3d-models/usa-cities/new-york-midtown#limestone-office-building" target="_blank" rel="noopener noreferrer">Limestone Office Building</a>
+    por Vinish.dev · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · escala e implantação adaptadas.</p>
   <button class="inventory-item" data-equip="staff" type="button"><span class="inventory-symbol">⌁</span><span><strong>Cajado mágico</strong><small>Rune Staff · madeira, ferro e pedra azul</small></span><em>EQUIPAR</em></button>
   <p style="font-size:8px;color:#a6afa8;margin:2px 0 7px">Cajado: <a style="color:inherit" href="https://vinish.dev/free-3d-models/wands-and-staffs" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   <button class="inventory-item" data-equip="khopesh" type="button"><span class="inventory-symbol">𓆣</span><span><strong>Khopesh egípcio</strong><small>Espada curva de bronze ou ferro</small></span><em>NO DUAT</em></button>
@@ -405,7 +409,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=freak-manhattan-20261211c');
+        await import('./src/main.js?v=manhattan-district-20261211a');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

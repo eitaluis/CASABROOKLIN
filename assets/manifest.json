@@ -3,6 +3,38 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "vinish-manhattan-brick-building-with-water-tower",
+      "source": "https://vinish.dev/free-3d-models/usa-cities/new-york-midtown#brick-building-with-water-tower",
+      "directDownload": "https://locations.vinish.dev/new-york-midtown/brick-building-with-water-tower.glb",
+      "author": "vinish.dev",
+      "localPath": "assets/models/manhattan/brick-building-with-water-tower.glb",
+      "format": "GLB 2",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "runtimeImported": true,
+      "version": "2,230 triangles; 954,088 B; approved isolated original",
+      "role": "Orla de Manhattan no piloto manhattanFlight=1. Geometria/texturas originais; escala, direção e implantação adaptadas no runtime.",
+      "dimensions": "23.90 × 36.96 × 25.90 m; Y-up; +Z frontal; Water_Tower separado",
+      "sha256": "a517343701d397c67413cf45151037db1a49a3050be2c40ef7dd13982f0ae76a",
+      "credit": "\"Brick Building With Water Tower\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    {
+      "id": "vinish-manhattan-limestone-office-building",
+      "source": "https://vinish.dev/free-3d-models/usa-cities/new-york-midtown#limestone-office-building",
+      "directDownload": "https://locations.vinish.dev/new-york-midtown/limestone-office-building.glb",
+      "author": "vinish.dev",
+      "localPath": "assets/models/manhattan/limestone-office-building.glb",
+      "format": "GLB 2",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "runtimeImported": true,
+      "version": "362 triangles; 386,852 B; approved isolated original",
+      "role": "Orla de Manhattan no piloto manhattanFlight=1. Geometria/texturas originais; escala, direção e implantação adaptadas no runtime.",
+      "dimensions": "29.90 × 60.66 × 29.90 m; Y-up; +Z frontal",
+      "sha256": "cb5eb4d6a3688ef6cfe175585ffd8f6287c12e17d2a5e214015ec788d61d9d8b",
+      "credit": "\"Limestone Office Building\" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0"
+    },
+    {
       "id": "horus-ara-silhouette",
       "source": "https://ara3dgen.com/app/#preset=The%20Powerlifter",
       "author": "Ara 3D Gen / MakeHuman CC0 character data",

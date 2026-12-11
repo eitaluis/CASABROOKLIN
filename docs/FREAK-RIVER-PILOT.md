@@ -38,3 +38,16 @@ route is unchanged. The river's game coordinates are not a survey map.
 The existing Vinish Lion/native Falcon rig and approved papyrus canoe remain unchanged. This is motion work, not a new model or reconstruction. The model fits the approved visual direction of the two dorsal wing rows; a small procedural feather-root sweep and phase-offset twist accents the native clips, adapted from the approved movement-B study. The native wing-root weights and pinned shoulder seams stay in place. Hover, climbs and heavy turns call for flapping; straighter travel transitions to a glide without chattering.
 
 Freak responds to lift and turns ahead of the boat. The canoe trails with softer pitch and bank, builds speed gradually and continues to coast briefly on release. Its sail-free deck and seated Carter share the same world-space seat transform. The two existing foredeck eyes remain tied to Freak; cable sag varies with load. Return to the original dry exit is still assisted, with slowed final touchdown and a level resting canoe. Sweeps include the tilt of the visible hull and rig and space for the two bowed ropes. Near shore the same route and controls are preserved; a separately extended water envelope can build more cruise speed out on open water without increasing the near-dock speed limit.
+
+### Primeiros quarteirões aprovados
+
+O piloto de Manhattan usa apenas os GLBs Vinish aprovados de tijolo com caixa
+d'água e escritório de calcário, preservando suas fachadas e bases de passeio.
+Seis lotes usam esses dois modelos alternados e escalados. Os arquivos são
+carregados uma vez por sessão, somente quando a canoa se aproxima pelo rio;
+as malhas são instanciadas por material e as texturas comprovadamente
+idênticas são compartilhadas. Os quarteirões não estão habilitados fora do
+piloto. O limite leste abre mais 35 unidades no mapa; a redução de velocidade
+continua perto da margem, e a volta assistida sai reto da orla antes de
+seguir de volta à doca. Não há pouso/desembarque em Manhattan nem acesso
+a interiores nessa etapa.

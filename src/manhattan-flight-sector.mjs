@@ -1,16 +1,17 @@
-// Technical reachability pilot: uses only the existing river and Manhattan geometry.
+// Technical flight corridor above the existing East River and Manhattan waterfront.
 const freeze=Object.freeze;
 export const MANHATTAN_RIVER_BOUNDS=freeze({
-  x:freeze([31.8,640]), y:freeze([-.58,11.5]), z:freeze([17,83]),
-  assemblyCeiling:13.7, manhattan:true
+  x:freeze([31.8,675]), y:freeze([-.58,11.5]), z:freeze([17,83]),
+  assemblyCeiling:13.7, manhattan:true, eastCruiseReference:640
 });
 export const MANHATTAN_QUAY=freeze({edgeX:587.4,clearanceY:3.8});
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 
 export function manhattanFlightMapPoint(p) {
   const riverFraction=clamp((p.x-33.4)/(590-33.4),0,1);
-  const x=p.x>590 ? 252+(p.x-590)*.15 : 178+74*riverFraction;
-  return {x:clamp(x,8,256),y:clamp(140-(p.z-41.1)*.36,8,208)};
+  const cityFraction=clamp((p.x-590)/(MANHATTAN_RIVER_BOUNDS.x[1]-590),0,1);
+  const x=p.x>590 ? 252+5*cityFraction : 178+74*riverFraction;
+  return {x:clamp(x,8,257),y:clamp(140-(p.z-41.1)*.36,8,208)};
 }
 
 export function prepareManhattanFlightSector({THREE,waterfront,bridgeGroup}) {

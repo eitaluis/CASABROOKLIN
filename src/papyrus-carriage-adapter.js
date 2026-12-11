@@ -1,4 +1,4 @@
-import {createFreakCarriage} from './freak-carriage.js?v=freak-manhattan-20261211c';
+import {createFreakCarriage} from './freak-carriage.js?v=manhattan-district-20261211a';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.

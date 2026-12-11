@@ -1,5 +1,5 @@
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-manhattan-20261211c';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-manhattan-20261211c';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=manhattan-district-20261211a';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=manhattan-district-20261211a';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[]}) {
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;

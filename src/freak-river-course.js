@@ -1,5 +1,5 @@
-import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=freak-manhattan-20261211c';
-import { createFreakCarriage } from './freak-carriage.js?v=freak-manhattan-20261211c';
+import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
+import { createFreakCarriage } from './freak-carriage.js?v=manhattan-district-20261211a';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
 // (deck near z=112); neither crossing the river nor city overflight is enabled.
@@ -80,6 +80,7 @@ export function riverReturnWaypoints(pose) {
   const clearance=Math.max(y,4.5);
   return [
     {x,y:clearance,z,yaw:pose.yaw},
+    ...(x>590?[{x:560,y:clearance,z,yaw:pose.yaw}]:[]),
     {x:46,y:clearance,z:43,yaw:pose.yaw},
     {x:46,y:4.8,z:37,yaw:Math.PI},
     {x:39,y:4.2,z:36,yaw:Math.PI},

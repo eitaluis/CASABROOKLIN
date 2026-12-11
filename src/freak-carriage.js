@@ -83,7 +83,9 @@ export function createFreakCarriage({
       return false;
     const p={...copy(c.hull),yaw:angle(Number.isFinite(c.yaw)?c.yaw:0)};
     if(canBoard?.(copy(c.rider),assembly(p),c.zone)!==true)return false;
-    bounds=Object.fromEntries(coords.map(k=>[k,[...c.bounds[k]]]));zone=c.zone;
+    bounds=Object.fromEntries(coords.map(k=>[k,[...c.bounds[k]]]));
+    bounds.eastCruiseReference=Number.isFinite(c.bounds.eastCruiseReference)?c.bounds.eastCruiseReference:bounds.x[1];
+    zone=c.zone;
     if(!check(p,p)){bounds=null;zone=null;return false;}
     pose=p;origin={...p};phase='boarded';events.push('board');return true;
   }
@@ -103,7 +105,7 @@ export function createFreakCarriage({
     if(phase!=='boarded'||!pt(exit)||canExit?.(copy(exit),assembly(pose),zone)!==true)return false;
     events.push({type:'leave',position:copy(exit)});phase='idle';speed=rise=0;landing=null;return true;
   }
-  const openReach=()=>bounds.x[1]>150?smoothstep(79,155,pose.x)*smoothstep(58,130,bounds.x[1]-pose.x):0;
+  const openReach=()=>bounds.x[1]>150?smoothstep(79,155,pose.x)*smoothstep(58,130,bounds.eastCruiseReference-pose.x):0;
   function tick(dt,input){
     if(phase==='takeoff') {
       const h=pose.y-origin.y;

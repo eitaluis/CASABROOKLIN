@@ -1,5 +1,6 @@
-import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=freak-manhattan-20261211c';
+import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
 import * as THREE from 'three';
+import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
 import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
 import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
@@ -23,7 +24,7 @@ import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-manhattan-20261211c';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=manhattan-district-20261211a';
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
@@ -262,6 +263,8 @@ if(williamsburgFlight) zones.dock.walkingColliders.push(...williamsburgFlight.wa
 const manhattanFlight=williamsburgQuery.get('manhattanFlight')==='1'
   ? prepareManhattanFlightSector({THREE,waterfront:waterfrontEnvironment,bridgeGroup:exterior.bridgeGroup})
   : null;
+const manhattanDistrict=manhattanFlight?createApprovedManhattanDistrict({THREE,waterfront:waterfrontEnvironment}):null;
+if(manhattanDistrict)document.getElementById('manhattanCredits').hidden=false;
 const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
 const zonePortals = [
@@ -923,7 +926,7 @@ let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,
   riverBounds:manhattanFlight?.bounds??williamsburgFlight?.carriageBounds,
-  riverSolids:manhattanFlight?.solids??williamsburgFlight?.obstacles,
+  riverSolids:manhattanFlight?[...manhattanFlight.solids,...MANHATTAN_CITY_SOLIDS]:williamsburgFlight?.obstacles,
   canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive && !(character.horusVisual?.fit > .045) &&
     !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'
 });
@@ -1326,6 +1329,7 @@ function animate() {
   exterior.update(dt, time);
   if (!ridingFreak) freakPapyrusBoat.update(time);
   drawMap();
+  manhattanDistrict?.update(ridingFreak?freakRiverPilot.snapshot().pose?.hull:null);
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   const trainingPhase = activeRoomName !== 'training' ? '' :
     trainingStatus.challengeActive ? 'class' : trainingStatus.targetPracticeActive ? 'targets' : 'idle';

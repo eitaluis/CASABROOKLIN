@@ -1,4 +1,4 @@
-import {createFreakCarriage} from './freak-carriage.js?v=boat-carter-camera-20261211a';
+import {createFreakCarriage} from './freak-carriage.js?v=freak-manhattan-20261211c';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.
@@ -18,15 +18,15 @@ export function connectPapyrusCarriage(host){
   function apply(s){
     snapshot=s;
     if(!active||!s.pose)return;
-    const {hull,freak,yaw}=s.pose;
+    const {hull,freak,yaw,attitude}=s.pose;
     // Existing canoe's tow eyes are at local +Z, unlike controller heading -Z.
     // Carter's passenger pose uses the existing aft seat (canoe local z=-1.25).
     const boatYaw=yaw+Math.PI;
     const seat={
       x:hull.x+Math.sin(boatYaw)*-1.25,y:hull.y+.65,z:hull.z+Math.cos(boatYaw)*-1.25
     };
-    host.applyExistingTransforms({hull,boatYaw,freak,flightYaw:yaw,seat,phase:s.phase,
-      moored:s.moored,wingMotion:s.wingMotion});
+    host.applyExistingTransforms({hull,boatYaw,freak,flightYaw:yaw,seat,phase:s.phase,attitude,
+      moored:s.moored,wingMotion:s.wingMotion,wingEffort:s.wingEffort});
     host.updateTowFromExistingAnchors({phase:s.phase});
   }
   function interact(){

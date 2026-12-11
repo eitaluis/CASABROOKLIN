@@ -165,35 +165,45 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
 
   // A pulled cable reuses the existing rope material and the two modeled tow eyes.
   const ropeGeometry = new THREE.CylinderGeometry(.031, .031, 1, 6);
-  const cables = towAnchors.map((_,i) => {
+  const links = towAnchors.map((_,i) => Array.from({length:4},(_,segment)=>{
     const cable = new THREE.Mesh(ropeGeometry, ropeMaterial);
-    cable.name = i ? 'amarração direita até Freak' : 'amarração esquerda até Freak';
+    cable.name = (i ? 'amarração direita até Freak' : 'amarração esquerda até Freak')+' · '+segment;
     cable.visible = false;
     scene.add(cable);
     return cable;
-  });
+  }));
   const vertical = new THREE.Vector3(0, 1, 0);
-  const eye = new THREE.Vector3(), delta = new THREE.Vector3();
+  const eye = new THREE.Vector3(), delta = new THREE.Vector3(), a=new THREE.Vector3(), b=new THREE.Vector3();
 
-  function applyRidePose(hull, yaw, moored) {
+  function applyRidePose(hull, yaw, moored, {pitch=0,bank=0}={}) {
     boat.position.set(hull.x, hull.y, hull.z);
-    boat.rotation.set(0, yaw, 0);
+    boat.rotation.set(-pitch, yaw, bank,'YXZ');
     mooringRope.visible = moored;
   }
 
-  function setTowEndpoint(endpoint) {
-    for (let i=0;i<cables.length;i++) {
-      const cable=cables[i];
-      cable.visible = Boolean(endpoint);
-      if (!endpoint) continue;
-      towAnchors[i].getWorldPosition(eye);
-      delta.copy(endpoint).sub(eye);
-      const length=delta.length();
-      if (length < .01) { cable.visible=false; continue; }
-      cable.position.copy(eye).addScaledVector(delta,.5);
-      cable.quaternion.setFromUnitVectors(vertical,delta.divideScalar(length));
-      cable.scale.set(1,length,1);
+  function setTowEndpoint(endpoint,tension=0) {
+    const sag=.08+.36*(1-THREE.MathUtils.clamp(tension,0,1));
+    for (let i=0;i<links.length;i++) {
+      if(endpoint)towAnchors[i].getWorldPosition(eye);
+      for(let j=0;j<links[i].length;j++){
+        const cable=links[i][j];
+        cable.visible=Boolean(endpoint);
+        if(!endpoint)continue;
+        const t=j/links[i].length,u=(j+1)/links[i].length;
+        a.copy(eye).lerp(endpoint,t);a.y-=sag*Math.sin(Math.PI*t);
+        b.copy(eye).lerp(endpoint,u);b.y-=sag*Math.sin(Math.PI*u);
+        delta.copy(b).sub(a);
+        const length=delta.length();
+        if(length<.01){cable.visible=false;continue;}
+        cable.position.copy(a).addScaledVector(delta,.5);
+        cable.quaternion.setFromUnitVectors(vertical,delta.divideScalar(length));
+        cable.scale.set(1,length+.004,1);
+      }
     }
+  }
+
+  function getRideSeat(target){
+    return boat.localToWorld(target.set(0,.65,-1.25));
   }
 
   function resetRidePose() {
@@ -211,11 +221,11 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
 
   function dispose() {
     scene.remove(boat);
-    scene.remove(mooringRope, ...cables);
+    scene.remove(mooringRope, ...links.flat());
     ropeGeometry.dispose();
     const index = interactables.indexOf(interactable);
     if (index >= 0) interactables.splice(index, 1);
   }
 
-  return { boat, basePosition, interactable, towAnchors, applyRidePose, setTowEndpoint, resetRidePose, update, dispose };
+  return { boat, basePosition, interactable, towAnchors, applyRidePose, getRideSeat, setTowEndpoint, resetRidePose, update, dispose };
 }

@@ -45,6 +45,7 @@ export function createFreakCompanion({
   let wingMounts = [];
   let carriagePose = null;
   let carriageFlightInset = 0;
+  let wingPhase=0, wingAccent=0;
   const towPoint = new THREE.Vector3();
   const wingTarget = new THREE.Vector3();
   const wingPoint = new THREE.Vector3();
@@ -386,7 +387,7 @@ export function createFreakCompanion({
     syncFalconHeadToLion();
     const torso = model.getObjectByName('Lion') || model;
     wingMounts = [[wingArmLeft, leftWingSocket, 1], [wingArmRight, rightWingSocket, -1]].map(([bone, socket, sign]) => ({
-      bone, socket, torso, torsoAnchor: torso.worldToLocal(bone.getWorldPosition(new THREE.Vector3())),
+      bone, socket, torso, sign, torsoAnchor: torso.worldToLocal(bone.getWorldPosition(new THREE.Vector3())),
       seam: chooseWingSeam(bone, torso, dorsalWingParts[0], sign)
     }));
     root.userData.weightedSeams = wingMounts.map(mount => mount.seam?.index ?? null);
@@ -498,19 +499,20 @@ export function createFreakCompanion({
 
   function beginTow(owner) {
     if (owner == null || carriagePose || !canTow(owner)) return false;
-    const previous = { position:root.position.clone(), yaw:root.rotation.y, following };
+    const previous = { position:root.position.clone(), rotation:root.rotation.clone(), following };
     carriagePose = { owner, previous, wingMotion:null };
     return true;
   }
 
-  function setTowPose(owner,{position, yaw, wingMotion = null} = {}) {
+  function setTowPose(owner,{position, yaw, wingMotion = null, pitch=0, bank=0, effort=.5} = {}) {
     if (!carriagePose || carriagePose.owner !== owner || !towRigReady() || !position
-      || ![position.x, position.y, position.z, yaw].every(Number.isFinite)
+      || ![position.x, position.y, position.z, yaw, pitch, bank, effort].every(Number.isFinite)
       || ![null, 'flap', 'glide'].includes(wingMotion)) return false;
     carriagePose.wingMotion = wingMotion;
+    carriagePose.effort=THREE.MathUtils.clamp(effort,0,1);
     root.position.set(position.x,position.y,position.z);
     // Game motion yaw 0 => -Z, while the approved asset faces +Z at zero.
-    root.rotation.y = yaw + Math.PI;
+    root.rotation.set(-pitch,yaw+Math.PI,bank,'YXZ');
     return true;
   }
 
@@ -518,10 +520,11 @@ export function createFreakCompanion({
     if (!carriagePose || carriagePose.owner !== owner) return false;
     const previous = carriagePose.previous;
     root.position.copy(previous.position);
-    root.rotation.y = previous.yaw;
+    root.rotation.copy(previous.rotation);
     following = previous.following;
     carriagePose = null;
-    carriageFlightInset = 0;
+    carriageFlightInset = wingAccent = wingPhase = 0;
+    for(const {socket} of wingMounts)socket.rotation.set(0,0,0);
     playFalcon('idle', 0.12);
     playLion('idle', 0.12);
     syncFalconHeadToLion();
@@ -542,7 +545,19 @@ export function createFreakCompanion({
       if (!root.visible) return;
       const id = carriagePose.wingMotion === 'flap' ? 'fly' : carriagePose.wingMotion === 'glide' ? 'glide' : 'idle';
       carriageFlightInset = THREE.MathUtils.lerp(carriageFlightInset, id === 'idle' ? 0 : 0.16, 1-Math.exp(-10*dt));
-      playFalcon(id, 0.16);
+      playFalcon(id, .27);
+      const effort=carriagePose.effort??.5;
+      // Refined B accent: feather-root sweep plus phase-offset twist over
+      // the approved native clip. Use only a fraction on this shorter dorsal rig.
+      const fly=falconActions.fly;
+      if(fly)fly.setEffectiveTimeScale(.87+.63*effort);
+      wingAccent=THREE.MathUtils.lerp(wingAccent,id==='fly'?(.65+.35*effort):0,1-Math.exp(-7*dt));
+      wingPhase=(wingPhase+dt*2*Math.PI*(4.8+2.4*effort))%(2*Math.PI);
+      for(const {socket,sign} of wingMounts){
+        const sweep=(.575*Math.sin(wingPhase)+.087*Math.sin(2*wingPhase))*.32*wingAccent;
+        const twist=.559*Math.cos(wingPhase-.65)*.29*wingAccent;
+        socket.rotation.set(twist,sign*sweep,0,'YXZ');
+      }
       playLion('idle', 0.16);
       mixer?.update(dt);
       falconMixer?.update(dt);

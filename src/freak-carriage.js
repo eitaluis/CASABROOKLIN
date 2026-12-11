@@ -12,6 +12,9 @@ const angle = x=>Math.atan2(Math.sin(x),Math.cos(x));
 const mix = (a,b,k)=>a+(b-a)*k;
 const toward = (p,q,k)=>Object.fromEntries(coords.map(c=>[c,mix(p[c],q[c],k)]));
 const STEP=1/60;
+const settle=(current,target,rate,dt)=>mix(current,target,1-Math.exp(-rate*dt));
+const zeroAttitude=()=>({pitch:0,bank:0,pullerPitch:0,pullerBank:0,headStart:0,pullerLift:0,tension:0});
+const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 export function createFreakCarriage({
   isReady, canBoard, sweep, canDock, canExit, leadDistance=7.5, freakAltitude=0
@@ -19,19 +22,60 @@ export function createFreakCarriage({
   const lead=Number.isFinite(leadDistance)&&leadDistance>=5?leadDistance:7.5;
   let phase='idle', pose=null, origin=null, bounds=null, zone=null, landing=null, speed=0, rise=0;
   const events=[];
-  const assembly = p=>({
-    hull:copy(p), freak:{x:p.x-Math.sin(p.yaw)*lead,y:p.y+freakAltitude,z:p.z-Math.cos(p.yaw)*lead}, yaw:p.yaw,
-  });
+  let wingMotion='flap', effort=.38;
+  const assembly = p=>{
+    const attitude=p.attitude??zeroAttitude();
+    const distance=lead+attitude.headStart;
+    return {hull:copy(p),freak:{x:p.x-Math.sin(p.yaw)*distance,
+      y:p.y+freakAltitude+attitude.pullerLift,z:p.z-Math.cos(p.yaw)*distance},yaw:p.yaw,attitude:{...attitude}};
+  };
   const snapshot = ()=>({
     phase, controls:phase==='idle'?'character':'carriage', occupied:phase!=='idle',
     moored:phase==='idle'||phase==='boarded', camera:phase==='idle'?'third-person':'carriage-chase',
     zone, pose:pose&&assembly(pose), speed, verticalSpeed:rise,
-    wingMotion:phase==='idle'||phase==='boarded'?null:phase==='landing'||rise>.3||speed<3?'flap':'glide',
+    wingMotion:phase==='idle'||phase==='boarded'?null:wingMotion, wingEffort:effort,
   });
   const inside = p=>coords.every(k=>p[k]>=bounds[k][0]&&p[k]<=bounds[k][1]);
   function check(a,b) {
     const from=assembly(a), to=assembly(b);
     return inside(to.hull)&&inside(to.freak)&&sweep?.(from,to,zone,phase)===true;
+  }
+  function accept(q,nextSpeed,dt){
+    const previous=pose.attitude??zeroAttitude();
+    const v=(q.y-pose.y)/dt;
+    const engine=phase==='takeoff'||phase==='landing';
+    const accel=clamp((nextSpeed-speed)/dt,-7,7);
+    const turn=angle(q.yaw-pose.yaw)/dt;
+    // The puller pitches and banks first; the payload responds more slowly. The
+    // boat only rotates while airborne and remains level over its original mooring.
+    const clearance=smoothstep(.03,.85,q.y-origin.y);
+    const cruise=clamp(nextSpeed/9,0,1);
+    const pitch=clamp(v*.101+accel*.011,-.235,.235);
+    const bank=clamp(-turn*(.13+.15*cruise),-.29,.29);
+    const pullerPitch=clamp(v*.12+accel*.014+(phase==='takeoff'?.08:0),-.34,.40);
+    const attitude={
+      pitch:settle(previous.pitch,pitch,4.3,dt)*clearance,
+      bank:settle(previous.bank,bank,4.8,dt)*clearance,
+      pullerPitch:settle(previous.pullerPitch,pullerPitch,10,dt),
+      pullerBank:settle(previous.pullerBank,bank*1.22,10,dt),
+      headStart:settle(previous.headStart,clamp(accel*.055,-.42,.48),4.4,dt),
+      pullerLift:settle(previous.pullerLift,clamp(v*.14+(phase==='takeoff'?.24:0),-.46,.54),8,dt),
+      tension:settle(previous.tension,clamp(.3+nextSpeed*.06+Math.max(0,accel)*.043+(engine?.24:0),0,1),5,dt)
+    };
+    let candidate={...q,attitude};
+    if(!check(pose,candidate)){
+      // When clearance is tight, constrain the secondary motion as part of
+      // the same swept assembly; never let visual motion cross a collider.
+      const a={...previous};
+      for(const k of Object.keys(a))a[k]=settle(a[k],0,9,dt);
+      candidate={...q,attitude:a};
+      if(!check(pose,candidate))return false;
+    }
+    speed=nextSpeed;rise=v;pose=candidate;
+    effort=settle(effort,clamp(.34+Math.max(v,0)*.13+Math.abs(turn)*.14+(engine?.30:0)+(nextSpeed<2?.15:0),.25,1),5,dt);
+    if(engine||v>.53||nextSpeed<2.6||Math.abs(turn)>.88)wingMotion='flap';
+    else if(nextSpeed>3.35&&v<.28&&Math.abs(turn)<.62)wingMotion='glide';
+    return true;
   }
   function board(c={}) {
     if(phase!=='idle'||isReady?.()!==true||!pt(c.hull)||!pt(c.rider)||!c.grounded||c.zone==null||
@@ -59,38 +103,41 @@ export function createFreakCarriage({
     if(phase!=='boarded'||!pt(exit)||canExit?.(copy(exit),assembly(pose),zone)!==true)return false;
     events.push({type:'leave',position:copy(exit)});phase='idle';speed=rise=0;landing=null;return true;
   }
+  const openReach=()=>bounds.x[1]>150?smoothstep(79,155,pose.x)*smoothstep(58,130,bounds.x[1]-pose.x):0;
   function tick(dt,input){
     if(phase==='takeoff') {
-      const y=Math.min(origin.y+1.25,pose.y+2.6*dt), q={...pose,y};
-      if(!check(pose,q)){
+      const h=pose.y-origin.y;
+      const lift=1.02+1.55*smoothstep(0,.42,h)-1.38*smoothstep(.8,1.25,h);
+      const y=Math.min(origin.y+1.25,pose.y+lift*dt), q={...pose,y};
+      if(!accept(q,0,dt)){
         // Already airborne: do not return the rider to human controls midair.
         phase=pose.y>origin.y+.001?'flight':'boarded';events.push('takeoff-obstructed');return;
       }
-      pose=q;
-      if(pose.y===origin.y+1.25){phase='flight';events.push('flight');}
+      if(pose.y===origin.y+1.25){phase='flight';rise=0;events.push('flight');}
       return;
     }
     if(phase==='landing') {
       if(!check(pose,landing)||canDock?.(assembly(landing),zone)!==true){
         landing=null;phase='flight';speed=rise=0;events.push('landing-obstructed');return;
       }
-      const d=length(pose,landing), step=Math.min(d,3.4*dt);
+      const d=length(pose,landing), step=Math.min(d,(.32+2.72*smoothstep(0,2.35,d))*dt);
       if(d<step+.0001){pose=landing;origin={...pose};landing=null;phase='boarded';speed=rise=0;events.push('docked');return;}
       const q={...toward(pose,landing,step/d),yaw:landing.yaw};
-      rise=(q.y-pose.y)/dt;pose=q;return;
+      accept(q,Math.hypot(q.x-pose.x,q.z-pose.z)/dt,dt);return;
     }
     if(phase!=='flight')return;
-    if(input.hold){speed=rise=0;return;}
+    if(input.hold){accept(pose,0,dt);return;}
     if (pt(input.waypoint)) {
       const target=input.waypoint, dx=target.x-pose.x, dz=target.z-pose.z;
       const distance=length(pose,target);
-      const step=Math.min(1,6.2*dt/Math.max(distance,1e-6));
+      const crossingSpeed=6.2+8.2*openReach();
+      const easedSpeed=1.2+(crossingSpeed-1.2)*smoothstep(.1,Math.min(9,crossingSpeed*.65),distance);
+      const step=Math.min(1,easedSpeed*dt/Math.max(distance,1e-6));
       const targetYaw=Number.isFinite(target.yaw)?target.yaw:Math.atan2(-dx,-dz);
       const error=angle(targetYaw-pose.yaw);
       const yaw=angle(pose.yaw+clamp(error,-2.25*dt,2.25*dt));
       const q={...toward(pose,target,step),yaw};
-      if(check(pose,q)){speed=Math.min(6.2,distance/dt);rise=(q.y-pose.y)/dt;pose=q;}
-      else speed=rise=0;
+      if(!accept(q,Math.hypot(q.x-pose.x,q.z-pose.z)/dt,dt))accept(pose,0,dt);
       return;
     }
     if(input.manual&&input.cameraRelative){
@@ -100,9 +147,11 @@ export function createFreakCarriage({
       const error=angle(aim.yaw-pose.yaw);
       const yaw=angle(pose.yaw+clamp(error,-1.28*dt,1.28*dt));
       const liningUp=Math.max(0,Math.cos(error));
-      const target=aim.speed*.86*liningUp;
-      const nextSpeed=mix(speed,target,1-Math.exp(-(target<speed?3.8:2.15)*dt));
-      const nextRise=mix(rise,aim.lift*.63,1-Math.exp(-3.8*dt));
+      // Near shore use handling speed; an extended map can open up a faster
+      // crossing without making the small original river envelope too twitchy.
+      const target=aim.speed*(1.16+.94*openReach())*liningUp;
+      const nextSpeed=settle(speed,target,target<speed?2.65:1.95,dt);
+      const nextRise=settle(rise,aim.lift*.76,3.25,dt);
       const floor=Math.max(bounds.y[0],Math.min(pose.y,2.65));
       const ceiling=Math.min(bounds.y[1],7.8);
       const y=clamp(pose.y+nextRise*dt,floor,ceiling);
@@ -110,36 +159,29 @@ export function createFreakCarriage({
       const advance=candidate(yaw);
       const turnOnly={...pose,y,yaw};
       const liftOnly={...pose,y};
-      if(check(pose,advance)){speed=nextSpeed;rise=(y-pose.y)/dt;pose=advance;return;}
-      if(check(pose,turnOnly)){speed=0;rise=(y-pose.y)/dt;pose=turnOnly;return;}
-      if(check(pose,liftOnly)){speed=0;rise=(y-pose.y)/dt;pose=liftOnly;return;}
-      speed=rise=0;return;
+      if(accept(advance,nextSpeed,dt)||accept(turnOnly,0,dt)||accept(liftOnly,0,dt))return;
+      accept(pose,0,dt);return;
     }
     const forward=norm(input.throttle), steer=norm(input.steer), lift=norm(input.lift);
     const desiredSpeed=input.manual ? Math.max(0,forward)*8.5 : 5+forward*5;
-    speed=mix(speed,desiredSpeed,1-Math.exp(-1.9*dt));
-    rise=mix(rise,lift*3.1,1-Math.exp(-3*dt));
+    const nextSpeed=settle(speed,desiredSpeed,1.9,dt);
+    const nextRise=settle(rise,lift*3.1,3,dt);
     const yaw=angle(pose.yaw-steer*1.05*dt);
     const floor=input.manual ? Math.max(bounds.y[0],Math.min(pose.y,2.65)) : bounds.y[0];
     const ceiling=input.manual ? Math.min(bounds.y[1],7.8) : bounds.y[1];
     const q={
-      x:pose.x-Math.sin(yaw)*speed*dt,y:clamp(pose.y+rise*dt,floor,ceiling),
-      z:pose.z-Math.cos(yaw)*speed*dt,yaw,
+      x:pose.x-Math.sin(yaw)*nextSpeed*dt,y:clamp(pose.y+nextRise*dt,floor,ceiling),
+      z:pose.z-Math.cos(yaw)*nextSpeed*dt,yaw,
     };
-    if(check(pose,q)){rise=(q.y-pose.y)/dt;pose=q;return;}
-    const turnOnly={...pose,y:q.y,yaw};
-    if(check(pose,turnOnly)){rise=(turnOnly.y-pose.y)/dt;pose=turnOnly;speed=0;}
-    else {
-      const climbOnly={...pose,y:q.y};
-      if(input.manual&&check(pose,climbOnly)){rise=(climbOnly.y-pose.y)/dt;pose=climbOnly;speed=0;}
-      else {speed=rise=0;}
-    }
+    if(accept(q,nextSpeed,dt)||accept({...pose,y:q.y,yaw},0,dt))return;
+    if(input.manual&&accept({...pose,y:q.y},0,dt))return;
+    accept(pose,0,dt);
   }
   function update(dt,input={}){
     let left=clamp(Number.isFinite(dt)?dt:0,0,.12);
     while(left>1e-6){const step=Math.min(STEP,left);tick(step,input||{});left-=step;}
     return snapshot();
   }
-  function reset(){phase='idle';pose=origin=bounds=zone=landing=null;speed=rise=0;events.length=0;}
+  function reset(){phase='idle';pose=origin=bounds=zone=landing=null;speed=rise=0;wingMotion='flap';effort=.38;events.length=0;}
   return {board,takeoff,land,leave,update,snapshot,drainEvents:()=>events.splice(0),reset};
 }

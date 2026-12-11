@@ -20,3 +20,21 @@ When Carter approaches the mooring from dry ground, the same approved Freak rig 
 Tests: `node scripts/test-freak-river-pilot.mjs` exercises load gating, dry boarding, every exact route leg and swept corridor, obstacles, return, safe exit and no airborne dismount.
 
 The Three.js host test (`node scripts/test-freak-river-host.mjs /absolute/path/to/three.mjs`) also checks exclusive owner acquisition/rollback, safe cancellation while moored, and Carter's seating and movement restoration.
+
+## Opt-in Manhattan crossing (technical pilot)
+
+`?manhattanFlight=1` opens the existing East River across to its already rendered
+Manhattan bank, with the same reed boat, dock and flight controls. No art, new
+city blocks, new shore walkway or secondary dock is being added. The first
+flight is a near-shore overflight only: climb before the existing quay, and
+use VOLTAR / E to return to the same dry Brooklyn dock. The minimap uses the
+actual hull position across the river while aboard in the opt-in pilot.
+The scan validates the existing city and bridge geometry; it fails closed
+to the old local route if the current obstacles are incompatible. The default
+route is unchanged. The river's game coordinates are not a survey map.
+
+## Articulated tow handling
+
+The existing Vinish Lion/native Falcon rig and approved papyrus canoe remain unchanged. This is motion work, not a new model or reconstruction. The model fits the approved visual direction of the two dorsal wing rows; a small procedural feather-root sweep and phase-offset twist accents the native clips, adapted from the approved movement-B study. The native wing-root weights and pinned shoulder seams stay in place. Hover, climbs and heavy turns call for flapping; straighter travel transitions to a glide without chattering.
+
+Freak responds to lift and turns ahead of the boat. The canoe trails with softer pitch and bank, builds speed gradually and continues to coast briefly on release. Its sail-free deck and seated Carter share the same world-space seat transform. The two existing foredeck eyes remain tied to Freak; cable sag varies with load. Return to the original dry exit is still assisted, with slowed final touchdown and a level resting canoe. Sweeps include the tilt of the visible hull and rig and space for the two bowed ropes. Near shore the same route and controls are preserved; a separately extended water envelope can build more cruise speed out on open water without increasing the near-dock speed limit.

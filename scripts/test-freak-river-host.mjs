@@ -55,7 +55,7 @@ const phases=new Set();
 for(let i=0;i<70&&pilot.snapshot().phase==='takeoff';i++)phases.add(pilot.update(1/30).phase);
 assert.equal(pilot.isManual(),true);
 const initial=pilot.snapshot().pose;
-for(let i=0;i<36;i++)pilot.update(1/30,{throttle:0,steer:-1,lift:1});
+for(let i=0;i<56;i++)pilot.update(1/30,{throttle:0,steer:-1,lift:1});
 assert.ok(pilot.snapshot().pose.hull.y>initial.hull.y+.4,'lift responds before any route');
 assert.notEqual(pilot.snapshot().pose.yaw,initial.yaw,'steer changes heading');
 for(let i=0;i<80;i++)pilot.update(1/30,{throttle:1,steer:0,lift:0});

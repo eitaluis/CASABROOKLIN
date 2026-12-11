@@ -1,3 +1,4 @@
+import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=freak-manhattan-20261211c';
 import * as THREE from 'three';
 import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
 import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
@@ -20,9 +21,9 @@ import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-2026121
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
-import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=brooklyn-dry-boarding-20261211a';
+import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-manhattan-20261211c';
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
@@ -258,6 +259,9 @@ const williamsburgFlight = wantWilliamsburgFlight && williamsburgWalkPilot
   ? installWilliamsburgFlightSector({ THREE, waterfront:waterfrontEnvironment, walkPilot:williamsburgWalkPilot, walkablePlatforms })
   : null;
 if(williamsburgFlight) zones.dock.walkingColliders.push(...williamsburgFlight.walkingObstacles);
+const manhattanFlight=williamsburgQuery.get('manhattanFlight')==='1'
+  ? prepareManhattanFlightSector({THREE,waterfront:waterfrontEnvironment,bridgeGroup:exterior.bridgeGroup})
+  : null;
 const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
 const zonePortals = [
@@ -918,7 +922,8 @@ let lookingAtInspectedObject = false;
 let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,
-  riverBounds:williamsburgFlight?.carriageBounds, riverSolids:williamsburgFlight?.obstacles,
+  riverBounds:manhattanFlight?.bounds??williamsburgFlight?.carriageBounds,
+  riverSolids:manhattanFlight?.solids??williamsburgFlight?.obstacles,
   canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive && !(character.horusVisual?.fit > .045) &&
     !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'
 });
@@ -1077,6 +1082,8 @@ canvas.addEventListener('click', () => {
 
 const map = document.getElementById('map');
 const mapContext = map.getContext('2d');
+const flightZoneName=document.getElementById('zoneName');
+let displayedFlightLocation=null;
 function drawMap() {
   const g = mapContext;
   g.clearRect(0, 0, 264, 216);
@@ -1108,11 +1115,20 @@ function drawMap() {
   g.fillText('PÍER', 158, 130);
 
   const p = controller.getPosition();
-  const mx = THREE.MathUtils.clamp(129 + p.x * 1.25, 8, 256);
-  const my = THREE.MathUtils.clamp(120 + (p.z - 4) * 1.55, 8, 208);
+  const boat=manhattanFlight&&freakRiverPilot?.isRiding()?freakRiverPilot.snapshot().pose?.hull:null;
+  const mapped=boat?manhattanFlightMapPoint(boat):null;
+  const flightLocation=boat?.x>=590?'Orla · Manhattan':boat?.x>=50?'East River':null;
+  if(flightLocation!==displayedFlightLocation){
+    displayedFlightLocation=flightLocation;
+    if(flightZoneName)flightZoneName.textContent=flightLocation??zones[controller.zone].label;
+  }
+  const mx = mapped?.x??THREE.MathUtils.clamp(129 + p.x * 1.25, 8, 256);
+  const my = mapped?.y??THREE.MathUtils.clamp(120 + (p.z - 4) * 1.55, 8, 208);
   g.fillStyle = '#f0d7a0'; g.beginPath(); g.arc(mx, my, 5.5, 0, Math.PI * 2); g.fill();
   g.strokeStyle = '#111719'; g.lineWidth = 2; g.stroke();
-  g.fillStyle = '#e7dec9'; g.font = '8px DM Sans'; g.fillText('VOCÊ', mx + 8, my + 3);
+  g.fillStyle = '#e7dec9'; g.font = '8px DM Sans';
+  if(mapped&&mx>230){g.textAlign='right';g.fillText('VOCÊ',mx-8,my+3);g.textAlign='left';}
+  else g.fillText('VOCÊ', mx + 8, my + 3);
 }
 
 let wasSteeringFreak=false;

@@ -5,7 +5,11 @@ import {validateRiverCourse,sweepRiverAssembly,MOORING,RIVER_BOUNDS,WALKING_EXIT
 function start({sweep=()=>true}={}){
  const f=createFreakCarriage({isReady:()=>true,canBoard:()=>true,canExit:()=>true,canDock:p=>p.hull.y===0,sweep});
  assert(f.board({rider:{x:0,y:0,z:0},hull:{x:0,y:0,z:0},yaw:0,zone:'dock',grounded:true,bounds:{x:[-40,40],y:[0,12],z:[-40,40]}}));
- assert(f.takeoff());step(f,{},40);assert.equal(f.snapshot().phase,'flight');return f;
+ assert(f.takeoff());stepUntilAirborne(f);return f;
+}
+function stepUntilAirborne(f){
+ for(let i=0;i<115&&f.snapshot().phase==='takeoff';i++)step(f,{},1);
+ assert.equal(f.snapshot().phase,'flight','bounded controlled takeoff finishes within 1.92s');
 }
 function step(f,input,n=90){for(let i=0;i<n;i++)f.update(1/60,{manual:true,cameraRelative:true,...input});return f.snapshot();}
 test('camera-relative right/left and reverse gently rotate the real hull',()=>{
@@ -34,9 +38,35 @@ test('unchanged swept guards prohibit unsafe hull turns and exit in the air; ori
 test('existing slip: joystick straight departs parallel to quay; look up and steer out over open river',()=>{
  const f=createFreakCarriage({isReady:()=>true,canBoard:()=>true,sweep:(a,b)=>sweepRiverAssembly(a,b,[]),freakAltitude:FREAK_TOW_ALTITUDE});
  assert(f.board({rider:WALKING_EXIT,hull:MOORING,yaw:MOORING.yaw,zone:'dock',grounded:true,bounds:RIVER_BOUNDS}));
- assert(f.takeoff());step(f,{},39);
+ assert(f.takeoff());stepUntilAirborne(f);
  const straight=step(f,{forward:.75,cameraYaw:Math.PI,cameraPitch:0},105);
  assert(straight.pose.hull.z>46&&Math.abs(straight.pose.hull.x-MOORING.x)<1e-7);
  const open=step(f,{forward:.79,cameraYaw:-2.76,cameraPitch:.51},220);
  assert(open.pose.hull.y>3&&open.pose.hull.z>straight.pose.hull.z+3&&open.pose.hull.x>35);
+});
+
+test('tow loads independently when climbing, cruising, turning and braking',()=>{
+ const f=start();
+ const climb=step(f,{forward:.74,cameraPitch:.62},84);
+ const pitch=climb.pose.attitude.pitch;
+ assert(pitch>.09&&climb.pose.attitude.pullerPitch>pitch);
+ assert(climb.pose.freak.y>climb.pose.hull.y+.10);
+ const forward=step(f,{forward:.76},58);
+ assert(forward.speed>5&&Math.abs(forward.pose.attitude.pitch)<pitch*.45);
+ const turn=step(f,{forward:.75,cameraYaw:-.75,cameraPitch:-.42},21);
+ assert(turn.pose.attitude.bank>.045&&turn.pose.attitude.pullerBank>turn.pose.attitude.bank);
+ const dive=step(f,{forward:.62,cameraYaw:-.75,cameraPitch:-.47},35);
+ assert(dive.pose.attitude.pitch<-.04);
+ const brake=step(f,{},28);
+ assert(brake.speed<dive.speed*.4&&brake.pose.attitude.headStart<0);
+ assert(step(f,{},104).speed<.02);
+});
+test('extended open water cruise is faster than the home-slip handling speed',()=>{
+ const f=createFreakCarriage({isReady:()=>true,canBoard:()=>true,sweep:()=>true,freakAltitude:3.1});
+ assert(f.board({rider:{x:160,y:0,z:0},hull:{x:160,y:0,z:0},yaw:-Math.PI/2,zone:'dock',grounded:true,bounds:{x:[31.8,620],y:[0,14],z:[-60,120]}}));
+ assert(f.takeoff());stepUntilAirborne(f);
+ const cruise=step(f,{forward:1,cameraYaw:-Math.PI/2},190);
+ assert(cruise.speed>16&&cruise.pose.hull.x>196);
+ const returning=step(f,{waypoint:{x:96,y:4.8,z:0,yaw:Math.PI/2}},30);
+ assert(returning.speed>12.5&&returning.pose.hull.x<cruise.pose.hull.x);
 });

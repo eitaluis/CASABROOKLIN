@@ -1,4 +1,5 @@
-import { createFreakCarriage } from './freak-carriage.js?v=boat-carter-camera-20261211a';
+import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=freak-manhattan-20261211c';
+import { createFreakCarriage } from './freak-carriage.js?v=freak-manhattan-20261211c';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
 // (deck near z=112); neither crossing the river nor city overflight is enabled.
@@ -30,20 +31,28 @@ function clearAssembly(a,candidates,bounds) {
   // Conservatively enclose the 7.4m canoe and the approved griffin's pulling position.
   const hullRX=Math.abs(sin)*3.83+Math.abs(cos)*1.04;
   const hullRZ=Math.abs(cos)*3.83+Math.abs(sin)*1.04;
+  const {pitch=0,bank=0,pullerPitch=0,pullerBank=0,tension=1}=a.attitude??{};
+  const hullTilt=3.83*Math.abs(Math.sin(pitch))+1.04*Math.abs(Math.sin(bank));
+  const rigTilt=1.4*Math.abs(Math.sin(pullerPitch))+.7*Math.abs(Math.sin(pullerBank));
   const boxes=[
-    [a.hull,hullRX,0,1.95,hullRZ],
-    [a.freak,2.35,.05,2.5,2.35]
+    [a.hull,hullRX,-hullTilt,1.95+hullTilt,hullRZ],
+    [a.freak,2.35,.05-rigTilt,2.5+rigTilt,2.35]
   ];
   // Sample the full visible tether from prow to front rig for collision, including sweep.
-  const towX=a.hull.x-sin*3.32,towZ=a.hull.z-cos*3.32;
+  const reach=3.32*Math.cos(pitch)-.72*Math.sin(pitch);
+  const towX=a.hull.x-sin*reach,towZ=a.hull.z-cos*reach;
+  const towY=a.hull.y+.72*Math.cos(pitch)+3.32*Math.sin(pitch);
   for(const t of [0,.25,.5,.75,1]) {
-    boxes.push([{x:mix(towX,a.freak.x,t),y:mix(a.hull.y+.72,a.freak.y+1.2,t),z:mix(towZ,a.freak.z,t)},.36,-.22,.22,.36]);
+    const sag=(.08+.36*(1-tension))*Math.sin(Math.PI*t);
+    boxes.push([{x:mix(towX,a.freak.x,t),y:mix(towY,a.freak.y+1.16,t)-sag,z:mix(towZ,a.freak.z,t)},.7,-.40,.40,.7]);
   }
   for (const [p,rx,base,top,rz] of boxes) {
     if (p.z-rz<bounds.z[0]||p.z+rz>bounds.z[1]||p.x+rx>bounds.x[1]||p.y+top>(bounds.assemblyCeiling??13.7)) return false;
     // Bank and stone coping are avoided, not merely standing-character colliders.
     // A short footprint at the mooring stays over water, parallel to the shore.
     if(p.x-rx<32.05&&(p.y+base<2.55||(bounds.waterOnly&&p.z+rz>58))) return false;
+    // First Manhattan pilot permits overflight, never a landing beyond the original dock.
+    if(bounds.manhattan&&p.x+rx>MANHATTAN_QUAY.edgeX&&p.y+base<MANHATTAN_QUAY.clearanceY)return false;
     if(candidates.some(c=>intersect(p,rx,base,top,rz,c))) return false;
   }
   return true;
@@ -56,6 +65,9 @@ export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS) {
     const t=i/n, a={};
     for(const part of ['hull','freak'])a[part]={x:mix(from[part].x,to[part].x,t),y:mix(from[part].y,to[part].y,t),z:mix(from[part].z,to[part].z,t)};
     a.yaw=from.yaw+yaw*t;
+    a.attitude={};
+    for(const k of ['pitch','bank','pullerPitch','pullerBank','tension'])
+      a.attitude[k]=mix(from.attitude?.[k]??0,to.attitude?.[k]??0,t);
     if(!clearAssembly(a,colliders,bounds))return false;
   }
   return true;

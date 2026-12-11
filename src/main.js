@@ -28,7 +28,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=manhattan-distri
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
-import { createCharacter } from './character.js?v=carter-horus-c-20261211a';
+import { createCharacter } from './character.js?v=carter-satchel-surface-20261211a';
 import { createThirdPersonController } from './third-person.js?v=camera-horus-c-20261211a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

@@ -214,3 +214,10 @@ A corrente é uma curva tubular fina com projeção ponto a ponto na superfície
 - [ ] Verificação física de clipping/folga em desktop e celular paisagem.
 
 A seção 9 acima, que pede o envio manual do GLB, é histórica e foi **superada** pela integração realizada nesta data.
+
+
+## 13. Correção do encaixe no quadril e da alça — 11/12/2026
+
+A correção solicitada preserva a bolsa Innerscene CC0 (mesmo GLB, materiais e ferragens), Carter Ara e o medalhão. Não é uma nova escolha de design. No GLB exportado, o eixo vertical já é +Y e a face da aba é +Z; a conversão anterior aplicava outra rotação, deixando a bolsa deitada. A centralização agora considera só o corpo, aba e ferragens visíveis e conserva a traseira da bolsa voltada para o quadril posterior direito. A alça chega aos dois anéis reais da ferragem e não usa a alça longa do GLB.
+
+A tira contínua passa pela camisa, ombro e costas. Suas posições são vinculadas durante a montagem às faces da roupa (ou, na emenda da cintura, à pele com pesos de tórax/pelve); depois acompanham a deformação dos triângulos sem novos raycasts no loop. O corpo continua preso a Hips e as pontas da tira acompanham os anéis sem salto na transição. Mantêm-se a mesma lógica e os mesmos recursos no desktop e no celular.

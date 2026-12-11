@@ -386,7 +386,7 @@
       "license": "CC0-1.0",
       "format": "GLB",
       "runtimeImported": true,
-      "role": "Compact cognac leather crossbody satchel. The GLB body, flap, stitching and hardware are preserved; only the original dangling shoulder-strap node is hidden and replaced by Carter's custom skinned-surface strap attached to torso/hip bones."
+      "role": "Compact cognac leather crossbody satchel. The GLB body, flap, stitching and hardware are preserved; only the original dangling shoulder-strap node is hidden. The fitted continuous strap follows Carter's skin-deformed clothing and ends at the two approved GLB rings."
     },
     {
       "id": "brooklyn-house-eye-of-horus-app-icon",
@@ -845,7 +845,7 @@
     {
       "id": "carter-anatomical-satchel-strap-and-medallion",
       "path": "src/character-accessories.js",
-      "role": "Custom crossbody strap projected onto Carter's skinned shirt surface and attached to chest/hip bones; necklace chain and medallion surface-fitted to the shirt and chest pivot. Shared desktop/mobile character runtime.",
+      "role": "Custom crossbody strap bound to Carter's skin-deformed clothing surface and attached to the approved bag's two rings; necklace chain and medallion surface-fitted to the shirt and chest pivot. Shared desktop/mobile character runtime.",
       "license": "project-original-code"
     },
     {

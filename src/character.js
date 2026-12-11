@@ -3,7 +3,7 @@ import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara3d';
 import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
-import { createCarterAccessories } from './character-accessories.js?v=carter-bag-horizontal-axis-20261129b';
+import { createCarterAccessories } from './character-accessories.js?v=carter-satchel-surface-20261211a';
 
 const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=staff-overhand-pack-20261211a', import.meta.url).href;
 const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;

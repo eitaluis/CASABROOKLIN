@@ -154,7 +154,7 @@ assert.equal(notEntered.applyHaDi(null),false);
 const magicDrill=boot(buildNext);
 start(magicDrill);
 const wrapper=makeFacade(magicDrill.runtime);
-const aimAt = magicDrill.warriors[0].position.clone().add(new THREE.Vector3(0,0,-2));
+const aimAt = magicDrill.warriors[0].position.clone().add(new THREE.Vector3(0,0,-5));
 const magicTarget=wrapper.findHaDiTarget({position:aimAt,forward,zone:'training'});
 assert(magicTarget,'the spell targeting query used every class frame must be usable');
 assert.equal(wrapper.applyHaDi(magicTarget),true);

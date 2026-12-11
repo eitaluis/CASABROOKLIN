@@ -14,7 +14,7 @@ args=parser.parse_args(sys.argv[sys.argv.index("--")+1:])
 args.out.mkdir(parents=True,exist_ok=True)
 models=[
     ("Female_Child_02","cf011","mina",1.22),
-    ("Male_Child_01","cm001","yasmin",1.25),
+    ("Male_Child_01","cm001","child-02",1.25),
 ]
 for name,tex_id,key,height in models:
     bpy.ops.wm.read_factory_settings(use_empty=True)

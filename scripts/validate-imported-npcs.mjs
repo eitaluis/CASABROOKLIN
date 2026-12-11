@@ -123,3 +123,33 @@ for(const touch of [false,true]){
  assert.equal(room.group.children.length,0);
  console.log('file failure leaves the existing procedural resident untouched; passed');
 }
+
+const oldPerformance=globalThis.performance;
+let stamp=0;
+Object.defineProperty(globalThis,'performance',{configurable:true,value:{now:()=>stamp}});
+try{
+  const room={group:new THREE.Group()}, npc={name:'Nour',zone:'library',activity:'read'};
+  const pose={x:2,y:1,z:0,yaw:0,time:0,distance:0,paperY:.79,paperZ:.31};
+  let requests=0;
+  const options={
+    loaderFactory:async()=>({parseAsync:async()=>({scene:skeletalScene(baked.get('nour.glb').model)})}),
+    assetFetch:async()=>{ if(++requests===1)throw new DOMException('aborted','AbortError'); return {ok:true,arrayBuffer:async()=>new ArrayBuffer(4)}; }
+  };
+  const sys=createImportedResidents(THREE,true,options);
+  assert(!sys.draw(room,npc,pose));await turn();assert.equal(requests,1);
+  for(stamp=0;stamp<3001;stamp+=1000)assert(!sys.draw(room,npc,{...pose,distance:16}));
+  assert.equal(requests,1);
+  stamp=2200;assert(!sys.draw(room,npc,pose));assert.equal(requests,1);
+  stamp=8000;assert(!sys.draw(room,{...npc,zone:'training'},pose));assert.equal(requests,1);
+  assert(!sys.draw(room,npc,pose));await turn();assert.equal(requests,2);
+  assert(sys.draw(room,npc,pose));assert.deepEqual(sys.status().active,['Nour']);
+  requests=0;stamp=0;
+  const exhausted=createImportedResidents(THREE,true,{...options,assetFetch:async()=>{requests++;return {ok:false,status:503}}});
+  for(const now of [0,3001,13002,90000,100000]){stamp=now;assert(!exhausted.draw(room,npc,pose));await turn();}
+  assert.equal(requests,3);assert.deepEqual(exhausted.status().fallback,['Nour']);
+  requests=0;stamp=0;
+  const permanentlyMissing=createImportedResidents(THREE,true,{...options,assetFetch:async()=>{requests++;return {ok:false,status:404}}});
+  for(const now of [0,3001,13002,90000]){stamp=now;assert(!permanentlyMissing.draw(room,npc,pose));await turn();}
+  assert.equal(requests,1);assert.deepEqual(permanentlyMissing.status().fallback,['Nour']);
+  console.log('PASS recovery after abort; old visual retained during cooldown; retry blocked in distant and training rooms; 503 limited to 3 requests; 404 not retried');
+}finally{Object.defineProperty(globalThis,'performance',{configurable:true,value:oldPerformance});}

@@ -1,4 +1,4 @@
-import { createImportedResidents } from './imported-house-residents.js?v=mixed-npc-pilot-20261211a';
+import { createImportedResidents } from './imported-house-residents.js?v=npc-network-retry-20261211a';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps only two named residents; no new combat/collider logic.

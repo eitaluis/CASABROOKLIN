@@ -22,6 +22,8 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
   let inFlight=false, loader=null;
+  const now=()=>performance.now();
+  const retryDelays=[3000,10000];
   const V=()=>new THREE.Vector3(), Q=()=>new THREE.Quaternion();
   const hipPoint=V(), kneePoint=V(), anklePoint=V(), target=V(), line=V(), pole=V(), bend=V();
   const p=V(), at=V(), end=V(), goal=V(), old=V(), forward=V();
@@ -29,7 +31,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   const axisX=new THREE.Vector3(1,0,0);
   const load=assetFetch||(async url=>{
     const ctrl=new AbortController();
-    const timer=setTimeout(()=>ctrl.abort(),8500);
+    const timer=setTimeout(()=>ctrl.abort(),15000);
     try{
       const response=await fetch(url,{signal:ctrl.signal});
       const content=response.ok?await response.arrayBuffer():null;
@@ -49,6 +51,8 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   }
   async function request(name,entry){
     inFlight=true;entry.state='loading';
+    entry.attempts=(entry.attempts||0)+1;
+    let transient=false;
     const spec=PILOT[name];
     let model;
     try{
@@ -60,8 +64,13 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         }
       }
       const url=new URL('../assets/models/house-npcs/'+spec.file+'?v=mixed-npc-pilot-20261211a',import.meta.url);
-      const response=await load(url);
-      if(!response.ok)throw Error('GLB HTTP '+response.status);
+      let response;
+      try { response=await load(url); }
+      catch(error) { transient=true; throw error; }
+      if(!response.ok){
+        transient=response.status===408||response.status===429||response.status>=500;
+        throw Error('GLB HTTP '+response.status);
+      }
       const {scene}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
       if(!scene)throw Error('missing scene');
       model=scene;
@@ -91,8 +100,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry.state='ready';
     }catch(error){
       dispose(model);
-      entry.state='fallback';
-      console.warn('[Moradores] Sem modelo 3D para '+name+'; visual existente mantido.',error.message);
+      const delay=transient&&retryDelays[entry.attempts-1];
+      if(delay){
+        entry.state='retry';entry.retryAt=now()+delay;
+        console.warn('[Moradores] Download temporariamente indisponível para '+name+'; visual provisório mantido.',error.message);
+      } else {
+        entry.state='fallback';
+        console.warn('[Moradores] Sem modelo 3D para '+name+'; visual existente mantido.',error.message);
+      }
     }finally{inFlight=false;}
   }
 
@@ -143,7 +158,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry={state:'idle',seen:false};
       entries.set(n.name,entry);
     }
-    if(entry.state==='idle'&&!inFlight)void request(n.name,entry);
+    if(!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(n.name,entry);
     if(entry.state!=='ready')return false;
     entry.seen=true;
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;

@@ -208,11 +208,11 @@
         "credits": "assets/animations/carter-movement-source-credits.json"
       },
       "author": "Quaternius (Universal Animation Library / Universal Animation Library 2), distributed by KinemIQ",
-      "version": "8 clips; Ara content pack carter-moves",
+      "version": "9 clips; Ara content pack carter-moves",
       "license": "CC0-1.0",
       "format": "Ara pack JSON",
       "runtimeImported": true,
-      "role": "Eight Quaternius CC0 clips retargeted to Ara: sprint without object, sprint with object, ninja jump take-off, landing, defensive block entry, crouching guard and two melee combos. Shared desktop/mobile runtime; src/third-person.js retains physical root movement."
+      "role": "Nine Quaternius CC0 clips retargeted to Ara: sprint without object, sprint with object, ninja jump take-off, landing, defensive block entry, crouching guard, two melee combos and the approved overhand staff throw. Shared desktop/mobile runtime; src/third-person.js retains physical root movement."
     },
     {
       "id": "innerscene-cc0-carter-crossbody-bag",
@@ -263,8 +263,8 @@
         "Sit",
         "Roar"
       ],
-      "role": "Nesta fase, o cajado de Carter só se transforma neste leopardo quando invocado do lado de fora da Brooklyn House (zona dock). Sem alvos elegíveis, ele fareja, repousa e volta ao cajado no chão para recolhimento manual. A altura permanece no piso externo do pouso. A perseguição/combate com Shabtis foi adiada para uma fase posterior. Mesma lógica desktop/mobile.",
-      "limitations": "O arquivo local precisa estar presente na branch publicada para a invocação funcionar. O carregamento, escala em relação a Carter, orientação, nomes de ossos, poses procedurais, alinhamento ao piso, colisão, desempenho e visual desktop/mobile ainda precisam de QA no navegador.",
+      "role": "Carter arremessa o cajado local com o clipe CC0 Overhand Throw. A soltura parte da mão no marcador do clipe; o leopardo existente se revela com dissolução emissiva original e sprites Kenney já vendorizados. Dentro da casa e no pátio, preserva o comportamento existente; Shabtis permanecem elegíveis durante a aula. Sem alvos, o animal volta à forma de cajado no chão para recolhimento. Mesma lógica desktop/mobile.",
+      "limitations": "O GLB local continua necessário. O rig e as formas aprovadas não são alterados pelo shader; a aparência final, o tempo exato do contato mão/cajado e o desempenho em aparelho físico requerem QA visual.",
       "sourceDownloadUrl": "https://vinish-models.pages.dev/big-cats/leopard.glb",
       "hostedPath": "assets/models/leopard-vinish.glb",
       "hosting": "Arquivo local no mesmo domínio do jogo; obtido por GitHub Actions a partir do download oficial do autor"

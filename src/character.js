@@ -3,7 +3,7 @@ import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS } from 'ara3d';
 import { createCarterAccessories } from './character-accessories.js?v=carter-bag-horizontal-axis-20261129b';
 
-const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=carter-protection-ap3-ninjajump-start-20261129a', import.meta.url).href;
+const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=staff-overhand-pack-20261211a', import.meta.url).href;
 const CARTER_MOVE_CLIPS = Object.freeze({
   sprintUnarmed: 'carter-moves/sprint_loop',
   sprintArmed: 'carter-moves/sprint_shield_loop',
@@ -11,6 +11,7 @@ const CARTER_MOVE_CLIPS = Object.freeze({
   protectionBlock: 'carter-moves/protection_block',
   protectionCrouch: 'carter-moves/protection_crouch',
   jumpLand: 'carter-moves/jump_land',
+  staffOverhand: 'carter-moves/overhandthrow',
   meleeCombo: 'carter-moves/melee_combo',
   swordHeavyCombo: 'carter-moves/sword_heavy_combo'
 });
@@ -58,7 +59,7 @@ const AVAILABLE_CINEMATIC_ANIMATIONS = CINEMATIC_ANIMATIONS.filter((id) => ARA_A
 const REACTION_ANIMATIONS = ['hit_front', 'hit_back', 'hit_left', 'hit_right'];
 const AVAILABLE_ACTION_ANIMATIONS = [...AVAILABLE_CINEMATIC_ANIMATIONS, ...REACTION_ANIMATIONS]
   .filter((id) => ARA_ANIMATION_IDS.has(id));
-const PACK_ACTION_ANIMATIONS = [...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch];
+const PACK_ACTION_ANIMATIONS = [...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand];
 
 export async function createCharacter({
   scene,
@@ -795,6 +796,8 @@ export async function createCharacter({
     setSprintArmed,
     get isSprintArmed() { return sprintArmed; },
     playAction,
+    get activeActionId() { return currentAction; },
+    get activeActionElapsed() { return actionElapsed; },
     setProtectionPose,
     get isProtectionPoseActive() { return protectionPoseActive; },
     sitDown,

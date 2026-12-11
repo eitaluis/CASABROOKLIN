@@ -535,3 +535,11 @@ A nova canoa fica atracada perto do East River, separada do barco de chegada de 
 ### Rune Staff de Carter
 
 «Rune Staff» por [Vinish.Dev](https://vinish.dev/free-3d-models/wands-and-staffs), [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). [Arquivo original](https://vinish-models.pages.dev/wands-and-staffs/rune-staff.glb), vendorizado sem alterar o binário em `assets/models/rune-staff-vinish.glb`. Deslocamento de empunhadura e efeito temporário de dissolução são aplicados no jogo; materiais e pedra azul originais em repouso. Este substitui o anterior Polyfork no jogo.
+
+
+## Avatar de Hórus C — forma monumental aprovada
+
+- **Corpo:** [The Powerlifter](https://ara3dgen.com/app/#preset=The%20Powerlifter), gerado no Ara 3D Gen a partir dos [dados de personagem MakeHuman CC0](https://ara3dgen.com/docs/characters/). Mantém 69 juntas, uma malha de silhueta/pés e 2.810 triângulos, sem texturas nem clipes. Os ombros são ampliados localmente em runtime; Carter não é trocado.
+- **Cabeça:** [Falcão — Mint Modeler](https://mint.gg/pt/modelos-3d-gratis/falcao), modelo CC0 segundo a página oficial; recorte derivado, fechado e reduzido de cabeça/pescoço. 3.256 triângulos, sem texturas ou clipes; segue o osso Head.
+- Ambos os derivados são GLB locais e usam [CC0-1.0](https://creativecommons.org/publicdomain/zero/1.0/); juntos pesam 193.680 bytes e têm 6.066 triângulos. Os hashes, dimensões de origem e caminhos estão em `assets/manifest.json`. Não inclui ferramenta proprietária do fornecedor nem reutiliza a malha de Carter transformado em falcão ou as asas de Freak.
+- **Cânone vs. jogo:** no episódio do túmulo de Zia em *The Throne of Fire*, o avatar dourado em combate tem três vezes o tamanho de Carter. C é uma adaptação de direção visual, com leitura de aproximadamente 6,4 m na doca e ajuste sob o teto em interiores. A aparição posterior de quinze pés não é a base dessa escala. Ver [estudo Hórus C](HORUS-AVATAR-C.md).

@@ -25,8 +25,8 @@ import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-202
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=williamsburg-flight-host-20261211a';
 import { createMagicSystem } from './magic-system.js?v=hi-nehm-20261211a';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
-import { createCharacter } from './character.js?v=carter-falcon-poses-ndah-snap-20261211a';
-import { createThirdPersonController } from './third-person.js?v=boat-carter-camera-20261211a';
+import { createCharacter } from './character.js?v=carter-horus-c-20261211a';
+import { createThirdPersonController } from './third-person.js?v=camera-horus-c-20261211a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -644,12 +644,28 @@ haDiButton?.addEventListener('click', event => {
 
 const HORUS_AVATAR_COST = 40;
 const horusAvatarButton = document.getElementById('horusAvatarButton');
-function toggleHorusAvatar() {
+let horusSummonPending=false;
+async function toggleHorusAvatar() {
   if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
   if (character.isHorusAvatarActive) {
     character.setHorusAvatarActive(false);
     toast('A manifestação dourada de Hórus se desfaz ao redor de Carter.');
     return;
+  }
+  const summonZone=controller.zone;
+  if(horusSummonPending)return;
+  if(!character.canFitHorusReview(summonZone,walkablePlatforms)){toast('O teto é baixo demais para invocar Hórus aqui.');return;}
+  if(!character.horusVisual.ready){
+    horusSummonPending=true;
+    toast('Preparando a forma de Hórus…');
+    try{
+      if(!await character.ensureHorusVisual()){
+        toast('Não foi possível preparar Hórus. Toque de novo para tentar.');
+        return;
+      }
+    }finally{horusSummonPending=false;}
+    if(controller.zone!==summonZone||freakRiverPilot?.isRiding()||falconSpell?.active)return;
+    if(!character.canFitHorusReview(summonZone,walkablePlatforms)){toast('O teto é baixo demais para invocar Hórus aqui.');return;}
   }
   if (!playerVitals.spendEnergy(HORUS_AVATAR_COST)) {
     toast('Energia insuficiente para invocar o Avatar de Hórus. São necessários 40 pontos.');
@@ -782,7 +798,7 @@ falconSpell=createCarterFalconSpell({
   THREE,scene,camera,character,
   assetUrl:new URL('../assets/models/carter-peregrine-restore50.glb?v=restore50-rig-20261211a',import.meta.url).href,
   isAllowed:()=>!freakRiverPilot?.isRiding()&&controller.zone==='dock'&&document.getElementById('inventoryPanel')?.hidden!==false
-    &&!character.isSitting&&!character.isProtectionPoseActive&&!character.isHorusAvatarActive&&!(staffLeopard?.active),
+    &&!character.isSitting&&!character.isProtectionPoseActive&&!character.isHorusAvatarActive&&!(character.horusVisual?.fit > .045)&&!(staffLeopard?.active),
   getGroundedContext:()=>{
     const position=controller.getPosition();
     const facing=controller.getForward();
@@ -859,7 +875,7 @@ let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,
   riverBounds:williamsburgFlight?.carriageBounds, riverSolids:williamsburgFlight?.obstacles,
-  canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive &&
+  canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive && !(character.horusVisual?.fit > .045) &&
     !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'
 });
 freakPapyrusBoat.interactable.prompt = freakRiverPilot.prompt;
@@ -1092,7 +1108,10 @@ function animate() {
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
   } else movementState=controller.update(dt);
   falconSpell?.update(dt,falconControlState());
-  character.updateHorusAvatar?.(dt);
+  character.updateHorusAvatar?.(dt, controller.zone,walkablePlatforms);
+  const horusFraming=character.horusVisual;
+  document.documentElement.toggleAttribute('data-horus-framing', Boolean(horusFraming?.fit > .045));
+  document.documentElement.toggleAttribute('data-horus-monument',Boolean(horusFraming?.fit > .045&&controller.zone==='dock'));
   if (lookingAtInspectedObject && movementState?.speed > 0.25) {
     character.lookAt?.(null);
     lookingAtInspectedObject = false;

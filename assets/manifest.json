@@ -3,6 +3,34 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "horus-ara-silhouette",
+      "source": "https://ara3dgen.com/app/#preset=The%20Powerlifter",
+      "author": "Ara 3D Gen / MakeHuman CC0 character data",
+      "localPath": "assets/models/horus-ara-silhouette.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtimeImported": true,
+      "version": "Approved C: 2,810 triangles; one skin / 69 joints; 125,860 B",
+      "role": "Avatar de Hórus: malha de silhueta sem texturas ou clipes; pés completos e volume de ombros adaptado em runtime; Carter separado.",
+      "dimensions": "Malha neutra: 1.459 × 1.794 × 0.582 m (X/Y/Z; pose T); Three.js ajusta à altura disponível.",
+      "sha256": "eb8d017e50d3d7be0a6043c81092e017bb9da67163bf16152e79fa24fd718fab"
+    },
+    {
+      "id": "horus-mint-falcao-head",
+      "source": "https://mint.gg/pt/modelos-3d-gratis/falcao",
+      "author": "Mint Modeler",
+      "localPath": "assets/models/horus-mint-falcao-head.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtimeImported": true,
+      "version": "Approved C: 3,256 triangles; no skin/texture/clip; 67,820 B",
+      "role": "Avatar de Hórus: recorte reduzido de cabeça/pescoço, fechado para encontro translúcido e ligado ao osso Head. Não altera a forma de falcão de Carter.",
+      "dimensions": "Malha recortada: 0.287 × 0.342 × 0.429 m (X/Y/Z) antes da montagem no avatar.",
+      "sha256": "97535a27f88dd650962651c286c98a4cf5a161886150b55056ef413cadf36068"
+    },
+    {
       "id": "brooklyn-npc-maya-ara",
       "source": "https://ara3dgen.com/app/#preset=The%20Gallery%20Owner",
       "author": "Ara 0.28.0 / MakeHuman CC0 character data",

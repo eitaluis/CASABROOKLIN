@@ -1,3 +1,4 @@
+import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara3d';
@@ -202,6 +203,8 @@ export async function createCharacter({
   horusAvatarRoot.name = 'Avatar de Combate de Hórus · guerreiro-falcão dourado';
   horusAvatarRoot.visible = false;
   root.add(horusAvatarRoot);
+  const horusVisual=createHorusAvatarMesh({THREE,root,hero:hero.scene});
+  let reviewHeight=0,reviewReveal=0;
 
   const horusAvatarScene = cloneSkeleton(hero.scene);
   horusAvatarScene.name = 'Rig independente do guerreiro-falcão';
@@ -378,11 +381,22 @@ export async function createCharacter({
     return horusAvatarActive;
   }
 
-  function updateHorusAvatar(dt) {
+  function updateHorusAvatar(dt, zone, walkablePlatforms=[]) {
     horusAvatarElapsed += dt;
     const target = horusAvatarActive ? 1 : 0;
     horusAvatarWeight = THREE.MathUtils.damp(horusAvatarWeight, target, horusAvatarActive ? 2.4 : 4.2, dt);
 
+    if(horusVisual.ready){
+      horusAvatarRoot.visible=false;
+      const pos=root.position, ceiling=horusCeiling(zone,pos.x,pos.y,pos.z,walkablePlatforms);
+      const maxHeight=Math.max(0,ceiling-pos.y-.45);
+      reviewHeight=Math.min(horusHeight*(zone==='dock'?4.16:3.60),maxHeight);
+      const float=THREE.MathUtils.smoothstep(horusAvatarWeight,0,.61);
+      reviewReveal=THREE.MathUtils.smoothstep(horusAvatarWeight,.19,.93);
+      hero.scene.position.y=horusAvatarBasePositionY+Math.max(0,reviewHeight*.695-horusHeight*.52)*float;
+      horusVisual.update({active:reviewHeight>1.42&&(horusAvatarActive||horusAvatarWeight>.004),size:reviewHeight,reveal:reviewReveal});
+      return;
+    }
     // Primeiro Carter sobe. Só depois a forma de Hórus cresce do chão para cima.
     const floatPhase = THREE.MathUtils.smoothstep(horusAvatarWeight, 0.0, 0.48);
     const formationPhase = THREE.MathUtils.smoothstep(horusAvatarWeight, 0.28, 0.92);
@@ -888,6 +902,9 @@ export async function createCharacter({
     setHorusAvatarActive,
     updateHorusAvatar,
     get isHorusAvatarActive() { return horusAvatarActive; },
+    canFitHorusReview(zone,platforms){const p=root.position; return horusCeiling(zone,p.x,p.y,p.z,platforms)-p.y>=1.90;},
+    ensureHorusVisual:horusVisual.ensureReady,
+    get horusVisual(){return {...horusVisual.diagnostic,fit:THREE.MathUtils.smoothstep(horusAvatarWeight,0,.86),reveal:reviewReveal,height:reviewHeight}},
     setInjured(value) {
       const next = Boolean(value);
       if (next === injured) return;

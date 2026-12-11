@@ -1,3 +1,4 @@
+import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 
 export function createThirdPersonController({ THREE, camera, canvas, character, zones, colliders = [], stairRamps = [], walkablePlatforms = [], walkableCurves = [], zonePortals = [], spiralStair = null, onZoneChange }) {
@@ -21,6 +22,9 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let verticalVelocity = 0;
   let jumpFloorHeight = 0;
   let cameraShakeRemaining = 0;
+  let horusPreviousFov=null;
+  const baseFov=()=>horusPreviousFov??camera.fov;
+  window.addEventListener('resize',()=>{if(horusPreviousFov!==null)horusPreviousFov=window.innerHeight>window.innerWidth?70:58;});
 
   // Colisão de primeira passagem: cápsula vertical simplificada contra caixas estáticas.
   // Mantém o teste leve para funcionar também no celular.
@@ -613,6 +617,20 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         cameraCue=null;
       }
     }
+    const hVisual=character.horusVisual;
+    const monument=zoneName==='dock';
+    const monumentPortrait=monument&&camera.aspect<.82&&window.matchMedia('(pointer: coarse)').matches;
+    const fit=hVisual?.ready&&!cameraCue?hVisual.fit:0;
+    const fitting=fit>.006;
+    if(fitting&&horusPreviousFov===null)horusPreviousFov=camera.fov;
+    const halfY=(hVisual?.height??0)*(monument?(monumentPortrait?.58:.625):.60), halfX=(hVisual?.width??0)*.61;
+    const verticalCoverage=Math.max(halfY,halfX/Math.max(.45,camera.aspect));
+    if(fitting){
+      const ideal=verticalCoverage / Math.tan(THREE.MathUtils.degToRad(baseFov())*.5)+.66;
+      lookTarget.y=THREE.MathUtils.lerp(p.y+cameraFocusHeight,p.y+hVisual.height*(monument?(monumentPortrait?.486:.554):.535),fit);
+      renderDistance=THREE.MathUtils.lerp(renderDistance,Math.max(renderDistance,ideal),fit);
+      renderPitch=THREE.MathUtils.lerp(renderPitch,monument?Math.asin(THREE.MathUtils.clamp((p.y+hVisual.height*.265-lookTarget.y-.15)/renderDistance,-.94,.94)):-.105,fit);
+    }
     const horizontalDistance=renderDistance*Math.cos(renderPitch);
     desiredCamera.set(
       lookTarget.x+Math.sin(renderYaw)*horizontalDistance,
@@ -621,6 +639,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     );
     const floorY = getWalkingSurface(p.x, p.z, airborne ? jumpFloorHeight : p.y).height;
     desiredCamera.y = Math.max(desiredCamera.y, floorY + 0.28);
+    if(fitting)limitHorusCamera(lookTarget,desiredCamera,zoneName,zones,colliders,walkablePlatforms,p.y);
     if (firstCameraFrame) {
       camera.position.copy(desiredCamera);
       firstCameraFrame = false;
@@ -638,6 +657,18 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     }
     // O clamp final elimina qualquer passagem da câmera pelo piso durante o smoothing.
     camera.position.y = Math.max(camera.position.y, floorY + 0.28);
+    if(fitting){
+      limitHorusCamera(lookTarget,camera.position,zoneName,zones,colliders,walkablePlatforms,p.y);
+      const available=Math.max(.22,camera.position.distanceTo(lookTarget)-.28);
+      const needed=THREE.MathUtils.radToDeg(2*Math.atan(verticalCoverage/available));
+      const fov=THREE.MathUtils.lerp(baseFov(),THREE.MathUtils.clamp(needed,baseFov(),86),fit);
+      camera.fov=THREE.MathUtils.damp(camera.fov,fov,8.1,dt);
+      camera.updateProjectionMatrix();
+    }else if(horusPreviousFov!==null){
+      camera.fov=THREE.MathUtils.damp(camera.fov,horusPreviousFov,8.1,dt);
+      if(Math.abs(camera.fov-horusPreviousFov)<.1){camera.fov=horusPreviousFov;horusPreviousFov=null;}
+      camera.updateProjectionMatrix();
+    }
     camera.lookAt(lookTarget);
     return { position: p, speed: character.human ? character.human.speed : fallbackSpeed, zone: zoneName };
   }

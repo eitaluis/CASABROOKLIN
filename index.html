@@ -250,6 +250,13 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
 #buildMessage:empty{display:none}
 #buildResume{position:fixed;z-index:19;bottom:calc(132px + env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);font:600 11px/1.3 "DM Sans",system-ui,sans-serif}
 #buildResume[hidden]{display:none!important}
+/* Hórus: preserve the camera safe area and full-size touch targets. */
+html[data-horus-framing] #playerVitalsHud{top:calc(78px + env(safe-area-inset-top))!important;right:12px!important;left:auto!important;width:min(216px,32vw)!important;transform:none!important;padding:6px 9px!important}
+html[data-horus-framing] #minimap{top:calc(143px + env(safe-area-inset-top))!important}
+@media(max-width:520px){html[data-horus-framing] #playerVitalsHud{top:calc(7px + env(safe-area-inset-top))!important;width:min(154px,34vw)!important;right:8px!important}html[data-horus-framing] #minimap{top:calc(75px + env(safe-area-inset-top))!important}}
+@media(pointer:coarse) and (max-width:520px){
+ html[data-horus-monument] #mobile [data-action="jump"]{position:relative;left:29px;top:-50px}
+}
 </style>
 </head>
 <body>
@@ -353,7 +360,7 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=brooklyn-salao-leve-treino-20261211a');
+        await import('./src/main.js?v=brooklyn-hall-treino-horus-c-20261211a');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

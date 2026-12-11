@@ -151,6 +151,62 @@ function lotusColumn(scene,x,z,stone,pale,brass) {
   const necking=new THREE.Mesh(new THREE.CylinderGeometry(.76,.76,.2,48),brass);necking.position.set(x,28.26,z);scene.add(necking);
 }
 
+// Keep one instance batch per small room section. Compact the list before
+// rendering using the exact same individual bounding spheres Three formerly
+// tested, rather than drawing all triangles from every partially visible cell.
+const hallBatchesByRoot=new WeakMap();
+function addOpaqueInstances(scene, geometry, material, transforms, name, castShadow=false, receiveShadow=false) {
+  if (!transforms.length) return;
+  const batch=new THREE.InstancedMesh(geometry,material,transforms.length);
+  if(!geometry.boundingSphere)geometry.computeBoundingSphere();
+  const matrices=transforms.map(([x,y,z,rx=0])=>new THREE.Matrix4().makeRotationX(rx).setPosition(x,y,z));
+  for(let i=0;i<matrices.length;i++)batch.setMatrixAt(i,matrices[i]);
+  batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
+  batch.instanceMatrix.needsUpdate=true;
+  batch.name=name;
+  batch.castShadow=castShadow;batch.receiveShadow=receiveShadow;
+  batch.frustumCulled=false;
+  batch.userData.originalHallMatrices=matrices;
+  scene.add(batch);
+  if(!hallBatchesByRoot.has(scene))hallBatchesByRoot.set(scene,[]);
+  hallBatchesByRoot.get(scene).push({batch,matrices,worldSpheres:[],previous:[]});
+}
+
+function createHallBatchCuller(scene) {
+  const batches=hallBatchesByRoot.get(scene)||[];
+  const projection=new THREE.Matrix4(), lastProjection=new THREE.Matrix4(), parentWorld=new THREE.Matrix4();
+  const frustum=new THREE.Frustum();
+  let sampled=false;
+  return camera=>{
+    scene.updateWorldMatrix(true,false);
+    camera.updateWorldMatrix(true,false);
+    projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse);
+    const movedParent=!sampled||!parentWorld.equals(scene.matrixWorld);
+    if(sampled&&!movedParent&&lastProjection.equals(projection))return;
+    sampled=true;
+    lastProjection.copy(projection);
+    frustum.setFromProjectionMatrix(projection);
+    if(movedParent)parentWorld.copy(scene.matrixWorld);
+    const world=new THREE.Matrix4();
+    for(const {batch,matrices,worldSpheres,previous} of batches){
+      if(movedParent){
+        worldSpheres.length=0;
+        for(const matrix of matrices)worldSpheres.push(batch.geometry.boundingSphere.clone().applyMatrix4(world.multiplyMatrices(parentWorld,matrix)));
+      }
+      let n=0,changed=false;
+      for(let i=0;i<worldSpheres.length;i++){
+        if(!frustum.intersectsSphere(worldSpheres[i]))continue;
+        if(previous[n]!==i){batch.setMatrixAt(n,matrices[i]);previous[n]=i;changed=true;}
+        n++;
+      }
+      previous.length=n;
+      batch.count=n;
+      batch.visible=n>0;
+      if(changed)batch.instanceMatrix.needsUpdate=true;
+    }
+  };
+}
+
 function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   const {
     centerX,baseY,topY,startZ,direction,width=1.9,depth=.53,count=18,
@@ -165,36 +221,31 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   ],24);
   const balusterTrim=new THREE.MeshStandardMaterial({color:0xb58a4c,metalness:.7,roughness:.3});
 
-  for(let i=0;i<count;i++) {
-    const top=baseY+(i+1)*rise;
-    const z=startZ+direction*(i+.5)*depth;
-    const tread=new THREE.Mesh(new RoundedBoxGeometry(width,thick,depth+.04,8,.035),i%2?stone:treadMaterial);
-    tread.name='degrau de mármore com face esculpida da escadaria monumental';
-    tread.position.set(centerX,top-thick/2,z);
-    tread.castShadow=true;tread.receiveShadow=true;scene.add(tread);
-
-    // Riser and nosing turn separate slabs into one readable stair flight.
-    const riser=new THREE.Mesh(new RoundedBoxGeometry(width-.06,rise+.015,.085,6,.018),stone);
-    riser.name='espelho vertical contínuo do degrau da escadaria';
-    riser.position.set(centerX,top-rise/2,z+direction*depth*.47);
-    riser.castShadow=true;riser.receiveShadow=true;scene.add(riser);
-    const nosing=new THREE.Mesh(new RoundedBoxGeometry(width-.08,.04,.085,6,.012),brass);
-    nosing.name='filete de bronze no focinho do degrau';
-    nosing.position.set(centerX,top-.03,z-direction*depth*.44);
-    scene.add(nosing);
-
-    const xL=centerX-width*.5-.035,xR=centerX+width*.5+.035,railY=top+.96;
-    left.push([xL,railY,z]);right.push([xR,railY,z]);
-    lowL.push([xL,top+.18,z]);lowR.push([xR,top+.18,z]);
-
-    if(i%2===0)for(const x of [xL,xR]) {
-      const baluster=new THREE.Mesh(balusterGeo,stone);
-      baluster.name='balaústre de mármore torneado da escadaria';
-      baluster.position.set(x,top+.22,z);
-      baluster.castShadow=true;baluster.receiveShadow=true;scene.add(baluster);
-      const collar=new THREE.Mesh(new THREE.TorusGeometry(.075,.014,8,20),balusterTrim);
-      collar.rotation.x=Math.PI/2;collar.position.set(x,top+.32,z);scene.add(collar);
+  const treads=new RoundedBoxGeometry(width,thick,depth+.04,8,.035);
+  const risers=new RoundedBoxGeometry(width-.06,rise+.015,.085,6,.018);
+  const nosings=new RoundedBoxGeometry(width-.08,.04,.085,6,.012);
+  const collars=new THREE.TorusGeometry(.075,.014,8,20);
+  // Six-step chunks avoid making the whole flight one giant culling unit.
+  for(let first=0;first<count;first+=6) {
+    const step=[[],[]],riser=[],nosing=[],baluster=[],collar=[];
+    for(let i=first;i<Math.min(first+6,count);i++) {
+      const top=baseY+(i+1)*rise,z=startZ+direction*(i+.5)*depth;
+      step[i%2].push([centerX,top-thick/2,z]);
+      riser.push([centerX,top-rise/2,z+direction*depth*.47]);
+      nosing.push([centerX,top-.03,z-direction*depth*.44]);
+      const xL=centerX-width*.5-.035,xR=centerX+width*.5+.035,railY=top+.96;
+      left.push([xL,railY,z]);right.push([xR,railY,z]);
+      lowL.push([xL,top+.18,z]);lowR.push([xR,top+.18,z]);
+      if(i%2===0)for(const x of [xL,xR]){
+        baluster.push([x,top+.22,z]);collar.push([x,top+.32,z,Math.PI/2]);
+      }
     }
+    addOpaqueInstances(scene,treads,treadMaterial,step[0],'degrau de mármore · palete',true,true);
+    addOpaqueInstances(scene,treads,stone,step[1],'degrau de mármore · calcário',true,true);
+    addOpaqueInstances(scene,risers,stone,riser,'espelho de calcário da escadaria',true,true);
+    addOpaqueInstances(scene,nosings,brass,nosing,'filete de bronze da escadaria');
+    addOpaqueInstances(scene,balusterGeo,stone,baluster,'balaústres de mármore da escadaria',true,true);
+    addOpaqueInstances(scene,collars,balusterTrim,collar,'colares de bronze dos balaústres');
   }
 
   const endZ=startZ+direction*count*depth;
@@ -450,11 +501,9 @@ function addBalustrades(scene,stone,brass,wood) {
       scene.add(tube(pts,.075,wood,72,12));
       scene.add(tube(pts.map(p=>[p[0],p[1]-.075,p[2]]),.018,brass,72,8));
       scene.add(tube(low,.042,brass,72,8));
-      for(let z=z0+.12;z<z1-.05;z+=.52) {
-        const baluster=new THREE.Mesh(geo,stone);
-        baluster.name='balaústre torneado da galeria';baluster.position.set(x,y+.16,z);
-        baluster.castShadow=true;scene.add(baluster);
-      }
+      const balusters=[];
+      for(let z=z0+.12;z<z1-.05;z+=.52)balusters.push([x,y+.16,z]);
+      addOpaqueInstances(scene,geo,stone,balusters,'balaústres torneados da galeria',true);
     }
     for(const z of [-8.15,-5.85,-1.15,1.15,5.85,8.15]) {
       const post=new THREE.Mesh(new THREE.LatheGeometry([
@@ -2643,6 +2692,7 @@ export function buildGrandSalon({
 
   return {
     fireLight,
+    prepareRender:createHallBatchCuller(scene),
     update:fire.update,
     stairRamps,
     walkablePlatforms,

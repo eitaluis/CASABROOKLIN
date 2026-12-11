@@ -1180,17 +1180,38 @@ export function buildTrainingRoom({
   const gltfLoader = new GLTFLoader();
   gltfLoader.setMeshoptDecoder(MeshoptDecoder);
   const museumModelPromises = new Map();
+  const museumQueue = [];
+  let museumLoading = false, museumNextAt = 0;
+  let roomElapsed = 0;
+  const museumRecovery = new URLSearchParams(location.search).get('museum') === 'off' ||
+    (() => { try { return sessionStorage.getItem('brooklyn.training.recovery') === '1'; } catch { return false; } })();
   function loadMuseumModel(key) {
     if (!museumModelPromises.has(key)) {
-      const url = museumAssetUrls[key];
-      museumModelPromises.set(key, gltfLoader.loadAsync(url)
-        .then(result => result.scene)
-        .catch(error => {
-          console.warn('Não foi possível carregar o scan arqueológico ' + key, error);
-          return null;
-        }));
+      museumModelPromises.set(key, new Promise(resolve => museumQueue.push({key, resolve})));
     }
     return museumModelPromises.get(key);
+  }
+  function updateMuseumQueue(dt, playerPosition) {
+    roomElapsed += dt;
+    if (museumRecovery || museumLoading || roomElapsed < 5 || roomElapsed < museumNextAt || !museumQueue.length) return;
+    // Prioritize the shabti model; load a single scan only after gameplay settles.
+    const nextIndex = museumQueue.findIndex(item => item.key === 'shabtiRamose');
+    const job = museumQueue.splice(nextIndex < 0 ? 0 : nextIndex, 1)[0];
+    museumLoading = true;
+    try { sessionStorage.setItem('brooklyn.training.asset', job.key); } catch {}
+    gltfLoader.loadAsync(museumAssetUrls[job.key]).then(result => {
+      let meshes = 0;
+      result.scene?.traverse(object => { if (object.isMesh && object.geometry?.attributes?.position?.count) meshes++; });
+      if (!meshes) throw new Error('GLB sem malhas renderizáveis: ' + job.key);
+      job.resolve(result.scene);
+    }).catch(error => {
+      console.warn('Não foi possível carregar o scan arqueológico ' + job.key, error);
+      job.resolve(null);
+    }).finally(() => {
+      museumLoading = false;
+      museumNextAt = roomElapsed + 4;
+      try { sessionStorage.removeItem('brooklyn.training.asset'); } catch {}
+    });
   }
   function fitMuseumModel(source, targetHeight) {
     const model = source.clone(true);
@@ -1291,7 +1312,7 @@ export function buildTrainingRoom({
       model.name = 'scan 3D de ' + placement.title;
       model.position.set(0, 0.57, 0.16);
       group.add(model);
-    });
+    }).catch(error => console.warn('[training scan]', placement.asset, error));
     return group;
   }
   const wallGodStatues = wallGodStatuePlacements.map(addWallGodStatue);
@@ -1355,6 +1376,11 @@ export function buildTrainingRoom({
     });
     return state;
   });
+  // Existing warrior geometry also serves as the miniature until its approved scan is ready.
+  for (const state of shabtiWarriors) {
+    state.scanRoot.visible = false;
+    state.warriorForm.visible = true;
+  }
   loadMuseumModel('shabtiRamose').then(source => {
     if (!source) {
       for (const state of shabtiWarriors) {
@@ -1370,7 +1396,7 @@ export function buildTrainingRoom({
       state.scanRoot.visible = !state.active;
       state.warriorForm.visible = state.active;
     }
-  });
+  }).catch(error => console.warn('[training shabti scan]', error));
   let shabtiActive=false,shabtiRemaining=0;
   const shabtiDebris=[];
   const maxPlayerHealth=5;
@@ -1808,6 +1834,7 @@ export function buildTrainingRoom({
     let message = null;
     latestPlayerPosition.copy(playerPosition);
     latestForward.copy(forward).setY(0).normalize();
+    updateMuseumQueue(dt, playerPosition);
     playerInvulnerability = Math.max(0, playerInvulnerability - dt);
     if (ballHeld) {
       const dir = forward.clone().setY(0).normalize();
@@ -1891,7 +1918,7 @@ export function buildTrainingRoom({
           if (state.magicRespawnTimer <= 0) {
             state.group.visible = true; state.group.position.copy(state.origin);
             state.group.rotation.set(0, 0, 0); state.group.scale.setScalar(state.miniScale);
-            state.warriorForm.visible=false;state.scanRoot.visible=true;
+            state.warriorForm.visible=!state.scanRoot.children.length;state.scanRoot.visible=!!state.scanRoot.children.length;
             setMiniatureOnlyVisibility(state, true);
             state.defeated = false; state.spawnProgress = 1; state.aura.visible = false;
             state.breakTimer = 0; state.hitAt = 0; resetShabtiCracks(state);
@@ -2071,7 +2098,7 @@ export function buildTrainingRoom({
         state.group.scale.setScalar(THREE.MathUtils.lerp(state.fullScale,state.miniScale,reverse));
         if(state.defeatTime<=0){
           state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);state.group.scale.setScalar(state.miniScale);
-          state.warriorForm.visible=false;state.scanRoot.visible=true;
+          state.warriorForm.visible=!state.scanRoot.children.length;state.scanRoot.visible=!!state.scanRoot.children.length;
           state.spawnProgress=1;state.aura.visible=false;resetShabtiCracks(state);state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);
           state.leftLeg.visible=false;state.rightLeg.visible=false;state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
           setMiniatureOnlyVisibility(state, true);

@@ -7,7 +7,7 @@ import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-ce
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-sector-memory-20261210e';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=room-isolation-20261210b';
+import { buildTrainingRoom } from './training-room.js?v=training-recovery-20261210f';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
 import { createStaffLeopard } from './staff-leopard.js?v=leopard-indoor-stable-return-20261210a';
@@ -32,6 +32,29 @@ const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || window.i
 const cinematicQuality = !isTouchDevice && new URLSearchParams(location.search).get('quality') === 'high';
 let graphicsDegraded = false;
 let graphicsContextLost = false;
+// A persistent breadcrumb distinguishes a browser/process restart from a JS exception.
+const trainingKey = 'brooklyn.training.entry';
+let previousTrainingEntry = null;
+try {
+  previousTrainingEntry = JSON.parse(sessionStorage.getItem(trainingKey) || 'null');
+  if (previousTrainingEntry?.active) sessionStorage.setItem('brooklyn.training.recovery', '1');
+  if (new URLSearchParams(location.search).get('museum') === 'on') {
+    sessionStorage.removeItem('brooklyn.training.recovery');
+  }
+} catch {}
+function trainingBreadcrumb(stage, detail = '') {
+  try {
+    sessionStorage.setItem(trainingKey, JSON.stringify({active:true,stage,detail,at:Date.now(),
+      asset:sessionStorage.getItem('brooklyn.training.asset')}));
+  } catch {}
+}
+window.brooklynLastTrainingFailure = () => previousTrainingEntry;
+window.addEventListener('error', event => {
+  if (activeRoomName === 'training') trainingBreadcrumb('javascript-error', String(event.message || 'unknown'));
+});
+window.addEventListener('unhandledrejection', event => {
+  if (activeRoomName === 'training') trainingBreadcrumb('promise-rejection', String(event.reason));
+});
 const pixelRatio = () => Math.min(window.devicePixelRatio || 1,
   graphicsDegraded ? 0.65 : isTouchDevice ? 0.8 : cinematicQuality ? 1.35 : 1);
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
@@ -163,7 +186,7 @@ scene.traverse(node => {
 });
 function activateRoom(name) {
   activeRoomName = name;
-  waterfrontEnvironment.visible = name !== 'library';
+  waterfrontEnvironment.visible = name !== 'library' && name !== 'training';
   for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
   portalRoot.visible = name === 'hall' || name === 'training';
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
@@ -444,8 +467,11 @@ const controller = createThirdPersonController({
   onZoneChange: (name, zone) => {
     // A casca externa invisível escreve profundidade para ocultar a mansão do lado de fora.
     // Dentro dos cômodos, essa máscara deve ser desligada para não encobrir as paredes internas.
+    if (name === 'training') trainingBreadcrumb('building-room');
+    else { try { sessionStorage.removeItem(trainingKey); } catch {} }
     ensureRoom(name);
     activateRoom(name);
+    if (name === 'training') trainingBreadcrumb('room-built');
     mansionRevealGroup.visible = name === 'dock';
     magicalInteriorGroup.visible = name !== 'dock';
     document.getElementById('zoneName').textContent = zone.label;
@@ -457,7 +483,9 @@ const controller = createThirdPersonController({
       bedroom: 'Quarto de Carter — suíte moderna com kitchenette, banheiro e deck panorâmico sobre o East River.',
       training: 'Sala de Treinamento — quadra, cestas solares de Rá e desafios mágicos.'
     };
-    toast(notices[name] || zone.label);
+    toast(name === 'training' && previousTrainingEntry?.active
+      ? 'Sala de treinamento — modo de recuperação: scans externos suspensos nesta sessão.'
+      : notices[name] || zone.label);
   }
 });
 revealCameraCue=()=>controller.focusOnRoof();
@@ -799,6 +827,7 @@ function drawMap() {
   g.fillStyle = '#e7dec9'; g.font = '8px DM Sans'; g.fillText('VOCÊ', mx + 8, my + 3);
 }
 
+let lastTrainingHeartbeat = -Infinity;
 function animate() {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
@@ -928,6 +957,11 @@ function animate() {
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
   else renderer.render(scene, camera);
+  if (activeRoomName === 'training' && time - lastTrainingHeartbeat > 1) {
+    lastTrainingHeartbeat = time;
+    trainingBreadcrumb('rendering', JSON.stringify({calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
+      geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}));
+  }
 }
 
 // Keep the current session and room if the browser temporarily loses WebGL.
@@ -935,6 +969,10 @@ canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   graphicsContextLost = true;
   graphicsDegraded = true;
+  if (activeRoomName === 'training') {
+    trainingBreadcrumb('webgl-context-lost');
+    try { sessionStorage.setItem('brooklyn.training.recovery', '1'); } catch {}
+  }
   toast('O navegador perdeu o contexto 3D. Tentando recuperar o jogo em qualidade reduzida.');
 });
 canvas.addEventListener('webglcontextrestored', () => {

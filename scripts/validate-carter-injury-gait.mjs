@@ -1,0 +1,64 @@
+import assert from 'node:assert/strict';
+import { readFile } from 'node:fs/promises';
+import { resolve } from 'node:path';
+import { pathToFileURL } from 'node:url';
+import { createInjuryLocomotion } from '../src/carter-injury-locomotion.js';
+const [threePath, packPath, characterPath] = process.argv.slice(2);
+if (!threePath) throw new Error('Pass Three.js r165 ES module path.');
+const THREE = await import(pathToFileURL(resolve(threePath)).href);
+const pack = JSON.parse(await readFile(packPath || new URL('../assets/animations/carter-injury.ara-pack.json',import.meta.url),'utf8'));
+assert.equal(pack.license,'CC-BY-4.0');
+assert.equal(pack.id,'carter-injury');
+const {motion}=pack.animations.find(a=>a.id==='limp_right');
+assert.equal(motion.frames,117);
+assert(motion.loop && motion.duration > 3.7 && motion.duration < 4);
+assert.deepEqual(motion.travel,[0,0,0]);
+assert(['LeftFoot','RightFoot','Hips'].every(name=>motion.bones.includes(name)));
+const hips=Buffer.from(motion.hips,'base64');
+assert.equal(hips.byteLength,motion.frames*6);
+assert.equal(hips.readInt16LE(0),hips.readInt16LE((motion.frames-1)*6));
+assert(Array.from({length:motion.frames},(_,f)=>hips.readInt16LE(f*6+4)).every(x=>x===0));
+assert(Buffer.from(motion.rot,'base64').byteLength===motion.frames*motion.bones.length*8);
+const src = await readFile(characterPath || new URL('../src/character.js',import.meta.url),'utf8');
+assert.match(src,/injured && limpClip\s+\? createInjuryLocomotion/);
+assert.match(src,/if \(!jumping && !actionSequence\) restoreLocomotion\(\);/);
+assert.match(src,/protectionCrouch: 'carter-moves\/protection_crouch'/);
+assert.match(src,/staffOverhand: 'carter-moves\/overhandthrow'/);
+
+const hero=new THREE.Group(), hipsBone=new THREE.Bone(); hipsBone.name='Hips';hero.add(hipsBone);
+const mixer=new THREE.AnimationMixer(hero), originalUpdate=mixer.update;
+function exampleClip(name,v){
+  return new THREE.AnimationClip(name,1,[new THREE.NumberKeyframeTrack('Hips.position[y]',[0,.5,1],[1,1+v,1])]);
+}
+const idle=exampleClip('idle',0), limp=exampleClip('limp',.15), attack=exampleClip('attack',.4), walk=exampleClip('walk',.08);
+const gait=createInjuryLocomotion({THREE,mixer,idleClip:idle,limpClip:limp});
+const anim=mixer.clipAction(limp), idleAction=mixer.clipAction(idle);
+const tick=(n=60)=>{for(let i=0;i<n;i++)mixer.update(1/60);};
+tick();
+assert.equal(idleAction.getEffectiveWeight(),1);
+assert.equal(anim.getEffectiveWeight(),0);
+assert.equal(anim.getEffectiveTimeScale(),0);
+gait.speed=.8;tick(70);
+assert.equal(anim.getEffectiveWeight(),1);
+assert(anim.time>0 && anim.getEffectiveTimeScale()<=1.48);
+assert.equal(hero.position.z,0);
+gait.speed=0;tick(70);
+assert.equal(anim.getEffectiveWeight(),0);
+assert.equal(idleAction.getEffectiveWeight(),1);
+gait.speed=.8;tick(20);
+gait.stop();
+assert.equal(mixer.update,originalUpdate);
+assert(!anim.isRunning()&&!idleAction.isRunning());
+const attackAction=mixer.clipAction(attack);
+attackAction.play();tick(1);
+assert(attackAction.isRunning()&&!anim.isRunning());
+attackAction.stop();
+const resume=createInjuryLocomotion({THREE,mixer,idleClip:idle,limpClip:limp});
+resume.speed=.7;tick(70);
+assert.equal(anim.getEffectiveWeight(),1); // still injured after an interruption
+resume.stop();
+const healthy=mixer.clipAction(walk);
+healthy.play();tick();
+assert(healthy.isRunning()&&!anim.isRunning()); // recovered controller may use its healthy gait
+assert.equal(mixer.update,originalUpdate);
+console.log('PASS: CC BY in-place pack, per-speed limp, idle, interruption, injury resume and healthy recovery');

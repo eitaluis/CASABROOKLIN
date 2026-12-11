@@ -1,0 +1,29 @@
+{
+  "id": "limp_right",
+  "author": "The 100STYLE Dataset — Ian Mason, Sebastian Starke and Taku Komura (2022)",
+  "distributedBy": "KinemIQ",
+  "license": "CC-BY-4.0",
+  "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+  "sourcePage": "https://kinemiq.app/animations/walk-limping-right/",
+  "dataset": "https://zenodo.org/records/8127870",
+  "sourceGlb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/limpright_fw.glb",
+  "sourceClip": "Armature",
+  "sourceBytes": 371484,
+  "sourceFrames": 116,
+  "sourceFps": 30,
+  "sourceTravel": [
+    0.053,
+    0,
+    0.1813
+  ],
+  "changes": [
+    "Retargeted from the KinemIQ mannequin to the Ara humanoid rig; no source mesh shipped.",
+    "Converted to looping Ara with in-place Hips, removing forward displacement and lateral net drift while keeping vertical and lateral weight shift.",
+    "Zeroed travel metadata so the existing player controller alone moves Carter."
+  ],
+  "pack": "assets/animations/carter-injury.ara-pack.json",
+  "clip": "carter-injury/limp_right",
+  "frames": 117,
+  "bones": 50,
+  "duration": 3.8667
+}

@@ -1,9 +1,35 @@
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
-import { createCharacter as createAraCharacter, ANIMATIONS } from 'ara3d';
+import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara3d';
+import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
 import { createCarterAccessories } from './character-accessories.js?v=carter-bag-horizontal-axis-20261129b';
 
 const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=staff-overhand-pack-20261211a', import.meta.url).href;
+const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;
+const CARTER_INJURY_WALK = 'carter-injury/limp_right';
+const WOUNDED_SPEED = 0.56;
+
+async function loadOptionalInjuryPack() {
+  const aborter = new AbortController();
+  const timeout = setTimeout(() => aborter.abort(), 4500);
+  try {
+    const response = await fetch(CARTER_INJURY_PACK_URL, { signal:aborter.signal });
+    if (!response.ok) throw new Error('HTTP ' + response.status);
+    const text = await response.text();
+    const metadata = await readPack(text);
+    if (!metadata.animations.some(clip => clip.id === CARTER_INJURY_WALK && clip.loop)) {
+      throw new Error('clipe mancando ausente ou não cíclico');
+    }
+    return text;
+  } catch (error) {
+    // A stale/offline copy may not have the new pack. Preserve the existing
+    // playable slouch walk instead of making a cosmetic asset block startup.
+    console.warn('[Carter injury] O clipe não pôde ser preparado; usando a caminhada inclinada.', error);
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 const CARTER_MOVE_CLIPS = Object.freeze({
   sprintUnarmed: 'carter-moves/sprint_loop',
   sprintArmed: 'carter-moves/sprint_shield_loop',
@@ -70,16 +96,18 @@ export async function createCharacter({
   onActionChange = () => {}
 }) {
   const loading = document.getElementById('loading');
+  const injuryPack = characterSource === CARTER_SHARE_URL ? await loadOptionalInjuryPack() : null;
   const hero = await createAraCharacter(characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [CARTER_MOVE_PACK_URL],
+    packs: injuryPack ? [CARTER_MOVE_PACK_URL, injuryPack] : [CARTER_MOVE_PACK_URL],
     animations: [...new Set([
       ...CORE_ANIMATIONS,
       ...AVAILABLE_CINEMATIC_ANIMATIONS,
-      ...Object.values(CARTER_MOVE_CLIPS)
+      ...Object.values(CARTER_MOVE_CLIPS),
+      ...(injuryPack ? [CARTER_INJURY_WALK] : [])
     ])],
     detail: 'medium',
     onProgress: (label, fraction) => {
@@ -92,6 +120,7 @@ export async function createCharacter({
   });
 
   const mixer = new THREE.AnimationMixer(hero.scene);
+  const limpClip = injuryPack ? hero.clip(CARTER_INJURY_WALK) : null;
   let injured = false;
   let sitting = false;
   let actionInterruptOnMovement = true;
@@ -100,10 +129,10 @@ export async function createCharacter({
   let sprintArmed = false;
   // Keep three distinct Ara clips in the blend. Reusing walk_slouch as both
   // walk and run creates two actions for the same clip and can stall the gait.
-  // Injured movement is slowed by the controller, so the normal run clip is
-  // retained as a valid upper blend endpoint but sprint remains disabled.
+  // The existing slouch walk is a fallback only; the approved limp uses an
+  // idle/walk pair so no run clip or defensive crouch can leak into the gait.
   const locomotionOptions = () => injured
-    ? { idle: 'crouch', walk: 'walk_slouch', run: 'run', smoothing: 0.18 }
+    ? { idle: 'idle', walk: 'walk_slouch', run: 'run', smoothing: 0.18 }
     : {
         run: hero.clip(sprintArmed ? CARTER_MOVE_CLIPS.sprintArmed : CARTER_MOVE_CLIPS.sprintUnarmed)
           ? (sprintArmed ? CARTER_MOVE_CLIPS.sprintArmed : CARTER_MOVE_CLIPS.sprintUnarmed)
@@ -420,7 +449,9 @@ export async function createCharacter({
     // This matters after teleport/room transitions and when changing injury state:
     // otherwise two controllers can keep writing to the same mixer actions.
     locomotion?.stop();
-    locomotion = hero.locomotion(mixer, locomotionOptions());
+    locomotion = injured && limpClip
+      ? createInjuryLocomotion({ THREE, mixer, idleClip:hero.clip('idle'), limpClip })
+      : hero.locomotion(mixer, locomotionOptions());
     locomotion.speed = movementSpeed;
     if (state) state.locomotion = locomotion;
     return true;
@@ -828,7 +859,7 @@ export async function createCharacter({
       if (!jumping && !actionSequence) restoreLocomotion();
     },
     get isInjured() { return injured; },
-    get movementMultiplier() { return injured ? 0.76 : 1; },
+    get movementMultiplier() { return injured ? (limpClip ? WOUNDED_SPEED : 0.76) : 1; },
     setCastingHandPose,
     setCastingBodyPose,
     captureCastingGuardPose,

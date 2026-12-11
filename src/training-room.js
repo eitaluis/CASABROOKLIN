@@ -1,3 +1,6 @@
+Warning: truncated output (original token count: 33411)
+Total output lines: 2245
+
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -47,7 +50,7 @@ function batchShabtiRenderParts(root, THREE) {
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
 export function buildTrainingRoom({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated,
-  onPlayerHit = () => {}
+  onPlayerHit = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null
 }) {
   const floorY = 16.875;
   const centerX = -25.35;
@@ -1121,22 +1124,7 @@ export function buildTrainingRoom({
     [[.12,1.43,.16],[.09,1.35,.21],[.13,1.25,.25]]
   ], .0095);
 
-  const dorsalPillar=new THREE.Mesh(new THREE.ExtrudeGeometry((()=>{const sh=new THREE.Shape();sh.moveTo(-.19,.06);sh.lineTo(.19,.06);sh.lineTo(.16,1.52);sh.quadraticCurveTo(0,1.68,-.16,1.52);sh.closePath();return sh;})(),{depth:.09,bevelEnabled:true,bevelSegments:2,steps:1,bevelSize:.015,bevelThickness:.015}),faienceLight);
-  dorsalPillar.name='pilar dorsal do shabti';dorsalPillar.position.set(0,.13,-.22);dorsalPillar.userData.miniatureOnly=true;shabtiTemplate.add(dorsalPillar);
-  // Face alongada, orelhas, olhos incisos e barba postiça trançada.
-  const face=shabtiMesh(shabtiTemplate,'rosto do shabti',new THREE.LatheGeometry([
-    new THREE.Vector2(.055,0),new THREE.Vector2(.115,.035),new THREE.Vector2(.16,.12),
-    new THREE.Vector2(.17,.25),new THREE.Vector2(.145,.34),new THREE.Vector2(.09,.4)
-  ],32),faienceLight,[0,1.72,.035]);
-  for(const side of [-1,1]){
-    shabtiMesh(shabtiTemplate,'orelha do shabti',new THREE.SphereGeometry(.042,14,10),faienceLight,[side*.15,1.88,.015],[.7,1.35,.6]);
-    shabtiMesh(shabtiTemplate,'olho inciso',new THREE.SphereGeometry(.025,14,10),darkBronze,[side*.075,1.91,.172]);
-    addTube('linha de sobrancelha incisa',[[side*.04,1.96,.17],[side*.09,1.97,.17],[side*.13,1.95,.15]],.012,darkBronze,shabtiTemplate,12);
-  }
-  shabtiMesh(shabtiTemplate,'nariz esculpido',new THREE.ConeGeometry(.035,.11,5),faienceLight,[0,1.83,.185]);
-  const falseBeard=shabtiMesh(shabtiTemplate,'barba postiça trançada',new THREE.LatheGeometry([
-    new THREE.Vector2(.07,0),new THREE.Vector2(.085,.07),new THREE.Vector2(.07,.17),new THREE.Vector2(.05,.3),new THREE.Vector2(.027,.43),new THREE.Vector2(.012,.48)
-  ],24),faienceLight,[0,1.35,.16]);
+  const dorsalPillar=…411 tokens truncated…ght,[0,1.35,.16]);
   for(let braid=0;braid<3;braid++)addTube('trança da barba postiça',[[(-1+braid)*.025,1.32,.225],[(-1+braid)*.02,1.42,.23],[(-1+braid)*.013,1.53,.205]],.009,raGold,shabtiTemplate,14);
   // Nemes estriado com touca e abas laterais, não um capacete esférico.
   const nemesCap=shabtiMesh(shabtiTemplate,'touca do nemes',new THREE.SphereGeometry(.235,32,20,0,Math.PI*2,0,Math.PI*.64),lapis,[0,1.97,-.035],[1.13,.78,.96]);
@@ -1462,6 +1450,10 @@ export function buildTrainingRoom({
   const shabtiDebris=[];
   const maxPlayerHealth=5;
   let playerHealth=maxPlayerHealth,playerInvulnerability=0;
+  function healthUnits(snapshot) {
+    if (!Number.isFinite(snapshot?.health) || !Number.isFinite(snapshot?.maxHealth) || snapshot.maxHealth <= 0) return null;
+    return THREE.MathUtils.clamp(snapshot.health/snapshot.maxHealth,0,1)*maxPlayerHealth;
+  }
   function addShabtiCollider(state) {
     const p = state.group.position, width=.46*state.fullScale, depth=.42*state.fullScale;
     const collider = {
@@ -1680,6 +1672,7 @@ export function buildTrainingRoom({
   }
 
   function startShabtiChallenge() {
+    onChallengeStart();
     shabtiActive=true; shabtiRemaining=shabtiWarriors.length;
     playerHealth=maxPlayerHealth; playerInvulnerability=0;
     for(const state of shabtiWarriors){
@@ -2096,17 +2089,25 @@ export function buildTrainingRoom({
           if(!state.strikeResolved&&state.strike<.25){
             state.strikeResolved=true;
             if(distance<2.8&&playerInvulnerability<=0){
-              playerHealth=Math.max(0,playerHealth-1);playerInvulnerability=1.35;
-              onPlayerHit({
+              const fallbackHealth=Math.max(0,playerHealth-1);
+              playerInvulnerability=1.35;
+              const damageResult=onPlayerHit({
                 damage:1,
-                health:playerHealth,
+                health:fallbackHealth,
                 maxHealth:maxPlayerHealth,
                 warrior:state.index,
                 attacker:enemyPosition.clone(),
                 playerPosition:playerPosition.clone()
               });
-              message='O guerreiro shabti acertou Carter. Vitalidade: '+playerHealth+'/'+maxPlayerHealth+'.';
-              if(playerHealth<=0){
+              const sharedHealth=healthUnits(damageResult);
+              if (sharedHealth!==null) playerHealth=sharedHealth;
+              else if (!damageResult?.blocked) playerHealth=fallbackHealth;
+              if (!damageResult?.blocked) {
+                const shownHealth=sharedHealth!==null?Math.ceil(damageResult.health):playerHealth;
+                const shownMax=sharedHealth!==null?damageResult.maxHealth:maxPlayerHealth;
+                message='O guerreiro shabti acertou Carter. Vitalidade: '+shownHealth+'/'+shownMax+'.';
+              }
+              if(!damageResult?.blocked&&playerHealth<=0){
                 shabtiActive=false;shabtiRemaining=0;
                 for(const warrior of shabtiWarriors){if(warrior.active){warrior.active=false;warrior.defeated=true;warrior.defeatTime=2.4;removeShabtiCollider(warrior);}}
                 playerHealth=maxPlayerHealth;message='A prova foi interrompida. Os shabtis encolheram; aproxime-se do quadro para tentar novamente.';
@@ -2220,7 +2221,7 @@ export function buildTrainingRoom({
       return {
         challengeActive: shabtiActive,
         targetPracticeActive,
-        playerHealth,
+        playerHealth:healthUnits(getPlayerHealth()) ?? playerHealth,
         maxPlayerHealth,
         shabtiRemaining,
         totalShabti: shabtiWarriors.length,

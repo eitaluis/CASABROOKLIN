@@ -828,6 +828,7 @@ function drawMap() {
 }
 
 let lastTrainingHeartbeat = -Infinity;
+let lastTrainingPhase = '';
 function animate() {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
@@ -955,12 +956,20 @@ function animate() {
   freakPapyrusBoat.update(time);
   drawMap();
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
+  const trainingPhase = activeRoomName !== 'training' ? '' :
+    trainingStatus.challengeActive ? 'class' : trainingStatus.targetPracticeActive ? 'targets' : 'idle';
+  const trainingPhaseChanged = trainingPhase !== lastTrainingPhase;
+  if (trainingPhaseChanged) {
+    lastTrainingPhase = trainingPhase;
+    // Record class activation even if WebGL is interrupted on the first class draw.
+    if (trainingPhase) trainingBreadcrumb('before-render:' + trainingPhase);
+  }
   if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
   else renderer.render(scene, camera);
-  if (activeRoomName === 'training' && time - lastTrainingHeartbeat > 1) {
+  if (trainingPhase && (trainingPhaseChanged || time - lastTrainingHeartbeat > 1)) {
     lastTrainingHeartbeat = time;
-    trainingBreadcrumb('rendering', JSON.stringify({calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
-      geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures}));
+    trainingBreadcrumb('rendering:' + trainingPhase, JSON.stringify({calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
+      geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures,shabtiRemaining:trainingStatus.shabtiRemaining}));
   }
 }
 

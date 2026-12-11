@@ -31,7 +31,10 @@ const ctx = new Proxy({}, {get(obj,key) {
   if (key === 'measureText') return str => ({width:String(str).length * 12});
   return noop;
 }});
-globalThis.document = {createElement(){return {width:1,height:1,getContext:()=>ctx};}};
+globalThis.document = {
+  createElement(){return {width:1,height:1,getContext:()=>ctx};},
+  createElementNS(){return {addEventListener:noop,removeEventListener:noop};}
+};
 globalThis.sessionStorage = {getItem:()=>null,setItem:noop,removeItem:noop};
 globalThis.__loads = [];
 const layer = new THREE.Layers();
@@ -95,12 +98,15 @@ updated.tick(17);
 assert(!updated.scene.children.some(o=>o.name.startsWith('fragmento de faiança')),'combat fragments must expire');
 assert.match(updated.targets.onInteract(),/Prática de alvos iniciada/);
 assert.equal(updated.runtime.getStatus().targetPracticeActive,true);
+assert.match(updated.runtime.onWeaponUse({weapon:'staff',position:p,forward,zone:'training'}),/Orbe lançado/);
+assert(updated.scene.children.some(o=>o.name==='projétil mágico de treino'));
 assert.match(updated.targets.onInteract(),/Prática de alvos encerrada/);
 assert.equal(updated.runtime.getStatus().targetPracticeActive,false);
+start(updated);
 updated.scene.visible=false; // Same resident room instance the real app hides on exit.
 assert.equal(updated.runtime.getLeopardTargets({position:p,zone:'hall'}).length,0);
 updated.scene.visible=true;
-start(updated);
+assert.equal(updated.runtime.getLeopardTargets({position:p,zone:'training'}).length,4);
 
 const drill=boot(buildNext,'on');
 start(drill);
@@ -123,4 +129,14 @@ assert(!deferred.runtime.getStatus().challengeActive,'the active test must end o
 deferred.tick(5);
 for(let i=0;i<4;i++)await Promise.resolve();
 assert(deferred.warriors.every(w=>w.getObjectByName('shabti-museum-scan').children.length===1),'approved scans resume between classes');
-console.log('PASS: class board, all four actors, incoming hits, victory, fragments, restart, target drill, deferred room assets');
+start(deferred);
+const activeTarget = deferred.runtime.getLeopardTargets({position:p,zone:'training'})[0];
+const far = new THREE.Vector3(-14,16.875,0);
+deferred.runtime.hitLeopardTarget(activeTarget);
+deferred.tick(.95,far);
+deferred.runtime.hitLeopardTarget(activeTarget);
+deferred.tick(.8,far);
+const battleFragments=deferred.scene.children.filter(o=>o.name.startsWith('fragmento de faiança'));
+assert(battleFragments.length > 0);
+assert(!battleFragments.some(o=>o.geometry===scan.children[0].geometry),'do not clone hidden exhibit geometry as debris');
+console.log('PASS: class board, all four actors, incoming hits, victory, fragments, restart, target drill, deferred room assets, scan isolation');

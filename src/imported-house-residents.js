@@ -2,6 +2,7 @@
 // remain authoritative. No GLB is requested or shown in training.
 const PILOT = {
   Yasmin:{room:'library',file:'yasmin.glb',height:1.20},
+  Layla:{room:'training',file:'layla.glb',height:1.51},
   Mina:{room:'library',file:'mina.glb',height:1.22},
   Sami:{room:'hall',file:'child-02.glb',height:1.25},
   Nour:{room:'library',file:'nour.glb',height:1.51},
@@ -68,7 +69,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           loader=new GLTFLoader();
         }
       }
-      const url=new URL('../assets/models/house-npcs/'+spec.file+(name==='Yasmin'?'?v=yasmin-library-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
+      const url=new URL('../assets/models/house-npcs/'+spec.file+(name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
       let response;
       try { response=await load(url); }
       catch(error) { transient=true; throw error; }
@@ -193,6 +194,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(!enabled)return false;
     const spec=PILOT[n.name];
     if(!spec||spec.room!==n.zone||!['read','walk','listen','talk','sit'].includes(n.activity))return false;
+    if(n.name==='Layla'&&isTouchDevice)return false;
     const distance=pose.distance;
     if(distance>(isTouchDevice?13:17))return false;
     let entry=entries.get(n.name);
@@ -207,6 +209,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
     const walking=n.activity==='walk',reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
+    const layla=n.name==='Layla'&&talk;
     const phase=t*(walking?6.5:1.6),swing=walking?Math.sin(phase):0;
     group.position.set(pose.x,pose.y+(walking?Math.abs(swing)*.028:Math.sin(phase)*.004),pose.z);
     group.rotation.y=pose.yaw;
@@ -245,9 +248,9 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         aim(group,b[side+'Upper'],elbow,sign*.185,h*.66+gesture*.45,.11);
         aim(group,elbow,hand,sign*.12,h*.56+gesture,.28+gesture*.25);
       }else{
-        const gesture=talk&&side==='r'?(.5+.5*Math.sin(phase))*h*.13:0;
+        const gesture=talk&&side==='r'?(layla?(pose.turnCue||0)*.34:(.5+.5*Math.sin(phase))*h*.13):0;
         aim(group,b[side+'Upper'],elbow,sign*.155,h*.67+gesture*.25,-step*.055);
-        aim(group,elbow,hand,sign*.138,h*.48+gesture,-step*.12+gesture*.48);
+        aim(group,elbow,hand,sign*(.138+(layla?gesture*.46:0)),h*.48+gesture,-step*.12+gesture*.48);
       }
     }
     if(b.head&&reading){
@@ -259,6 +262,12 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       if(pose.study?.look)headQ.premultiply(turnQ.setFromAxisAngle(axisY,pose.study.look));
       b.head.getWorldQuaternion(worldQ);
       b.head.parent.getWorldQuaternion(parentQ);
+      b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
+    }
+    if(b.head&&layla){
+      entry.contact={turn:pose.turnCue||0};
+      headQ.setFromAxisAngle(axisY,.35*(pose.turnCue||0));
+      b.head.getWorldQuaternion(worldQ);b.head.parent.getWorldQuaternion(parentQ);
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
     }
     return true;

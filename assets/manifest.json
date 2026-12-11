@@ -3,6 +3,17 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "brooklyn-npc-layla-ara",
+      "source": "https://ara3dgen.com/app/#preset=The%20Schoolgirl",
+      "author": "Ara 0.28.0 / MakeHuman CC0 character data",
+      "localPath": "assets/models/house-npcs/layla.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "version": "The Schoolgirl adapted, 7800 tris, 555064 B",
+      "role": "Layla scoped existing room routine"
+    },
+    {
       "name": "Yasmin — Female Child 01 (Rocketbox adapted rig)",
       "category": "NPC / personagem",
       "status": "approved-pilot-staged",

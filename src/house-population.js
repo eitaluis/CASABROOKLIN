@@ -1,7 +1,8 @@
+import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=yasmin-library-20261211a';
+import { createImportedResidents } from './imported-house-residents.js?v=layla-routine-20261211a';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -168,6 +169,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     Mina:{read:'Estou seguindo os sinais com o dedo. Esse aqui parece uma coruja!'},
     Sami:{walk:'Já estudei hoje. Agora vou encontrar o pessoal no salão.'},
     Samir:{sit:'A Maya estava me contando como foi o treino dela.'},
+    Layla:{talk:'Quando o Tariq terminar, é a vez do próximo. Observa como ele abre a guarda.'},
     Maya:{sit:'O Samir tem curiosidade sobre os shabtis. Estou contando como foi meu primeiro treino.'},
     Tariq:{spar:'Estou treinando com o shabti. Na sua prova, o pátio fica livre para você.'},
     Yasmin:{read:'Estou acompanhando os sinais. Depois quero ver como os mais velhos usam isso no treino.',observe:'Quero aprender o movimento. Por enquanto vou ficar aqui olhando.'}
@@ -180,6 +182,10 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       isAvailable:()=>currentResidents.has(npc.name),
       onInteract:()=>{
         const activity=currentResidents.get(npc.name)?.activity;
+        if(npc.name==='Layla'&&activity==='talk'){
+          const cue=turnAnnouncement(practiceActors.get('Tariq')?.frame);
+          return cue>.18?'Layla: O Tariq acabou. Quem é o próximo?':'Layla: Repara na guarda do Tariq. Depois a gente troca de turno.';
+        }
         if(npc.name==='Mina'&&activity==='read')return 'Mina: '+minaStudy.speak();
         return npc.name+': '+(residentLines[npc.name]?.[activity]||lines[activity]||'Até logo!');
       }};
@@ -290,7 +296,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       }
       if(imported.draw(room,n,{
         x:originX,y:originY,z:originZ,yaw,time:t,distance,
-        paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands
+        paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
         continue;

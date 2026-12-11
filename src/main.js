@@ -1,17 +1,19 @@
 import * as THREE from 'three';
+import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=carter-falcon-pilot-20261211a';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=npc-network-retry-20261211a';
+import { createHousePopulation } from './house-population.js?v=npc-network-retry-20261211a-npc-stage-v1';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=training-bridge-20261211a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=camera-cells-20261210c';
+import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-mobile-niches-20261211a';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=training-bridge-20261211a';
+import { buildTrainingRoom } from './training-room.js?v=training-bridge-20261211a-hi-nehm-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
@@ -19,10 +21,10 @@ import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211
 import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-river-20261211a';
-import { createMagicSystem } from './magic-system.js?v=ha-di-organic-impact-20261127a';
-import { createProtectionSystem } from './protection-system.js?v=segmented-egyptian-dome-v2-20261129a';
-import { createCharacter } from './character.js?v=carter-falcon-poses-20261211a';
-import { createThirdPersonController } from './third-person.js?v=falcon-input-room-guard-20261211a';
+import { createMagicSystem } from './magic-system.js?v=hi-nehm-20261211a';
+import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
+import { createCharacter } from './character.js?v=carter-falcon-poses-ndah-snap-20261211a';
+import { createThirdPersonController } from './third-person.js?v=walk-fences-preserve-falcon-20261211a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -230,6 +232,10 @@ const walkablePlatforms = [
   { minX: -0.2, maxX: 25.25, minZ: 10.7, maxZ: 13.5, height: 13.16 },
   { minX: -14.4, maxX: 14.4, minZ: -10.4, maxZ: 9.7, height: 13.175 }
 ];
+// Opt-in staging pilot, sharing the untouched exterior scene and controls.
+const williamsburgWalkPilot = new URLSearchParams(window.location.search).get('williamsburgPilot') === '1'
+  ? installWilliamsburgWalkPilot({ THREE, waterfront: waterfrontEnvironment, dock: zones.dock, walkablePlatforms })
+  : null;
 const walkableCurves = [];
 const zonePortals = [
   { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15 },
@@ -254,6 +260,7 @@ let grandSalon = null;
 let fireLight = null;
 let bedroomScene = null;
 let trainingRoomImpl = null;
+let hiNehmDemo = null;
 let trainingRoom = null;
 function ensureRoom(name) {
   if (name === 'dock') return;
@@ -292,6 +299,23 @@ function ensureRoom(name) {
       getPlayerHealth: getCarterHealth
     });
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
+    // Separate inert demonstration: no registration in class warriors, target
+    // lists, AI, colliders, shabti count or score. Duel is not installed in
+    // this base; if merged alongside any duel, replace idle with its real phase.
+    hiNehmDemo = createHiNehmDemo({
+      THREE, room:roomRoots.training, sourceTemplate:trainingRoomImpl.getHiNehmTemplate?.(),
+      position:new THREE.Vector3(-22.1,zones.training.base,1.9), interactables, camera,
+      readCaster:()=>({position:controller.getPosition(),zone:controller.zone,energy:playerVitals.energy}),
+      readActivity:()=>{
+        const mode=trainingRoom.getStatus();
+        return {classActive:mode.challengeActive, challengeActive:mode.challengeActive,
+          targetPracticeActive:mode.targetPracticeActive, duelPhase:'idle'};
+      },
+      lineOfSight:(a,b)=>repairLineClear(a,b,colliders),
+      spendEnergy:playerVitals.spendEnergy,
+      cloneGoldSpark:()=>magicSystem.cloneHiNehmGoldSpark(),
+      onMessage:toast,
+    });
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
   }
   housePopulation.ensure(name);
@@ -556,11 +580,11 @@ const magicSystem = createMagicSystem({
   spellCost: 30
 });
 protectionSystem = createProtectionSystem({
-  THREE, scene, character, controller,
+  THREE, scene, character, controller, camera,
   canSpendEnergy: playerVitals.canSpendEnergy,
   spendEnergy: playerVitals.spendEnergy,
   energyCost: 18,
-  duration: 3.4
+  duration: .82
 });
 let freakRiverPilot = null;
 const protectionButton = document.getElementById('protectionButton');
@@ -569,7 +593,13 @@ function activateProtection() {
   const result = protectionSystem.activate();
   if (result?.message) toast(result.message);
 }
+protectionButton?.addEventListener('pointerdown', event => {
+  if (event.pointerType !== 'touch' && event.button !== 0) return;
+  event.preventDefault();
+  activateProtection();
+});
 protectionButton?.addEventListener('click', event => {
+  if (event.detail > 0 && window.PointerEvent) return; // Pointer already triggered it.
   event.preventDefault();
   activateProtection();
 });
@@ -834,7 +864,7 @@ function interactWithNearby() {
   let nearest = null;
   let nearestDistance = Infinity;
   for (const item of interactables) {
-    if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
+    if ((item.kind === 'house-resident'||item.kind==='hi-nehm-demo') && !item.isAvailable?.()) continue;
     const distance = p.distanceTo(item.position);
     if (distance <= item.radius && distance < nearestDistance) {
       nearest = item;
@@ -1008,7 +1038,7 @@ function animate() {
   if(ridingFreak) freakRiverPilot.update(dt);
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
-  if(freakRiverPilot?.isRiding())movementState=freakRiverPilot.update(dt);
+  if(ridingFreak)movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
   else if (falconSpell?.active && !['concentrating','takeoff'].includes(falconSpell.phase)) {
     character.updateFallback(dt,0);
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
@@ -1058,6 +1088,7 @@ function animate() {
   if(ridingFreak) freakRiverPilot.refreshTow();
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
+  hiNehmDemo?.update(dt);
   protectionSystem.update(dt);
   updateVitalsHud(dt);
   const trainingStatus = trainingRoom.getStatus();
@@ -1066,7 +1097,7 @@ function animate() {
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();
     for(const item of interactables){
-      if(item.kind==='house-resident' && !item.isAvailable?.()) continue;
+      if((item.kind==='house-resident'||item.kind==='hi-nehm-demo') && !item.isAvailable?.()) continue;
       const distance=player.distanceTo(item.position);
       if(distance<=item.radius&&distance<nearbyTrainingDistance){
         nearbyTrainingItem=item;nearbyTrainingDistance=distance;

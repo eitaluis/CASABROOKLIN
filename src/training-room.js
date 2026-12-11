@@ -1205,6 +1205,7 @@ export function buildTrainingRoom({
   shabtiWarriorForm.name = 'shabti-warrior-form';
   for (const child of [...shabtiTemplate.children]) shabtiWarriorForm.add(child);
   shabtiTemplate.add(shabtiWarriorForm);
+  const inertHiNehmTemplate = shabtiWarriorForm.clone(true);
   shabtiWarriorForm.visible = false;
   batchShabtiRenderParts(shabtiWarriorForm, THREE);
   const shabtiMuseumScanRoot = new THREE.Group();
@@ -2218,6 +2219,7 @@ export function buildTrainingRoom({
   });
 
   return {
+    getHiNehmTemplate: () => inertHiNehmTemplate,
     canCullExteriorBridge,
     walkablePlatforms,
     zonePortals,

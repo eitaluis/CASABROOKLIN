@@ -5,6 +5,7 @@ import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { pathToFileURL } from 'node:url';
 import { createImportedResidents } from '../src/imported-house-residents.js';
+import { scrollPoint } from '../src/resident-expression.mjs';
 
 assert(process.argv[2],'Provide the same Three.js ES module version as index.html');
 const THREE=await import(pathToFileURL(resolve(process.argv[2])).href);
@@ -82,6 +83,18 @@ for(const touch of [false,true]){
   const q=rightArm.quaternion.clone();
   system.begin();assert.equal(system.draw(room,mina,{...pose,time:2}),true);system.endFrame();
   assert(q.angleTo(rightArm.quaternion)>.01,'Reading pose must animate');
+  for(const [u,v] of [[-.087,.041],[.087,.041],[0,-.031]]){
+    const l=scrollPoint(.65,.81,.130,-.012),r=scrollPoint(.65,.81,u,v);
+    system.begin();
+    assert(system.draw(room,mina,{...pose,study:{gaze:0,look:0},studyHands:{l,r}}));
+    system.endFrame();
+    const contact=system.status().contact.Mina;
+    assert(contact.l<.045&&contact.r<.045,'Mina: both actual GLB bones approach shared parchment plane '+JSON.stringify(contact));
+    const root=room.group.getObjectByName('NPC GLB · Mina');
+    const tip=root.getObjectByName('Bip02 R Finger12').getWorldPosition(new THREE.Vector3());
+    assert(tip.distanceTo(root.localToWorld(new THREE.Vector3(...r)))<.045);
+  }
+
   const sami={name:'Sami',zone:'hall',activity:'walk'};
   system.begin();assert.equal(system.draw(room,sami,pose),false);system.endFrame();
   assert.equal(room.group.getObjectByName('NPC GLB · Mina').visible,false);

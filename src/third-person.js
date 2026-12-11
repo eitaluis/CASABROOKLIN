@@ -29,7 +29,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   function blockedAt(x, z, baseY) {
     const actorBottom = baseY + 0.08;
     const actorTop = baseY + characterHeight;
-    for (const obstacle of colliders) {
+    const pilotColliders = zones[zoneName].walkingColliders;
+    const sharedCount = colliders.length;
+    const obstacleCount = sharedCount + (pilotColliders?.length ?? 0);
+    for (let i = 0; i < obstacleCount; i++) {
+      const obstacle = i < sharedCount ? colliders[i] : pilotColliders[i - sharedCount];
       if (actorTop <= obstacle.minY || actorBottom >= obstacle.maxY) continue;
       if (
         x + characterRadius > obstacle.minX &&
@@ -382,7 +386,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }
 
   function limitToZone(pos, direction, stepLength) {
-    const bounds = zones[zoneName].bounds;
+    const bounds = zones[zoneName].walkingBounds ?? zones[zoneName].bounds;
     const nextX = pos.x + direction.x * stepLength;
     const nextZ = pos.z + direction.z * stepLength;
     if (nextX < bounds[0] || nextX > bounds[1]) direction.x = 0;
@@ -476,7 +480,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       const current = character.model.position;
       const nextX = current.x + smoothVelocity.x * dt;
       const nextZ = current.z + smoothVelocity.z * dt;
-      const bounds = zones[zoneName].bounds;
+      const bounds = zones[zoneName].walkingBounds ?? zones[zoneName].bounds;
 
       // Resolver cada eixo separadamente permite deslizar junto à parede em vez de travar diagonalmente.
       if (nextX >= bounds[0] && nextX <= bounds[1] && !blockedAt(nextX, current.z, current.y)) {

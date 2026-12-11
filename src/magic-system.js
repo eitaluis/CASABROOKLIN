@@ -659,6 +659,13 @@ export function createMagicSystem({
   return {
     castHaDi,
     canCastHaDi,
+    cloneHiNehmGoldSpark() {
+      const mat = sparkMaterial.clone();
+      mat.onBeforeCompile = sparkMaterial.onBeforeCompile;
+      mat.customProgramCacheKey = sparkMaterial.customProgramCacheKey.bind(sparkMaterial);
+      mat.color.setHex(GOLD);
+      return mat;
+    },
     update,
     prepare,
     get isCasting() { return casting; }

@@ -25,3 +25,9 @@
 ## Adolescentes Ara · piloto nas mesmas duas salas
 
 Nour (Cool Kid) e Samir (Schoolboy) foram exportados com Ara 0.18.1, em GLB rigado e sem clips duplicados. O otimizador local remove acessórios e materiais internos não usados, remapeia a roupa, preserva os joints e reduz para 7.799/7.800 triângulos, aproximadamente 529/395 KB. Eles usam as poses de leitura e banco do sistema, não aumentam a população da sala de treinamento, e têm fallback. [Referência Ara](https://ara3dgen.com/docs/characters/) e [dados CC0](https://static.makehumancommunity.org/about/license.html).
+
+## Piloto: prática ambiente com contato (11/12/2026)
+- Mantém os shabtis e estudantes que já existiam na sala (dois pares no touch, três no desktop). A aula oficial de Carter e o treino de alvos continuam com a própria lógica e ocultam/pausam a prática ambiente. HA-DI e seus alvos não foram alterados.
+- O estudante se aproxima, mantém a guarda entre avanços, acerta o torso ao alcance da ponta em três janelas, recua, e o shabti ambiente cai em fragmentos. Guardas, impactos e recuo usam um único relógio da dupla; sair da sala não avança nem reinicia um duelo. A próxima rodada recria o alvo só após intervalo com a área vazia.
+- É interpretação jogável da formação dos aprendizes descrita no estudo da sala, não uma reprodução de uma luta específica do livro. O piloto reaproveita a malha instanciada, a madeira de treino, as cores e o lote geométrico existentes para os fragmentos, sem modelo, textura, luz, som, física ou chamadas de desenho adicionais.
+- Teste isolado: `node scripts/validate-ambient-practice.mjs /caminho/three.module.mjs`. O teste cobre limite da ponta, contato, guarda, fragmentos, pausa e reset, inclusive sob a limitação de instâncias da versão touch. O teste de moradores original permanece aplicável. Revisão física e aprovação visual continuam independentes.

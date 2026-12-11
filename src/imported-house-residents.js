@@ -27,6 +27,10 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   const V=()=>new THREE.Vector3(), Q=()=>new THREE.Quaternion();
   const hipPoint=V(), kneePoint=V(), anklePoint=V(), target=V(), line=V(), pole=V(), bend=V();
   const p=V(), at=V(), end=V(), goal=V(), old=V(), forward=V();
+  const shoulderAt=V(),elbowAt=V(),wristAt=V(),armTarget=V(),armLine=V(),armPole=V(),armBend=V();
+  const paperAt=V(),wristTarget=V(),fingerAt=V(),adjust=V(),turnQ=Q();
+  const axisY=new THREE.Vector3(0,1,0);
+
   const worldQ=Q(), parentQ=Q(), delta=Q(), headQ=Q();
   const axisX=new THREE.Vector3(1,0,0);
   const load=assetFetch||(async url=>{
@@ -74,10 +78,17 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       const {scene}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
       if(!scene)throw Error('missing scene');
       model=scene;
-      const byName=new Map();
+      const byName=new Map(),paperBones={};
       let skinCount=0;
       model.traverse(o=>{
-        if(o.isBone)byName.set(keyOf(o.name),o);
+        if(o.isBone){
+          byName.set(keyOf(o.name),o);
+          if(name==='Mina'){
+            const marker=o.name.toLowerCase().replace(/^bip\d+\s*/,'').replace(/[^a-z0-9]/g,'');
+            if(marker==='lfinger1')paperBones.lPaper=o;
+            if(marker==='rfinger12')paperBones.rPaper=o;
+          }
+        }
         if(o.isSkinnedMesh){
           const a=o.geometry?.attributes;
           if(!a?.position?.count||!a.skinWeight||!a.skinIndex||!o.skeleton?.bones?.length)return;
@@ -86,7 +97,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           o.frustumCulled=false; // wrapper is gated by the existing room/distance profiles
         }
       });
-      const bones={};
+      const bones={...paperBones};
       for(const [id,aliases] of Object.entries(RIG)){
         bones[id]=aliases.map(alias=>byName.get(alias)).find(Boolean);
       }
@@ -147,6 +158,36 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     target.copy(hipPoint).addScaledVector(line,distance);
     aim(group,knee,ankle,target.x,target.y,target.z);
   }
+  function toLocal(group,bone,out){
+    bone.getWorldPosition(out);return group.worldToLocal(out);
+  }
+  function reachPaper(group,upper,elbow,hand,marker,anchor,sign){
+    paperAt.fromArray(anchor);wristTarget.copy(paperAt);
+    const hasMarker=!!marker;
+    for(let attempt=0;attempt<(hasMarker?3:1);attempt++){
+      toLocal(group,upper,shoulderAt);toLocal(group,elbow,elbowAt);toLocal(group,hand,wristAt);
+      const l1=shoulderAt.distanceTo(elbowAt),l2=elbowAt.distanceTo(wristAt);
+      if(l1<.01||l2<.01)break;
+      armLine.subVectors(wristTarget,shoulderAt);
+      const reach=Math.max(Math.abs(l1-l2)+.001,Math.min(l1+l2-.001,armLine.length()));
+      armLine.normalize();
+      const along=(l1*l1-l2*l2+reach*reach)/(2*reach);
+      const off=Math.sqrt(Math.max(0,l1*l1-along*along));
+      armPole.set(sign*.55,-.75,-.12).addScaledVector(armLine,-armPole.dot(armLine)).normalize();
+      armBend.copy(shoulderAt).addScaledVector(armLine,along).addScaledVector(armPole,off);
+      aim(group,upper,elbow,armBend.x,armBend.y,armBend.z);
+      armTarget.copy(shoulderAt).addScaledVector(armLine,reach);
+      aim(group,elbow,hand,armTarget.x,armTarget.y,armTarget.z);
+      if(hasMarker){
+        toLocal(group,hand,wristAt);
+        aim(group,hand,marker,wristAt.x-sign*.025,wristAt.y+.023,wristAt.z+.045);
+        toLocal(group,marker,fingerAt);
+        adjust.subVectors(paperAt,fingerAt);
+        wristTarget.addScaledVector(adjust,.89);
+      }
+    }
+    return toLocal(group,marker||hand,fingerAt).distanceTo(paperAt);
+  }
   function draw(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
@@ -189,7 +230,10 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       }
       toeAim(group,foot,b[side+'Toe']);
       const elbow=b[side+'Elbow'],hand=b[side+'Hand'];
-      if(reading){
+      if(reading&&pose.studyHands?.[side]){
+        entry.contact??={};
+        entry.contact[side]=reachPaper(group,b[side+'Upper'],elbow,hand,b[side+'Paper'],pose.studyHands[side],sign);
+      }else if(reading){
         const trace=(.5-.5*Math.cos(t*1.9)),row=.5+.5*Math.sin(t*.89);
         const line=.041-.085*row;
         aim(group,b[side+'Upper'],elbow,sign*.18,h*.58,.095);
@@ -209,7 +253,9 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       // Apply a visual nod around the actor’s lateral axis, not the FBX bone's arbitrary local axes.
       group.getWorldQuaternion(worldQ);
       forward.copy(axisX).applyQuaternion(worldQ);
-      headQ.setFromAxisAngle(forward,.14+Math.sin(t*.87)*.045);
+      const gaze=pose.study?.gaze||0;
+      headQ.setFromAxisAngle(forward,.14*(1-gaze)+Math.sin(t*.87)*.045*(1-gaze));
+      if(pose.study?.look)headQ.premultiply(turnQ.setFromAxisAngle(axisY,pose.study.look));
       b.head.getWorldQuaternion(worldQ);
       b.head.parent.getWorldQuaternion(parentQ);
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
@@ -223,6 +269,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   function status(){
     return {loaded:[...entries].filter(([,e])=>e.state==='ready').map(([n])=>n),
       active:[...entries].filter(([,e])=>e.group?.visible&&e.seen).map(([n])=>n),
+      contact:Object.fromEntries([...entries].filter(([,e])=>e.seen&&e.contact).map(([n,e])=>[n,{...e.contact}])),
       fallback:[...entries].filter(([,e])=>e.state==='fallback').map(([n])=>n)};
   }
   return {draw,begin,endFrame,status};

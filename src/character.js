@@ -553,34 +553,51 @@ export async function createCharacter({
     return true;
   }
 
+  // The ward owns no action sequence. The mixer still drives feet, hips,
+  // weapon attacks and reactions. We steer only the neutral right arm.
+  let protectionPoseWeight=0;
+  const wardUpper=findRigBone(['RightArm','mixamorigRightArm']);
+  const wardFore=findRigBone(['RightForeArm','mixamorigRightForeArm']);
+  const wardHand=handBone('Right');
+  const wardOriginalUpper=new THREE.Quaternion(),wardOriginalFore=new THREE.Quaternion();
+  const wardWorldRoot=new THREE.Quaternion(),wardParentInverse=new THREE.Quaternion();
+  const wardLocalAim=new THREE.Vector3(),wardLocalFrom=new THREE.Vector3();
+  const wardDelta=new THREE.Quaternion(),wardTarget=new THREE.Quaternion();
+  const wardWorldUpper=new THREE.Vector3(.33,-.61,-.72).normalize();
+  const wardWorldFore=new THREE.Vector3(.09,.87,-.49).normalize();
+  const wardSegmentUpper=wardFore?.position.clone().normalize();
+  const wardSegmentFore=wardHand?.position.clone().normalize();
+  let wardArmApplied=false;
+  function clearProtectionArm() {
+    if(!wardArmApplied)return;
+    wardUpper.quaternion.copy(wardOriginalUpper);
+    wardFore.quaternion.copy(wardOriginalFore);
+    wardArmApplied=false;
+  }
+  function aimProtectionArm(bone,segment,aim) {
+    bone.parent.getWorldQuaternion(wardParentInverse).invert();
+    wardLocalAim.copy(aim).applyQuaternion(wardWorldRoot).applyQuaternion(wardParentInverse);
+    wardLocalFrom.copy(segment).applyQuaternion(bone.quaternion).normalize();
+    wardDelta.setFromUnitVectors(wardLocalFrom,wardLocalAim);
+    wardTarget.copy(wardDelta).multiply(bone.quaternion);
+    bone.quaternion.slerp(wardTarget,protectionPoseWeight);
+    bone.updateWorldMatrix(false,true);
+  }
+  function updateProtectionArm() {
+    if(!protectionPoseActive||protectionPoseWeight<.002||!wardUpper||!wardFore||
+      !wardSegmentUpper?.lengthSq()||!wardSegmentFore?.lengthSq()||jumping||sitting||currentAction)return;
+    wardOriginalUpper.copy(wardUpper.quaternion);
+    wardOriginalFore.copy(wardFore.quaternion);
+    root.getWorldQuaternion(wardWorldRoot);
+    root.updateMatrixWorld(true);
+    aimProtectionArm(wardUpper,wardSegmentUpper,wardWorldUpper);
+    aimProtectionArm(wardFore,wardSegmentFore,wardWorldFore);
+    wardArmApplied=true;
+  }
   function setProtectionPose(enabled) {
-    const next = Boolean(enabled);
-    if (disposed) return false;
-    if (next === protectionPoseActive) return true;
-    if (next) {
-      protectionPoseActive = true;
-      const started = playAction(CARTER_MOVE_CLIPS.protectionBlock, {
-        fade: 0.12, interruptOnMovement: false,
-        onFinish: () => {
-          if (!protectionPoseActive) return true;
-          const guardStarted = playAction(CARTER_MOVE_CLIPS.protectionCrouch, {
-            loop: true, fade: 0.16, interruptOnMovement: false
-          });
-          return guardStarted ? false : true;
-        }
-      });
-      if (!started) {
-        protectionPoseActive = false;
-        return false;
-      }
-      return true;
-    }
-    protectionPoseActive = false;
-    if (currentAction === CARTER_MOVE_CLIPS.protectionBlock ||
-        currentAction === CARTER_MOVE_CLIPS.protectionCrouch) {
-      cancelAction();
-      restoreLocomotion();
-    }
+    if(disposed)return false;
+    protectionPoseActive=Boolean(enabled);
+    if(!enabled){protectionPoseWeight=0;clearProtectionArm();}
     return true;
   }
 
@@ -848,6 +865,7 @@ export async function createCharacter({
     get activeActionId() { return currentAction; },
     get activeActionElapsed() { return actionElapsed; },
     setProtectionPose,
+    setProtectionPoseWeight(weight) { protectionPoseWeight=THREE.MathUtils.clamp(weight,0,1); },
     get isProtectionPoseActive() { return protectionPoseActive; },
     sitDown,
     standFromSeat,
@@ -929,6 +947,7 @@ export async function createCharacter({
       }
       if (!jumping && !actionSequence) locomotion.speed = speed;
       removeCastingBodyOffsets();
+      clearProtectionArm();
       mixer.update(dt);
       hero.update(dt);
       if (castingGuardPoseActive) {
@@ -943,6 +962,7 @@ export async function createCharacter({
       root.rotation.z = 0;
       updateCastingBodyPose(dt);
       if (castingHandPose) applyCastingHandPose();
+      updateProtectionArm();
       accessories?.update(dt, movementSpeed);
     },
     resetFallback() {
@@ -957,6 +977,8 @@ export async function createCharacter({
       castingBodyPose = false;
       castingBodyWeight = 0;
       protectionPoseActive = false;
+      protectionPoseWeight=0;
+      clearProtectionArm();
       setCastingGuardPose(false);
       removeCastingBodyOffsets();
       movementSpeed = 0;
@@ -970,6 +992,8 @@ export async function createCharacter({
       castingHandPose = false;
       castingBodyPose = false;
       protectionPoseActive = false;
+      protectionPoseWeight=0;
+      clearProtectionArm();
       setCastingGuardPose(false);
       setHorusAvatarActive(false);
       horusAvatarRoot.visible = false;

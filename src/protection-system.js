@@ -1,18 +1,21 @@
 import * as THREE from 'three';
+import { createQuickWardClock, QUICK_WARD } from './quick-ward-clock.mjs?v=ndah-snap-20261211a';
 
-// Escudo inspirado na função defensiva da varinha descrita por Rick Riordan.
-// A cúpula segmentada e o bloqueio omnidirecional são interpretações de gameplay.
+// N'dah: brief all-direction guard. The gold ring is the approved game
+// interpretation, not a claim about the shape of protection in the novels.
 export function createProtectionSystem({
-  THREE: Three = THREE, scene, character, controller,
+  THREE: Three = THREE, scene, character, controller, camera,
   canSpendEnergy = () => true, spendEnergy = () => true,
-  energyCost = 18, duration = 3.4
+  energyCost = QUICK_WARD.energyCost, duration = QUICK_WARD.windowMs / 1000,
+  now = () => performance.now()
 }) {
   const heightScale = (character.height || 1.75) / 1.75;
-  const radiusXZ = 1.08 * heightScale;
-  const radiusY = 1.92 * heightScale;
-
+  const rules = { ...QUICK_WARD, energyCost, windowMs: duration * 1000 };
+  const clock = createQuickWardClock({ now, canSpend:canSpendEnergy, spend:spendEnergy, rules });
+  let presented = false;
+  let hitAt = -Infinity;
   const root = new Three.Group();
-  root.name = 'CarterSegmentedProtectiveDomeE3';
+  root.name = 'CarterQuickGoldProtection';
   root.visible = false;
   scene.add(root);
 
@@ -61,253 +64,132 @@ export function createProtectionSystem({
   addEngraving([[-0.015, 0.045], [0.014, 0.07], [0.045, 0.083], [0.074, 0.105]]);
   addEngraving([[0.019, -0.105], [0.032, -0.072], [0.047, -0.047], [0.062, -0.018]], 0.0011);
 
-  // E3: cúpula elipsoidal de placas curvas independentes.
-  const panels = [];
-  const basePanelColor = new Three.Color(0x638eae);
-  const hotPanelColor = new Three.Color(0xc7e7f5);
-  const baseEdgeColor = new Three.Color(0x9ec4d8);
-  function ellipsoidPoint(direction) {
-    return new Three.Vector3(direction.x * radiusXZ, direction.y * radiusY, direction.z * radiusXZ);
+  const glow = new Three.MeshBasicMaterial({
+    color: 0xffcb74, transparent: true, opacity:0, depthWrite:false,
+    blending:Three.AdditiveBlending, toneMapped:false
+  });
+  const gold = new Three.MeshBasicMaterial({
+    color:0xffd688, transparent:true, opacity:0, depthWrite:false, toneMapped:false
+  });
+  const radius = 0.83 * heightScale;
+  const ringGeometry = new Three.TorusGeometry(radius, .014 * heightScale, 6, 48);
+  const auraGeometry = new Three.TorusGeometry(radius, .034 * heightScale, 6, 48);
+  const rim = new Three.Mesh(ringGeometry,gold);
+  const aura = new Three.Mesh(auraGeometry,glow);
+  const sweep = new Three.Group();
+  sweep.rotation.order = 'YXZ';
+  sweep.rotation.x = -Math.PI / 2 + .29;
+  sweep.add(aura,rim);
+  root.add(sweep);
+  rim.renderOrder=3;
+  aura.renderOrder=2;
+  // One reusable contact burst shows where the hit met the ward, not a
+  // deflected projectile. Zero allocations or lights in the hit callback.
+  const hitMaterial = new Three.LineBasicMaterial({
+    color:0xffebad, transparent:true, opacity:0, depthWrite:false,
+    blending:Three.AdditiveBlending, toneMapped:false
+  });
+  const sparkPoints=[];
+  for(let i=0;i<10;i++){
+    const a=i*Math.PI/5;
+    const start=i%2 ? .028 : .015, end=i%2 ? .115 : .215;
+    sparkPoints.push(Math.cos(a)*start,Math.sin(a)*start,0,Math.cos(a)*end,Math.sin(a)*end,0);
   }
-  function createPanel(theta, phi, angularRadius, index) {
-    const center = new Three.Vector3(
-      Math.sin(theta) * Math.cos(phi), Math.cos(theta), Math.sin(theta) * Math.sin(phi)
-    ).normalize();
-    const tangentAzimuth = new Three.Vector3(-Math.sin(phi), 0, Math.cos(phi)).normalize();
-    const tangentPolar = new Three.Vector3(
-      Math.cos(theta) * Math.cos(phi), -Math.sin(theta), Math.cos(theta) * Math.sin(phi)
-    ).normalize();
-    const boundary = [];
-    const positions = [...ellipsoidPoint(center).toArray()];
-    for (let i = 0; i < 6; i++) {
-      const angle = (Math.PI / 3) * i + Math.PI / 6;
-      const direction = center.clone()
-        .addScaledVector(tangentAzimuth, Math.cos(angle) * angularRadius)
-        .addScaledVector(tangentPolar, Math.sin(angle) * angularRadius)
-        .normalize();
-      const point = ellipsoidPoint(direction);
-      boundary.push(point);
-      positions.push(...point.toArray());
+  const hitGeometry=new Three.BufferGeometry();
+  hitGeometry.setAttribute('position',new Three.Float32BufferAttribute(sparkPoints,3));
+  const spark=new Three.LineSegments(hitGeometry,hitMaterial);
+  spark.visible=false;
+  spark.renderOrder=4;
+  root.add(spark);
+  const towardViewer=new Three.Vector3();
+  const hitDirection=new Three.Vector3(), sparkFront=new Three.Vector3(0,0,1);
+  const handPosition=new Three.Vector3(), handQuaternion=new Three.Quaternion();
+  const smooth = (value,low,high) => Three.MathUtils.smoothstep(value,low,high);
+
+  function finishPresentation() {
+    if(!presented)return;
+    presented=false;
+    root.visible=false;
+    wand.visible=false;
+    spark.visible=false;
+    character.setProtectionPose?.(false);
+  }
+
+  function refresh(snapshot) {
+    if (!snapshot.active) { finishPresentation(); return; }
+    const position=controller.getPosition();
+    root.position.copy(position);
+    const elapsed=rules.windowMs-snapshot.remainingMs;
+    const reveal=smooth(elapsed,0,88);
+    const fade=smooth(snapshot.remainingMs,0,145);
+    sweep.position.y=(1.16+.20*reveal)*heightScale;
+    if(camera?.position)towardViewer.copy(camera.position).sub(position);
+    else towardViewer.copy(controller.getForward()).negate();
+    // A slight presentation tilt toward the current camera retains the
+    // ellipse silhouette without changing the omnidirectional hit logic.
+    sweep.rotation.y=Math.atan2(towardViewer.x,towardViewer.z)+.16;
+    sweep.scale.set(.62+.38*reveal,.65+.35*reveal,1);
+    gold.opacity=(.70+.20*reveal)*fade;
+    glow.opacity=(.25+.12*reveal)*fade;
+    const pose=smooth(elapsed,0,76)*smooth(snapshot.remainingMs,0,415);
+    character.setProtectionPoseWeight?.(pose);
+    const hand=character.getHandWorldPosition?.('Right',handPosition) ||
+      handPosition.copy(position).add(new Three.Vector3(.23,1.18,-.22));
+    handQuaternion.identity();
+    wand.position.copy(hand);
+    wand.quaternion.copy(character.getHandWorldQuaternion?.('Right',handQuaternion) || handQuaternion);
+    wand.rotateX(-.16);
+    wand.rotateY(Math.PI/2);
+    wand.scale.setScalar(heightScale);
+    const impactAge=now()-hitAt;
+    spark.visible=impactAge<155;
+    if(spark.visible){
+      spark.position.copy(hitDirection).multiplyScalar(radius);
+      spark.position.y=1.26*heightScale;
+      spark.quaternion.setFromUnitVectors(sparkFront,hitDirection);
+      spark.scale.setScalar(heightScale*(.56+impactAge/112));
+      hitMaterial.opacity=(1-impactAge/155)*.99;
     }
-    const geometry = new Three.BufferGeometry();
-    geometry.setAttribute('position', new Three.Float32BufferAttribute(positions, 3));
-    const indices = [];
-    for (let i = 0; i < 6; i++) indices.push(0, i + 1, ((i + 1) % 6) + 1);
-    geometry.setIndex(indices);
-    geometry.computeVertexNormals();
-    const material = new Three.MeshBasicMaterial({
-      color: basePanelColor, transparent: true, opacity: 0,
-      side: Three.DoubleSide, depthWrite: false
-    });
-    const mesh = new Three.Mesh(geometry, material);
-    mesh.name = 'CarterDomePanel' + index;
-    mesh.frustumCulled = false;
-    root.add(mesh);
-    const edgeGeometry = new Three.BufferGeometry().setFromPoints(boundary);
-    const edgeMaterial = new Three.LineBasicMaterial({
-      color: baseEdgeColor, transparent: true, opacity: 0, depthWrite: false
-    });
-    const outline = new Three.LineLoop(edgeGeometry, edgeMaterial);
-    outline.name = 'CarterDomePanelEdge' + index;
-    outline.frustumCulled = false;
-    root.add(outline);
-    panels.push({ mesh, outline, direction: center, theta, baseColor: basePanelColor.clone(), pulse: 0, baseOpacity: 0.105 });
   }
-
-  const panelRings = [
-    { theta: 0.20, count: 6, radius: 0.19 },
-    { theta: 0.54, count: 10, radius: 0.17 },
-    { theta: 0.88, count: 15, radius: 0.16 },
-    { theta: 1.22, count: 18, radius: 0.16 },
-    { theta: 1.48, count: 20, radius: 0.15 }
-  ];
-  let panelIndex = 0;
-  for (const ring of panelRings) {
-    for (let i = 0; i < ring.count; i++) {
-      const phi = (Math.PI * 2 * i) / ring.count + (panelIndex % 2) * 0.035;
-      createPanel(ring.theta, phi, ring.radius, panelIndex++);
-    }
-  }
-
-  // Fecho superior da cúpula.
-  const capPoints = [];
-  const capCenter = new Three.Vector3(0, radiusY, 0);
-  for (let i = 0; i < 6; i++) {
-    const phi = (Math.PI * 2 * i) / 6;
-    capPoints.push(ellipsoidPoint(new Three.Vector3(
-      Math.sin(0.20) * Math.cos(phi), Math.cos(0.20), Math.sin(0.20) * Math.sin(phi)
-    )));
-  }
-  const capPositions = [...capCenter.toArray()];
-  for (const point of capPoints) capPositions.push(...point.toArray());
-  const capGeometry = new Three.BufferGeometry();
-  capGeometry.setAttribute('position', new Three.Float32BufferAttribute(capPositions, 3));
-  capGeometry.setIndex([0, 1, 2, 0, 2, 3, 0, 3, 4, 0, 4, 5, 0, 5, 6, 0, 6, 1]);
-  capGeometry.computeVertexNormals();
-  const capMaterial = new Three.MeshBasicMaterial({
-    color: 0x759fbd, transparent: true, opacity: 0, side: Three.DoubleSide, depthWrite: false
-  });
-  const cap = new Three.Mesh(capGeometry, capMaterial);
-  cap.name = 'CarterDomeCrown';
-  root.add(cap);
-
-  const membraneGeometry = new Three.SphereGeometry(1, 30, 18, 0, Math.PI * 2, 0, Math.PI / 2);
-  const membraneMaterial = new Three.MeshBasicMaterial({
-    color: 0x426d8d, transparent: true, opacity: 0, side: Three.DoubleSide, depthWrite: false
-  });
-  const membrane = new Three.Mesh(membraneGeometry, membraneMaterial);
-  membrane.name = 'CarterDomeInnerMembrane';
-  membrane.scale.set(radiusXZ, radiusY, radiusXZ);
-  membrane.renderOrder = -1;
-  root.add(membrane);
-
-  const baseRingGeometry = new Three.TorusGeometry(radiusXZ, 0.012 * heightScale, 8, 96);
-  const baseRingMaterial = new Three.MeshBasicMaterial({
-    color: 0xb0d2e4, transparent: true, opacity: 0, depthWrite: false
-  });
-  const baseRing = new Three.Mesh(baseRingGeometry, baseRingMaterial);
-  baseRing.name = 'CarterDomeGroundRing';
-  baseRing.rotation.x = Math.PI / 2;
-  baseRing.position.y = 0.018 * heightScale;
-  baseRing.renderOrder = 10;
-  root.add(baseRing);
-
-  const impactGeometry = new Three.TorusGeometry(0.105 * heightScale, 0.009 * heightScale, 7, 42);
-  const impacts = [];
-  let active = false;
-  let elapsed = 0;
-  let cooldown = 0;
 
   function activate() {
-    if (active || cooldown > 0) return { success: false, message: 'A proteção ainda está se dissipando.' };
-    if (!canSpendEnergy(energyCost)) return { success: false, message: 'Energia insuficiente para erguer a proteção.' };
-    if (!character.setProtectionPose?.(true)) {
-      return { success: false, message: 'A postura defensiva de Carter ainda não está disponível.' };
-    }
-    if (!spendEnergy(energyCost)) {
-      character.setProtectionPose?.(false);
-      return { success: false, message: 'Não foi possível consumir a energia da proteção.' };
-    }
-    active = true;
-    elapsed = 0;
-    root.visible = true;
-    wand.visible = true;
-    capMaterial.opacity = 0;
-    membraneMaterial.opacity = 0;
-    baseRingMaterial.opacity = 0;
-    for (const panel of panels) {
-      panel.mesh.material.opacity = 0;
-      panel.outline.material.opacity = 0;
-      panel.pulse = 0;
-    }
-    return { success: true, message: 'Cúpula protetora ativada.' };
-  }
-
-  function addImpact(hit) {
-    const player = controller.getPosition();
-    const attacker = hit?.attacker?.clone?.();
-    let direction = attacker
-      ? attacker.sub(player).setY(0.12).normalize()
-      : controller.getForward().clone().negate().setY(0.1).normalize();
-    if (direction.lengthSq() < 0.001) direction.set(0, 0, 1);
-    let nearest = panels[0];
-    let nearestDot = -Infinity;
-    for (const panel of panels) {
-      const dot = panel.direction.dot(direction);
-      if (dot > nearestDot) {
-        nearestDot = dot;
-        nearest = panel;
-      }
-    }
-    if (nearest) nearest.pulse = 1;
-    const point = ellipsoidPoint(direction);
-    const normal = new Three.Vector3(
-      point.x / (radiusXZ * radiusXZ),
-      point.y / (radiusY * radiusY),
-      point.z / (radiusXZ * radiusXZ)
-    ).normalize();
-    const ringMaterial = new Three.MeshBasicMaterial({
-      color: 0xd3eefb, transparent: true, opacity: 0.95,
-      blending: Three.AdditiveBlending, depthWrite: false
-    });
-    const ring = new Three.Mesh(impactGeometry, ringMaterial);
-    ring.position.copy(point);
-    ring.quaternion.setFromUnitVectors(new Three.Vector3(0, 0, 1), normal);
-    ring.renderOrder = 12;
-    root.add(ring);
-    impacts.push({ ring, material: ringMaterial, elapsed: 0, duration: 0.48 });
+    if (!controller.getPosition()) return {success:false};
+    const result=clock.trigger();
+    if(!result.ok)return {success:false,message:result.reason==='energy'
+      ? 'Energia insuficiente para erguer a proteção.'
+      : 'A proteção ainda está se dissipando.'};
+    presented=true;
+    root.visible=true;
+    wand.visible=true;
+    hitAt=-Infinity;
+    character.setProtectionPose?.(true);
+    refresh(clock.snapshot());
+    return {success:true,message:'N’dah · Proteção'};
   }
 
   function tryBlockHit(hit) {
-    if (!active) return false;
-    addImpact(hit);
+    if (!clock.blocksHit()) { finishPresentation(); return false; }
+    const source=hit?.attacker;
+    if ([source?.x,source?.z].every(Number.isFinite)) {
+      const player=controller.getPosition();
+      hitDirection.set(source.x-player.x,0,source.z-player.z);
+    } else {
+      hitDirection.copy(controller.getForward()).negate().setY(0);
+    }
+    if(hitDirection.lengthSq()<.001)hitDirection.set(0,0,1);
+    hitDirection.normalize();
+    hitAt=now();
     return true;
-  }
-
-  function update(dt) {
-    cooldown = Math.max(0, cooldown - dt);
-    if (active) {
-      elapsed += dt;
-      const playerPosition = controller.getPosition();
-      root.position.set(playerPosition.x, playerPosition.y + 0.012, playerPosition.z);
-      const handPosition = character.getHandWorldPosition?.('Right', new Three.Vector3())
-        || playerPosition.clone().add(new Three.Vector3(0.28, 1.18, -0.2));
-      const handQuaternion = character.getHandWorldQuaternion?.('Right', new Three.Quaternion())
-        || new Three.Quaternion();
-      wand.position.copy(handPosition);
-      wand.quaternion.copy(handQuaternion);
-      wand.rotateX(-0.16);
-      wand.rotateY(Math.PI / 2);
-      wand.scale.setScalar(heightScale);
-
-      const buildDuration = 0.48;
-      const fadeDuration = 0.34;
-      const fade = Three.MathUtils.clamp((duration - elapsed) / fadeDuration, 0, 1);
-      for (const panel of panels) {
-        const delay = (1 - panel.theta / (Math.PI / 2)) * buildDuration;
-        const reveal = Three.MathUtils.smoothstep(elapsed - delay, 0, 0.19);
-        const targetOpacity = panel.baseOpacity * reveal * fade;
-        panel.pulse = Math.max(0, panel.pulse - dt * 2.3);
-        panel.mesh.material.opacity = targetOpacity + panel.pulse * 0.25;
-        panel.mesh.material.color.copy(panel.baseColor).lerp(hotPanelColor, panel.pulse);
-        panel.outline.material.opacity = 0.46 * reveal * fade + panel.pulse * 0.42;
-      }
-      const fullReveal = Three.MathUtils.smoothstep(elapsed, 0, buildDuration);
-      capMaterial.opacity = 0.12 * fullReveal * fade;
-      membraneMaterial.opacity = 0.026 * fullReveal * fade;
-      baseRingMaterial.opacity = 0.58 * fullReveal * fade;
-      baseRing.rotation.z += dt * 0.08;
-    }
-
-    for (let i = impacts.length - 1; i >= 0; i--) {
-      const item = impacts[i];
-      item.elapsed += dt;
-      const progress = Three.MathUtils.clamp(item.elapsed / item.duration, 0, 1);
-      item.ring.scale.setScalar(0.7 + progress * 1.85);
-      item.material.opacity = (1 - progress) * 0.92;
-      if (progress >= 1) {
-        root.remove(item.ring);
-        item.material.dispose();
-        impacts.splice(i, 1);
-      }
-    }
-
-    if (active && elapsed >= duration) {
-      active = false;
-      root.visible = false;
-      wand.visible = false;
-      cooldown = 0.48;
-      character.setProtectionPose?.(false);
-    }
   }
 
   return {
     activate,
     tryBlockHit,
-    update,
-    get isActive() { return active; },
+    update() { if(presented)refresh(clock.snapshot()); },
+    get isActive() { return clock.blocksHit(); },
     get energyCost() { return energyCost; },
     dispose() {
+      finishPresentation();
       root.removeFromParent();
       wand.removeFromParent();
       tuskGeometry.dispose();
@@ -315,20 +197,8 @@ export function createProtectionSystem({
       ivoryEdge.dispose();
       engraved.dispose();
       for (const geometry of wandEngravingGeometries) geometry.dispose();
-      for (const panel of panels) {
-        panel.mesh.geometry.dispose();
-        panel.mesh.material.dispose();
-        panel.outline.geometry.dispose();
-        panel.outline.material.dispose();
-      }
-      capGeometry.dispose();
-      capMaterial.dispose();
-      membraneGeometry.dispose();
-      membraneMaterial.dispose();
-      baseRingGeometry.dispose();
-      baseRingMaterial.dispose();
-      impactGeometry.dispose();
-      for (const item of impacts) item.material.dispose();
+      for (const geometry of [ringGeometry,auraGeometry,hitGeometry])geometry.dispose();
+      for (const material of [gold,glow,hitMaterial])material.dispose();
     }
   };
 }

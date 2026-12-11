@@ -1,4 +1,5 @@
 import * as THREE from 'three';
+import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
 import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vertical-approved-20261211a';
@@ -211,6 +212,10 @@ scene.traverse(node => {
   }
 });
 function activateRoom(name) {
+  if (name === 'training' && trainingRoomImpl) {
+    trainingLook ??= createTrainingLook({ THREE, room:roomRoots.training, hemi, sun, renderer });
+    trainingLook.setActive(true);
+  }
   activeRoomName = name;
   waterfrontEnvironment.visible = name !== 'library' && name !== 'training';
   for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
@@ -270,6 +275,7 @@ let grandSalon = null;
 let fireLight = null;
 let bedroomScene = null;
 let trainingRoomImpl = null;
+let trainingLook = null;
 let hiNehmDemo = null;
 let trainingRoom = null;
 function ensureRoom(name) {
@@ -541,6 +547,9 @@ const controller = createThirdPersonController({
   zonePortals,
   spiralStair: world.spiralStair,
   onZoneChange: (name, zone) => {
+    // Reset Training art before constructing or rendering the destination,
+    // even if the new room takes time to load or fails.
+    if (name !== 'training') trainingLook?.setActive(false);
     if(name!=='dock')falconSpell?.abort({restore:false});
     // A casca externa invisível escreve profundidade para ocultar a mansão do lado de fora.
     // Dentro dos cômodos, essa máscara deve ser desligada para não encobrir as paredes internas.

@@ -1,5 +1,7 @@
-// Ambient residents: lightweight articulated silhouettes, shared instanced geometry,
-// no extra models, lights, combat targets, colliders or per-character animation mixers.
+import { createImportedResidents } from './imported-house-residents.js?v=rocketbox-pilot-20261211a';
+
+// Ambient residents use shared instanced geometry as the fallback. The approved
+// library/hall pilot swaps only two named residents; no new combat/collider logic.
 // Keep age legible from the gameplay camera: each age has its own body plan,
 // not a uniformly scaled adult. Dimensions are local to the existing rig.
 const AGES = Object.freeze({
@@ -16,6 +18,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     ink:0x302b24, paper:0xe6cc95, bronze:0x876b43, clay:0x387c78
   };
   const p = palette;
+  const imported = createImportedResidents(THREE,isTouchDevice);
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench = (name,angle,skin,hair,clothes,age='adult',extras={}) => person(name,age,
@@ -38,7 +41,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       person('Salim','adult',-1.5,-17.4,-2.35,0,'read',0x976349,0x29221c,p.linen),
       person('Amina','teen',5.6,-17.4,2.8,Math.PI/2,'talk',0x73472e,0x211b17,p.olive,{hairStyle:'long'}),
       person('Rami','teen',6.85,-17.4,2.8,-Math.PI/2,'listen',0xd5a17d,0x573c28,p.ochre),
-      person('Lina','child',-5.7,-17.4,2.9,-.5,'walk',0xa66e4c,0x2e2119,p.teal,{hairStyle:'bun',path:.5})
+      // Keep the background slot's ordering stable for the established routines.
+      person('Sami','child',5.65,13.175,4.75,-.5,'walk',0xa66e4c,0x2e2119,p.teal,{path:.50,homeOverride:'hall'})
     ],
     training:[
       person('Tariq','teen',-30.1,16.875,-6.7,0,'spar',0x8b563b,0x241b18,p.indigo),
@@ -55,8 +59,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   // The library currently has no physical hall portal, so the unseen connection
   // is represented by a timed transit after traversing the actual library stair.
   // Samir remains in the mobile hall so the same seated vignette is readable.
-  const mobileOmit=new Set(['Omar','Lina','Farid','Layla','Nabil','Shabti de prática C']);
-  const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:zone})))
+  const mobileOmit=new Set(['Omar','Farid','Layla','Nabil','Shabti de prática C']);
+  const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:n.homeOverride||zone})))
     .filter(n=>!isTouchDevice||!mobileOmit.has(n.name));
   const residentIndex=new Map(roster.map((n,i)=>[n.name,{...n,phase:i*1.71}]));
   const routines={
@@ -145,6 +149,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const lines={read:'Estou estudando os hieróglifos. Cada palavra tem seu próprio poder.',talk:'A Casa está cheia de aprendizes hoje.',listen:'Depois do estudo, gosto de descansar um pouco.',sit:'Descansar também faz parte do treinamento.',spar:'A prova oficial começa no quadro da aula.',observe:'Estou observando a técnica dos magos antes de praticar.',walk:'Estou a caminho da minha próxima atividade.'};
   const residentLines={
     Mina:{read:'Estou seguindo os sinais com o dedo. Esse aqui parece uma coruja!'},
+    Sami:{walk:'Já estudei hoje. Agora vou encontrar o pessoal no salão.'},
     Samir:{sit:'A Maya estava me contando como foi o treino dela.'},
     Maya:{sit:'O Samir tem curiosidade sobre os shabtis. Estou contando como foi meu primeiro treino.'},
     Tariq:{spar:'Estou treinando com o shabti. Na sua prova, o pátio fica livre para você.'},
@@ -165,10 +170,12 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   function drawRoom(room,time,player) {
     const {batches}=room;
     const counts={round:0,tube:0,taper:0,box:0};
+    imported.begin();
     visibleCount=0;
     for(let i=0;i<room.people.length;i++){
       const n=room.people[i], phase=residentIndex.get(n.name).phase;
-      if(player && Math.hypot(n.x-player.x,n.z-player.z)>27) continue;
+      const distance=player?Math.hypot(n.x-player.x,n.z-player.z):0;
+      if(distance>27)continue;
       visibleCount++;
       const child=n.age==='child', teen=n.age==='teen', sh=n.age==='shabti';
       const rig=AGES[n.age]||AGES.adult, h=rig.scale;
@@ -218,6 +225,20 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         const len=axis.length(); if(len<.001)return;
         localQ.setFromUnitVectors(up,axis.multiplyScalar(1/len));
         part('taper',c,(a[0]+b[0])/2,(a[1]+b[1])/2,(a[2]+b[2])/2,r,len+.018,tip,localQ);
+      }
+      function stampScroll(){
+        const scrollY=hip+.30;
+        localQ.setFromAxisAngle(new THREE.Vector3(1,0,0),-.65);
+        part('box',p.paper,0,scrollY+.012,.365,.34,.20,.016,localQ);
+        for(const s of [-1,1]) part('tube',0xc3a16a,s*.17,scrollY+.012,.365,.024,.23,.024,localQ);
+        for(let j=0;j<4;j++)part('box',p.ink,-.015,scrollY+.065-j*.028,.381+j*.02,.18-(j%2)*.034,.006,.005);
+      }
+      if(imported.draw(room,n,{
+        x:originX,y:originY,z:originZ,yaw,time:t,distance,
+        paperY:(hip+.322)*h,paperZ:.382*h
+      })){
+        if(reading)stampScroll(); // The original readable prop follows the original room pose.
+        continue;
       }
       // Sculpted overlapping volumes, layered cloth, belt, collar and cuffs.
       orb(body,0,hip+.13*torsoRatio,0,.183*width,.19*torsoRatio,.116);
@@ -318,14 +339,9 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
           orb(p.gold,hand[0],hand[1],hand[2]+.14,.038,.038,.027);
         }
       }
-      if(reading){
-        const scrollY=hip+.30;
-        localQ.setFromAxisAngle(new THREE.Vector3(1,0,0),-.65);
-        part('box',p.paper,0,scrollY+.012,.365,.34,.20,.016,localQ);
-        for(const s of [-1,1]) part('tube',0xc3a16a,s*.17,scrollY+.012,.365,.024,.23,.024,localQ);
-        for(let j=0;j<4;j++)part('box',p.ink,-.015,scrollY+.065-j*.028,.381+j*.02,.18-(j%2)*.034,.006,.005);
-      }
+      if(reading)stampScroll();
     }
+    imported.endFrame();
     for(const [key,mesh] of Object.entries(batches)){
       mesh.count=Math.min(counts[key],mesh.instanceMatrix.count);
       mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
@@ -335,7 +351,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const room=rooms.get(name);
     const allowed=!!room && !(name==='training' && (trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive));
     for(const [key,r] of rooms)r.group.visible=key===name&&allowed;
-    if(!allowed){currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
+    if(!allowed){imported.begin();imported.endFrame();currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
     if(!wasAllowed || activeName!==name || time-lastTick>=1/(isTouchDevice?12:20)){
       room.people=roster.map(n=>sample(n,time)).filter(n=>n&&n.zone===name);
       currentResidents.clear();
@@ -351,5 +367,5 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
     activeName=name;wasAllowed=true;
   }
-  return {ensure,update,getStatus:()=>({room:activeName,visible:visibleCount,loadedRooms:rooms.size,scheduledResidents:plans.size,activities: [...currentResidents.values()].map(n=>({name:n.name,activity:n.activity}))})};
+  return {ensure,update,getStatus:()=>({room:activeName,visible:visibleCount,loadedRooms:rooms.size,scheduledResidents:plans.size,imported:imported.status(),activities: [...currentResidents.values()].map(n=>({name:n.name,activity:n.activity}))})};
 }

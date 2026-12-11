@@ -566,7 +566,10 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   }
 
   function makeRail(offset, height) {
-    const points = stairPathPoints.map((p) => {
+    // Leave the first 1.6 m open on the outer rail where the hall stair meets
+    // this existing landing; both the upper entry and lower exit stay walkable.
+    const railPath = offset>0?stairPathPoints.slice(3):stairPathPoints;
+    const points = railPath.map((p) => {
       const radialX = p.x / stairRadius;
       const radialZ = (p.z - centerZ) / stairRadius;
       return new THREE.Vector3(
@@ -580,8 +583,8 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     rail.name = 'corrimão curvo de bronze da biblioteca';
     rail.castShadow = true;
     scene.add(rail);
-    for (let i = 0; i < stairPathPoints.length; i += 5) {
-      const p = stairPathPoints[i];
+    for (let i = 0; i < railPath.length; i += 5) {
+      const p = railPath[i];
       const radialX = p.x / stairRadius;
       const radialZ = (p.z - centerZ) / stairRadius;
       const post = new THREE.Mesh(

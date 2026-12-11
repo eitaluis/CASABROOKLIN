@@ -164,8 +164,7 @@ export function buildTrainingRoom({
     if (openingBottom > yMin) addBox(name + ' peitoril', [x, (yMin + openingBottom) / 2, holeCenter], [thickness, openingBottom - yMin, holeWidth], material, true, false);
     if (openingTop < yMax) addBox(name + ' verga', [x, (openingTop + yMax) / 2, holeCenter], [thickness, yMax - openingTop, holeWidth], material, true, false);
   }
-  rebuildSideWall('parede do salão com portal de treinamento', -14.2, 0.55, -10.5, 9.5, 12.85, 28.35, centerZ, 4.5, floorY, floorY + 3.75, limestone);
-  rebuildSideWall('fachada oeste recortada', -15.6, 0.85, -12.0, 11.0, 12.65, 30.25, centerZ, 4.5, floorY, floorY + 3.75, limestone);
+  rebuildSideWall('fachada oeste recortada', -15.6, 0.85, -12.0, 11.0, floorY, floorY + 3.75, centerZ, 4.5, floorY, floorY + 3.75, limestone);
 
   // Piso elevado e passarela: ambos entram no mesmo sistema de superfícies do personagem.
   const floor = addBox('piso de madeira da sala de treinamento', [centerX, floorY - 0.225, centerZ], [roomWidth, 0.45, roomLength],

@@ -15,9 +15,11 @@ import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, wa
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
-import { buildLibrary } from './library.js?v=library-mobile-niches-20261211a';
-import { buildGrandSalon } from './grand-salon.js?v=grand-salon-light-entry-20261211a';
-import { buildTrainingRoom } from './training-room.js?v=training-shabti-repair-20261211a';
+import { buildLibrary } from './library.js?v=physical-house-routes-20261211a';
+import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
+import { buildLibraryApproach } from './library-approach.js?v=physical-house-routes-20261211a';
+import { buildGrandSalon } from './grand-salon.js?v=grand-salon-walkways-20261211a';
+import { buildTrainingRoom } from './training-room.js?v=training-walkways-20261211a';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
@@ -29,7 +31,7 @@ import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-satchel-surface-20261211a';
-import { createThirdPersonController } from './third-person.js?v=camera-horus-c-20261211a';
+import { createThirdPersonController } from './third-person.js?v=walking-portals-20261211a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -180,7 +182,10 @@ portalRoot.name = 'BrooklynRoom:shared-training-portal';
 for (const child of [...magicalInteriorGroup.children]) {
   roomRoots[child.position.y < -3 ? 'library' : 'hall'].add(child);
 }
-magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot);
+const libraryApproachRoot=new THREE.Group();
+libraryApproachRoot.name='BrooklynRoom:stair-to-library';
+libraryApproachRoot.visible=false;
+magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot, libraryApproachRoot);
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
@@ -226,10 +231,11 @@ function activateRoom(name) {
     trainingLook.setActive(true);
   }
   activeRoomName = name;
-  waterfrontEnvironment.visible = name !== 'library' && name !== 'training';
+  waterfrontEnvironment.visible = !['library','training','archive'].includes(name);
   for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
   if(lightHall)for(const item of hallWindowDetail) item.node.layers.mask=name==='hall'?(item.mask&~1):item.mask;
   portalRoot.visible = name === 'hall' || name === 'training';
+  libraryApproachRoot.visible = ['hall','archive','library'].includes(name);
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
   renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
   const tierChanged = mobileResolution?.setTrainingFocus(name === 'training');
@@ -268,12 +274,19 @@ if(manhattanDistrict)document.getElementById('manhattanCredits').hidden=false;
 const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
 const zonePortals = [
-  { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15 },
-  { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, rangeMin:-2.15, rangeMax:2.15 },
-  // Portal da sala de treinamento é conhecido desde o início; a geometria da sala continua lazy.
-  { from:'hall', to:'training', axis:'x', direction:'lt', threshold:-15.45, rangeMin:-2.8, rangeMax:1.8 },
-  { from:'training', to:'hall', axis:'x', direction:'gt', threshold:-14.05, rangeMin:-2.8, rangeMax:1.8 }
+  { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85 },
+  { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85 },
+  { from:'hall', to:'training', axis:'x', direction:'lt', threshold:-15.45, rangeMin:-.58, rangeMax:.58, minY:16.55, maxY:17.38 },
+  { from:'training', to:'hall', axis:'x', direction:'gt', threshold:-14.05, rangeMin:-.58, rangeMax:.58, minY:16.55, maxY:17.38 },
+  { from:'hall', to:'bedroom', axis:'x', direction:'gt', threshold:18.43, rangeMin:-.58, rangeMax:.58, minY:20.3, maxY:21.13 },
+  { from:'bedroom', to:'hall', axis:'x', direction:'lt', threshold:18.32, rangeMin:-.58, rangeMax:.58, minY:20.3, maxY:21.13 },
+  { from:'hall', to:'archive', axis:'z', direction:'lt', threshold:-12.52, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'hall', axis:'z', direction:'gt', threshold:-12.24, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'library', axis:'x', direction:'lt', threshold:10.94, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 },
+  { from:'library', to:'archive', axis:'x', direction:'gt', threshold:11.21, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 }
 ];
+zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[8.45,13.175,-14],yaw:0,bounds:[6.3,22.1,-24.1,1.4],base:13.175};
+let libraryApproachBuilt=false;
 
 // O controlador valida zones[to] antes de trocar de ambiente. A geometria da sala
 // continua lazy, mas o destino precisa existir para o portal e o menu de navegação.
@@ -303,6 +316,12 @@ function ensureRoom(name) {
     }
     interiorDetailsBuilt = true;
   }
+  if (['hall','archive','library'].includes(name) && !libraryApproachBuilt) {
+    buildLibraryApproach({THREE,scene:libraryApproachRoot,limestone,colliders,groundSurfaces,walkableCurves});
+    addRoomPlaque(THREE,libraryApproachRoot,'BIBLIOTECA  ↓',{x:8.45,y:15.82,z:-12.49});
+    addRoomPlaque(THREE,libraryApproachRoot,'GRANDE SALÃO  ↑',{x:12.32,y:-4.55,z:-.5,yaw:-Math.PI/2});
+    libraryApproachBuilt=true;
+  }
   if (name === 'library' && !libraryScene) {
     libraryScene = buildLibrary({ THREE, scene:roomRoots.library, interactables, colliders, limestone, camera, mobileBackdropLod:isTouchDevice });
     walkableCurves.push(...(libraryScene.stairPaths || []));
@@ -311,6 +330,8 @@ function ensureRoom(name) {
     grandSalon = buildGrandSalon({
       THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, lightHall, colliders, interactables, groundSurfaces
     });
+    addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-14.13,y:19.56,z:0,yaw:Math.PI/2,width:1.85});
+    addRoomPlaque(THREE,roomRoots.hall,'QUARTO DE CARTER',{x:14.13,y:23.31,z:0,yaw:-Math.PI/2,width:1.85});
     fireLight = grandSalon.fireLight;
     stairRamps.push(...(grandSalon.stairRamps || []));
     walkablePlatforms.push(...(grandSalon.walkablePlatforms || []));
@@ -320,6 +341,9 @@ function ensureRoom(name) {
       THREE, scene:roomRoots.bedroom, renderer, isTouchDevice,
       colliders, groundSurfaces, interactables, floorY:zones.bedroom.base
     });
+    const [minX,maxX,minZ,maxZ]=zones.bedroom.bounds;
+    walkablePlatforms.push({minX,maxX,minZ,maxZ,height:zones.bedroom.base});
+    addRoomPlaque(THREE,roomRoots.bedroom,'GRANDE SALÃO',{x:18.49,y:23.31,z:0,yaw:Math.PI/2});
   }
   if (name === 'training' && !trainingRoomImpl) {
     trainingRoomImpl = buildTrainingRoom({
@@ -333,6 +357,7 @@ function ensureRoom(name) {
       spendRepairEnergy:playerVitals.spendEnergy,
       repairLineOfSight:(a,b)=>repairLineClear(a,b,colliders)
     });
+    addRoomPlaque(THREE,roomRoots.training,'GRANDE SALÃO',{x:-15.79,y:19.88,z:-.5,yaw:-Math.PI/2});
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
     // Separate inert demonstration: no registration in class warriors, target
     // lists, AI, colliders, shabti count or score. Duel is not installed in

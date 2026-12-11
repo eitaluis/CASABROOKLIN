@@ -466,6 +466,24 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
         addBoxCollider(colliders,side*wallX,(lo+hi)/2,z,.55,h,1.9);
       }
       levels.forEach(floorY=>{
+        // Two former blind bays are the continuous passages on their own floors.
+        const through=z===0&&(side<0?floorY===levels[0]:floorY===levels[1]);
+        if(through){
+          const inner=12.4,outer=side<0?16.5:18.5,depth=1.84;
+          const passage=new THREE.Mesh(new THREE.BoxGeometry(outer-inner,.22,depth),stone);
+          passage.name=side<0?'Passagem para a Sala de Treinamento':'Passagem para o Quarto de Carter';
+          passage.position.set(side*(inner+outer)/2,floorY-.11,z);
+          passage.receiveShadow=true;scene.add(passage);groundSurfaces?.push(passage);
+          platforms.push({minX:side<0?-outer:inner,maxX:side<0?-inner:outer,minZ:-depth/2,maxZ:depth/2,height:floorY});
+          // Low physical parapets keep the connector continuous with the stone gallery.
+          for(const end of [-1,1]){
+            const rail=new THREE.Mesh(new THREE.BoxGeometry(outer-14.2,.82,.14),stone);
+            rail.position.set(side*(14.2+outer)/2,floorY+.41,end*(depth/2+.07));
+            scene.add(rail);
+            addBoxCollider(colliders,rail.position.x,rail.position.y,rail.position.z,outer-14.2,.82,.14);
+          }
+          return;
+        }
         const roomX=side*16.08,roomWidth=3.55,roomDepth=4.35,roomHeight=3.28;
         const floor=new THREE.Mesh(new RoundedBoxGeometry(roomWidth,.22,roomDepth,8,.045),stone);
         floor.name='piso de calcário da sala lateral da galeria';
@@ -577,8 +595,10 @@ function addGalleryWalkways(scene,stone,groundSurfaces) {
       slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
       groundSurfaces?.push(slab);
       platforms.push({
-        minX:p.x-p.w/2+.05,maxX:p.x+p.w/2-.05,
-        minZ:p.z-p.d/2+.05,maxZ:p.z+p.d/2-.05,height:floorY
+        // The slabs meet edge-to-edge. Keep a 2 cm seam overlap in the
+        // walk mesh so the controller cannot drop to the floor below.
+        minX:p.x-p.w/2-.02,maxX:p.x+p.w/2+.02,
+        minZ:p.z-p.d/2-.02,maxZ:p.z+p.d/2+.02,height:floorY
       });
     }
   }

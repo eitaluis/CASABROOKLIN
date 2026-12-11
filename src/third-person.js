@@ -60,7 +60,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       Math.abs(x - item.centerX) <= item.width * 0.5 &&
       currentY >= item.bottomY - 0.35 && currentY <= item.topY + 0.35 &&
       z >= Math.min(item.startZ, item.endZ) &&
-      z <= Math.max(item.startZ, item.endZ)
+      z <= Math.max(item.startZ, item.endZ) &&
+      // A gallery landing can run alongside a different flight at the same X/Z.
+      // Join only the adjacent tread, not a ramp that would snap Carter upstairs.
+      Math.abs(currentY-(item.bottomY+(item.topY-item.bottomY)*
+        THREE.MathUtils.clamp((z-item.startZ)/(item.endZ-item.startZ),0,1)))<=.46
     );
     // Adjacent flights meet on the same landing. When two ramps overlap in X/Z,
     // use the player's travel direction to select the flight that is being entered.
@@ -137,7 +141,9 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         const height = a.y + (b.y - a.y) * t;
         const verticalDifference = Math.abs(height - currentY);
         if (verticalDifference > (curve.maxSnapHeight || 1.3)) continue;
-        const score = verticalDifference * 1.8 + distance;
+        const score = curve.followCenterline
+          ? distance*3+verticalDifference*.9
+          : verticalDifference*1.8+distance;
         if (!closestCurve || score < closestCurve.score) closestCurve = { height, distance, score };
       }
     }
@@ -577,6 +583,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     // Os limiares só são avaliados dentro da faixa aberta do portal correspondente.
     for (const portal of zonePortals) {
       if (zoneName !== portal.from) continue;
+      if ((portal.minY!=null&&p.y<portal.minY)||(portal.maxY!=null&&p.y>portal.maxY)) continue;
       const axisValue = p[portal.axis];
       const transverseValue = portal.axis === 'x' ? p.z : p.x;
       const inOpening = transverseValue >= portal.rangeMin && transverseValue <= portal.rangeMax;

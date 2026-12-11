@@ -3,6 +3,7 @@
 const PILOT = {
   Yasmin:{room:'library',file:'yasmin.glb',height:1.20},
   Layla:{room:'training',file:'layla.glb',height:1.51},
+  Maya:{room:'hall',file:'maya.glb',height:1.68},
   Mina:{room:'library',file:'mina.glb',height:1.22},
   Sami:{room:'hall',file:'child-02.glb',height:1.25},
   Nour:{room:'library',file:'nour.glb',height:1.51},
@@ -20,7 +21,7 @@ const RIG = {
 };
 const keyOf=name=>name.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 
-export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory} = {}){
+export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true} = {}){
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
   let inFlight=false, loader=null;
@@ -69,7 +70,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           loader=new GLTFLoader();
         }
       }
-      const url=new URL('../assets/models/house-npcs/'+spec.file+(name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
+      const url=new URL('../assets/models/house-npcs/'+spec.file+(name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':name==='Maya'?'?v=maya-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
       let response;
       try { response=await load(url); }
       catch(error) { transient=true; throw error; }
@@ -142,13 +143,13 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     group.worldToLocal(p);
     aim(group,foot,toe,p.x,p.y-.015,p.z+.10);
   }
-  function seatedLeg(group,hip,knee,ankle,localFloor){
+  function seatedLeg(group,hip,knee,ankle,localFloor,reachForward=.37){
     hip.getWorldPosition(hipPoint);group.worldToLocal(hipPoint);
     knee.getWorldPosition(kneePoint);group.worldToLocal(kneePoint);
     ankle.getWorldPosition(anklePoint);group.worldToLocal(anklePoint);
     const l1=hipPoint.distanceTo(kneePoint),l2=kneePoint.distanceTo(anklePoint);
     if(l1<.01||l2<.01)return;
-    target.set(hipPoint.x,localFloor+.075,hipPoint.z+.37);
+    target.set(hipPoint.x,localFloor+.075,hipPoint.z+reachForward);
     line.subVectors(target,hipPoint);
     const distance=Math.max(Math.abs(l1-l2)+.001,Math.min(l1+l2-.001,line.length()));
     line.normalize();
@@ -196,13 +197,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(!spec||spec.room!==n.zone||!['read','walk','listen','talk','sit'].includes(n.activity))return false;
     if(n.name==='Layla'&&isTouchDevice)return false;
     const distance=pose.distance;
-    if(distance>(isTouchDevice?13:17))return false;
+    if(distance>(isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
     let entry=entries.get(n.name);
     if(!entry){
       entry={state:'idle',seen:false};
       entries.set(n.name,entry);
     }
-    if(!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(n.name,entry);
+    const mayaRequestAllowed=!isTouchDevice||n.name!=='Maya'||Boolean(allowMobileMaya());
+    if(mayaRequestAllowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(n.name,entry);
     if(entry.state!=='ready')return false;
     entry.seen=true;
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
@@ -221,10 +223,11 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       group.updateWorldMatrix(true,true);
     }
     const localFloor=pose.y-.485-group.position.y;
+    const maya=sitting&&n.name==='Maya',pairedSeats=maya||pose.pairedMaya;
     for(const side of ['l','r']){
       const sign=side==='l'?1:-1,step=swing*sign;
       const knee=b[side+'Knee'],foot=b[side+'Foot'];
-      if(sitting)seatedLeg(group,b[side+'Hip'],knee,foot,localFloor);
+      if(sitting)seatedLeg(group,b[side+'Hip'],knee,foot,localFloor+(pairedSeats?.240:0),pairedSeats?.49:.37);
       else{
         knee.getWorldPosition(p);group.worldToLocal(p);
         const kneeY=p.y;
@@ -244,9 +247,9 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         if(side==='r')aim(group,elbow,hand,-.067+.137*trace,pose.paperY+line*.645,pose.paperZ-line*.490);
         else aim(group,elbow,hand,.127,pose.paperY-.015,pose.paperZ-.004);
       }else if(sitting){
-        const gesture=side==='r'?Math.pow(.5+.5*Math.sin(t*1.22),3)*h*.12:0;
+        const gesture=side==='r'?(pairedSeats?Math.pow(pose.speaking||0,3):Math.pow(.5+.5*Math.sin(t*1.22),3))*h*.12:0;
         aim(group,b[side+'Upper'],elbow,sign*.185,h*.66+gesture*.45,.11);
-        aim(group,elbow,hand,sign*.12,h*.56+gesture,.28+gesture*.25);
+        aim(group,elbow,hand,sign*.12,h*(pairedSeats?.68:.56)+gesture,(pairedSeats?.145:.28)+gesture*.25);
       }else{
         const gesture=talk&&side==='r'?(layla?(pose.turnCue||0)*.34:(.5+.5*Math.sin(phase))*h*.13):0;
         aim(group,b[side+'Upper'],elbow,sign*.155,h*.67+gesture*.25,-step*.055);
@@ -267,6 +270,13 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(b.head&&layla){
       entry.contact={turn:pose.turnCue||0};
       headQ.setFromAxisAngle(axisY,.35*(pose.turnCue||0));
+      b.head.getWorldQuaternion(worldQ);b.head.parent.getWorldQuaternion(parentQ);
+      b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
+    }
+    if(b.head&&maya){
+      entry.contact={speaking:pose.speaking||0,look:-.22-(pose.speaking||0)*.22,
+        ankles:[b.lFoot.getWorldPosition(p).y,b.rFoot.getWorldPosition(p).y]};
+      headQ.setFromAxisAngle(axisY,-.22-(pose.speaking||0)*.22);
       b.head.getWorldQuaternion(worldQ);b.head.parent.getWorldQuaternion(parentQ);
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
     }

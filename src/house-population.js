@@ -1,8 +1,9 @@
 import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
+import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a';
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=layla-routine-20261211a';
+import { createImportedResidents } from './imported-house-residents.js?v=brooklyn-rotinas-salao-20261211a';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -15,18 +16,18 @@ const AGES = Object.freeze({
   shabti:{scale:1.05,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
 });
 
-export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [] }) {
+export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya }) {
   const palette = {
     linen:0xd9c8a7, indigo:0x30475d, teal:0x366c68, ochre:0xb58b50,
     plum:0x704d58, olive:0x6a7253, charcoal:0x373c40, gold:0xbc975a,
     ink:0x302b24, paper:0xe6cc95, bronze:0x876b43, clay:0x387c78
   };
   const p = palette;
-  const imported = createImportedResidents(THREE,isTouchDevice);
+  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench = (name,angle,skin,hair,clothes,age='adult',extras={}) => person(name,age,
-    Math.sin(angle)*3.34,13.66,-.5+Math.cos(angle)*3.34,angle+Math.PI,'sit',skin,hair,clothes,extras);
+    Math.sin(angle)*(extras.seatPartner?2.90:3.34),13.66,-.5+Math.cos(angle)*(extras.seatPartner?2.90:3.34),angle+Math.PI,'sit',skin,hair,clothes,extras);
   const specs = {
     hall:[
       bench('Nadia',.84,0x8b573b,0x211c1a,p.teal),
@@ -162,7 +163,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   }
   const currentResidents=new Map();
   const minaStudy=createResidentStudy();
-  let minaCue=null;
+  let minaCue=null, pairedReply=null, roomTime=0;
 
   const lines={read:'Estou estudando os hieróglifos. Cada palavra tem seu próprio poder.',talk:'A Casa está cheia de aprendizes hoje.',listen:'Depois do estudo, gosto de descansar um pouco.',sit:'Descansar também faz parte do treinamento.',spar:'A prova oficial começa no quadro da aula.',observe:'Estou observando a técnica dos magos antes de praticar.',walk:'Estou a caminho da minha próxima atividade.'};
   const residentLines={
@@ -185,6 +186,12 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         if(npc.name==='Layla'&&activity==='talk'){
           const cue=turnAnnouncement(practiceActors.get('Tariq')?.frame);
           return cue>.18?'Layla: O Tariq acabou. Quem é o próximo?':'Layla: Repara na guarda do Tariq. Depois a gente troca de turno.';
+        }
+        if(activity==='sit'&&activeName==='hall'&&['Maya','Samir'].includes(npc.name)){
+          pairedReply={speaker:npc.name,start:roomTime};
+          return npc.name==='Maya'
+           ?'Maya: Samir, segura a guarda até o shabti terminar o ataque. A abertura vem depois.'
+           :'Samir: Então eu não preciso recuar logo no primeiro golpe. Entendi.';
         }
         if(npc.name==='Mina'&&activity==='read')return 'Mina: '+minaStudy.speak();
         return npc.name+': '+(residentLines[npc.name]?.[activity]||lines[activity]||'Até logo!');
@@ -217,7 +224,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       const dx=walking&&!n.travel?Math.sin(walkOrbit)*(n.path||.6):Math.sin(n.yaw)*move;
       const dz=walking&&!n.travel?Math.cos(walkOrbit)*.36:Math.cos(n.yaw)*move;
       let yaw=walking&&!n.travel?Math.atan2(Math.cos(walkOrbit)*(n.path||.6),-Math.sin(walkOrbit)*.36):n.yaw;
-      const conversationalBeat=.5+.5*Math.sin(time*1.22);
+      const conversationalBeat=conversationBeat(time,pairedReply);
       const speaking=partner?(teen?conversationalBeat:1-conversationalBeat):0;
       if(partner){
         const toPartner=Math.atan2(partner.x-n.x,partner.z-n.z);
@@ -296,7 +303,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       }
       if(imported.draw(room,n,{
         x:originX,y:originY,z:originZ,yaw,time:t,distance,
-        paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0
+        paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
         continue;
@@ -418,6 +425,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
   }
   function update(name,time,player,trainingStatus){
+    roomTime=time;
+    if(name!=='hall') pairedReply=null;
     const room=rooms.get(name);
     if(!yasminFirstIndoorChosen&&room&&(name==='library'||name==='training')){
       const plan=plans.get('Yasmin');

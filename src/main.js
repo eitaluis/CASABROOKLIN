@@ -4,7 +4,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vertical-approved-20261211a';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=layla-routine-20261211a';
+import { createHousePopulation } from './house-population.js?v=brooklyn-rotinas-salao-20261211a';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=training-bridge-20261211a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';
@@ -178,7 +178,10 @@ magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot);
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
-const housePopulation = createHousePopulation({ THREE, roomRoots, isTouchDevice, interactables });
+const housePopulation = createHousePopulation({
+  THREE,roomRoots,isTouchDevice,interactables,
+  allowMobileMaya:()=>!graphicsDegraded&&(mobileResolution?.tier==='balanced'||mobileResolution?.tier==='sharp')
+});
 let revealCameraCue=()=>{};
 let mansionPerceived=false;
 const exterior = buildExterior({

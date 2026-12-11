@@ -3,6 +3,17 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "brooklyn-npc-maya-ara",
+      "source": "https://ara3dgen.com/app/#preset=The%20Gallery%20Owner",
+      "author": "Ara 0.28.0 / MakeHuman CC0 character data",
+      "localPath": "assets/models/house-npcs/maya.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "runtimeImported": true,
+      "version": "The Gallery Owner adapted, 7800 tris, 494000 B",
+      "role": "Maya scoped existing room routine"
+    },
+    {
       "id": "brooklyn-npc-layla-ara",
       "source": "https://ara3dgen.com/app/#preset=The%20Schoolgirl",
       "author": "Ara 0.28.0 / MakeHuman CC0 character data",

@@ -1,15 +1,19 @@
 name: Validate CASABROOKLIN runtime
 
 on:
-  pull_request:
+  push:
+    branches: [main]
     paths:
-      - "src/main.js"
-      - "src/inventory.js"
-      - "src/staff-leopard.js"
+      - "src/**"
       - "index.html"
       - "assets/manifest.json"
       - ".github/workflows/validate-runtime.yml"
-      - ".github/workflows/vendor-leopard-model.yml"
+  pull_request:
+    paths:
+      - "src/**"
+      - "index.html"
+      - "assets/manifest.json"
+      - ".github/workflows/validate-runtime.yml"
 
 permissions:
   contents: read
@@ -18,7 +22,7 @@ jobs:
   validate-runtime:
     runs-on: ubuntu-latest
     steps:
-      - name: Check out pull request
+      - name: Check out release sources
         uses: actions/checkout@v4
 
       - name: Set up Node.js
@@ -26,19 +30,32 @@ jobs:
         with:
           node-version: 22
 
-      - name: Syntax-check changed runtime modules
+      - name: Syntax-check every runtime module
         run: |
-          node --check src/main.js
-          node --check src/inventory.js
-          node --check src/staff-leopard.js
+          while IFS= read -r -d '' module; do
+            echo "Checking ${module}"
+            node --input-type=module --check < "${module}"
+          done < <(find src -type f -name '*.js' -print0)
 
-      - name: Validate manifest JSON
-        run: node -e "JSON.parse(require('node:fs').readFileSync('assets/manifest.json', 'utf8'))"
-
-      - name: Verify cache-busting references
+      - name: Verify launcher, manifest and versioned entry points
         run: |
-          grep -Fq "inventory.js?v=leopard-outdoor-use-gate-20261128a" src/main.js
-          grep -Fq "staff-leopard.js?v=leopard-local-glb-20261128a" src/main.js
-          grep -Fq "./assets/models/leopard-vinish.glb?v=casabrooklin-leopard-20261128a" src/staff-leopard.js
-          ! grep -Eq "https://(vinish-models.pages.dev|models.vinish.dev)/big-cats/leopard.glb" src/staff-leopard.js
-          grep -Fq "src/main.js?v=leopard-local-hosting-20261128a" index.html
+          node --input-type=module <<'JS'
+          import assert from 'node:assert/strict';
+          import { readFileSync } from 'node:fs';
+          import { spawnSync } from 'node:child_process';
+          const read = file => readFileSync(file, 'utf8');
+          const html = read('index.html');
+          const main = read('src/main.js');
+          for (const [, script] of html.matchAll(/<script>([\s\S]*?)<\/script>/g)) {
+            const check = spawnSync(process.execPath, ['--check'], {input: script, encoding: 'utf8'});
+            assert.equal(check.status, 0, check.stderr);
+          }
+          assert.match(html, /import\('\.\/src\/main\.js\?v=[\w.-]+'\)/);
+          for (const name of ['inventory', 'staff-leopard', 'training-room', 'house-population']) {
+            assert.match(main, new RegExp("\\./" + name + "\\.js\\?v=[\\w.-]+"));
+          }
+          const leopard = read('src/staff-leopard.js');
+          assert.match(leopard, /assets\/models\/leopard-vinish\.glb\?v=[\w.-]+/);
+          assert.doesNotMatch(leopard, /https:\/\/(vinish-models\.pages\.dev|models\.vinish\.dev)\/big-cats\/leopard\.glb/);
+          JSON.parse(read('assets/manifest.json'));
+          JS

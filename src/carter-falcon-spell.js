@@ -1,3 +1,4 @@
+import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=peregrine-vertical-approved-20261211a';
 import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-camera-steering-20261211a';
@@ -90,7 +91,9 @@ export function createCarterFalconSpell({
   loadBird=null
 }) {
   const loader = new GLTFLoader();
-  let actor=null,mixer=null,actions=null,running=null;
+  let actor=null,mixer=null,actions=null,running=null,verticalPose=null;
+  const verticalMotion=createPeregrineVerticalEnvelope();
+  let verticalWeights={climb:0,dive:0,recovery:0,clock:0};
   let busy=null,loadState='unloaded',disposed=false,owned=false;
   let phaseName='human', phaseTime=0, home=null, savedVisibility=true, wasCameraFlying=false;
   const shell=new THREE.Group();
@@ -146,6 +149,7 @@ export function createCarterFalconSpell({
         actor=working;
         working=null;
         mixer=new THREE.AnimationMixer(actor);
+        verticalPose=bindPeregrineVerticalPose(THREE,actor);
         actions={};
         for(const action of ['fly','glide','land'])actions[action]=mixer.clipAction(clips.get(action));
         for(const node of [actor])installReveal(THREE,node,birdReveal);
@@ -203,6 +207,8 @@ export function createCarterFalconSpell({
     humanReveal.value=1;
     birdReveal.value=0;
     shell.visible=false;
+    verticalPose?.restore();
+    if(verticalPose)verticalWeights=verticalMotion.update(0,{phase:'human'});
     mixer?.stopAllAction();
     running=null;
     if(owned){owned=false;releaseControls();}
@@ -259,7 +265,9 @@ export function createCarterFalconSpell({
       shell.visible=true;
       shell.position.set(state.position.x,state.position.y,state.position.z);
       const modelRotation=peregrineModelEuler(state);
-      shell.rotation.set(modelRotation.x,modelRotation.y,modelRotation.z,'YXZ');
+      if(verticalPose)verticalWeights=verticalMotion.update(dt,state);
+      const expression=verticalWeights.dive*.19-verticalWeights.climb*.09;
+      shell.rotation.set(modelRotation.x+expression,modelRotation.y,modelRotation.z,'YXZ');
       if(!wasCameraFlying)cameraAnchor.copy(shell.position);
       if(state.phase==='reverting') {
         character.model.visible=true;
@@ -271,7 +279,9 @@ export function createCarterFalconSpell({
         birdReveal.value=Math.min(1,birdReveal.value+dt*5.4);
         playBird(state.phase==='landing'?'land':state.wingMotion==='glide'?'glide':'fly');
       }
+      verticalPose?.restore();
       mixer?.update(dt);
+      if(state.phase==='flight')verticalPose?.apply(verticalWeights);
       const viewYaw=Number.isFinite(input.cameraYaw)?input.cameraYaw:state.yaw;
       const viewPitch=finite(input.cameraPitch);
       const forwardX=-Math.sin(viewYaw),forwardZ=-Math.cos(viewYaw);
@@ -303,6 +313,7 @@ export function createCarterFalconSpell({
     get phase(){return flight.snapshot().phase;},
     get loadState(){return loadState;},
     getFlightState(){return flight.snapshot();},
+    getVerticalPresentation(){return {...verticalWeights};},
     dispose(){disposed=true;abort();motes.dispose();mixer?.stopAllAction();disposeActor(actor);scene.remove(shell);}
   };
 }

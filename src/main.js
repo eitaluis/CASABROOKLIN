@@ -1,13 +1,14 @@
 import * as THREE from 'three';
 import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-camera-steering-20261211a';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vertical-approved-20261211a';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=npc-network-retry-20261211a-npc-stage-v1';
 import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
 import { buildExterior } from './exterior.js?v=training-bridge-20261211a';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';
+import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=williamsburg-flight-sector-20261211a';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
@@ -20,7 +21,7 @@ import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=boat-carter-camera-20261211a';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=williamsburg-flight-host-20261211a';
 import { createMagicSystem } from './magic-system.js?v=hi-nehm-20261211a';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-falcon-poses-ndah-snap-20261211a';
@@ -187,7 +188,6 @@ const exterior = buildExterior({
 const waterfrontEnvironment = buildWaterfrontEnvironment({
   THREE, scene, isTouchDevice, brickTexture: brick
 });
-const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   zone: activeRoomName,
@@ -233,9 +233,16 @@ const walkablePlatforms = [
   { minX: -14.4, maxX: 14.4, minZ: -10.4, maxZ: 9.7, height: 13.175 }
 ];
 // Opt-in staging pilot, sharing the untouched exterior scene and controls.
-const williamsburgWalkPilot = new URLSearchParams(window.location.search).get('williamsburgPilot') === '1'
+const williamsburgQuery = new URLSearchParams(window.location.search);
+const wantWilliamsburgFlight = williamsburgQuery.get('williamsburgFlight') === '1';
+const williamsburgWalkPilot = wantWilliamsburgFlight || williamsburgQuery.get('williamsburgPilot') === '1'
   ? installWilliamsburgWalkPilot({ THREE, waterfront: waterfrontEnvironment, dock: zones.dock, walkablePlatforms })
   : null;
+const williamsburgFlight = wantWilliamsburgFlight && williamsburgWalkPilot
+  ? installWilliamsburgFlightSector({ THREE, waterfront:waterfrontEnvironment, walkPilot:williamsburgWalkPilot, walkablePlatforms })
+  : null;
+if(williamsburgFlight) zones.dock.walkingColliders.push(...williamsburgFlight.walkingObstacles);
+const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
 const zonePortals = [
   { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15 },
@@ -719,11 +726,13 @@ staffLeopard = createStaffLeopard({
 
 // Exterior-only pilot: the human can land on the existing dock, not on water
 // or a rooftop. A subsequent route can add explicit validated landing anchors.
-const falconVolume={minX:-27,maxX:91,minY:-.025,maxY:18,minZ:19,maxZ:56};
+const falconVolume=williamsburgFlight?.falconVolume??FALCON_BASE;
 const falconKeys=new Set(),freakAirKeys=new Set();
 const falconTouch=document.getElementById('falconCast');
 const falconPager=document.getElementById('falconAirControls');
 function falconPointClear(a,b,r=.43) {
+  if(williamsburgFlight&&(!clearWaterfrontFalcon(a,b,williamsburgFlight.obstacles,r)||
+    !clearWaterfrontFalcon(a,b,colliders,r))) return false;
   // Inflated swept AABB conservatively includes wing margin over a physics step.
   const lowX=Math.min(a.x,b.x)-r,highX=Math.max(a.x,b.x)+r;
   const lowZ=Math.min(a.z,b.z)-r,highZ=Math.max(a.z,b.z)+r;
@@ -732,6 +741,8 @@ function falconPointClear(a,b,r=.43) {
     highZ>c.minZ && lowY<c.maxY && highY>c.minY);
 }
 function falconSafeDock(p,zone){
+  if(williamsburgFlight)return waterfrontLanding(p,zone,williamsburgFlight.obstacles)&&
+    waterfrontLanding(p,zone,colliders);
   return zone==='dock'&&Math.abs(p.y)<=.08&&p.x>=-26&&p.x<=28&&p.z>=20&&p.z<=55&&falconPointClear(p,{...p,y:p.y+.95},.60);
 }
 function movementControlState(keys){
@@ -835,6 +846,7 @@ let lookingAtInspectedObject = false;
 let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,
+  riverBounds:williamsburgFlight?.carriageBounds, riverSolids:williamsburgFlight?.obstacles,
   canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive &&
     !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'
 });

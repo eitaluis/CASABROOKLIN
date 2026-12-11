@@ -1,7 +1,7 @@
 import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=boat-carter-camera-20261211a';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=boat-carter-camera-20261211a';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=williamsburg-flight-course-20261211a';
 
-export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true}) {
+export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[]}) {
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
   let flightObstacles=[];
@@ -18,14 +18,14 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     boatReady:()=>Boolean(boat.boat&&boat.towAnchors.length===2),
     readLaunch(){
       const rider=controller.getPosition();
-      return {rider,hull:MOORING,yaw:MOORING.yaw,zone:controller.zone,bounds:RIVER_BOUNDS,
+      return {rider,hull:MOORING,yaw:MOORING.yaw,zone:controller.zone,bounds:riverBounds,
         grounded:!controller.isAirborne&&atDryExit(rider)};
     },
     canReachExistingSeat(rider,assembly,zone) {
       return zone==='dock'&&atDryExit(rider)&&distanceToBoat(rider)<=8.35&&
         canBoardCarter()&&clearWalkingExit(WALKING_EXIT,colliders);
     },
-    sweepHullFreakAndTow: (from,to)=>sweepRiverAssembly(from,to,flightObstacles),
+    sweepHullFreakAndTow: (from,to)=>sweepRiverAssembly(from,to,flightObstacles,riverBounds),
     validateDockAndReturn: ({hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw),
     validateWalkingExit: (point,{hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw)&&clearWalkingExit(point,colliders),
     readExit:()=>WALKING_EXIT,
@@ -89,8 +89,12 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     if(!s.occupied){
       if(controller.zone!=='dock'||!atDryExit(controller.getPosition()))return 'Aproxime-se da margem pelo lado seco, junto ao cabeço de amarração.';
       if(!rigReady()){freak.prepareTow?.();return 'A canoa está atracada. Freak ainda não está pronto para rebocá-la.';}
-      flightObstacles=colliders.filter(c=>c.maxX>=31&&c.minX<=75&&c.maxZ>=15&&c.minZ<=85&&c.minY<=14);
-      if(!validateRiverCourse(flightObstacles))return 'Trecho obstruído. A canoa permanece atracada.';
+      flightObstacles=riverBounds===RIVER_BOUNDS
+        ? colliders.filter(c=>c.maxX>=31&&c.minX<=75&&c.maxZ>=15&&c.minZ<=85&&c.minY<=14)
+        : [...colliders,...riverSolids].filter(c=>c.maxX>=riverBounds.x[0]-1&&
+          c.minX<=riverBounds.x[1]+1&&c.maxZ>=riverBounds.z[0]-2&&c.minZ<=riverBounds.z[1]+2&&
+          c.minY<=(riverBounds.assemblyCeiling??14));
+      if(!validateRiverCourse(flightObstacles,riverBounds))return 'Trecho obstruído. A canoa permanece atracada.';
       return bridge.interact()?'Carter se acomoda na canoa. Interaja novamente para decolar.':'Não é seguro embarcar agora.';
     }
     if(s.phase==='boarded'){

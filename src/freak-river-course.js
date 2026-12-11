@@ -22,7 +22,7 @@ export function reachedWaypoint(pose, p) {
   return dist(pose.hull,p)<.035 && (!Number.isFinite(p.yaw)||Math.cos(pose.yaw-p.yaw)>.999);
 }
 
-function clearAssembly(a,candidates) {
+function clearAssembly(a,candidates,bounds) {
   const sin=Math.sin(a.yaw),cos=Math.cos(a.yaw);
   // Conservatively enclose the 7.4m canoe and the approved griffin's pulling position.
   const hullRX=Math.abs(sin)*3.83+Math.abs(cos)*1.04;
@@ -37,23 +37,23 @@ function clearAssembly(a,candidates) {
     boxes.push([{x:mix(towX,a.freak.x,t),y:mix(a.hull.y+.72,a.freak.y+1.2,t),z:mix(towZ,a.freak.z,t)},.36,-.22,.22,.36]);
   }
   for (const [p,rx,base,top,rz] of boxes) {
-    if (p.z-rz<17||p.z+rz>83||p.x+rx>74||p.y+top>13.7) return false;
+    if (p.z-rz<bounds.z[0]||p.z+rz>bounds.z[1]||p.x+rx>bounds.x[1]||p.y+top>(bounds.assemblyCeiling??13.7)) return false;
     // Bank and stone coping are avoided, not merely standing-character colliders.
     // A short footprint at the mooring stays over water, parallel to the shore.
-    if(p.x-rx<32.05&&p.y+base<2.55) return false;
+    if(p.x-rx<32.05&&(p.y+base<2.55||(bounds.waterOnly&&p.z+rz>58))) return false;
     if(candidates.some(c=>intersect(p,rx,base,top,rz,c))) return false;
   }
   return true;
 }
 
-export function sweepRiverAssembly(from,to,colliders) {
+export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS) {
   const yaw=Math.atan2(Math.sin(to.yaw-from.yaw),Math.cos(to.yaw-from.yaw));
   const n=Math.max(1,Math.ceil(Math.max(dist(from.hull,to.hull),dist(from.freak,to.freak),Math.abs(yaw)*7.5)/.37));
   for(let i=0;i<=n;i++){
     const t=i/n, a={};
     for(const part of ['hull','freak'])a[part]={x:mix(from[part].x,to[part].x,t),y:mix(from[part].y,to[part].y,t),z:mix(from[part].z,to[part].z,t)};
     a.yaw=from.yaw+yaw*t;
-    if(!clearAssembly(a,colliders))return false;
+    if(!clearAssembly(a,colliders,bounds))return false;
   }
   return true;
 }
@@ -78,15 +78,15 @@ export function clearWalkingExit(point, colliders) {
 
 // Validate the exact integrator and every turn before boarding; don't discover
 // a recurring obstruction for the first time with Carter already airborne.
-export function validateRiverCourse(colliders) {
+export function validateRiverCourse(colliders, bounds=RIVER_BOUNDS) {
   const core=createFreakCarriage({
     isReady:()=>true,
     canBoard:()=>true,
-    sweep:(a,b)=>sweepRiverAssembly(a,b,colliders),
+    sweep:(a,b)=>sweepRiverAssembly(a,b,colliders,bounds),
     canDock:({hull,yaw})=>atRiverDock(hull,yaw),
     freakAltitude:FREAK_TOW_ALTITUDE
   });
-  const launch={hull:MOORING,rider:WALKING_EXIT,yaw:MOORING.yaw,bounds:RIVER_BOUNDS,zone:'dock',grounded:true};
+  const launch={hull:MOORING,rider:WALKING_EXIT,yaw:MOORING.yaw,bounds,zone:'dock',grounded:true};
   if(!core.board(launch)||!core.takeoff())return false;
   const dt=1/30;
   for(let i=0;i<80&&core.snapshot().phase==='takeoff';i++)core.update(dt);

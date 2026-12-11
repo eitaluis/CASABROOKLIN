@@ -525,7 +525,7 @@ export function createInventory({
   const approvedStaffItem = items.get('staff');
 
   const approvedKhopeshLoader = new GLTFLoader();
-  const approvedKhopeshUrl = 'https://vinish-models.pages.dev/swords/khopesh.glb';
+  const approvedKhopeshUrl = new URL('../assets/models/khopesh-vinish.glb?v=khopesh-local-20261211a', import.meta.url).href;
   const approvedKhopeshItem = items.get('khopesh');
   approvedKhopeshLoader.load(
     approvedKhopeshUrl,

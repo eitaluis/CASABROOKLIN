@@ -1,0 +1,7 @@
+Khopesh by vinish.dev
+Source: https://vinish.dev/free-3d-models/swords
+Original GLB: https://vinish-models.pages.dev/swords/khopesh.glb
+License: Creative Commons Attribution 4.0 International (CC BY 4.0)
+License URL: https://creativecommons.org/licenses/by/4.0/
+File: assets/models/khopesh-vinish.glb (original bytes, unmodified)
+Runtime: the same grip pivot is scaled to fit Carter's hand, as before.

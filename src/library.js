@@ -3,7 +3,7 @@
 // Geb e Nut mantêm superfícies e UVs preparados para as pinturas finais aprovadas;
 // as imagens finais ficam deliberadamente pendentes enquanto a geração estiver suspensa.
 
-export function buildLibrary({ THREE, scene, interactables = [], colliders = [], limestone = null }) {
+export function buildLibrary({ THREE, scene, interactables = [], colliders = [], limestone = null, camera = null, mobileBackdropLod = false }) {
   const centerZ = -0.5;
   const floorY = -17.4;
   const radius = 15.5;
@@ -349,8 +349,31 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     depthWrite: false
   });
 
+  // Keep the original geometry at hand and simplify only distant repeated
+  // shapes on touch devices. Instances, placements, labels, and interaction
+  // data are shared; only the small primitive geometry buffer changes.
+  const mobileLodBatches = [];
+  const lodCameraPosition = new THREE.Vector3(Infinity, Infinity, Infinity);
+  function updateCapsuleLod() {
+    if (!camera || !mobileLodBatches.length || lodCameraPosition.distanceToSquared(camera.position) < 0.20) return;
+    lodCameraPosition.copy(camera.position);
+    for (const {mesh, detail, backdrop} of mobileLodBatches) {
+      const range = lodCameraPosition.distanceTo(mesh.boundingSphere.center) - mesh.boundingSphere.radius;
+      const cut = mesh.geometry === detail ? 8.2 : 7.0;
+      mesh.geometry = range <= cut ? detail : backdrop;
+    }
+  }
+
+  const distantNicheRing = mobileBackdropLod ? new THREE.TorusGeometry(nicheRadius * 1.02, 0.014, 4, 8) : null;
+  const distantNicheTunnel = mobileBackdropLod ? new THREE.CylinderGeometry(nicheRadius, nicheRadius, 0.46, 6, 1, true).rotateX(Math.PI / 2) : null;
+  const distantNicheBack = mobileBackdropLod ? new THREE.CircleGeometry(nicheRadius * 0.96, 8) : null;
+  const distantCapsuleBody = mobileBackdropLod ? new THREE.CylinderGeometry(0.086, 0.086, 0.34, 6, 1, false).rotateZ(Math.PI / 2) : null;
+  const distantCapsuleCap = mobileBackdropLod ? new THREE.CylinderGeometry(0.095, 0.095, 0.035, 6, 1, false).rotateZ(Math.PI / 2) : null;
+  const distantCapsuleRing = mobileBackdropLod ? new THREE.TorusGeometry(0.088, 0.008, 3, 8).rotateY(Math.PI / 2) : null;
+  const distantScroll = mobileBackdropLod ? new THREE.CylinderGeometry(0.05, 0.05, 0.25, 6, 1, false).rotateZ(Math.PI / 2) : null;
+
   // Spatially bounded angular sectors and height bands retain every niche.
-  function instanced(name, geometry, material, count, castShadow = false) {
+  function instanced(name, geometry, material, count, castShadow = false, backdrop = null) {
     const colsPerSector = 10, rowsPerBand = 10;
     const copies = count / nicheCount;
     const batches = [];
@@ -362,6 +385,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
         mesh.receiveShadow = true;
         scene.add(mesh);
         batches.push(mesh);
+        if (backdrop) mobileLodBatches.push({mesh, detail:geometry, backdrop});
       }
     }
     return {
@@ -377,14 +401,14 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
       finalize() { for (const mesh of batches) { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 0.2; } }
     };
   }
-  const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, stone, nicheCount, true);
-  const nicheTunnels = instanced('túneis de pedra dos nichos', nicheTunnelGeometry, nicheStone, nicheCount);
-  const nicheBacks = instanced('fundos recuados dos nichos', nicheBackGeometry, darkStone, nicheCount);
-  const capsuleBodies = instanced('corpos das cápsulas pneumáticas', capsuleBodyGeometry, polymer, nicheCount);
-  const capsuleLeftCaps = instanced('tampas esquerdas das cápsulas', capsuleCapGeometry, capMaterial, nicheCount);
-  const capsuleRightCaps = instanced('tampas direitas das cápsulas', capsuleCapGeometry, capMaterial, nicheCount);
-  const capsuleRings = instanced('anéis das cápsulas', capsuleRingGeometry, brass, nicheCount * 2);
-  const capsuleScrolls = instanced('papiros dentro das cápsulas', scrollGeometry, parchment, nicheCount);
+  const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, stone, nicheCount, true, distantNicheRing);
+  const nicheTunnels = instanced('túneis de pedra dos nichos', nicheTunnelGeometry, nicheStone, nicheCount, false, distantNicheTunnel);
+  const nicheBacks = instanced('fundos recuados dos nichos', nicheBackGeometry, darkStone, nicheCount, false, distantNicheBack);
+  const capsuleBodies = instanced('corpos das cápsulas pneumáticas', capsuleBodyGeometry, polymer, nicheCount, false, distantCapsuleBody);
+  const capsuleLeftCaps = instanced('tampas esquerdas das cápsulas', capsuleCapGeometry, capMaterial, nicheCount, false, distantCapsuleCap);
+  const capsuleRightCaps = instanced('tampas direitas das cápsulas', capsuleCapGeometry, capMaterial, nicheCount, false, distantCapsuleCap);
+  const capsuleRings = instanced('anéis das cápsulas', capsuleRingGeometry, brass, nicheCount * 2, false, distantCapsuleRing);
+  const capsuleScrolls = instanced('papiros dentro das cápsulas', scrollGeometry, parchment, nicheCount, false, distantScroll);
   const capsuleLabels = instanced('etiquetas dos tubos de papiro', new THREE.PlaneGeometry(0.21, 0.07), capsuleLabelMaterial, nicheCount);
 
   const forward = new THREE.Vector3(0, 0, 1);
@@ -1087,6 +1111,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   }
 
   function update(time, dt = 0) {
+    updateCapsuleLod();
     if (!activeTask) return null;
     activeTask.elapsed += Math.max(0, dt);
     const progress = THREE.MathUtils.clamp(activeTask.elapsed / activeTask.duration, 0, 1);

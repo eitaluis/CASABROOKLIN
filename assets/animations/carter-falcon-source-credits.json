@@ -1,0 +1,46 @@
+{
+  "sources": [
+    {
+      "id": "spell_start",
+      "packId": "carter-falcon",
+      "author": "Quaternius, Universal Animation Library; distribuída pela KinemIQ",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://kinemiq.app/animations/spell-start/",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/spell_simple_enter.glb",
+      "sourceClip": "Armature",
+      "sourceFrames": 17,
+      "glbBytes": 108904,
+      "sha256": "d52e25e1244b60f418739d68319edb0f9bc930140a924da966b86dedbcdd2830",
+      "sourceCopyright": null
+    },
+    {
+      "id": "jump_takeoff",
+      "packId": "carter-falcon",
+      "author": "Quaternius, Universal Animation Library; distribuída pela KinemIQ",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://kinemiq.app/animations/jump-take-off/",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/jump_start.glb",
+      "sourceClip": "Armature",
+      "sourceFrames": 40,
+      "glbBytes": 169776,
+      "sha256": "9fb0b9db1dcb51b1460ea75eeca55731e1f8a3de0ee4922dc4efedb9aecc073c",
+      "sourceCopyright": null
+    },
+    {
+      "id": "jump_land",
+      "packId": "carter-moves",
+      "author": "Quaternius, Universal Animation Library; distribuída pela KinemIQ",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourcePage": "https://kinemiq.app/animations/jump-landing/",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/jump_land.glb",
+      "sourceClip": "Armature",
+      "sourceFrames": 39,
+      "glbBytes": 167108,
+      "sha256": "4a8bb2ea307901677b8daaea878fa9182f8ba2241345760d3d89f9642e3e3ea9",
+      "sourceCopyright": null
+    }
+  ]
+}

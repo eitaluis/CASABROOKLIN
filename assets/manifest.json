@@ -86,6 +86,16 @@
       "license": "MIT"
     },
     {
+      "id": "restore50-carter-peregrine",
+      "source": "https://sketchfab.com/3d-models/peregrine-falcon-in-flight-9edec05e5117454eb74373a6dfdc30e9",
+      "author": "restore50",
+      "license": "CC BY 4.0; license link and adaptation details in docs/CARTER-FALCON-SPELL.md",
+      "localPath": "assets/models/carter-peregrine-restore50.glb",
+      "version": "Optimized/rigged GLB: 2,310,928 bytes, 30,536 triangles, 1.20 m wingspan, Fly/Glide/Land",
+      "sha256": "490a58bd8b0a498b0768be0351e612e423a33970ee0da4a971366556d785745a",
+      "role": "Approved exterior Carter solo transformation; asynchronous first-use load, separate from Freak and Horus."
+    },
+    {
       "id": "vinish-carter-rune-staff",
       "source": "https://vinish.dev/free-3d-models/wands-and-staffs",
       "directDownload": "https://vinish-models.pages.dev/wands-and-staffs/rune-staff.glb",

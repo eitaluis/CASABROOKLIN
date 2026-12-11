@@ -220,8 +220,13 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }
 
   function capturePointer() {
+    // Touch look already handles this input. Hybrid tablets may still lock
+    // a real mouse when a fresh pointer gesture is present.
+    if (window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches) return;
+    if (navigator.userActivation?.isActive === false) return;
     if (document.pointerLockElement !== canvas && canvas.requestPointerLock) {
-      try { canvas.requestPointerLock(); } catch (error) { console.warn('Pointer lock indisponível:', error); }
+      try { canvas.requestPointerLock()?.catch?.(() => {}); }
+      catch (error) { console.warn('Pointer lock indisponível:', error); }
     }
   }
 
@@ -614,6 +619,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     setLocked,
     capturePointer,
     getPosition,
+    sampleMovementStick() { return {forward:-touch.moveY,turn:touch.moveX}; },
     focusOnRoof,
     triggerHit() {
       cameraShakeRemaining = 0.42;

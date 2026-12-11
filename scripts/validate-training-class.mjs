@@ -1,12 +1,13 @@
 
 import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
+import { readFileSync } from 'node:fs';
 import { registerHooks } from 'node:module';
 import { pathToFileURL } from 'node:url';
 import { resolve } from 'node:path';
 
-const [threePath, prior, next] = process.argv.slice(2);
-assert(threePath && prior && next, 'Usage: node --experimental-default-type=module scripts/validate-training-class.mjs /path/to/three.mjs baseline-source local-source');
+const [threePath, prior, next, main] = process.argv.slice(2);
+assert(threePath && prior && next && main, 'Usage: node --experimental-default-type=module scripts/validate-training-class.mjs /path/to/three.mjs baseline-source local-source main-source');
 const moduleURL = source => 'data:text/javascript;base64,' + Buffer.from(source).toString('base64');
 const sourceURL = input => input.startsWith('https://')
   ? moduleURL(execFileSync('curl',['-fsSL','--max-time','15',input],{encoding:'utf8'}))
@@ -139,4 +140,22 @@ deferred.tick(.8,far);
 const battleFragments=deferred.scene.children.filter(o=>o.name.startsWith('fragmento de faiança'));
 assert(battleFragments.length > 0);
 assert(!battleFragments.some(o=>o.geometry===scan.children[0].geometry),'do not clone hidden exhibit geometry as debris');
-console.log('PASS: class board, all four actors, incoming hits, victory, fragments, restart, target drill, deferred room assets, scan isolation');
+// Exercise the production facade itself: the original object lacked both
+// methods, even though the room implementation exposes them.
+const mainText = main.startsWith('https://')
+  ? execFileSync('curl',['-fsSL','--max-time','15',main],{encoding:'utf8'})
+  : readFileSync(main,'utf8');
+const facadeMatch = mainText.match(/^trainingRoom = (\{[\s\S]*?^\});/m);
+assert(facadeMatch,'could not locate the real training facade');
+const makeFacade = new Function('trainingRoomImpl','return (' + facadeMatch[1] + ');');
+const notEntered = makeFacade(null);
+assert.equal(notEntered.findHaDiTarget({position:p,forward,zone:'hall'}),null);
+assert.equal(notEntered.applyHaDi(null),false);
+const magicDrill=boot(buildNext);
+start(magicDrill);
+const wrapper=makeFacade(magicDrill.runtime);
+const aimAt = magicDrill.warriors[0].position.clone().add(new THREE.Vector3(0,0,-2));
+const magicTarget=wrapper.findHaDiTarget({position:aimAt,forward,zone:'training'});
+assert(magicTarget,'the spell targeting query used every class frame must be usable');
+assert.equal(wrapper.applyHaDi(magicTarget),true);
+console.log('PASS: class board, all four actors, incoming hits, victory, fragments, restart, target drill, deferred room assets, scan isolation, and HA-DI runtime facade');

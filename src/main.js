@@ -7,7 +7,7 @@ import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-ce
 import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
 import { buildLibrary } from './library.js?v=library-sector-memory-20261210e';
 import { buildGrandSalon } from './grand-salon.js?v=great-hall-opaque-doorwall-20261127a';
-import { buildTrainingRoom } from './training-room.js?v=training-class-budget-20261211a';
+import { buildTrainingRoom } from './training-room.js?v=training-class-stability-20261211b';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=leopard-outdoor-use-gate-20261128a';
 import { createStaffLeopard } from './staff-leopard.js?v=leopard-indoor-stable-return-20261210a';
@@ -276,6 +276,10 @@ trainingRoom = {
     challengeActive:false, targetPracticeActive:false, shabtiRemaining:0, totalShabti:0, targetHits:0
   },
   onWeaponUse: (...args) => trainingRoomImpl?.onWeaponUse?.(...args) || null,
+  // The magic system queries targeting every active-class frame and calls
+  // applyHaDi when the spell lands; expose both on the lazy room facade.
+  findHaDiTarget: (...args) => trainingRoomImpl?.findHaDiTarget?.(...args) ?? null,
+  applyHaDi: (...args) => trainingRoomImpl?.applyHaDi?.(...args) ?? false,
   // O companheiro também pode ser invocado fora do treinamento: sem sala ou Shabtis, não há alvos.
   getLeopardTargets: (...args) => trainingRoomImpl?.getLeopardTargets?.(...args) || [],
   hitLeopardTarget: (...args) => trainingRoomImpl?.hitLeopardTarget?.(...args) || null,

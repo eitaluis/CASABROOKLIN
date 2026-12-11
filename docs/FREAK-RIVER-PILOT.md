@@ -12,8 +12,8 @@ The pilot uses the existing reed craft and the existing Freak composite. The boo
 
 When Carter approaches the mooring from dry ground, the same approved Freak rig begins loading and, once verified, appears just ahead of the canoe. The approach preview does not lock Carter's controls. Leaving the approach gives Freak back to its normal rooftop state; the existing roof shortcut still works.
 
-- **Desktop:** W/↑ accelerates; S/↓ brakes; A/D or ←/→ steers; Space climbs; Shift descends. Releasing throttle lets the canoe slow and hover. E requests assisted return; once tied up, E lets Carter disembark.
-- **Mobile:** the existing joystick steers/accelerates/brakes. SUBIR and DESCER control height; VOLTAR requests the same assisted return. Tap INTERAGIR at the dock to board and then launch; tap it again on return to disembark.
+- **Desktop:** WASD or arrows select a camera-relative heading; the hull turns into that direction. Aim the captured mouse up or down while moving to gain or lose altitude. Release movement to slow and hover. E requests assisted return; once tied up, E lets Carter disembark.
+- **Mobile:** left joystick selects the camera-relative movement; right-side drag turns/tilts the view even while the joystick is held. Pitch up or down while moving to gain or lose altitude. VOLTAR requests the same assisted return. Tap INTERAGIR at the dock to board and then launch; tap it again on return to disembark.
 - The manual envelope is still the local East River only, short of the Williamsburg Bridge and clear of the shore. Swept hull/puller/tow checks run during both modes. Lower height is constrained above the water. Assisted return aligns the craft before the original mooring, and returns manual control if a persistent obstruction prevents a safe path. No teleport or airborne dismount is used.
 - Falcon and carriage retain exclusive control ownership and share only the existing input display when active. The native Freak asset and original canoe stay unchanged.
 

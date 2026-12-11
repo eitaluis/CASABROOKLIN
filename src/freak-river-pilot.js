@@ -1,11 +1,11 @@
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-manual-river-20261211a';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-manual-river-20261211a';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=boat-carter-camera-20261211a';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atDryExit,atRiverDock,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=boat-carter-camera-20261211a';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true}) {
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
-  let returnPath=null, returnStall=0, previewOwns=false;
+  let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
   let flightObstacles=[];
-  const target=new THREE.Vector3(), eye=new THREE.Vector3(), seatPoint=new THREE.Vector3(), forward=new THREE.Vector3();
+  const target=new THREE.Vector3(), eye=new THREE.Vector3(), cameraAnchor=new THREE.Vector3(), seatPoint=new THREE.Vector3(), forward=new THREE.Vector3();
   const toVector=p=>new THREE.Vector3(p.x,p.y,p.z);
   const distanceToBoat=p=>Math.hypot(p.x-MOORING.x,p.z-MOORING.z);
   const towOwner={};
@@ -49,24 +49,36 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       routeLeg=0;tripStarted=false;cameraSet=false;returnPath=null;returnStall=0;
     },
     hasCurrentRoomOwnership:()=>controller.zone==='dock',
-    applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,moored,wingMotion}){
+    applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,phase,moored,wingMotion}){
       boat.applyRidePose(hull,boatYaw,moored);
       seatPoint.set(seat.x,seat.y,seat.z);
       character.model.position.copy(seatPoint);
       target.copy(seatPoint).add(forward.set(-Math.sin(flightYaw),0,-Math.cos(flightYaw)));
       character.faceTarget?.(target);
       freak.setTowPose(towOwner,{position:puller,yaw:flightYaw,wingMotion:wingMotion??'flap'});
-      // An offset chase lets the driver read Freak, both cables and the bow.
-      eye.set(hull.x+Math.sin(flightYaw)*7.35-Math.cos(flightYaw)*3.4,hull.y+3.95,
-        hull.z+Math.cos(flightYaw)*7.35+Math.sin(flightYaw)*3.4);
-      if(!cameraSet){camera.position.copy(eye);cameraSet=true;}
-      else camera.position.lerp(eye,1-Math.exp(-6*dt));
-      target.set(hull.x-Math.sin(flightYaw)*3.3,hull.y+1.72,hull.z-Math.cos(flightYaw)*3.3);
+      const view=phase==='flight'&&!returnPath?controller.getActiveFlightView?.():null;
+      if(view){
+        if(!usingView)cameraAnchor.set(hull.x,hull.y,hull.z);
+        else cameraAnchor.lerp(target.set(hull.x,hull.y,hull.z),1-Math.exp(-9*dt));
+        eye.set(cameraAnchor.x+Math.sin(view.yaw)*8.2,Math.max(.60,cameraAnchor.y+3.34-Math.sin(view.pitch)*2),
+          cameraAnchor.z+Math.cos(view.yaw)*8.2);
+        target.set(cameraAnchor.x-Math.sin(view.yaw)*3.2,cameraAnchor.y+1.45+Math.tan(view.pitch)*5,
+          cameraAnchor.z-Math.cos(view.yaw)*3.2);
+        camera.position.copy(eye);
+      } else {
+        // Off-axis chase remains for embarkation and assisted return.
+        eye.set(hull.x+Math.sin(flightYaw)*7.35-Math.cos(flightYaw)*3.4,hull.y+3.95,
+          hull.z+Math.cos(flightYaw)*7.35+Math.sin(flightYaw)*3.4);
+        if(!cameraSet)camera.position.copy(eye);
+        else camera.position.lerp(eye,1-Math.exp(-6*dt));
+        target.set(hull.x-Math.sin(flightYaw)*3.3,hull.y+1.72,hull.z-Math.cos(flightYaw)*3.3);
+      }
+      usingView=Boolean(view);cameraSet=true;
       camera.lookAt(target);
     },
     updateTowFromExistingAnchors(){},
     onTransportState(event){
-      if(event==='flight') toast('Você pilota sobre o East River. Interaja para voltar à doca.');
+      if(event==='flight') toast('Mova-se e incline a câmera para subir ou descer. Selecione Voltar para atracar.');
       if(event==='docked') toast('Canoa atracada. Interaja para desembarcar em terra firme.');
       if(event==='takeoff-obstructed'||event==='landing-obstructed') toast('Passagem obstruída. A canoa mantém a posição segura.');
     }
@@ -126,7 +138,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   function prompt(){
     const s=bridge.snapshot();
     if(s.phase==='boarded')return tripStarted?'E / INTERAGIR · desembarcar':'E / INTERAGIR · decolar';
-    if(s.phase==='flight'&&!returnPath)return 'FREAK · W/A/S/D · ESPAÇO/SHIFT · E / INTERAGIR para voltar à doca';
+    if(s.phase==='flight'&&!returnPath)return 'FREAK · mover e mirar a câmera para subir/descer · E / VOLTAR à doca';
     if(s.occupied)return returnPath?'FREAK · retorno assistido à doca':'FREAK · decolando';
     return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':'E / INTERAGIR · examinar barco de Freak';
   }

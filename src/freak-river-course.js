@@ -1,4 +1,4 @@
-import { createFreakCarriage } from './freak-carriage.js?v=freak-manual-river-20261211a';
+import { createFreakCarriage } from './freak-carriage.js?v=boat-carter-camera-20261211a';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
 // (deck near z=112); neither crossing the river nor city overflight is enabled.

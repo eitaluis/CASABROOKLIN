@@ -1,3 +1,4 @@
+import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 // Dormant transport staging. No assets, DOM, or changes to normal character controls.
 // Positions are cart/hull origin coordinates; forward yaw=0 points along -Z.
 // Adapter supplies actual swept checks for the hull, Freak and the tow corridor.
@@ -91,6 +92,28 @@ export function createFreakCarriage({
       if(check(pose,q)){speed=Math.min(6.2,distance/dt);rise=(q.y-pose.y)/dt;pose=q;}
       else speed=rise=0;
       return;
+    }
+    if(input.manual&&input.cameraRelative){
+      // Same input view as Carter. An articulated hull must turn into it
+      // instead of sliding sideways across the river.
+      const aim=getFalconMovement(input,pose.yaw);
+      const error=angle(aim.yaw-pose.yaw);
+      const yaw=angle(pose.yaw+clamp(error,-1.28*dt,1.28*dt));
+      const liningUp=Math.max(0,Math.cos(error));
+      const target=aim.speed*.86*liningUp;
+      const nextSpeed=mix(speed,target,1-Math.exp(-(target<speed?3.8:2.15)*dt));
+      const nextRise=mix(rise,aim.lift*.63,1-Math.exp(-3.8*dt));
+      const floor=Math.max(bounds.y[0],Math.min(pose.y,2.65));
+      const ceiling=Math.min(bounds.y[1],7.8);
+      const y=clamp(pose.y+nextRise*dt,floor,ceiling);
+      const candidate=(h)=>({x:pose.x-Math.sin(h)*nextSpeed*dt,y,z:pose.z-Math.cos(h)*nextSpeed*dt,yaw:h});
+      const advance=candidate(yaw);
+      const turnOnly={...pose,y,yaw};
+      const liftOnly={...pose,y};
+      if(check(pose,advance)){speed=nextSpeed;rise=(y-pose.y)/dt;pose=advance;return;}
+      if(check(pose,turnOnly)){speed=0;rise=(y-pose.y)/dt;pose=turnOnly;return;}
+      if(check(pose,liftOnly)){speed=0;rise=(y-pose.y)/dt;pose=liftOnly;return;}
+      speed=rise=0;return;
     }
     const forward=norm(input.throttle), steer=norm(input.steer), lift=norm(input.lift);
     const desiredSpeed=input.manual ? Math.max(0,forward)*8.5 : 5+forward*5;

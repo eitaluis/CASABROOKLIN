@@ -20,11 +20,11 @@ import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-native-bind-20261211a';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-river-20261211a';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-manual-river-20261211a';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=boat-carter-camera-20261211a';
 import { createMagicSystem } from './magic-system.js?v=hi-nehm-20261211a';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-falcon-poses-ndah-snap-20261211a';
-import { createThirdPersonController } from './third-person.js?v=falcon-camera-steering-20261211a';
+import { createThirdPersonController } from './third-person.js?v=boat-carter-camera-20261211a';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -721,7 +721,6 @@ staffLeopard = createStaffLeopard({
 // or a rooftop. A subsequent route can add explicit validated landing anchors.
 const falconVolume={minX:-27,maxX:91,minY:-.025,maxY:18,minZ:19,maxZ:56};
 const falconKeys=new Set(),freakAirKeys=new Set();
-let freakLift=0;
 const falconTouch=document.getElementById('falconCast');
 const falconPager=document.getElementById('falconAirControls');
 function falconPointClear(a,b,r=.43) {
@@ -746,9 +745,8 @@ function falconControlState(){
   return {...movementControlState(falconKeys),cameraYaw:yaw,cameraPitch:pitch};
 }
 function freakAirControlState(){
-  const {forward,right}=movementControlState(freakAirKeys);
-  return {throttle:forward,steer:right,
-    lift:freakLift+Number(freakAirKeys.has('Space'))-Number(freakAirKeys.has('ShiftLeft')||freakAirKeys.has('ShiftRight'))};
+  const {yaw,pitch}=controller.getFalconView();
+  return {...movementControlState(freakAirKeys),cameraYaw:yaw,cameraPitch:pitch,cameraRelative:true};
 }
 function toggleFalconInteraction(){
   if(!character.hasFalconPoses()){
@@ -805,20 +803,6 @@ airLandButton?.addEventListener('click',()=>{
   if(freakRiverPilot?.isRiding()) return toast(freakRiverPilot.interact());
   toggleFalconInteraction();
 });
-const freakLiftButtons=[document.getElementById('falconUp'),document.getElementById('falconDown')];
-let freakLiftPointer=null;
-for(const [i,btn] of freakLiftButtons.entries()){
-  btn?.addEventListener('pointerdown',event=>{
-    if(!freakRiverPilot?.isManual()||freakLiftPointer!==null)return;
-    event.preventDefault();freakLift=i===0?1:-1;freakLiftPointer=event.pointerId;
-    try{btn.setPointerCapture?.(event.pointerId);}catch{}
-  });
-  for(const end of ['pointerup','pointercancel','lostpointercapture']){
-    btn?.addEventListener(end,event=>{
-      if(event.pointerId===freakLiftPointer){freakLift=0;freakLiftPointer=null;}
-    });
-  }
-}
 const flightKeys=new Set(['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 window.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.altKey||event.metaKey||document.activeElement?.matches('input,textarea,[contenteditable="true"]'))return;
@@ -835,7 +819,7 @@ window.addEventListener('keydown',event=>{
   event.stopImmediatePropagation();
 },true);
 window.addEventListener('keyup',event=>{falconKeys.delete(event.code);freakAirKeys.delete(event.code);},true);
-window.addEventListener('blur',()=>{falconKeys.clear();freakAirKeys.clear();freakLift=0;freakLiftPointer=null;});
+window.addEventListener('blur',()=>{falconKeys.clear();freakAirKeys.clear();});
 
 const freakBot = createFreakCompanion({
   THREE,
@@ -1061,11 +1045,15 @@ function animate() {
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
   const steeringFreak = freakRiverPilot.isManual();
-  if(steeringFreak!==wasSteeringFreak){freakAirKeys.clear();freakLift=0;freakLiftPointer=null;wasSteeringFreak=steeringFreak;}
+  if(steeringFreak!==wasSteeringFreak){
+    freakAirKeys.clear();
+    controller.setFalconView(steeringFreak,freakRiverPilot.snapshot().pose?.yaw);
+    document.body.classList.toggle('freak-manual-air',steeringFreak);
+    wasSteeringFreak=steeringFreak;
+  }
   if(falconPager){
     const falconFlying=['flight','landing','reverting'].includes(falconSpell?.phase);
     falconPager.hidden=!steeringFreak&&!falconFlying;
-    for(const b of freakLiftButtons)if(b)b.hidden=!steeringFreak;
     falconPager.setAttribute('aria-label',steeringFreak?'Controles da canoa':'Controles do falcão');
     if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
   }

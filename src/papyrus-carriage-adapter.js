@@ -1,4 +1,4 @@
-import {createFreakCarriage} from './freak-carriage.js?v=freak-manual-river-20261211a';
+import {createFreakCarriage} from './freak-carriage.js?v=boat-carter-camera-20261211a';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.

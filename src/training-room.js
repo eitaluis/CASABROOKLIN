@@ -49,6 +49,7 @@ function batchShabtiRenderParts(root, THREE) {
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
 export function buildTrainingRoom({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated, camera=null,
+  walkableDoor = false,
   onPlayerHit = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
   readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false
 }) {
@@ -171,6 +172,7 @@ export function buildTrainingRoom({
     new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.38, metalness: 0.02 }), false, false);
   groundSurfaces.push(floor);
   const bridge = addBox('passarela de calcário para a sala de treinamento', [-13.95, floorY - 0.225, centerZ], [3.5, 0.45, 4.5], limestone, false, false);
+  if(walkableDoor)bridge.visible=false;
   groundSurfaces.push(bridge);
   const walkablePlatforms = [
     { minX: room.minX, maxX: room.maxX, minZ: room.minZ, maxZ: room.maxZ, height: floorTop },
@@ -470,7 +472,7 @@ export function buildTrainingRoom({
   });
   // A parede leste já foi reconstruída por rebuildSideWall() sobre a parede original.
   // Não criar uma segunda camada de caixas coplanares: isso provocava z-fighting e cintilação.
-  addBox('base do portal', [eastWallX, floorY + 0.08, centerZ], [0.5, 0.16, openingWidth], limestone, false, false);
+  if(!walkableDoor)addBox('base do portal', [eastWallX, floorY + 0.08, centerZ], [0.5, 0.16, openingWidth], limestone, false, false);
   // Batentes e lintel entalhados.
   for (const z of [centerZ - openingHalf, centerZ + openingHalf]) {
     addBox('ombreira de calcário do portal', [eastWallX - 0.03, floorY + 1.85, z], [0.68, 3.7, 0.28], limestone, true);
@@ -478,7 +480,7 @@ export function buildTrainingRoom({
   }
   addBox('lintel de calcário entalhado', [eastWallX - 0.03, floorY + 3.83, centerZ], [0.72, 0.36, openingWidth + 0.35], limestone);
   // Ponte com balaustrada atravessando a espessura entre o salão e a sala.
-  for (const z of [centerZ - 2.2, centerZ + 2.2]) {
+  if(!walkableDoor)for (const z of [centerZ - 2.2, centerZ + 2.2]) {
     addBox('corrimão da passarela', [-13.95, floorY + 0.55, z], [3.35, 0.13, 0.13], bronze, false);
     for (let x = -15.2; x <= -12.6; x += 0.65) addBox('balaústre da passarela', [x, floorY + 0.28, z], [0.09, 0.52, 0.09], limestone, false);
   }
@@ -2003,6 +2005,7 @@ export function buildTrainingRoom({
   }
 
   // Portal duplo de madeira e bronze, inicialmente aberto para permitir circulação.
+  if(!walkableDoor){
   const doorLeaves = [];
   for (const side of [-1, 1]) {
     const hinge = new THREE.Group();
@@ -2049,6 +2052,8 @@ export function buildTrainingRoom({
       return doorOpen ? 'As portas se abriram.' : 'As portas se fecharam.';
     }
   });
+
+  }
 
   function onWeaponUse({ weapon: weaponName, position, forward, zone }) {
     if (zone !== 'training') return null;

@@ -3,7 +3,7 @@ import { buildPapyrusArrivalBoat } from './papyrus-boat.js?v=papyrus-arrival-202
 /* Exterior cinematográfico da Brooklyn House.
    A escala do rio, da Williamsburg Bridge e do skyline é deliberada:
    a mansão permanece em Brooklyn; Manhattan é apenas a margem distante. */
-export function buildExterior({ THREE, scene, world, interactables, isTouchDevice = false, onReveal = () => {} }) {
+export function buildExterior({ THREE, scene, world, interactables, isTouchDevice = false, walkableRoof = false, onReveal = () => {} }) {
   const water = world.water;
 
   // Mapa procedural de altura, periódico e leve: cria micro-ondas no East River
@@ -393,7 +393,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
   // E/INTERAGIR no cais dá a Carter o foco necessário para percebê-las.
   const mansion=world.mansionRevealGroup;
   const revelation={active:false,revealed:false,elapsed:0,duration:2.15,materials:[],lights:[]};
-  function beginMansionRevelation(){
+  function beginMansionRevelation(showCamera=true){
     if(!mansion||revelation.revealed)return false;
     revelation.revealed=true;
     revelation.active=true;
@@ -428,7 +428,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
         revelation.lights.push({light:node,intensity:node.userData.mansionRevealOriginalIntensity});
       }
     });
-    onReveal?.();
+    if(showCamera)onReveal?.();
     return true;
   }
   interactables.push({
@@ -448,7 +448,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
   let doorProgress = 0;
   let doorTarget = 0;
   const closedDoorY = door ? door.position.y : 15.9;
-  interactables.push({
+  if(!walkableRoof)interactables.push({
     label: 'Portal da Brooklyn House',
     position: new THREE.Vector3(0, 16.0, 13.6),
     radius: 4.6,
@@ -463,6 +463,8 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
 
   return {
     bridgeGroup,
+    prepareRoofEntry(){beginMansionRevelation(false);doorTarget=1;},
+    isRoofDoorPassable(){return !door||doorProgress>.40;},
     update(dt, time = 0) {
       if (door) {
         doorProgress += (doorTarget - doorProgress) * Math.min(1, dt * 2.0);

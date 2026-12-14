@@ -1,3 +1,4 @@
+import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=hall-terrace-glass-20261214a';
 import * as ThreeEngine from 'three';
 import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2606,6 +2607,7 @@ function buildHall({
   camera,
   isTouchDevice=false,
   mobileGeometryBudget=false,
+  walkableRoof=false,
   colliders=[],
   interactables=[],
   groundSurfaces=[]
@@ -2770,7 +2772,8 @@ function buildHall({
   // Sourced iconography enriches the existing physical props without duplicating them.
   addSideTerraceGlassDoors(scene,brass,stone,colliders,interactables);
   walkablePlatforms.push(...addTerrace(scene,stone,walnut,brass,colliders,interactables,groundSurfaces));
-  addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables);
+  const terraceGlazing=walkableRoof?installHallTerraceGlazing({THREE:T,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}):null;
+  if(!walkableRoof)addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables);
   addIconPlaque(scene,'harp',[-11.65,16.02,-9.84],0,darkWood,brass,.42);
   addIconPlaque(scene,'harp',[11.65,16.02,-9.84],0,darkWood,brass,.42);
   addIconPlaque(scene,'drum',[-13.92,15.25,1.2],Math.PI/2,darkWood,brass,.4);
@@ -2845,6 +2848,7 @@ function buildHall({
     update:fire.update,
     stairRamps,
     walkablePlatforms,
+    terraceGlazing,
     interactables,
     rug,
     table

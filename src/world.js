@@ -1,5 +1,5 @@
 export function buildWorld(ctx){
- const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster} = ctx;
+ const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
  const groundSurfaces=[];
 
  // Caixas invisíveis simplificadas para a primeira camada de colisão.
@@ -168,6 +168,7 @@ const door=box('porta de madeira sem maçaneta',[0,15.9,11.93],[4.08,5.28,.34],w
 box('soleira monumental',[0,13.24,12.1],[4.4,.18,1.2],stone,false);
 for(let side of [-1,1]){box('pilar do portal',[side*2.58,16.1,11.7],[.55,6.3,.75],stone);for(let y=13.5;y<19;y+=.85)box('detalhe dourado do portal',[side*2.58,y,12.12],[.62,.06,.06],gold)}
 // Escada metálica helicoidal pela lateral leste do galpão, sem atravessar sua parede.
+const oldStairStart=scene.children.length;
 const stairCenter=new THREE.Vector2(25,13),stairRadius=2.05,stairCount=78,stairRise=12.8;
 const stairStartAngle=Math.PI;
 const stairSteel=new THREE.MeshStandardMaterial({color:0x829399,metalness:.68,roughness:.43,transparent:false,opacity:1,depthWrite:true});
@@ -195,6 +196,8 @@ for(let i=0;i<stairCount;i+=4){
  cyl('montante do corrimão',[stairCenter.x+Math.cos(a)*(stairRadius+1),y+.47,stairCenter.y+Math.sin(a)*(stairRadius+1)],.065,.065,.94,stairSteel,10);
 }
 const stairBaseLanding=box('patamar inferior reforçado da escada',[25,.06,13.0],[5.4,.2,5.4],stairSteel,false);groundSurfaces.push(stairBaseLanding);
+const oldStairParts=scene.children.slice(oldStairStart);
+const roofPathStart=scene.children.length;
 // Plataforma ampliada para virar e sair da escada pelo lado aberto do telhado.
 const stairTopLanding=box('patamar superior de saída da escada',[26.5,13.0,11.0],[8.0,.2,5.4],stairSteel,false);groundSurfaces.push(stairTopLanding);
 // Guarda-corpo nas três bordas externas; a borda oeste permanece aberta para a passarela do portal.
@@ -212,19 +215,22 @@ for(const z of [9.2,10.9,12.7]){
 const portalWalkway=box('passarela metálica entre escada e portal',[12.5,13.05,12.1],[25,.22,2.8],stairSteel,false);groundSurfaces.push(portalWalkway);
 for(const side of [-1,1]){
  const z=12.1+side*1.34;
- line([[0,13.92,z],[5,13.92,z],[10,13.92,z],[15,13.92,z],[20,13.92,z],[25,13.92,z]],stairSteel,.105);
- for(let x=1;x<25;x+=2.4){
+ line([[walkableRoof?2.30:0,13.92,z],[5,13.92,z],[10,13.92,z],[15,13.92,z],[20,13.92,z],[25,13.92,z]],stairSteel,.105);
+ for(let x=walkableRoof?2.35:1;x<25;x+=2.4){
   box('montante da guarda da passarela',[x,13.55,z],[.10,.95,.10],stairSteel,false);
  }
 }
 for(let x=0.6;x<25;x+=.85){
  box('ripa antiderrapante da passarela',[x,13.19,12.1],[.055,.035,2.55],outdoorSteel,false,false);
 }
+const roofPathParts=scene.children.slice(roofPathStart);
+const roofMagicStart=scene.children.length;
 // Sinais discretos da camuflagem mágica.
 const magicMat=new THREE.MeshBasicMaterial({color:0xdab96f,transparent:true,opacity:.42,wireframe:true});
 const halo=new THREE.Mesh(new THREE.TorusGeometry(2.9,.025,8,96),magicMat);halo.position.set(0,16.1,12.35);scene.add(halo);animated.push({obj:halo,spin:true});
 const sparkMat=new THREE.MeshBasicMaterial({color:0xe3bd73,transparent:true,opacity:.6});
 for(let i=0;i<24;i++){const s=new THREE.Mesh(new THREE.SphereGeometry(.035+Math.random()*.04,8,8),sparkMat);s.position.set((Math.random()-.5)*7,14+Math.random()*5,12.3+Math.random()*.5);scene.add(s);animated.push({obj:s,phase:Math.random()*6.28,particle:true})}
+const roofMagicParts=scene.children.slice(roofMagicStart);
 // Janelas com brilho quente ao entardecer.
 for(let i=0;i<14;i++){const l=new THREE.PointLight(0xffc27d,.24,8);l.position.set(-12+(i%6)*4.8,14+Math.floor(i/6)*5,10.3);scene.add(l)}
 
@@ -368,5 +374,5 @@ for(const child of scene.children.slice(interiorBuildStart)){
 scene.add(magicalInteriorGroup);
 magicalInteriorGroup.visible=false;
 
-return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
+return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
 }

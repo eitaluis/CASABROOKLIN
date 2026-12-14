@@ -1,6 +1,6 @@
 // Detalhes de interiores construídos para a linguagem híbrida cinematográfica.
 // Geometria procedural leve: nenhuma dependência externa de runtime.
-export function buildInteriorDetails({ THREE, scene, interactables = [] }) {
+export function buildInteriorDetails({ THREE, scene, interactables = [], walkableDoors = false }) {
   const brass = new THREE.MeshStandardMaterial({ color: 0xb88b4d, metalness: 0.72, roughness: 0.3 });
   const darkBrass = new THREE.MeshStandardMaterial({ color: 0x604323, metalness: 0.68, roughness: 0.4 });
   const cedar = new THREE.MeshStandardMaterial({ color: 0x4b2d20, roughness: 0.72 });
@@ -161,10 +161,14 @@ export function buildInteriorDetails({ THREE, scene, interactables = [] }) {
   // Frisos dourados e pequenas placas de relevo ao redor do salão.
   for (const side of [-1, 1]) {
     for (const y of [16.9, 20.65, 24.4]) {
-      const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, 17.6), brass);
-      band.name = 'friso de bronze da sacada';
-      band.position.set(side * 13.83, y, -0.5);
-      scene.add(band);
+      const cut=walkableDoors&&((side<0&&y===16.9)||(side>0&&y===20.65));
+      const spans=cut?[[-9.3,-.96],[.96,8.3]]:[[-9.3,8.3]];
+      for(const [from,to] of spans){
+        const band = new THREE.Mesh(new THREE.BoxGeometry(0.1, 0.12, to-from), brass);
+        band.name = 'friso de bronze da sacada';
+        band.position.set(side * 13.83, y, (from+to)*.5);
+        scene.add(band);
+      }
     }
   }
   for (const z of [-9.72, 9.02]) {

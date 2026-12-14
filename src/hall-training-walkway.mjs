@@ -1,0 +1,74 @@
+// Named physical anchors shared by the room builder, player, and future escorts.
+export const HALL_TRAINING_WALKWAY = Object.freeze({
+  floorY:16.875, centerZ:0, innerX:-12.38, farX:-16.48,
+  toTrainingX:-15.45, toHallX:-14.05, halfOpening:.58,
+  hallStart:Object.freeze([-12.38,16.875,0]),
+  trainingArrival:Object.freeze([-18.8,16.875,0])
+});
+const spec=HALL_TRAINING_WALKWAY;
+
+export function isHallTrainingPair(a,b) {
+  return (a==='hall'&&b==='training')||(a==='training'&&b==='hall');
+}
+
+// Prepare beyond sight distance, but draw the second room only when Carter is
+// actually near enough to look through the door from this gallery.
+export function hallTrainingProximity(zone,point,touch=false) {
+  if((zone!=='hall'&&zone!=='training')||!point
+    ||point.y<spec.floorY-.43||point.y>spec.floorY+1.8) return {prepare:null,secondary:null};
+  const other=zone==='hall'?'training':'hall';
+  const z=Math.abs(point.z-spec.centerZ);
+  const warm=z<=4.5&&point.x>=-22.2&&point.x<=-8.0;
+  const show=z<=(touch?1.22:1.86)
+    &&point.x>=(touch?-17.8:-19.25)&&point.x<=(touch?-12.9:-11.7);
+  return {prepare:warm?other:null,secondary:show?other:null};
+}
+
+/** One always-open stone doorway with a floor shared by both rooms.
+ * No visual portal, screen overlay, third zone, controls or spawn point.
+ */
+export function installHallTrainingWalkway({THREE,root,stone,wood,bronze,colliders,groundSurfaces,walkablePlatforms}){
+  const make=(name,x,y,z,w,h,d,material,solid=false)=>{
+    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),material);
+    mesh.name=name;mesh.position.set(x,y,z);mesh.receiveShadow=true;root.add(mesh);
+    if(solid)colliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
+    return mesh;
+  };
+  const y=spec.floorY;
+  const floor=make('Corredor contínuo de calcário · Grande Salão e Treino',-13.78,y-.10,0,2.80,.205,1.84,stone);
+  groundSurfaces.push(floor);
+  // Continue over the underlying training floor without overlapping visual slabs.
+  walkablePlatforms.push({minX:-16.65,maxX:spec.innerX,minZ:-.92,maxZ:.92,height:y});
+  for(const side of [-1,1]){
+    make('Alvenaria maciça do corredor',-15.28,y+1.38,side*1.01,2.52,2.76,.19,stone,true);
+    make('Guarnição de bronze à altura dos ombros',-15.28,y+1.55,side*.904,2.50,.062,.045,bronze);
+    make('Ombreira da porta aberta do treino',-16.50,y+1.42,side*.99,.36,2.84,.24,stone,true);
+    // Both opened leaves nest against the solid sides, never across the opening.
+    make('Folha de nogueira aberta',-15.95,y+1.37,side*.895,.79,2.48,.082,wood);
+    for(const bandY of [.63,1.88])
+      make('Ferragem de bronze da folha aberta',-15.95,y+bandY,side*.848,.77,.046,.026,bronze);
+  }
+  make('Forro baixo do corredor do treino',-15.28,y+2.86,0,2.52,.24,2.21,stone,true);
+  make('Verga da porta aberta do treino',-16.50,y+2.82,0,.39,.30,2.22,stone,true);
+  make('Verga de entrada desde a galeria',-14.10,y+2.84,0,.30,.26,2.20,stone,true);
+  return root;
+}
+
+// Reuse the house's existing connected coordinates: no new room spawns.
+export function otherHouseProximity(zone,p,touch=false){
+  if(!p)return {prepare:null,secondary:null};
+  const inBand=(n,c,w)=>Math.abs(n-c)<=w;
+  if((zone==='hall'||zone==='bedroom')&&inBand(p.y,20.625,.75)&&inBand(p.z,0,3.25)){
+    const other=zone==='hall'?'bedroom':'hall';
+    if(inBand(p.x,18.37,3.55))return {
+      prepare:other,secondary:inBand(p.z,0,touch?1.05:1.55)&&inBand(p.x,18.37,touch?1.2:1.85)?other:null
+    };
+  }
+  // Stair itself stays visible in hall, archive and library; only keep the
+  // room at the open end visible while the player is still at that end.
+  if(zone==='archive'&&inBand(p.y,13.175,.88)&&inBand(p.x,8.45,1.38)&&inBand(p.z,-12.5,touch?1.25:1.9))
+    return {prepare:'hall',secondary:'hall'};
+  if(zone==='archive'&&inBand(p.y,-7,.7)&&inBand(p.z,-.5,1.75)&&inBand(p.x,11,3.7))
+    return {prepare:'library',secondary:inBand(p.z,-.5,.95)&&inBand(p.x,11,touch?1.3:1.9)?'library':null};
+  return {prepare:null,secondary:null};
+}

@@ -582,7 +582,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     // Passagens entre ambientes contíguos preservam a posição do personagem.
     // Os limiares só são avaliados dentro da faixa aberta do portal correspondente.
     for (const portal of zonePortals) {
-      if (zoneName !== portal.from) continue;
+      if (zoneName !== portal.from || (portal.passable && !portal.passable())) continue;
       if ((portal.minY!=null&&p.y<portal.minY)||(portal.maxY!=null&&p.y>portal.maxY)) continue;
       const axisValue = p[portal.axis];
       const transverseValue = portal.axis === 'x' ? p.z : p.x;
@@ -591,11 +591,12 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         ? axisValue < portal.threshold
         : axisValue > portal.threshold;
       if (inOpening && crossed && zones[portal.to]) {
+        const from=zoneName;
         zoneName = portal.to;
-        onZoneChange?.(zoneName, zones[zoneName]);
+        onZoneChange?.(zoneName, zones[zoneName], {from, continuous:portal.continuous===true});
         // Rebind the Ara locomotion after an automatic room transition. The old
         // controller is stopped by resumeLocomotion() before a new one is created.
-        character.resumeLocomotion?.();
+        if(!portal.continuous)character.resumeLocomotion?.();
         break;
       }
     }

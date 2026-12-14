@@ -1,0 +1,34 @@
+// Run with: node scripts/validate-hall-terrace-glazing.mjs /path/to/three.module.js
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {resolve} from 'node:path';
+import {HALL_TERRACE_GLAZING as p,installHallTerraceGlazing} from '../src/hall-terrace-glazing.mjs';
+const THREE=await import(pathToFileURL(resolve(process.argv[2])).href);
+const scene=new THREE.Group(),stone=new THREE.MeshStandardMaterial(),groundSurfaces=[],walkablePlatforms=[],interactables=[];
+const nativeWalls=[{minX:-16,maxX:-2,minY:12.65,maxY:30.25,minZ:10.575,maxZ:11.425},
+{minX:2,maxX:16,minY:12.65,maxY:30.25,minZ:10.575,maxZ:11.425}];
+const unaffected={...nativeWalls[0],minZ:-11.425,maxZ:-10.575};
+const colliders=[...nativeWalls,unaffected];
+const installation=installHallTerraceGlazing({THREE,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms});
+const s=installation.status,pt=(x,y,z)=>new THREE.Vector3(x,y,z);
+assert.equal(interactables.length,1);assert.equal(groundSurfaces.length,2);
+assert.equal(s().passable,false);
+assert(!colliders.includes(nativeWalls[0])&&!colliders.includes(nativeWalls[1])&&colliders.includes(unaffected));
+const solid=(x,y,z)=>colliders.some(c=>x>=c.minX&&x<=c.maxX&&y>=c.minY&&y<=c.maxY&&z>=c.minZ&&z<=c.maxZ);
+for(const y of [14,20,28])assert(solid(-6,y,p.z),'glass remains a real wall');
+assert(!solid(0,14,p.z),'keep central roof entrance intact');
+assert(solid(p.doorCentre,14,p.z));
+installation.door.onInteract(pt(p.doorCentre,p.floor,p.z-.8));
+installation.update(.34);
+assert(solid(p.doorCentre,14,p.z),'moving glass must still block');
+installation.update(.37);
+assert(!solid(p.doorCentre,14,p.z)&&solid(p.doorCentre,20,p.z));
+assert.match(installation.door.onInteract(pt(p.doorCentre,p.floor,p.z)),/Afaste/);
+assert(s().open);
+installation.door.onInteract(pt(p.doorCentre,p.floor,p.z+.8));
+assert(solid(p.doorCentre,14,p.z));
+installation.update(.8);assert.equal(s().progress,0);
+assert(walkablePlatforms.every(f=>f.height===p.floor&&f.minZ<9.6&&f.maxZ>12));
+const panes=installation.group.children.filter(m=>m.name==='Vidro fixo de altura inteira');
+assert(panes.length>=40&&panes.every(m=>m.material.transparent&&m.material.forceSinglePass&&m.material.transmission===undefined));
+console.log('Legacy wings replaced; glazing, unobstructed roof, floor continuity, open/closed door and safe closing proven.');

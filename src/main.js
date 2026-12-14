@@ -1,3 +1,5 @@
+import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=walkable-roof-02';
+import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
@@ -8,18 +10,18 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vert
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=brooklyn-rotinas-salao-20261211a';
-import { buildWorld } from './world.js?v=freak-roof-exit-20261128a';
-import { buildExterior } from './exterior.js?v=training-bridge-20261211a';
+import { buildWorld } from './world.js?v=walkable-roof-02';
+import { buildExterior } from './exterior.js?v=walkable-roof-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=williamsburg-flight-sector-20261211a';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
-import { buildInteriorDetails } from './interior-details.js?v=library-monumental-20261127a';
+import { buildInteriorDetails } from './interior-details.js?v=walkable-roof-02';
 import { buildLibrary } from './library.js?v=physical-house-routes-20261211a';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=physical-house-routes-20261211a';
-import { buildGrandSalon } from './grand-salon.js?v=grand-salon-walkways-20261211a';
-import { buildTrainingRoom } from './training-room.js?v=training-walkways-20261211a';
+import { buildGrandSalon } from './grand-salon.js?v=hall-terrace-glass-20261214a';
+import { buildTrainingRoom } from './training-room.js?v=walk-under-door-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
 import { createInventory } from './inventory.js?v=khopesh-local-20261211a';
@@ -31,7 +33,7 @@ import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-satchel-surface-20261211a';
-import { createThirdPersonController } from './third-person.js?v=walking-portals-20261211a';
+import { createThirdPersonController } from './third-person.js?v=walk-under-door-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -42,6 +44,9 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 let falconSpell=null;
 const canvas=document.getElementById('scene');
+// Continuous routes are the normal game. Keep the old layout as an explicit
+// troubleshooting escape hatch without changing the saved location or shortcuts.
+const walkableHouseEnabled = new URLSearchParams(location.search).get('walkableHouse') !== '0';
 const isTouchDevice = window.matchMedia('(pointer: coarse)').matches || window.innerWidth < 820;
 // The balanced profile avoids large SSAO/bloom/shadow buffers by default.
 // The original cinematic rendering remains an explicit desktop opt-in.
@@ -166,9 +171,26 @@ const world = buildWorld({
   THREE, scene, colliders, animated, box, cyl, line, texCanvas,
   addWindow, glyphPanel, addStatue, addColumn, makeGraffiti, addRoomLabel,
   canvasSign, rugTex, limestone, concrete, metal, gold, stone, brickMat, darkBrick, woodMat,
-  cedarMat, darkGlass, plaster
+  cedarMat, darkGlass, plaster, walkableRoof:walkableHouseEnabled
 });
 const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup } = world;
+const visibleRoofWalkway=new THREE.Group();
+visibleRoofWalkway.name='Escada de aço e passadiço do telhado';
+if(walkableHouseEnabled){
+  scene.add(visibleRoofWalkway);
+  const retired=new Set([...world.oldStairParts,...world.roofMagicParts]);
+  for(const node of retired)node.removeFromParent();
+  world.oldStairParts.length=0;
+  world.roofMagicParts.length=0;
+  for(let i=groundSurfaces.length-1;i>=0;i--)if(retired.has(groundSurfaces[i]))groundSurfaces.splice(i,1);
+  for(const node of world.roofPathParts){
+    if(node.isMesh&&node.userData.mansionRevealOriginalMaterial){
+      node.material=node.userData.mansionRevealOriginalMaterial;
+      node.castShadow=node.userData.mansionRevealOriginalCastShadow;
+    }
+    visibleRoofWalkway.add(node);
+  }
+}
 // Dedicated groups prevent the renderer from traversing every previously visited
 // room and including their point lights in the current room's shader.
 const roomRoots = {};
@@ -177,6 +199,9 @@ for (const name of ['hall','library','training','bedroom']) {
   root.name = 'BrooklynRoom:' + name;
   roomRoots[name] = root;
 }
+const hallTrainingRoot=new THREE.Group();
+hallTrainingRoot.name='BrooklynRoom:walkable-hall-training';
+hallTrainingRoot.visible=false;
 const portalRoot = new THREE.Group();
 portalRoot.name = 'BrooklynRoom:shared-training-portal';
 for (const child of [...magicalInteriorGroup.children]) {
@@ -185,7 +210,7 @@ for (const child of [...magicalInteriorGroup.children]) {
 const libraryApproachRoot=new THREE.Group();
 libraryApproachRoot.name='BrooklynRoom:stair-to-library';
 libraryApproachRoot.visible=false;
-magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot, libraryApproachRoot);
+magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot, libraryApproachRoot, hallTrainingRoot);
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
@@ -196,7 +221,7 @@ const housePopulation = createHousePopulation({
 let revealCameraCue=()=>{};
 let mansionPerceived=false;
 const exterior = buildExterior({
-  THREE, scene, world, interactables, isTouchDevice,
+  THREE, scene, world, interactables, isTouchDevice, walkableRoof:walkableHouseEnabled,
   onReveal:()=>{mansionPerceived=true;revealCameraCue();}
 });
 const waterfrontEnvironment = buildWaterfrontEnvironment({
@@ -225,7 +250,27 @@ scene.traverse(node => {
     exteriorLights.push({node, visible:node.visible});
   }
 });
+let shownWalkwaySecondary=null;
+const walkwayLightState=new Map();
+function setWalkwaySecondary(room) {
+  if(room===shownWalkwaySecondary)return;
+  if(shownWalkwaySecondary)roomRoots[shownWalkwaySecondary].visible=shownWalkwaySecondary===activeRoomName;
+  for(const [light,visible] of walkwayLightState)light.visible=visible;
+  walkwayLightState.clear();
+  shownWalkwaySecondary=room;
+  if(!room)return;
+  const root=roomRoots[room];
+  root.visible=true;
+  // The adjoining room is visible through the doorway without adding another
+  // room's lights to the mobile shader. Active room remains authoritative for AI.
+  root.traverse(node=>{
+    if(!node.isLight)return;
+    walkwayLightState.set(node,node.visible);
+    node.visible=false;
+  });
+}
 function activateRoom(name) {
+  setWalkwaySecondary(null);
   if (name === 'training' && trainingRoomImpl) {
     trainingLook ??= createTrainingLook({ THREE, room:roomRoots.training, hemi, sun, renderer });
     trainingLook.setActive(true);
@@ -235,6 +280,7 @@ function activateRoom(name) {
   for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
   if(lightHall)for(const item of hallWindowDetail) item.node.layers.mask=name==='hall'?(item.mask&~1):item.mask;
   portalRoot.visible = name === 'hall' || name === 'training';
+  hallTrainingRoot.visible=walkableHouseEnabled&&portalRoot.visible;
   libraryApproachRoot.visible = ['hall','archive','library'].includes(name);
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
   renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
@@ -274,16 +320,16 @@ if(manhattanDistrict)document.getElementById('manhattanCredits').hidden=false;
 const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
 const zonePortals = [
-  { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85 },
-  { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85 },
-  { from:'hall', to:'training', axis:'x', direction:'lt', threshold:-15.45, rangeMin:-.58, rangeMax:.58, minY:16.55, maxY:17.38 },
-  { from:'training', to:'hall', axis:'x', direction:'gt', threshold:-14.05, rangeMin:-.58, rangeMax:.58, minY:16.55, maxY:17.38 },
-  { from:'hall', to:'bedroom', axis:'x', direction:'gt', threshold:18.43, rangeMin:-.58, rangeMax:.58, minY:20.3, maxY:21.13 },
-  { from:'bedroom', to:'hall', axis:'x', direction:'lt', threshold:18.32, rangeMin:-.58, rangeMax:.58, minY:20.3, maxY:21.13 },
-  { from:'hall', to:'archive', axis:'z', direction:'lt', threshold:-12.52, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
-  { from:'archive', to:'hall', axis:'z', direction:'gt', threshold:-12.24, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
-  { from:'archive', to:'library', axis:'x', direction:'lt', threshold:10.94, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 },
-  { from:'library', to:'archive', axis:'x', direction:'gt', threshold:11.21, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 }
+  { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
+  { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
+  { from:'hall', to:'training', axis:'x', direction:'lt', threshold:HALL_TRAINING_WALKWAY.toTrainingX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
+  { from:'training', to:'hall', axis:'x', direction:'gt', threshold:HALL_TRAINING_WALKWAY.toHallX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
+  { from:'hall', to:'bedroom', axis:'x', direction:'gt', threshold:18.43, continuous:walkableHouseEnabled, rangeMin:-.58, rangeMax:.58, minY:20.3, maxY:21.13 },
+  { from:'bedroom', to:'hall', axis:'x', direction:'lt', threshold:18.32, continuous:walkableHouseEnabled, rangeMin:-.58, rangeMax:.58, minY:20.3, maxY:21.13 },
+  { from:'hall', to:'archive', axis:'z', direction:'lt', threshold:-12.52, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'hall', axis:'z', direction:'gt', threshold:-12.24, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'library', axis:'x', direction:'lt', threshold:10.94, continuous:walkableHouseEnabled, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 },
+  { from:'library', to:'archive', axis:'x', direction:'gt', threshold:11.21, continuous:walkableHouseEnabled, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 }
 ];
 zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[8.45,13.175,-14],yaw:0,bounds:[6.3,22.1,-24.1,1.4],base:13.175};
 let libraryApproachBuilt=false;
@@ -297,6 +343,40 @@ zones.training = zones.training || {
   bounds:[-35.65,-13.0,-16.75,15.75],
   base:16.875
 };
+if(walkableHouseEnabled)installHallTrainingWalkway({
+  THREE,root:hallTrainingRoot,stone,wood:woodMat,bronze:gold,colliders,groundSurfaces,walkablePlatforms
+});
+if(walkableHouseEnabled){
+  const steelRiser=new THREE.MeshStandardMaterial({color:0x9eabb0,metalness:.30,roughness:.70});
+  const steelRailing=new THREE.MeshStandardMaterial({color:0x78888f,metalness:.42,roughness:.56});
+  installRoofHouseWalkway({THREE,root:visibleRoofWalkway,steel:steelRiser,rail:steelRailing,stone,colliders,groundSurfaces,stairRamps,walkablePlatforms});
+  const toolbox=scene.getObjectByName('caixa de ferramentas');
+  if(toolbox)toolbox.position.set(28.85,1.05,20.45); // clear the foot of the stairs
+  addRoomPlaque(THREE,visibleRoofWalkway,'TELHADO  ↑',{x:22.52,y:1.22,z:19.91,width:1.42});
+}
+function updateHallTrainingWalkway(zone,position){
+  if(!walkableHouseEnabled)return;
+  const {warmHall,showHall,showExterior}=roofHouseProximity(zone,position,isTouchDevice);
+  if(warmHall||zone==='hall'&&(showExterior||Math.abs(position.x)<2.2&&position.z>8.6&&position.z<13))
+    exterior.prepareRoofEntry();
+  if(warmHall&&!grandSalon)ensureRoom('hall');
+  const canShowHall=showHall&&Boolean(grandSalon)&&exterior.isRoofDoorPassable()&&!graphicsDegraded;
+  mansionRevealGroup.visible=showExterior;
+  visibleRoofWalkway.visible=showExterior;
+  magicalInteriorGroup.visible=zone!=='dock'||canShowHall;
+  const primary=hallTrainingProximity(zone,position,isTouchDevice);
+  const {prepare,secondary}=primary.prepare?primary:otherHouseProximity(zone,position,isTouchDevice);
+  // Warm once on the gallery before reaching the doorway, not on its crossing
+  // frame. In graphics recovery keep the lower memory single-room profile.
+  const ready=(name)=>name==='hall'?grandSalon:name==='training'?trainingRoomImpl:
+    name==='bedroom'?bedroomScene:name==='library'?libraryScene:null;
+  if(prepare&&!graphicsDegraded&&!(prepare==='training'&&previousTrainingEntry?.active)&&!ready(prepare))ensureRoom(prepare);
+  setWalkwaySecondary(canShowHall?'hall':(!graphicsDegraded&&ready(secondary)?secondary:null));
+  if(mansionRevealGroup.visible){
+    const drawLegacyWings=!roomRoots.hall.visible;
+    for(const part of mansionRevealGroup.children)if(part.name.startsWith('fachada frontal da mansão'))part.visible=drawLegacyWings;
+  }
+}
 let interiorDetailsBuilt = false;
 let libraryScene = null;
 let grandSalon = null;
@@ -310,7 +390,7 @@ function ensureRoom(name) {
   if (name === 'dock') return;
   if (!interiorDetailsBuilt) {
     const before = new Set(magicalInteriorGroup.children);
-    buildInteriorDetails({ THREE, scene:magicalInteriorGroup, interactables });
+    buildInteriorDetails({ THREE, scene:magicalInteriorGroup, interactables, walkableDoors:walkableHouseEnabled });
     for (const child of [...magicalInteriorGroup.children]) {
       if (!before.has(child)) roomRoots[child.position.y < -3 ? 'library' : 'hall'].add(child);
     }
@@ -328,10 +408,14 @@ function ensureRoom(name) {
   }
   if (name === 'hall' && !grandSalon) {
     grandSalon = buildGrandSalon({
-      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, lightHall, colliders, interactables, groundSurfaces
+      THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, lightHall, walkableRoof:walkableHouseEnabled, colliders, interactables, groundSurfaces
     });
     addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-14.13,y:19.56,z:0,yaw:Math.PI/2,width:1.85});
     addRoomPlaque(THREE,roomRoots.hall,'QUARTO DE CARTER',{x:14.13,y:23.31,z:0,yaw:-Math.PI/2,width:1.85});
+    if(walkableHouseEnabled) {
+      const old=roomRoots.hall.getObjectByName('Passagem para a Sala de Treinamento');
+      if(old)old.visible=false;
+    }
     fireLight = grandSalon.fireLight;
     stairRamps.push(...(grandSalon.stairRamps || []));
     walkablePlatforms.push(...(grandSalon.walkablePlatforms || []));
@@ -349,6 +433,7 @@ function ensureRoom(name) {
     trainingRoomImpl = buildTrainingRoom({
       THREE, scene:roomRoots.training, legacyScene:roomRoots.hall, portalScene:portalRoot,
       zones, groundSurfaces, colliders, interactables, animated, camera,
+      walkableDoor:walkableHouseEnabled,
       onPlayerHit: handlePlayerHit,
       onChallengeStart: retryDefeatedCarter,
       getPlayerHealth:getCarterHealth,
@@ -601,8 +686,9 @@ const controller = createThirdPersonController({
   walkableCurves,
   walkablePlatforms,
   zonePortals,
-  spiralStair: world.spiralStair,
-  onZoneChange: (name, zone) => {
+  spiralStair: walkableHouseEnabled?null:world.spiralStair,
+  onZoneChange: (name, zone, transition) => {
+    const walkedFromAdjacent=walkableHouseEnabled&&transition?.continuous;
     // Reset Training art before constructing or rendering the destination,
     // even if the new room takes time to load or fails.
     if (name !== 'training') trainingLook?.setActive(false);
@@ -627,7 +713,7 @@ const controller = createThirdPersonController({
       bedroom: 'Quarto de Carter — suíte moderna com kitchenette, banheiro e deck panorâmico sobre o East River.',
       training: 'Sala de Treinamento — quadra, cestas solares de Rá e desafios mágicos.'
     };
-    toast(name === 'training' && previousTrainingEntry?.active
+    if(!walkedFromAdjacent)toast(name === 'training' && previousTrainingEntry?.active
       ? 'Sala de treinamento — modo de recuperação: scans externos suspensos nesta sessão.'
       : notices[name] || zone.label);
   }
@@ -987,6 +1073,7 @@ function interactWithNearby() {
   let nearestDistance = Infinity;
   for (const item of interactables) {
     if (item.isAvailable?.() === false) continue;
+    if(item.kind==='hall-terrace-door'&&controller.zone!=='hall')continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     if ((item.kind==='spell-prop'||item.kind==='training-shabti-rubble')&&magicSystem.isCasting)continue;
     const distance = p.distanceTo(item.position);
@@ -1028,7 +1115,7 @@ function interactWithNearby() {
   if (nearest.action) {
     character.playAction?.(nearest.action, { fade: 0.22, interruptOnMovement: true });
   }
-  const result = typeof nearest.onInteract === 'function' ? nearest.onInteract() : null;
+  const result = typeof nearest.onInteract === 'function' ? nearest.onInteract(nearest.kind==='hall-terrace-door'?p:undefined) : null;
   toast(result || nearest.description || nearest.label || nearest.name);
 }
 
@@ -1197,6 +1284,7 @@ function animate() {
     character.updateFallback(dt,0);
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
   } else movementState=controller.update(dt);
+  updateHallTrainingWalkway(controller.zone,controller.getPosition());
   falconSpell?.update(dt,falconControlState());
   character.updateHorusAvatar?.(dt, controller.zone,walkablePlatforms);
   const horusFraming=character.horusVisual;
@@ -1231,6 +1319,7 @@ function animate() {
     }
   }
   if (activeRoomName === 'hall') {
+    grandSalon?.terraceGlazing?.update(dt);
     if (fireLight) fireLight.intensity = 4.25 + Math.sin(time * 8.7) * 0.72;
     grandSalon?.update?.(time);
   }
@@ -1275,7 +1364,8 @@ function animate() {
   }
   // Companheiros e transportes exteriores mantêm o prompt acessível em qualquer zona.
   for (const item of interactables) {
-    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop') continue;
+    if(item.kind==='hall-terrace-door'&&controller.zone!=='hall')continue;
+    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop' && item.kind !== 'hall-terrace-door') continue;
     if (item.kind === 'spell-prop' && (magicSystem.isCasting || !item.isAvailable())) continue;
     if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;

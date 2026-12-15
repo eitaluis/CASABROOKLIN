@@ -70,12 +70,12 @@ function buildVisual(T){
   });
   const carried=mesh(tor,bronze,arms[0].userData.lower,0,-.252,.054,.036,.043,.04);
   let runBlend=0,motionBlend=0,gait=0;
-  function animate(t,dt,{crafting=false,moving=false,pace='idle',noticing=false,casting=false,warding=false,carrying=false}={}){
+  function animate(t,dt,{crafting=false,moving=false,pace='idle',noticing=false,casting=false,warding=false,ready=false,carrying=false}={}){
     motionBlend+=(Number(moving)-motionBlend)*Math.min(1,dt*8);
     runBlend+=(Number(pace==='run')-runBlend)*Math.min(1,dt*7);
     gait+=dt*(8.2+4*runBlend);
     const stride=Math.sin(gait)*(.51+.19*runBlend)*motionBlend;
-    body.rotation.x=.12*runBlend*motionBlend;
+    body.rotation.x=.12*runBlend*motionBlend+(ready||warding||casting?.045:0);
     body.position.y=.036*motionBlend*Math.abs(Math.sin(gait))+Math.sin(t*2.1)*.008*(1-motionBlend);
     carried.visible=carrying;carried.position.set(0,-.252,.054);carried.rotation.set(0,0,0);
     head.rotation.x=crafting&&!noticing?.19:-.035+Math.sin(t*2)*.04;
@@ -84,17 +84,17 @@ function buildVisual(T){
     arms.forEach((a,i)=>{
       const mirrored=i?1:-1;
       a.rotation.x=crafting&&!noticing?-.89+Math.sin(t*3.3+i)*.11:
-        casting&&i===1?-1.74:warding&&i===0?-1.22:carrying&&i===0?-.44+stride*.10:mirrored*stride*.72;
-      a.rotation.z=mirrored*(crafting&&!noticing?.31:casting&&i===1?.18:.085);
-      a.userData.lower.rotation.x=crafting&&!noticing?-.37:casting&&i===1?-.28:carrying&&i===0?-.87:-.17-.55*runBlend;
+        warding?(i===0?-1.34:-.80):casting?(i===0?-1.56:-.52):ready?-.47:carrying&&i===0?-.44+stride*.10:mirrored*stride*.72;
+      a.rotation.z=mirrored*(crafting&&!noticing?.31:warding?.24:casting||ready?.20:.085);
+      a.userData.lower.rotation.x=crafting&&!noticing?-.37:warding?(i===0?-.98:-.67):casting?(i===0?-.44:-.86):ready?-.91:carrying&&i===0?-.87:-.17-.55*runBlend;
     });
     legs.forEach((a,i)=>{
       a.rotation.x=(i?1:-1)*stride;
       a.userData.lower.rotation.x=moving?Math.max(0,-a.rotation.x)*.55:0;
       a.userData.foot.rotation.set(0,0,0);
     });
-    cuffs[0].material.emissive?.setHex(warding?tint.shield:0);
-    cuffs[1].material.emissive?.setHex(casting?tint.force:0);
+    cuffs[0].material.emissive?.setHex(casting?tint.force:0);
+    cuffs[1].material.emissive?.setHex(warding?tint.shield:0);
   }
   const table=new T.Group();table.name='Bancada dos amuletos de Walt';
   const wood=mat(0x50342a);
@@ -117,9 +117,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   let sharedAnimator=null, appearance=null, appearanceStatus='off';
   if(sharedMotion){
     appearanceStatus='loading';
-    void import('./walt-appearance.js?v=walt-casual-06-20261215').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
+    void import('./walt-appearance.js?v=walt-duel-telegraph-01').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-casual-06-20261215').then(({createWaltSharedMotion})=>{
+  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-duel-telegraph-01').then(({createWaltSharedMotion})=>{
     sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual});
   }).catch(e=>console.warn('[Locomoção do Walt]',e));
   const v=(p)=>new T.Vector3(p.x,p.y,p.z);
@@ -130,7 +130,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   roomRoots.hall.add(table);
   table.visible=false;
   const stage=new T.Group();stage.name='Círculos · Carter e Walt';stage.visible=false;roomRoots.training.add(stage);
-  const marks={}, wards={}, fx={carter:0,npc:0};
+  const marks={}, wards={}, fx={carter:0};
   for(const [id,r] of Object.entries(rings)){
     const mark=new T.Mesh(new T.RingGeometry(r.radius-.065,r.radius+.018,54),
       new T.MeshBasicMaterial({color:tint[id],side:T.DoubleSide,transparent:true,opacity:.92,depthWrite:false}));
@@ -139,9 +139,21 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       new T.MeshBasicMaterial({color:id==='npc'?tint.shield:tint.carter,transparent:true,opacity:.84,depthWrite:false}));
     ward.rotation.x=-Math.PI/2;ward.visible=false;stage.add(ward);wards[id]=ward;
   }
-  const flare=new T.Mesh(new T.TorusGeometry(.32,.022,5,24),
-    new T.MeshBasicMaterial({color:tint.force,transparent:true,opacity:.92,depthWrite:false}));
-  flare.visible=false;stage.add(flare);
+  const flare=new T.Mesh(new T.TorusGeometry(.150,.013,6,25),new T.MeshBasicMaterial({
+    color:0xffcb6f,transparent:true,opacity:0,depthWrite:false,toneMapped:false
+  }));
+  flare.name='Walt · amuleto dourado · carga';flare.visible=false;stage.add(flare);
+  const pulse=new T.Mesh(new T.SphereGeometry(.128,10,7),new T.MeshBasicMaterial({
+    color:0xffd071,transparent:true,opacity:0,depthWrite:false,toneMapped:false
+  }));
+  pulse.name='Walt · impulso do amuleto';pulse.visible=false;stage.add(pulse);
+  const flash=new T.Mesh(new T.TorusGeometry(.25,.017,5,25),new T.MeshBasicMaterial({
+    color:0xffdf9a,transparent:true,opacity:0,depthWrite:false,toneMapped:false
+  }));
+  flash.name='Walt · contato confirmado';flash.visible=false;roomRoots.training.add(flash);
+  const palm=new T.Vector3(),exit=new T.Vector3(),target=new T.Vector3(),forwardAxis=new T.Vector3(0,0,1);
+  const toward=new T.Vector3(),flashPoint=new T.Vector3(),flashNormal=new T.Vector3();
+  let pulseAge=Infinity,pulseDuration=0,flashAge=Infinity,flashKind=null,guardAge=0;
   let phase='crafting', talked=false, clock=0, startDelay=0, npc={...rings.npc.center}, checkDelay=0;
   let npcYaw=.63, lastWait=false, lastObstacle=null, latestEscort=escort.state();
   const statePos=()=>controller.getPosition();
@@ -199,14 +211,24 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     }
   };
   interactables.push(item);
-  function goHome(){phase='returning';stage.visible=false;flare.visible=false;startDelay=0;fx.carter=fx.npc=0;escort.returnHome();}
+  function goHome(){phase='returning';stage.visible=false;flare.visible=false;pulse.visible=false;pulseAge=Infinity;startDelay=0;fx.carter=0;escort.returnHome();}
   function events(){
     for(const e of duel.drainEvents()){
       if(e.type==='cast'){
-        if(e.spell==='walt-pulse'){fx.npc=1.12;toast('O amuleto dourado de Walt começa a pulsar.');}
-        if(e.spell==='walt-guard')toast('Walt acendeu o amuleto turquesa: guarda curta.');
+        if(e.spell==='walt-pulse'){pulseAge=0;pulseDuration=e.impactAfter;toast('O amuleto dourado de Walt começa a pulsar.');}
+        if(e.spell==='walt-guard'){guardAge=0;toast('Walt acendeu o amuleto turquesa: guarda curta.');}
         if(e.actor==='carter'&&e.spell==='ha-di'){
           fx.carter=.82;character.playAction?.('point',{fade:.14,interruptOnMovement:true});
+        }
+      }
+      if(e.actor==='npc'&&e.spell==='walt-pulse'&&['push','blocked','miss','obstructed'].includes(e.type)){
+        pulseAge=Infinity;
+        if(e.type==='push'||e.type==='blocked'){
+          flashAge=0;flashKind=e.type;
+          flashPoint.copy(v(e.from??statePos()));flashPoint.y+=1.09;
+          flashNormal.set(npc.x-flashPoint.x,0,npc.z-flashPoint.z).normalize();
+          flash.quaternion.setFromUnitVectors(forwardAxis,flashNormal.lengthSq()>.001?flashNormal:forwardAxis);
+          flash.material.color.setHex(e.type==='blocked'?0xb9fff1:0xffdfa2);
         }
       }
       if(e.type==='blocked')toast(e.target==='npc'?'O amuleto turquesa segurou o impacto.':'N’dah segurou o impacto.');
@@ -248,7 +270,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     return true;
   }
   function update(dt,speed=0){
-    clock+=dt;checkDelay=Math.max(0,checkDelay-dt);
+    clock+=dt;flashAge+=dt;guardAge+=dt;checkDelay=Math.max(0,checkDelay-dt);
     const zone=controller.zone,p=statePos();
     if(phase!=='active')duel.update(dt,ctx()); // clear a previous result's cooldown
     if(['crafting','escorting','returning'].includes(phase)){
@@ -275,7 +297,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       }else startDelay=0;
     }
     if(phase==='active'){
-      for(const id in fx)fx[id]=Math.max(0,fx[id]-dt);
+      fx.carter=Math.max(0,fx.carter-dt);pulseAge+=dt;
       duel.update(dt,ctx(),pose());events();
     }
     stage.visible=['arrived','active'].includes(phase)&&zone==='training';
@@ -286,12 +308,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       if(ward.visible){ward.position.copy(v(a.position));ward.position.y+=.65;ward.scale.setScalar(1+.11*Math.sin(clock*19));}
       marks[id].material.opacity=fx[id]>0?.79+.20*Math.sin(clock*11):.92;
     }
-    flare.visible=phase==='active'&&fx.npc>0;
-    if(flare.visible){
-      flare.position.set(npc.x+.14, npc.y+1.32, npc.z+.20);
-      flare.rotation.y=clock*3.1;
-      flare.scale.setScalar(.8+.46*(1-fx.npc/1.12));
-    }
+    const casting=phase==='active'&&view.actors?.npc?.casting==='walt-pulse';
+    const warding=phase==='active'&&Boolean(view.actors?.npc?.protected);
     const viewNpc=['arrived','active'].includes(phase), point=viewNpc?npc:latestEscort.point;
     const onSharedPortal=Math.abs(point.x-corridor.toTrainingX)<3.2&&Math.abs(p.x-corridor.toTrainingX)<5.2;
     avatar.visible=(viewNpc?'training':latestEscort.zone)===zone||(['hall','training'].includes(zone)&&onSharedPortal);
@@ -308,14 +326,38 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const moving=latestEscort.moving&&!viewNpc;
     const track=avatar.visible&&['escorting','returning'].includes(phase);
     visual.animate(clock,dt,{crafting:phase==='crafting',moving,pace:latestEscort.pace,
-      carrying:sharedMotion?carrying:phase==='escorting'||phase==='returning',noticing:near,casting:flare.visible,
-      warding:!flare.visible&&Boolean(view.actors?.npc?.protected&&phase==='active')});
+      carrying:sharedMotion?carrying:phase==='escorting'||phase==='returning',noticing:near,casting:casting&&!warding,
+      warding,ready:phase==='active'&&!casting&&!warding});
     if(sharedAnimator&&avatar.visible&&phase==='crafting'&&near)void sharedAnimator.setup();
-    sharedAnimator?.update(dt,{moving,pace:latestEscort.pace,carrying,speed:latestEscort.pace==='run'?2.65:1.6,track});
+    const duelMode=avatar.visible&&phase==='active'?(warding?'guard':casting?'cast':'ready'):null;
+    const progress=casting&&pulseDuration>0?T.MathUtils.clamp(pulseAge/pulseDuration,0,1):0;
+    sharedAnimator?.update(dt,{moving,pace:latestEscort.pace,carrying,speed:latestEscort.pace==='run'?2.65:1.6,track,
+      duelMode,duelProgress:warding?Math.min(guardAge/.94,1):progress});
     if(avatar.visible)appearance?.sync();
+    const lives=avatar.visible&&casting&&Number.isFinite(pulseAge);
+    flare.visible=lives&&progress<.78;pulse.visible=lives&&progress>=.72;
+    if(lives){
+      if(appearance)appearance.getSpellSocket(palm);
+      else visual.arms[0].userData.lower.localToWorld(palm.set(0,-.233,.06));
+      target.copy(p);target.y+=1.09;toward.subVectors(target,palm).normalize();
+      flare.position.copy(palm);flare.quaternion.setFromUnitVectors(forwardAxis,toward);
+      flare.rotateZ(clock*2.1);flare.scale.setScalar(.55+.65*progress);
+      flare.material.opacity=.34+.59*T.MathUtils.smoothstep(progress,0,.68);
+      // Visual travel only, timed from the core cast event. The last fragment
+      // never implies a hit: only the resolver may start the flash.
+      const flight=T.MathUtils.smoothstep(progress,.72,1);
+      exit.copy(palm).lerp(target,flight);exit.y+=Math.sin(Math.PI*flight)*.18;
+      pulse.position.copy(exit);pulse.scale.setScalar(.56+.55*flight);
+      pulse.material.opacity=.36+.58*flight;
+    }
+    flash.visible=zone==='training'&&flashAge<.24;
+    if(flash.visible){
+      flash.position.copy(flashPoint);flash.scale.setScalar(.54+flashAge*3.7);
+      flash.material.opacity=(1-flashAge/.24)*.92;
+    }
     item.position.copy(avatar.position);
   }
-  return {update,cast,leave,active:()=>phase==='active',usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,escort:escort.state(),duel:duel.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null}),
+  return {update,cast,leave,active:()=>phase==='active',usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,escort:escort.state(),duel:duel.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
     prompt:()=>{
       if(phase==='arrived'&&controller.zone==='training')return label.arrive;
       if(phase==='active'){const a=duel.snapshot().actors;return a?label.active+' · energia '+Math.floor(a.carter.energy)+' / Walt '+Math.floor(a.npc.energy):label.active;}

@@ -567,18 +567,33 @@ export async function createCharacter({
     return true;
   }
 
-  // The ward owns no action sequence. The mixer still drives feet, hips,
-  // weapon attacks and reactions. We steer only the neutral right arm.
+  // Sample only the approved Ara-compatible Spell Start right arm. Keep the
+  // normal locomotion mixer running; no hips, root or leg tracks can get in.
+  const wardClip=hero.clip('carter-falcon/spell_start');
+  let wardElapsed=0;
   let protectionPoseWeight=0;
   const wardUpper=findRigBone(['RightArm','mixamorigRightArm']);
   const wardFore=findRigBone(['RightForeArm','mixamorigRightForeArm']);
   const wardHand=handBone('Right');
   const wardOriginalUpper=new THREE.Quaternion(),wardOriginalFore=new THREE.Quaternion();
+  const wardOriginalHand=new THREE.Quaternion(),wardSample=new THREE.Quaternion();
+  function wardTrack(bone) {
+    if(!bone)return null;
+    const track=wardClip?.tracks.find(track=>{
+      const binding=THREE.PropertyBinding.parseTrackName(track.name);
+      return binding.propertyName==='quaternion'&&(binding.nodeName===bone?.name||binding.objectIndex===bone?.name);
+    });
+    return track?.createInterpolant(new Float32Array(4));
+  }
+  const wardUpperTrack=wardTrack(wardUpper),wardForeTrack=wardTrack(wardFore),wardHandTrack=wardTrack(wardHand);
+  function sampleWardTrack(bone,track,time,weight){
+    if(track&&weight>.001)bone.quaternion.slerp(wardSample.fromArray(track.evaluate(time)),weight);
+  }
   const wardWorldRoot=new THREE.Quaternion(),wardParentInverse=new THREE.Quaternion();
   const wardLocalAim=new THREE.Vector3(),wardLocalFrom=new THREE.Vector3();
   const wardDelta=new THREE.Quaternion(),wardTarget=new THREE.Quaternion();
-  const wardWorldUpper=new THREE.Vector3(.33,-.61,-.72).normalize();
-  const wardWorldFore=new THREE.Vector3(.09,.87,-.49).normalize();
+  const wardWorldUpper=new THREE.Vector3(.37,-.49,-.79).normalize();
+  const wardWorldFore=new THREE.Vector3(-.14,.76,-.64).normalize();
   const wardSegmentUpper=wardFore?.position.clone().normalize();
   const wardSegmentFore=wardHand?.position.clone().normalize();
   let wardArmApplied=false;
@@ -586,6 +601,7 @@ export async function createCharacter({
     if(!wardArmApplied)return;
     wardUpper.quaternion.copy(wardOriginalUpper);
     wardFore.quaternion.copy(wardOriginalFore);
+    wardHand?.quaternion.copy(wardOriginalHand);
     wardArmApplied=false;
   }
   function aimProtectionArm(bone,segment,aim) {
@@ -594,7 +610,7 @@ export async function createCharacter({
     wardLocalFrom.copy(segment).applyQuaternion(bone.quaternion).normalize();
     wardDelta.setFromUnitVectors(wardLocalFrom,wardLocalAim);
     wardTarget.copy(wardDelta).multiply(bone.quaternion);
-    bone.quaternion.slerp(wardTarget,protectionPoseWeight);
+    bone.quaternion.slerp(wardTarget,protectionPoseWeight*(.59+.41*THREE.MathUtils.smoothstep(wardElapsed,125,355)));
     bone.updateWorldMatrix(false,true);
   }
   function updateProtectionArm() {
@@ -602,6 +618,12 @@ export async function createCharacter({
       !wardSegmentUpper?.lengthSq()||!wardSegmentFore?.lengthSq()||jumping||sitting||currentAction)return;
     wardOriginalUpper.copy(wardUpper.quaternion);
     wardOriginalFore.copy(wardFore.quaternion);
+    if(wardHand)wardOriginalHand.copy(wardHand.quaternion);
+    const authoredWeight=protectionPoseWeight*(1-THREE.MathUtils.smoothstep(wardElapsed,145,360))*.82;
+    const authoredTime=(wardClip?.duration||0)*THREE.MathUtils.smoothstep(wardElapsed,0,310);
+    sampleWardTrack(wardUpper,wardUpperTrack,authoredTime,authoredWeight);
+    sampleWardTrack(wardFore,wardForeTrack,authoredTime,authoredWeight);
+    sampleWardTrack(wardHand,wardHandTrack,authoredTime,authoredWeight*.65);
     root.getWorldQuaternion(wardWorldRoot);
     root.updateMatrixWorld(true);
     aimProtectionArm(wardUpper,wardSegmentUpper,wardWorldUpper);
@@ -879,7 +901,11 @@ export async function createCharacter({
     get activeActionId() { return currentAction; },
     get activeActionElapsed() { return actionElapsed; },
     setProtectionPose,
-    setProtectionPoseWeight(weight) { protectionPoseWeight=THREE.MathUtils.clamp(weight,0,1); },
+    setProtectionPoseWeight(weight,elapsedMs=0) {
+      protectionPoseWeight=THREE.MathUtils.clamp(weight,0,1);
+      wardElapsed=elapsedMs;
+    },
+    get protectionArmClipReady() { return Boolean(wardUpperTrack&&wardForeTrack); },
     get isProtectionPoseActive() { return protectionPoseActive; },
     sitDown,
     standFromSeat,

@@ -49,5 +49,10 @@ export async function attachWaltAppearance(T, visual){
     // The driver's original charm remains a pose reference, not a second model.
     held.layers.disableAll();
   }
-  return {sync,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,source:'Ara The Basketball Player, 16 years'})};
+  function getSpellSocket(out){
+    // Read the same weighted, visible right hand carrying the charm, not a
+    // hard-coded NPC position or the invisible motion donor's hand.
+    return carry.getWorldPosition(out);
+  }
+  return {sync,getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,source:'Ara The Basketball Player, 16 years'})};
 }

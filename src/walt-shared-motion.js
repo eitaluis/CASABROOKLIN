@@ -1,8 +1,9 @@
-import {createCharacter} from './character.js?v=carter-satchel-surface-20261211a';
+import {createCharacter} from './character.js?v=carter-ward-refino-01';
 
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
 export const SHARED_WALT_CLIPS=Object.freeze({walk:'walk',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
+const duelClips=Object.freeze({ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point'});
 const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
   Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
 export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacter}){
@@ -10,7 +11,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
   const {avatar,body,arms,legs,held,feet}=visual;
   const first=new T.Vector3(),v=new T.Vector3(),tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
   const q=new T.Quaternion(),inv=new T.Quaternion();
-  let actor,bones,mixer,actions,blend=0;
+  let actor,bones,mixer,actions,duelActions,blend=0,duelBlend=0;
   const data={status:'waiting',mode:null,clipName:null,weights:{},error:null,
     tested:Object.fromEntries(Object.keys(SHARED_WALT_CLIPS).map(id=>[id,{frames:0,minimumFoot:null,maximumFoot:null,maxGrip:0}]))};
   async function setup(){
@@ -47,6 +48,13 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
       if(Object.values(clips).some(c=>!c?.tracks?.length||!c.duration))throw Error('Clipes compartilhados indisponíveis neste rig.');
       actions=Object.fromEntries(Object.entries(clips).map(([k,clip])=>[k,mixer.clipAction(clip).setEffectiveWeight(0).play()]));
       data.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,{id:SHARED_WALT_CLIPS[k],tracks:c.tracks.length,duration:c.duration}]));
+      const duelLoaded=Object.fromEntries(Object.entries(duelClips).map(([k,id])=>[k,actor.ara.clip(id)]).filter(([,c])=>c?.tracks?.length&&c.duration));
+      duelActions=Object.fromEntries(Object.entries(duelLoaded).map(([k,clip])=>{
+        const action=mixer.clipAction(clip).setEffectiveWeight(0).play();
+        if(k!=='ready')action.paused=true;
+        return [k,action];
+      }));
+      data.duelClips=Object.fromEntries(Object.entries(duelLoaded).map(([k,c])=>[k,{id:duelClips[k],tracks:c.tracks.length,duration:c.duration}]));
       data.status='ready';
     }catch(error){
       actor?.dispose?.();data.status='fallback';data.error=String(error?.message??error);
@@ -60,9 +68,45 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     q.setFromUnitVectors(axis,d.applyQuaternion(inv));
     node.quaternion.slerp(q,blend);node.updateWorldMatrix(false,true);
   }
-  function update(dt,{moving,pace,carrying,speed,track}={}){
-    if(track&&data.status==='waiting')void setup();
+  function animateDuel(dt,mode,progress){
+    const action=duelActions[mode];
+    if(!action){
+      // No donor guard/point is not allowed to take away the visible fallback.
+      duelBlend=0;
+      data.mode=mode;data.clipName=null;
+      return;
+    }
+    blend=0;duelBlend=Math.min(.88,duelBlend+dt*8);
+    const previous=Object.values(actions);
+    for(const a of previous)a.setEffectiveWeight(0);
+    for(const [k,a] of Object.entries(duelActions)){
+      a.setEffectiveWeight(Number(k===mode));
+      if(k===mode&&k!=='ready'){
+        const sample=k==='guard'?.20+.42*T.MathUtils.smoothstep(progress,0,.5):.18+.53*T.MathUtils.smoothstep(progress,0,.8);
+        a.time=a.getClip().duration*sample;
+      }
+    }
+    actor.model.position.copy(avatar.position);
+    actor.model.rotation.y=avatar.rotation.y+Math.PI;
+    mixer.update(dt);actor.model.updateWorldMatrix(true,true);
+    const saved=blend;
+    // Keep the procedural arena stance planted and preserve a clear fallback
+    // silhouette under the real Carter arm directions.
+    blend=duelBlend*(mode==='guard'?.53:mode==='cast'?.55:.72);
+    for(const [side,i] of [['Right',0],['Left',1]]){
+      const [upper,fore,hand]=sides[side].map(k=>bones[k]);
+      aim(arms[i],upper,fore,down);
+      aim(arms[i].userData.lower,fore,hand,down);
+    }
+    blend=saved;
+    data.mode=mode;data.clipName=duelClips[mode];
+  }
+  function update(dt,{moving,pace,carrying,speed,track,duelMode,duelProgress=0}={}){
+    if((track||duelMode)&&data.status==='waiting')void setup();
     data.mode=data.clipName=null;
+    if(data.status==='ready'&&duelMode){animateDuel(dt,duelMode,duelProgress);return;}
+    duelBlend=0;
+    if(duelActions)for(const action of Object.values(duelActions))action.setEffectiveWeight(0);
     if(data.status!=='ready'||!track||!moving||!['walk','run'].includes(pace)){
       blend=Math.max(0,blend-dt*8);return;
     }

@@ -31,8 +31,8 @@ import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=manhattan-district-20261211a';
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
-import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
-import { createCharacter } from './character.js?v=carter-satchel-surface-20261211a';
+import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
+import { createCharacter } from './character.js?v=carter-ward-refino-01';
 import { createThirdPersonController } from './third-person.js?v=stairs-clearance-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1057,7 +1057,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=walt-casual-06-20261215').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=walt-duel-telegraph-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

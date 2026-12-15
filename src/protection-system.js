@@ -65,34 +65,48 @@ export function createProtectionSystem({
   addEngraving([[0.019, -0.105], [0.032, -0.072], [0.047, -0.047], [0.062, -0.018]], 0.0011);
 
   const glow = new Three.MeshBasicMaterial({
-    color: 0xffcb74, transparent: true, opacity:0, depthWrite:false,
+    color: 0xffad55, transparent: true, opacity:0, depthWrite:false,
     blending:Three.AdditiveBlending, toneMapped:false
   });
   const gold = new Three.MeshBasicMaterial({
-    color:0xffd688, transparent:true, opacity:0, depthWrite:false, toneMapped:false
+    color:0xffd99c, transparent:true, opacity:0, depthWrite:false, toneMapped:false
   });
-  const radius = 0.83 * heightScale;
-  const ringGeometry = new Three.TorusGeometry(radius, .014 * heightScale, 6, 48);
-  const auraGeometry = new Three.TorusGeometry(radius, .034 * heightScale, 6, 48);
+  const radius = .77 * heightScale;
+  const ringGeometry = new Three.TorusGeometry(radius,.012*heightScale,6,56);
+  const auraGeometry = new Three.TorusGeometry(radius,.026*heightScale,5,56);
   const rim = new Three.Mesh(ringGeometry,gold);
   const aura = new Three.Mesh(auraGeometry,glow);
+  rim.name='Aro · fio de ouro';
+  aura.name='Aro · brilho rente';
   const sweep = new Three.Group();
-  sweep.rotation.order = 'YXZ';
-  sweep.rotation.x = -Math.PI / 2 + .29;
+  sweep.name='N’Dah · aro curto';
+  sweep.rotation.order='YXZ';
+  sweep.rotation.x=-Math.PI/2+.23;
   sweep.add(aura,rim);
   root.add(sweep);
   rim.renderOrder=3;
   aura.renderOrder=2;
-  // One reusable contact burst shows where the hit met the ward, not a
-  // deflected projectile. Zero allocations or lights in the hit callback.
+  // A single local impact arc opens along the existing ring, rather than a
+  // screen flash or dome. Geometry allocated once; no lights or textures.
+  const arcMaterial=new Three.MeshBasicMaterial({
+    color:0xffe4a9,transparent:true,opacity:0,depthWrite:false,toneMapped:false
+  });
+  const arcGeometry=new Three.TorusGeometry(radius,.024*heightScale,5,28,Math.PI*.54);
+  const impactArc=new Three.Mesh(arcGeometry,arcMaterial);
+  impactArc.name='Impacto · trecho do aro';
+  impactArc.visible=false;
+  impactArc.renderOrder=4;
+  sweep.add(impactArc);
+  const sparkPivot=new Three.Group();
+  root.add(sparkPivot);
   const hitMaterial = new Three.LineBasicMaterial({
-    color:0xffebad, transparent:true, opacity:0, depthWrite:false,
-    blending:Three.AdditiveBlending, toneMapped:false
+    color:0xffefca,transparent:true,opacity:0,depthWrite:false,
+    blending:Three.AdditiveBlending,toneMapped:false
   });
   const sparkPoints=[];
-  for(let i=0;i<10;i++){
-    const a=i*Math.PI/5;
-    const start=i%2 ? .028 : .015, end=i%2 ? .115 : .215;
+  for(let i=0;i<8;i++){
+    const a=i*Math.PI/4;
+    const start=i%2 ? .028 : .015, end=i%2 ? .085 : .168;
     sparkPoints.push(Math.cos(a)*start,Math.sin(a)*start,0,Math.cos(a)*end,Math.sin(a)*end,0);
   }
   const hitGeometry=new Three.BufferGeometry();
@@ -100,10 +114,12 @@ export function createProtectionSystem({
   const spark=new Three.LineSegments(hitGeometry,hitMaterial);
   spark.visible=false;
   spark.renderOrder=4;
-  root.add(spark);
+  sparkPivot.add(spark);
   const towardViewer=new Three.Vector3();
   const hitDirection=new Three.Vector3(), sparkFront=new Three.Vector3(0,0,1);
-  const handPosition=new Three.Vector3(), handQuaternion=new Three.Quaternion();
+  const handPosition=new Three.Vector3(),handQuaternion=new Three.Quaternion();
+  const armFallback=new Three.Vector3(.23,1.18,-.22),arcPoint=new Three.Vector3();
+  const worldUp=new Three.Vector3(0,1,0);
   const smooth = (value,low,high) => Three.MathUtils.smoothstep(value,low,high);
 
   function finishPresentation() {
@@ -112,6 +128,7 @@ export function createProtectionSystem({
     root.visible=false;
     wand.visible=false;
     spark.visible=false;
+    impactArc.visible=false;
     character.setProtectionPose?.(false);
   }
 
@@ -120,35 +137,51 @@ export function createProtectionSystem({
     const position=controller.getPosition();
     root.position.copy(position);
     const elapsed=rules.windowMs-snapshot.remainingMs;
-    const reveal=smooth(elapsed,0,88);
-    const fade=smooth(snapshot.remainingMs,0,145);
-    sweep.position.y=(1.16+.20*reveal)*heightScale;
+    const reveal=smooth(elapsed,0,105);
+    const snap=smooth(elapsed,18,65)*(1-smooth(elapsed,65,172));
+    const fade=smooth(snapshot.remainingMs,0,170);
+    const hand=character.getHandWorldPosition?.('Right',handPosition) ||
+      handPosition.copy(position).add(armFallback);
+    // Settle the open gold ring just below the hands, without obscuring the head.
+    const handFollow=(1-reveal)*.28;
+    sweep.position.set((hand.x-position.x)*handFollow,(1.19+.11*reveal)*heightScale,(hand.z-position.z)*handFollow);
     if(camera?.position)towardViewer.copy(camera.position).sub(position);
     else towardViewer.copy(controller.getForward()).negate();
-    // A slight presentation tilt toward the current camera retains the
-    // ellipse silhouette without changing the omnidirectional hit logic.
-    sweep.rotation.y=Math.atan2(towardViewer.x,towardViewer.z)+.16;
-    sweep.scale.set(.62+.38*reveal,.65+.35*reveal,1);
-    gold.opacity=(.70+.20*reveal)*fade;
-    glow.opacity=(.25+.12*reveal)*fade;
-    const pose=smooth(elapsed,0,76)*smooth(snapshot.remainingMs,0,415);
-    character.setProtectionPoseWeight?.(pose);
-    const hand=character.getHandWorldPosition?.('Right',handPosition) ||
-      handPosition.copy(position).add(new Three.Vector3(.23,1.18,-.22));
+    sweep.rotation.y=Math.atan2(towardViewer.x,towardViewer.z)+.18;
+    sweep.rotation.x=-Math.PI/2+.22+.08*(1-reveal);
+    sweep.scale.setScalar(.67+.33*reveal+.028*snap);
+    gold.opacity=(.32+.61*reveal)*fade;
+    glow.opacity=(.11+.19*snap)*fade;
+    const pose=smooth(elapsed,0,92)*smooth(snapshot.remainingMs,0,290);
+    character.setProtectionPoseWeight?.(pose,elapsed);
     handQuaternion.identity();
     wand.position.copy(hand);
     wand.quaternion.copy(character.getHandWorldQuaternion?.('Right',handQuaternion) || handQuaternion);
-    wand.rotateX(-.16);
+    // Reuse the approved engravings and geometry; pivot the curved wand out of
+    // the hand instead of having it stick up like a second forearm.
+    wand.rotateX(-.28);
     wand.rotateY(Math.PI/2);
+    wand.rotateZ(.19);
     wand.scale.setScalar(heightScale);
     const impactAge=now()-hitAt;
-    spark.visible=impactAge<155;
+    spark.visible=impactAge<148;
+    impactArc.visible=spark.visible;
     if(spark.visible){
-      spark.position.copy(hitDirection).multiplyScalar(radius);
-      spark.position.y=1.26*heightScale;
-      spark.quaternion.setFromUnitVectors(sparkFront,hitDirection);
-      spark.scale.setScalar(heightScale*(.56+impactAge/112));
-      hitMaterial.opacity=(1-impactAge/155)*.99;
+      const spread=smooth(impactAge,0,125),flame=1-smooth(impactAge,0,148);
+      sweep.updateMatrixWorld(true);
+      // Project the source into the tilted ring plane; spark and echo start at
+      // the same point on the mesh even when the camera moved during the hit.
+      arcPoint.copy(hitDirection).multiplyScalar(radius).add(position);
+      arcPoint.addScaledVector(worldUp,sweep.position.y);
+      sweep.worldToLocal(arcPoint);
+      const angle=Math.atan2(arcPoint.y,arcPoint.x);
+      impactArc.rotation.z=angle-Math.PI*.27;
+      arcMaterial.opacity=.9*flame;
+      arcPoint.set(Math.cos(angle)*radius,Math.sin(angle)*radius,0);
+      sparkPivot.position.copy(sweep.localToWorld(arcPoint).sub(position));
+      sparkPivot.quaternion.setFromUnitVectors(sparkFront,hitDirection);
+      spark.scale.setScalar(heightScale*(.62+.73*spread));
+      hitMaterial.opacity=.96*flame;
     }
   }
 
@@ -197,8 +230,8 @@ export function createProtectionSystem({
       ivoryEdge.dispose();
       engraved.dispose();
       for (const geometry of wandEngravingGeometries) geometry.dispose();
-      for (const geometry of [ringGeometry,auraGeometry,hitGeometry])geometry.dispose();
-      for (const material of [gold,glow,hitMaterial])material.dispose();
+      for (const geometry of [ringGeometry,auraGeometry,arcGeometry,hitGeometry])geometry.dispose();
+      for (const material of [gold,glow,arcMaterial,hitMaterial])material.dispose();
     }
   };
 }

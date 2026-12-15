@@ -1,4 +1,4 @@
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=grimoire-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cinematic-words-01';
 import {BEDROOM_WING,bedroomWingLabel,bedroomWingProximity,buildBedroomWing} from './bedroom-wing.mjs?v=wing-route-complete-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=passages-in-sight-01';
@@ -35,7 +35,7 @@ import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
 import { createCharacter } from './character.js?v=carter-ward-refino-01';
-import { createThirdPersonController } from './third-person.js?v=stairs-clearance-01';
+import { createThirdPersonController } from './third-person.js?v=cinematic-words-01-stairs-clearance-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -994,7 +994,7 @@ const inventory = createInventory({
 });
 
 divineWords=createDivineWords({
-  THREE,scene,readCaster:readSpellPropPlayer,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
+  THREE,scene,camera,touch:isTouchDevice,readCaster:readSpellPropPlayer,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
   inventory,blocked:()=>Boolean(waltPilot?.active()||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
       controller.isAirborne||character.isHorusAvatarActive||magicSystem.isCasting||playerVitals.health<=0),
   canSpend:playerVitals.canSpendEnergy,spend:playerVitals.spendEnergy,toast,
@@ -1020,23 +1020,32 @@ function openGrimoire(){
 grimoire.addEventListener('close',()=>wordToggle.focus({preventScroll:true}));
 wordToggle.addEventListener('click',openGrimoire);
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
+function castWord(spell){
+  const result=divineWords.cast(spell.id);
+  wordsFeedback.textContent=result.message;
+  if(result.ok&&grimoire.open)grimoire.close();
+  toast(result.message);
+}
 document.addEventListener('keydown',event=>{
-  if(event.code!=='KeyB'||event.repeat||event.altKey||event.ctrlKey||event.metaKey||
-    document.activeElement?.matches('input,textarea,[contenteditable="true"]'))return;
-  event.preventDefault();openGrimoire();
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+    event.target?.matches?.('input,textarea,select,[contenteditable="true"]')||
+    document.activeElement?.matches('input,textarea,select,[contenteditable="true"]'))return;
+  if(event.code==='KeyB'){event.preventDefault();openGrimoire();return;}
+  const key=/^(?:Digit|Numpad)([0-9])$/.exec(event.code)?.[1];
+  if(key===undefined||!document.getElementById('startscreen').classList.contains('hidden'))return;
+  const spell=DIVINE_WORDS[(Number(key)+9)%10];
+  event.preventDefault();event.stopPropagation();castWord(spell);
 },true);
-for(const spell of DIVINE_WORDS){
+for(const [idx,spell] of DIVINE_WORDS.entries()){
   const card=document.createElement('button');
   card.type='button';card.dataset.divineWord=spell.id;card.style.setProperty('--word-color','#'+spell.color.toString(16));
   const heading=document.createElement('strong');heading.textContent=spell.name+' · '+spell.short;
   const detail=document.createElement('small');detail.textContent=spell.blurb;
   const price=document.createElement('span');price.textContent=spell.cost+' de magia';
+  const key=document.createElement('kbd');key.className='wordKey';key.textContent=(idx+1)%10;
+  key.setAttribute('aria-label','Atalho '+key.textContent);heading.prepend(key);
   card.append(heading,detail,price);
-  card.addEventListener('click',()=>{
-    const result=divineWords.cast(spell.id);
-    wordsFeedback.textContent=result.message;
-    if(result.ok){grimoire.close();toast(result.message);}
-  });
+  card.addEventListener('click',()=>castWord(spell));
   wordButtons.append(card);
 }
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGrimoire=()=>({
@@ -1282,17 +1291,6 @@ window.addEventListener('keydown', event => {
     event.preventDefault(); toast('Carter desembarcou na margem.'); return;
   }
   if (freakRiverPilot.isRiding() && event.code !== 'KeyE') return;
-  // Atalho 2: entra no Grande Salão a partir de qualquer ambiente.
-  if ((event.code === 'Digit2' || event.code === 'Numpad2') && !event.repeat &&
-      !document.activeElement?.matches('input,textarea,[contenteditable="true"]')) {
-    controller.teleport('hall');
-    document.getElementById('startscreen').classList.add('hidden');
-  }
-  // Atalho 6: vai diretamente ao telhado, perto de Freak e de frente para ele.
-  if ((event.code === 'Digit6' || event.code === 'Numpad6') && !event.repeat &&
-      !document.activeElement?.matches('input,textarea,[contenteditable="true"]')) {
-    teleportToFreak();
-  }
   if (event.code === 'KeyE' && !event.repeat && document.getElementById('startscreen').classList.contains('hidden')) {
     interactWithNearby();
   }

@@ -367,11 +367,6 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     }
     keys.add(event.code);
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
-    if (event.code === 'Digit1') teleport('dock');
-    if (event.code === 'Digit2') teleport('hall');
-    if (event.code === 'Digit3') teleport('library');
-    if (event.code === 'Digit4') teleport('bedroom');
-    if (event.code === 'Digit5') teleport('training');
     if (event.code === 'Space') startJump();
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));

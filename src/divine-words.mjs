@@ -1,3 +1,4 @@
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=cinematic-words-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,8,'ember',0xff8946,'Queima faiança ou acende um braseiro de prática.'],
@@ -16,25 +17,13 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,gesture,onDamage}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,gesture,onDamage}){
   const zoneStore=new Map(), clock=new Map();
-  const vfx=new THREE.Group();vfx.name='Grimório · efeitos originais';
-  scene.add(vfx);
+  const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const geo=new THREE.TorusGeometry(.55,.023,6,38);
-  const sparkGeo=new THREE.OctahedronGeometry(.11,0);
-  const flameGeo=new THREE.ConeGeometry(.16,.56,7);
   const gold=new THREE.MeshStandardMaterial({color:0x90684c,roughness:.88});
   const paper=new THREE.MeshStandardMaterial({color:0xceaa74,roughness:.9});
-  const wardRingGeo=new THREE.TorusGeometry(2.55,.026,5,64);
-  const wardStrandGeo=(coords)=>new THREE.TubeGeometry(new THREE.CatmullRomCurve3(coords.map(([x,z])=>new THREE.Vector3(x,.026,z))),32,.037,5,false);
-  // Knotted-cloth silhouette rendered as original floor linework, not a plate from the book.
-  const wardLines=[
-    [[0,.38],[-.42,.04],[-.47,-.61],[-.28,-.97],[0,-1.07],[.28,-.97],[.47,-.61],[.42,.04],[0,.38]],
-    [[-1.11,.82],[-.87,.50],[-.62,.12],[-.2,.17],[0,.27],[.2,.17],[.62,.12],[.87,.50],[1.11,.82]],
-    [[-.20,.26],[-.25,.65],[-.23,1.08],[0,1.32],[.23,1.08],[.25,.65],[.20,.26]]
-  ].map(wardStrandGeo);
-  let fx=null, veil=0, hold=0, ward=null, lastCast=null;
-  const sigilGeo=new THREE.TorusKnotGeometry(.27,.018,36,5,2,3);
+  let veil=0, hold=0, ward=null, lastCast=null;
   const emissive=(color,opacity=.92)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false});
   function point(p,x,y,z){return p.clone().add(new THREE.Vector3(x,y,z));}
   function installZone(zone,root,positions){
@@ -45,7 +34,6 @@ export function createDivineWords({THREE,scene,readCaster,interactables,collider
     base.position.set(bx,by+.145,bz);group.add(base);
     const rim=new THREE.Mesh(new THREE.TorusGeometry(.33,.055,5,18),gold);
     rim.rotation.x=Math.PI/2;rim.position.set(bx,by+.3,bz);group.add(rim);
-    const flame=new THREE.Mesh(flameGeo,emissive(0xff9b53));flame.position.set(bx,by+.53,bz);flame.visible=false;group.add(flame);
     const cacheRoot=new THREE.Group();cacheRoot.position.set(cx,cy,cz);group.add(cacheRoot);
     const trunk=new THREE.Mesh(new THREE.BoxGeometry(.78,.39,.50),gold);trunk.position.y=.2;cacheRoot.add(trunk);
     const hinge=new THREE.Group();hinge.position.set(0,.4,-.23);cacheRoot.add(hinge);
@@ -53,7 +41,7 @@ export function createDivineWords({THREE,scene,readCaster,interactables,collider
     const seal=new THREE.Mesh(new THREE.OctahedronGeometry(.101),emissive(0x75d4c5));seal.position.set(0,.34,.27);cacheRoot.add(seal);
     const scroll=new THREE.Mesh(new THREE.CylinderGeometry(.063,.063,.44,7),paper);
     scroll.rotation.z=Math.PI/2;scroll.position.set(0,.46,.05);scroll.visible=false;cacheRoot.add(scroll);
-    const state={group,flame,beacon:new THREE.Vector3(bx,by,bz),cache:new THREE.Vector3(cx,cy,cz),hinge,seal,scroll,opened:false,lit:0,sentinel:null};
+    const state={group,beacon:new THREE.Vector3(bx,by,bz),cache:new THREE.Vector3(cx,cy,cz),hinge,seal,scroll,opened:false,lit:0,sentinel:null};
     zoneStore.set(zone,state);
     interactables.push(
       {kind:'word-brazier',zone,position:state.beacon,radius:2.35,isAvailable:()=>readCaster().zone===zone,description:'Braseiro de prática · use A’MAX pelo Grimório.'},
@@ -124,47 +112,10 @@ export function createDivineWords({THREE,scene,readCaster,interactables,collider
     return null;
   }
   function magicEffect(spec,c,target){
-    if(fx){vfx.remove(fx.group);fx.mat.dispose();}
-    const group=new THREE.Group(),mat=emissive(spec.color);
-    const origin=point(c.position,0,1.27,0).addScaledVector(c.forward,.55);
-    const end=target?.kind==='self'
-      ? point(c.position,0, spec.mode==='knot'?.10:1.30,0)
-      : point(target.position,0,['ember','opening'].includes(spec.mode)?.36:.78,0);
-    const ring=new THREE.Mesh(spec.mode==='knot'||spec.mode==='bind' ? sigilGeo : geo,mat);
-    if(['knot','bind','peace'].includes(spec.mode))ring.rotation.x=-Math.PI/2;
-    else ring.quaternion.setFromUnitVectors(new THREE.Vector3(0,0,1),c.forward.clone().negate());
-    group.add(ring);
-    const motes=[];
-    for(let i=0;i<10;i++){const m=new THREE.Mesh(sparkGeo,mat);group.add(m);motes.push(m);}
-    const punch=new THREE.Group();
-    if(spec.mode==='fist'||spec.mode==='strike'){
-      for(let i=0;i<6;i++){
-        const m=new THREE.Mesh(sparkGeo,mat);
-        m.scale.set(i<4?1.55:3.1,i<4?1.8:2.5,i<4?1.65:2.0);
-        m.position.set(i<4?(i-1.5)*.168:i===4?-.23:.05,i<4?.19:i===4?-.03:-.1,i<4?.08:0);punch.add(m);
-      }
-      punch.quaternion.copy(ring.quaternion);group.add(punch);
-    }
-    vfx.add(group);fx={group,mat,ring,motes,punch,origin,end,t:0,mode:spec.mode};
-    updateFX(0);
-  }
-  function updateFX(dt){
-    if(!fx)return;
-    const f=fx;f.t+=dt;const t=Math.min(1,f.t/.8);
-    const pulse=1+Math.sin(f.t*10)*.12;
-    f.ring.position.copy(f.origin).lerp(f.end,Math.min(1,t*2.4));
-    f.ring.scale.setScalar((.32+t*1.14)*pulse);
-    f.punch.position.copy(f.origin).lerp(f.end,Math.min(1,t*2.4));f.punch.scale.setScalar(1+t*.8);
-    for(let i=0;i<f.motes.length;i++){
-      const a=i/f.motes.length*Math.PI*2+t*2.7;
-      const rad=(f.mode==='veil'?1.1:.7)*t;
-      const m=f.motes[i];
-      m.position.copy(f.ring.position);m.position.x+=Math.cos(a)*rad;
-      m.position.y+=f.mode==='ember'?t*(i*.09):Math.sin(a)*rad*.63; m.position.z+=Math.sin(a)*rad;
-      m.scale.setScalar((.35+i*.06)*(1-t*.82));
-    }
-    f.mat.opacity=1-t*.92;
-    if(t>=1){vfx.remove(f.group);f.mat.dispose();fx=null;}
+    const base=target.position.clone(),origin=point(c.position,0,1.27,0).addScaledVector(c.forward,.55);
+    const end=target.kind==='self'?point(c.position,0,spec.mode==='knot'?.10:1.30,0)
+      :point(target.position,0,['ember','opening'].includes(spec.mode)?.36:.78,0);
+    cinematics.start(spec,{origin,end,forward:c.forward.clone(),base,zone:c.zone,targetKind:target.kind});
   }
   function sentinelDamage(s,damage){
     s.health-=damage;s.hit=.5;s.windup=0;
@@ -202,11 +153,8 @@ export function createDivineWords({THREE,scene,readCaster,interactables,collider
     else if(spec.mode==='staff'){inventory.equip('staff');message='Carter convoca o cajado guardado.';}
     else if(spec.mode==='veil'){veil=4;message='Os shabtis perdem Carter de vista por alguns segundos.';}
     else if(spec.mode==='knot'){
-      const material=emissive(spec.color,.75), mesh=new THREE.Group();
-      const halo=new THREE.Mesh(wardRingGeo,material);halo.rotation.x=-Math.PI/2;mesh.add(halo);
-      for(const geometry of wardLines)mesh.add(new THREE.Mesh(geometry,material));
-      mesh.position.copy(point(c.position,0,.068,0));vfx.add(mesh);
-      ward={until:5,zone:c.zone,position:c.position.clone(),mesh,material};message='O Nó de Ísis protege o círculo por cinco segundos.';
+      cinematics.wardAt(c.position,c.zone);
+      ward={until:5,zone:c.zone,position:c.position.clone()};message='O Nó de Ísis protege o círculo por cinco segundos.';
     }else message=targetImpact(spec,target,c);
     return {ok:true,message:`${spec.name}! ${message??spec.short}`};
   }
@@ -218,19 +166,17 @@ export function createDivineWords({THREE,scene,readCaster,interactables,collider
     if(!(dt>0))return;
     dt=Math.min(.15,dt);
     const c=readCaster();
-    updateFX(dt);
+    cinematics.update(dt,c.zone);
     hold=Math.max(0,hold-dt);veil=Math.max(0,veil-dt);
     for(const [k,time] of clock){if(time<=dt)clock.delete(k);else clock.set(k,time-dt);}
     if(ward){
       ward.until-=dt;
-      if(ward.until<=0||ward.zone!==c.zone){vfx.remove(ward.mesh);ward.material.dispose();ward=null;}
-      else{ward.material.opacity=.47+.28*Math.sin(ward.until*4)**2;}
+      if(ward.until<=0||ward.zone!==c.zone){cinematics.clearWard();ward=null;}
     }
     for(const [zone,z] of zoneStore){
       const active=zone===c.zone;
       z.group.visible=active;
-      z.lit=Math.max(0,z.lit-dt);z.flame.visible=z.lit>0;
-      if(z.flame.visible){z.flame.scale.y=.89+.17*Math.sin(z.lit*25);z.flame.rotation.y+=dt;}
+      z.lit=Math.max(0,z.lit-dt);cinematics.fire(zone,z.beacon,active&&z.lit>0,dt);
       if(z.opened){z.hinge.rotation.x=Math.max(-1.04,z.hinge.rotation.x-2.1*dt);z.seal.visible=false;z.scroll.visible=true;}
       const s=z.sentinel;
       if(!active||!s?.awake){if(s?.awake)s.windup=0;continue;}
@@ -259,5 +205,5 @@ export function createDivineWords({THREE,scene,readCaster,interactables,collider
   }
   return {installZone,cast,update,breakVeil:()=>{veil=0;},veiled:()=>veil>0,
     sanctuary:p=>insideWard(readCaster(),p),
-    status:()=>({lastCast,veil,ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
+    status:()=>({lastCast,veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
 }

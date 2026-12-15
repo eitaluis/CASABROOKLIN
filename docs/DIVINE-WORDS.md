@@ -17,3 +17,21 @@ Abra com B/GRIMÓRIO, após olhar para o alvo. Alvo errado, fora de alcance ou o
 Referências editoriais: [Kit Disney-Hyperion](https://rickriordan.com/wp-content/uploads/2016/04/Kane-Chronicles-Celebration-Kit.pdf#page=7), [A Pirâmide Vermelha](https://rickriordan.com/book/the-red-pyramid/), [O Trono de Fogo](https://rickriordan.com/book/the-throne-of-fire/), [A Sombra da Serpente](https://rickriordan.com/book/the-serpents-shadow/) e [confirmação do crossover pelo autor](https://rickriordan.com/about/frequently-asked-questions/).
 
 Nenhuma arte, tipografia, reprodução de página ou efeito do livro foi importado. São geometria procedural Three.js e os gestos/cajado já existentes. Ícones luminosos não reproduzem arte de edição. Cores, intervalos, custos e interações novos são design do jogo.
+
+## Fotografia e controles do Grimório
+As teclas **1–0** conjuram, em ordem: A’MAX, HAH-RI, HA-TEP, HEQAT, L’MUN, W’PEH, TAS, HA-WI, KHEFA, TYET. Números não mudam Carter de ambiente. A lista de locais continua clicável no menu, inclusive o telhado de Freak. **B** ainda abre o livro no teclado; toque continua pelo mesmo botão e cartões, sem teclado físico.
+
+| Palavra | Novo efeito |
+| --- | --- |
+| A’MAX | Chama esculpida em volume com os mesmos mapas e shader da lareira, mais faíscas e fumaça; o braseiro mantém fogo e luz durante seu tempo normal. |
+| HAH-RI | Névoa fria e cristais de gelo crescem em volta do alvo imóvel. |
+| HA-TEP | Raio âmbar suave e partículas descem sobre o alvo; não é raio de dano. |
+| HEQAT | Corrente de luz quente converge sobre Carter enquanto o cajado surge. |
+| L’MUN | Camadas de névoa violeta cobrem Carter no início da ocultação. |
+| W’PEH | Fio de energia turquesa percorre a distância e solta um clarão no fecho. |
+| TAS | Duas tranças incandescentes sobem pelos pés do shabti, sem bloquear seus braços. |
+| HA-WI | Impulso azul direcional e impacto curto com brilho e poeira no alvo. |
+| KHEFA | Punho 3D com a malha CC0 remodelada como energia, trilha e clarão curto. |
+| TYET | Nó luminoso, névoa baixa e partículas marcam o alcance de proteção. |
+
+Dois pontos de luz compartilhados, uma camada principal transitória, contagens de partículas reduzidas no toque, geometrias e texturas reaproveitadas. Custos, regras de alvo, tempos, shabtis, portas, posição do jogador e movimentação não foram redesenhados. A arte usada no novo passe está identificada em [licenças](../licenses/GRIMOIRE-CINEMATIC-ASSETS.md). Não altera a lareira original, usada como referência visual.

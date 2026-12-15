@@ -1,3 +1,4 @@
+import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=hall-terrace-glass-20261214a';
 import * as ThreeEngine from 'three';
 import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
@@ -2038,20 +2039,16 @@ function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactabl
     color:0x58392d,roughness:.88,metalness:.01
   });
   const leatherEdge=new THREE.MeshStandardMaterial({color:0x9c7852,roughness:.64,metalness:.25});
-  const arcs=[
-    {start:.48,end:2.66,side:'leste'},
-    {start:3.62,end:5.80,side:'oeste'}
-  ];
-  for(const arc of arcs) {
+  for(const arc of S.arcs) {
     const base=new THREE.Mesh(
-      arcBenchBandGeometry(2.66,4.02,arc.start,arc.end,13.175,13.56,-.5,112),
+      arcBenchBandGeometry(S.baseInnerRadius,S.baseOuterRadius,arc.start,arc.end,S.floorY,13.56,S.centerZ,112),
       stone
     );
     base.name='estrutura contínua de calcário do banco curvo '+arc.side+' de Thoth';
     base.castShadow=true;base.receiveShadow=true;scene.add(base);
 
     const cushion=new THREE.Mesh(
-      arcBenchBandGeometry(2.76,3.92,arc.start,arc.end,13.56,13.66,-.5,112),
+      arcBenchBandGeometry(S.cushionInnerRadius,S.cushionOuterRadius,arc.start,arc.end,13.56,S.cushionY,S.centerZ,112),
       leather
     );
     cushion.name='almofada contínua de couro do banco curvo '+arc.side;
@@ -2060,17 +2057,17 @@ function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactabl
     const backPoints=[],backTrim=[];
     for(let i=0;i<=72;i++) {
       const a=arc.start+(arc.end-arc.start)*i/72;
-      const x=Math.sin(a)*3.94,z=-.5+Math.cos(a)*3.94;
+      const [x,z]=thothSeatPoint(a,S.backRadius);
       backPoints.push([x,14.02,z]);
       backTrim.push([x,13.80,z]);
     }
-    const back=tube(backPoints,.135,leather,112,16);
+    const back=tube(backPoints,S.backHalfDepth,leather,112,16);
     back.name='encosto contínuo estofado em curva '+arc.side;
     scene.add(back);
     scene.add(tube(backTrim,.025,leatherEdge,112,8));
 
     for(const angle of [arc.start,arc.end]) {
-      const x=Math.sin(angle)*3.42,z=-.5+Math.cos(angle)*3.42;
+      const [x,z]=thothSeatPoint(angle,S.armRadius);
       const arm=new THREE.Mesh(new RoundedBoxGeometry(.34,.44,.72,10,.1),wood);
       arm.name='apoio de braço esculpido na extremidade do banco';
       arm.position.set(x,13.84,z);arm.rotation.y=angle+Math.PI/2;
@@ -2085,8 +2082,8 @@ function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactabl
       const a=arc.start+(arc.end-arc.start)*i/collisionSegments;
       const b=arc.start+(arc.end-arc.start)*(i+1)/collisionSegments;
       const corners=[
-        pointForCollider(a,2.66),pointForCollider(a,4.02),
-        pointForCollider(b,2.66),pointForCollider(b,4.02)
+        thothSeatPoint(a,S.baseInnerRadius),thothSeatPoint(a,S.baseOuterRadius),
+        thothSeatPoint(b,S.baseInnerRadius),thothSeatPoint(b,S.baseOuterRadius)
       ];
       const xs=corners.map(p=>p[0]),zs=corners.map(p=>p[1]);
       colliders.push({
@@ -2097,19 +2094,12 @@ function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactabl
     }
   }
 
-  function pointForCollider(angle,radius) {
-    return [Math.sin(angle)*radius,-.5+Math.cos(angle)*radius];
-  }
-
-  const target=new THREE.Vector3(0,15.1,-.5);
   for(const angle of [Math.PI/2,Math.PI*1.5]) {
-    const x=Math.sin(angle)*3.34,z=-.5+Math.cos(angle)*3.34;
-    const sitPosition=new THREE.Vector3(x,13.175,z);
-    const exitRadius=4.58;
-    const exitPosition=new THREE.Vector3(Math.sin(angle)*exitRadius,13.175,-.5+Math.cos(angle)*exitRadius);
-    const exitFacing=new THREE.Vector3(
-      exitPosition.x+Math.sin(angle),14.0,exitPosition.z+Math.cos(angle)
-    );
+    const [x,z]=thothSeatPoint(angle);
+    const sitPosition=new THREE.Vector3(x,S.floorY,z);
+    const [exitX,exitZ]=thothSeatPoint(angle,S.exitRadius);
+    const exitPosition=new THREE.Vector3(exitX,S.floorY,exitZ);
+    const outwardFacing=new THREE.Vector3(exitX+Math.sin(angle),14.0,exitZ+Math.cos(angle));
     interactables.push({
       name:'Banco curvo '+(angle<Math.PI?'leste':'oeste')+' junto a Thoth',
       kind:'seat',
@@ -2119,8 +2109,8 @@ function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactabl
       radius:2.55,
       sitPosition,
       exitPosition,
-      sitFacing:target.clone(),
-      exitFacing
+      sitFacing:outwardFacing.clone(),
+      exitFacing:outwardFacing
     });
   }
   interactables.push({

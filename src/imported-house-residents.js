@@ -222,12 +222,12 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       group.position.y+=.105-p.y; // bench anchor is the seat; root of standing GLB is at the feet
       group.updateWorldMatrix(true,true);
     }
-    const localFloor=pose.y-.485-group.position.y;
+    const localFloor=(n.seatFloorY??(pose.y-.485))-group.position.y;
     const maya=sitting&&n.name==='Maya',pairedSeats=maya||pose.pairedMaya;
     for(const side of ['l','r']){
       const sign=side==='l'?1:-1,step=swing*sign;
       const knee=b[side+'Knee'],foot=b[side+'Foot'];
-      if(sitting)seatedLeg(group,b[side+'Hip'],knee,foot,localFloor+(pairedSeats?.240:0),pairedSeats?.49:.37);
+      if(sitting)seatedLeg(group,b[side+'Hip'],knee,foot,localFloor,.52);
       else{
         knee.getWorldPosition(p);group.worldToLocal(p);
         const kneeY=p.y;
@@ -274,9 +274,9 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
     }
     if(b.head&&maya){
-      entry.contact={speaking:pose.speaking||0,look:-.22-(pose.speaking||0)*.22,
+      entry.contact={speaking:pose.speaking||0,look:.22+(pose.speaking||0)*.22,
         ankles:[b.lFoot.getWorldPosition(p).y,b.rFoot.getWorldPosition(p).y]};
-      headQ.setFromAxisAngle(axisY,-.22-(pose.speaking||0)*.22);
+      headQ.setFromAxisAngle(axisY,.22+(pose.speaking||0)*.22);
       b.head.getWorldQuaternion(worldQ);b.head.parent.getWorldQuaternion(parentQ);
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
     }

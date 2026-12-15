@@ -9,7 +9,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vertical-approved-20261211a';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=brooklyn-rotinas-salao-20261211a';
+import { createHousePopulation } from './house-population.js?v=thoth-outward-seats-01';
 import { buildWorld } from './world.js?v=stairs-clearance-01';
 import { buildExterior } from './exterior.js?v=walkable-roof-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';
@@ -20,7 +20,7 @@ import { buildInteriorDetails } from './interior-details.js?v=passages-in-sight-
 import { buildLibrary } from './library.js?v=interior-stair-clearance-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
-import { buildGrandSalon } from './grand-salon.js?v=interior-stair-clearance-01';
+import { buildGrandSalon } from './grand-salon.js?v=thoth-outward-seats-01';
 import { buildTrainingRoom } from './training-room.js?v=walk-under-door-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';

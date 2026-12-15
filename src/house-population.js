@@ -1,9 +1,10 @@
+import {thothSeatAnchor} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
 import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a';
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=brooklyn-rotinas-salao-20261211a';
+import { createImportedResidents } from './imported-house-residents.js?v=thoth-outward-seats-01';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -26,8 +27,10 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
-  const bench = (name,angle,skin,hair,clothes,age='adult',extras={}) => person(name,age,
-    Math.sin(angle)*(extras.seatPartner?2.90:3.34),13.66,-.5+Math.cos(angle)*(extras.seatPartner?2.90:3.34),angle+Math.PI,'sit',skin,hair,clothes,extras);
+  const bench=(name,angle,skin,hair,clothes,age='adult',extras={})=>{
+    const {x,y,z,yaw,floorY}=thothSeatAnchor(angle);
+    return person(name,age,x,y,z,yaw,'sit',skin,hair,clothes,{...extras,seatFloorY:floorY});
+  };
   const specs = {
     hall:[
       bench('Nadia',.84,0x8b573b,0x211c1a,p.teal),
@@ -350,7 +353,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         const x=s*.105*width;
         let knee,ankle;
         if(sit){
-          knee=[x,hip-.08,.37];ankle=[x,-.37,.42];
+          knee=[x,hip-.033,.445/h];ankle=[x,(n.seatFloorY-originY)/h+.075,.515/h];
         }else{
           const step=walking||sparWalk?Math.sin((sparWalk?bout.t*13:walkPhase)+s*Math.PI/2)*(child?.125:.16):0;
           const footwork=spar?s*(strike-guard*.5)*.11:0;
@@ -453,7 +456,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         const walking=n.activity==='walk'&&!n.travel;
         const bout=practiceActors.get(n.name)?.frame, approach=bout?.studentAdvance||0;
         n.dialogueItem.position.set(n.x+(walking?Math.sin(orbit)*(n.path||.6):Math.sin(n.yaw)*approach),
-          n.y-(n.activity==='sit'?.48:0),n.z+(walking?Math.cos(orbit)*.36:Math.cos(n.yaw)*approach));
+          n.activity==='sit'?n.seatFloorY:n.y,n.z+(walking?Math.cos(orbit)*.36:Math.cos(n.yaw)*approach));
         n.dialogueItem.zone=name;currentResidents.set(n.name,n);
       }
       drawRoom(room,time,player);lastTick=time;

@@ -1,0 +1,117 @@
+import {createCharacter} from './character.js?v=carter-satchel-surface-20261211a';
+
+// Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
+const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
+export const SHARED_WALT_CLIPS=Object.freeze({walk:'walk',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
+const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
+  Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
+export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacter}){
+  const root=new T.Group();root.name='Walt · Fonte de movimento invisível';root.visible=false;scene.add(root);
+  const {avatar,body,arms,legs,held,feet}=visual;
+  const first=new T.Vector3(),v=new T.Vector3(),tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
+  const q=new T.Quaternion(),inv=new T.Quaternion();
+  let actor,bones,mixer,actions,blend=0;
+  const data={status:'waiting',mode:null,clipName:null,weights:{},error:null,
+    tested:Object.fromEntries(Object.keys(SHARED_WALT_CLIPS).map(id=>[id,{frames:0,minimumFoot:null,maximumFoot:null,maxGrip:0}]))};
+  async function setup(){
+    if(data.status!=='waiting')return;
+    data.status='loading';
+    try{
+      actor=await load({scene:root,characterSource:{model:SOURCE,name:'Walt motion rig'},attachCarterAccessories:false,characterName:'Walt motion rig'});
+      actor.mixer.stopAllAction();
+      const src=actor.ara.scene;
+      const ids=[...Object.values(sides).flat(),'WeaponR'];
+      const key=n=>String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^(mixamorig|armature)/,'');
+      const rigNodes=new Map();
+      src.traverse(node=>{if(node.isBone||key(node.name)==='weaponr')rigNodes.set(key(node.name),node);});
+      bones=Object.fromEntries(ids.map(id=>[id,src.getObjectByName(id)||rigNodes.get(key(id))]));
+      // With carry:none, Ara may strip the original prop node. Recover the
+      // exact vendored glTF socket transform from its original hand parent.
+      if(!bones.WeaponR&&bones.RightHand){
+        const response=await fetch(SOURCE);
+        if(!response.ok)throw Error('Não deu para ler o soquete WeaponR de origem.');
+        const bytes=await response.arrayBuffer();
+        const len=new DataView(bytes).getUint32(12,true);
+        const json=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,20,len)));
+        const idx=json.nodes.findIndex(n=>n.name==='WeaponR');
+        if(idx<0||!json.nodes.find(n=>n.name==='RightHand')?.children?.includes(idx))throw Error('Soquete WeaponR sem mão no GLB original.');
+        const node=json.nodes[idx],socket=new T.Object3D();
+        socket.name='WeaponR · encaixe original sem adereço';
+        socket.position.fromArray(node.translation);socket.quaternion.fromArray(node.rotation);
+        bones.RightHand.add(socket);bones.WeaponR=socket;
+      }
+      const missing=ids.filter(id=>!bones[id]);
+      if(missing.length)throw Error('Juntas faltando: '+missing.join(', '));
+      mixer=new T.AnimationMixer(src);
+      const clips=Object.fromEntries(Object.entries(SHARED_WALT_CLIPS).map(([k,id])=>[k,actor.ara.clip(id)]));
+      if(Object.values(clips).some(c=>!c?.tracks?.length||!c.duration))throw Error('Clipes compartilhados indisponíveis neste rig.');
+      actions=Object.fromEntries(Object.entries(clips).map(([k,clip])=>[k,mixer.clipAction(clip).setEffectiveWeight(0).play()]));
+      data.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,{id:SHARED_WALT_CLIPS[k],tracks:c.tracks.length,duration:c.duration}]));
+      data.status='ready';
+    }catch(error){
+      actor?.dispose?.();data.status='fallback';data.error=String(error?.message??error);
+      console.warn('[Locomoção do Walt]',error);
+    }
+  }
+  function direction(a,b){return b.getWorldPosition(v).sub(a.getWorldPosition(first)).normalize();}
+  function aim(node,a,b,axis){
+    const d=direction(a,b);
+    node.parent.getWorldQuaternion(inv).invert();
+    q.setFromUnitVectors(axis,d.applyQuaternion(inv));
+    node.quaternion.slerp(q,blend);node.updateWorldMatrix(false,true);
+  }
+  function update(dt,{moving,pace,carrying,speed,track}={}){
+    if(track&&data.status==='waiting')void setup();
+    data.mode=data.clipName=null;
+    if(data.status!=='ready'||!track||!moving||!['walk','run'].includes(pace)){
+      blend=Math.max(0,blend-dt*8);return;
+    }
+    const mode=pace==='walk'?'walk':carrying?'carry':'run';
+    blend=Math.min(.96,blend+dt*9);
+    actor.model.position.copy(avatar.position);
+    // Walt faces local +Z; the source Ara root faces -Z.
+    actor.model.rotation.y=avatar.rotation.y+Math.PI;
+    for(const [name,a] of Object.entries(actions)){
+      a.setEffectiveWeight(T.MathUtils.lerp(a.getEffectiveWeight(),Number(name===mode),Math.min(dt*14,1)));
+      a.setEffectiveTimeScale(T.MathUtils.clamp(speed/(mode==='walk'?1.6:3.65),.66,1.22));
+      data.weights[name]=+a.getEffectiveWeight().toFixed(4);
+    }
+    mixer.update(dt);actor.model.updateWorldMatrix(true,true);
+    for(const [side,i] of [['Right',0],['Left',1]]){
+      const [a,b,c,d,e,f,g]=sides[side].map(k=>bones[k]);
+      aim(arms[i],a,b,down);aim(arms[i].userData.lower,b,c,down);
+      aim(legs[i],d,e,down);aim(legs[i].userData.lower,e,f,down);
+      aim(feet[i],f,g,tmp.set(0,0,1));
+    }
+    if(carrying){
+      const socket=bones.WeaponR;
+      socket.getWorldPosition(v).sub(bones.RightHand.getWorldPosition(first)).clampLength(0,.043);
+      held.parent.getWorldQuaternion(inv).invert();
+      held.position.copy(v.applyQuaternion(inv)).add(tmp.set(0,-.233,.021));
+      socket.getWorldQuaternion(q);held.parent.getWorldQuaternion(inv).invert();
+      held.quaternion.slerp(inv.multiply(q),blend);
+    }
+    // Preserve the visible shoe's own scale rather than donor limbs/root motion.
+    const low=()=>Math.min(...feet.map(f=>f.localToWorld(new T.Vector3(0,-.077,.085)).y))-avatar.position.y;
+    avatar.updateWorldMatrix(true,true);
+    let clearance=low();
+    const highestSupport=mode==='walk'?.041:.126;
+    const target=T.MathUtils.clamp(clearance,.012,highestSupport);
+    if(target!==clearance){
+      body.position.y+=T.MathUtils.clamp(target-clearance,-.16,.24);
+      avatar.updateWorldMatrix(true,true);clearance=low();
+    }
+    const stats=data.tested[mode];
+    if(data.weights[mode]>.8){
+      stats.frames++;
+      stats.minimumFoot=+Math.min(stats.minimumFoot??Infinity,clearance).toFixed(4);
+      stats.maximumFoot=+Math.max(stats.maximumFoot??-Infinity,clearance).toFixed(4);
+      if(carrying){
+        const point=held.parent.localToWorld(tmp.set(0,-.233,.021));
+        stats.maxGrip=+Math.max(stats.maxGrip,held.getWorldPosition(first).distanceTo(point)).toFixed(4);
+      }
+    }
+    data.mode=mode;data.clipName=SHARED_WALT_CLIPS[mode];
+  }
+  return {setup,update,snapshot:()=>structuredClone(data)};
+}

@@ -43,6 +43,7 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 
 let falconSpell=null;
+let waltPilot=null;
 const canvas=document.getElementById('scene');
 // Continuous routes are the normal game. Keep the old layout as an explicit
 // troubleshooting escape hatch without changing the saved location or shortcuts.
@@ -770,6 +771,7 @@ protectionSystem = createProtectionSystem({
 let freakRiverPilot = null;
 const protectionButton = document.getElementById('protectionButton');
 function activateProtection() {
+  if(waltPilot?.cast('protection'))return;
   if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
   const result = protectionSystem.activate();
   if (result?.message) toast(result.message);
@@ -794,6 +796,7 @@ document.addEventListener('keydown', event => {
 
 const haDiButton = document.getElementById('haDiButton');
 function castHaDi() {
+  if(waltPilot?.cast('ha-di'))return;
   if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
   const result = magicSystem.castHaDi();
   if (result?.message) toast(result.message);
@@ -808,6 +811,7 @@ const HORUS_AVATAR_COST = 40;
 const horusAvatarButton = document.getElementById('horusAvatarButton');
 let horusSummonPending=false;
 async function toggleHorusAvatar() {
+  if(waltPilot?.active())return toast('Neste duelo, use HA-DI e N’dah.');
   if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
   if (character.isHorusAvatarActive) {
     character.setHorusAvatarActive(false);
@@ -851,6 +855,7 @@ const inventory = createInventory({
     return controller.zone;
   },
   canUse: weapon => {
+    if(waltPilot?.active())return false;
     if (freakRiverPilot?.isRiding()||falconSpell?.active) return false;
     if (weapon !== 'staff') return true;
     return Boolean(zones[controller.zone]);
@@ -1044,7 +1049,20 @@ freakRiverPilot = createFreakRiverPilot({
 freakPapyrusBoat.interactable.prompt = freakRiverPilot.prompt;
 freakPapyrusBoat.interactable.onInteract = freakRiverPilot.interact;
 
+// Keep the arrival dock light: initialize Walt only after Carter approaches
+// the Great Hall on the normal continuous route. A load error must not stop play.
+let waltLoading=false;
+function ensureWalt(zone){
+  if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
+  waltLoading=true;
+  void import('./walt-pilot.js?v=walt-casual-06-20261215').then(({createWaltPilot})=>{
+    waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
+      trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,
+      available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
+  }).catch(e=>console.warn('[Walt Stone]',e));
+}
 function interactWithNearby() {
+  if(waltPilot?.active()){waltPilot.leave();return;}
   if (freakRiverPilot.isRiding()) return toast(freakRiverPilot.interact());
   // While seated, the same interaction command plays Stand up and returns Carter
   // to the clear floor outside the curved bench.
@@ -1120,6 +1138,7 @@ function interactWithNearby() {
 }
 
 window.addEventListener('keydown', event => {
+  if(event.code==='Escape'&&!event.repeat&&waltPilot?.leave()){event.preventDefault();return;}
   if(freakRiverPilot.isRiding() && event.code==='Escape' && freakRiverPilot.cancelAtDock()) {
     event.preventDefault(); toast('Carter desembarcou na margem.'); return;
   }
@@ -1340,7 +1359,10 @@ function animate() {
   protectionSystem.update(dt);
   updateVitalsHud(dt);
   const trainingStatus = trainingRoom.getStatus();
-  housePopulation.update(activeRoomName, time, controller.getPosition(), trainingStatus);
+  ensureWalt(controller.zone);
+  waltPilot?.update(dt,movementState?.speed);
+  housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()
+    ? {...trainingStatus,challengeActive:true} : trainingStatus);
   let nearbyTrainingItem=null, nearbyTrainingDistance=Infinity;
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();
@@ -1396,6 +1418,8 @@ function animate() {
       if(readyToBoard){actionText='EMBARCAR';showAction=true;}
     }else showAction=true;
   }
+  if(!prompt)prompt=waltPilot?.prompt()||'';
+  if(waltPilot?.active()){actionText='SAIR';showAction=true;prompt=waltPilot.prompt();}
   if(touchLayout&&prompt){
     prompt=actionText!=='INTERAGIR'&&prompt.startsWith('E / INTERAGIR')
       ? 'CANOA DE FREAK · toque em '+actionText
@@ -1412,12 +1436,13 @@ function animate() {
     interactButton.hidden=!touchLayout||!showAction;
   }
   if (haDiButton) {
-    const propTarget = spellProps.findHaDiTarget(readSpellPropPlayer());
-    const showHaDi = controller.zone === 'training' && trainingStatus.challengeActive || Boolean(propTarget);
+    const waltDueling=Boolean(waltPilot?.active());
+    const propTarget = waltDueling?null:spellProps.findHaDiTarget(readSpellPropPlayer());
+    const showHaDi = waltDueling || (controller.zone === 'training' && trainingStatus.challengeActive) || Boolean(propTarget);
     haDiButton.hidden = !showHaDi;
-    haDiButton.setAttribute('aria-label',propTarget ? 'Conjurar HA-DI no objeto' : 'Conjurar HA-DI no Shabti');
-    haDiButton.disabled = !showHaDi || !magicSystem.canCastHaDi();
-    haDiButton.title = haDiButton.disabled
+    haDiButton.setAttribute('aria-label',waltDueling ? 'Conjurar HA-DI no duelo com Walt' : propTarget ? 'Conjurar HA-DI no objeto' : 'Conjurar HA-DI no Shabti');
+    haDiButton.disabled = !showHaDi || !(waltDueling?waltPilot.canCast('ha-di'):magicSystem.canCastHaDi());
+    haDiButton.title = waltDueling ? 'HA-DI no círculo de Walt · mire em Walt' : haDiButton.disabled
       ? (playerVitals.energy < 30 ? 'Energia insuficiente: HA-DI custa 30 pontos.' : 'Aponte para um objeto inteiro ou um shabti desperto.')
       : 'Conjurar HA-DI · custo 30 de energia';
   }

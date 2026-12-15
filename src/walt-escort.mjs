@@ -1,0 +1,77 @@
+// The route follows the salon's west stair and existing training portal.
+// Positions follow the same walkable ramps as the player, without moving Carter.
+import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
+const FLOOR=13.175, COURT=corridor.floorY;
+export const WALT_CARVING=[-7.18,FLOOR,8.95];
+export const WALT_RINGS={
+  carter:{center:{x:-26.05,y:COURT,z:5.1},radius:1.4},
+  npc:{center:{x:-26.05,y:COURT,z:-4.9},radius:1.4}
+};
+const wp=(x,y,z)=>Object.freeze([x,y,z]);
+export const WALT_ROUTE=Object.freeze([
+  wp(...WALT_CARVING), wp(-5.65,FLOOR,8.65), wp(-5.65,FLOOR,7.95),
+  wp(-5.65,COURT,-1.59), wp(-5.65,COURT,-1.93), wp(-8.3,COURT,-1.93),
+  wp(-8.3,COURT,corridor.centerZ), wp(...corridor.hallStart), wp(corridor.toTrainingX,COURT,corridor.centerZ),
+  wp(corridor.farX,COURT,corridor.centerZ), wp(...corridor.trainingArrival), wp(-19.4,COURT,.35), wp(-23.65,COURT,.35),
+  wp(-26.05,COURT,-1.45), wp(-26.05,COURT,-4.9),
+]);
+const xyz=p=>({x:p[0],y:p[1],z:p[2]});
+const length=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
+const lengths=WALT_ROUTE.slice(1).map((b,i)=>length(WALT_ROUTE[i],b));
+const total=lengths.reduce((s,v)=>s+v,0);
+const near=(p,a)=>p&&Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z);
+function sample(s,sign=1){
+  let t=Math.min(total,Math.max(0,s));
+  for(let i=0;i<lengths.length;i++){
+    const d=lengths[i];if(t>d&&i<lengths.length-1){t-=d;continue;}
+    const a=WALT_ROUTE[i],b=WALT_ROUTE[i+1],f=Math.min(1,t/d);
+    const point=xyz(a.map((v,j)=>v+(b[j]-v)*f));
+    return {point,yaw:Math.atan2((b[0]-a[0])*sign,(b[2]-a[2])*sign),segment:i,zone:point.x<corridor.toTrainingX?'training':'hall'};
+  }
+}
+export function createWaltEscort({canAdvance=()=>true}={}){
+  let phase='crafting', progress=0, waiting=false, outside=0, obstacle=null;
+  let view={...sample(0),phase,waiting,moving:false,progress,obstacle};
+  function state(){return {...view,point:{...view.point}};}
+  function stamp(moving=false,pace='idle'){
+    view={...sample(progress,phase==='returning'?-1:1),phase,waiting,moving,pace,progress,obstacle};
+    if(phase==='crafting')view.yaw=.63;
+    return state();
+  }
+  function request(zone,p){
+    if(phase!=='crafting'||zone!=='hall'||!(near(p,view.point)<=2.35))return false;
+    phase='escorting'; outside=0; stamp(); return true;
+  }
+  function reset(){phase='crafting';progress=0;outside=0;waiting=false;obstacle=null;return stamp();}
+  function returnHome(){if(phase==='crafting')return;phase='returning';waiting=false;outside=0;obstacle=null;stamp();}
+  function update(dt,{zone,position,speed=0}={}){
+    dt=Number.isFinite(dt)?Math.max(0,Math.min(.12,dt)):0;
+    if(phase==='crafting'||phase==='arrived')return stamp();
+    if(phase==='returning'){
+      const next=Math.max(0,progress-dt*1.65);
+      if(!canAdvance(view.point,sample(next).point)){waiting=true;obstacle='door';return stamp();}
+      waiting=false;obstacle=null;progress=next;
+      if(progress<=.001)return reset();
+      return stamp(true,'walk');
+    }
+    if(!['hall','training'].includes(zone)){
+      waiting=true;obstacle=null;outside+=dt;
+      if(outside>=8)returnHome();
+      return stamp();
+    }
+    outside=0;
+    const d=near(position,view.point);
+    const onSharedPortal=Math.abs(view.point.x-corridor.toTrainingX)<=4.6 && Math.abs((position?.x??99)-corridor.toTrainingX)<=5;
+    const nearCorrectFloor=zone===view.zone||onSharedPortal;
+    if(!Number.isFinite(d)||!nearCorrectFloor||d>(waiting?3.85:5.5)){
+      waiting=true;obstacle=null;return stamp();
+    }
+    const sprint=Number.isFinite(speed)&&speed>2.65&&d<3.25&&[0,4,6,10,11,12].includes(view.segment);
+    const next=Math.min(total,progress+dt*(sprint?2.65:1.6));
+    if(!canAdvance(view.point,sample(next).point)){waiting=true;obstacle='door';return stamp();}
+    waiting=false;obstacle=null;progress=next;
+    if(progress>=total-.0001){phase='arrived';return stamp();}
+    return stamp(true,sprint?'run':'walk');
+  }
+  return {request,update,returnHome,reset,state};
+}

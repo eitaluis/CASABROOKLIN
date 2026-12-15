@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
-import {HALL_TRAINING_WALKWAY as w,hallTrainingProximity,installHallTrainingWalkway,isHallTrainingPair} from '../src/hall-training-walkway.mjs';
+import {HALL_TRAINING_WALKWAY as w,hallTrainingProximity,installHallTrainingWalkway,isHallTrainingPair,otherHouseProximity} from '../src/hall-training-walkway.mjs';
 const THREE=await import(pathToFileURL(resolve(process.argv[2])).href);
 const {createThirdPersonController}=await import('../src/third-person.js');
 const y=w.floorY;
@@ -10,7 +10,18 @@ const y=w.floorY;
 assert(isHallTrainingPair('hall','training')&&isHallTrainingPair('training','hall'));
 assert(!isHallTrainingPair('library','training'));
 assert.deepEqual(hallTrainingProximity('hall',{x:-12.5,y,z:1}),{prepare:'training',secondary:'training'});
-assert.deepEqual(hallTrainingProximity('hall',{x:-12.5,y,z:1},true),{prepare:'training',secondary:null});
+assert.deepEqual(hallTrainingProximity('hall',{x:-12.5,y,z:1},true),{prepare:'training',secondary:'training'});
+for(const touch of [true,false]){
+ assert.equal(hallTrainingProximity('hall',{x:-8.95,y,z:0},touch).secondary,'training');
+ const boundary=touch?-8.4:-7.4;
+ assert.equal(hallTrainingProximity('hall',{x:boundary,y,z:0},touch).secondary,null);
+ assert.equal(hallTrainingProximity('hall',{x:boundary,y,z:0},touch,'training').secondary,'training');
+ assert.equal(hallTrainingProximity('hall',{x:boundary,y,z:4.7},touch,'training').secondary,null);
+ assert.equal(otherHouseProximity('hall',{x:14,y:20.625,z:0},touch).secondary,'bedroom');
+ assert.equal(otherHouseProximity('hall',{x:14,y:16.875,z:0},touch).secondary,null);
+ assert.equal(otherHouseProximity('archive',{x:12.9,y:-7,z:-.5},touch).secondary,'library');
+}
+
 assert.deepEqual(hallTrainingProximity('training',{x:-16,y,z:0},true),{prepare:'hall',secondary:'hall'});
 assert.deepEqual(hallTrainingProximity('hall',{x:-15,y:13.175,z:0}),{prepare:null,secondary:null});
 assert.deepEqual(hallTrainingProximity('hall',{x:-15,y,z:7}),{prepare:null,secondary:null});

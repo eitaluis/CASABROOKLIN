@@ -11,16 +11,18 @@ export function isHallTrainingPair(a,b) {
   return (a==='hall'&&b==='training')||(a==='training'&&b==='hall');
 }
 
-// Prepare beyond sight distance, but draw the second room only when Carter is
-// actually near enough to look through the door from this gallery.
-export function hallTrainingProximity(zone,point,touch=false) {
+// Prepare before the gallery crossing. Draw the neighbor along the actual sight
+// corridor, not only inside the door trigger. Use a small outer band once drawn
+// so pacing along its edge does not flash the neighboring room on and off.
+export function hallTrainingProximity(zone,point,touch=false,shownRoom=null) {
   if((zone!=='hall'&&zone!=='training')||!point
     ||point.y<spec.floorY-.43||point.y>spec.floorY+1.8) return {prepare:null,secondary:null};
   const other=zone==='hall'?'training':'hall';
   const z=Math.abs(point.z-spec.centerZ);
-  const warm=z<=4.5&&point.x>=-22.2&&point.x<=-8.0;
-  const show=z<=(touch?1.22:1.86)
-    &&point.x>=(touch?-17.8:-19.25)&&point.x<=(touch?-12.9:-11.7);
+  const warm=z<=6.2&&point.x>=-24&&point.x<=-6.5;
+  const held=shownRoom===other ? .85 : 0;
+  const depth=zone==='hall' ? (touch?-8.8:-7.8) : (touch?-20.4:-21.7);
+  const show=warm&&z<=(touch?2.6:3.4)+held&&(zone==='hall'?point.x<=depth+held:point.x>=depth-held);
   return {prepare:warm?other:null,secondary:show?other:null};
 }
 
@@ -55,20 +57,26 @@ export function installHallTrainingWalkway({THREE,root,stone,wood,bronze,collide
 }
 
 // Reuse the house's existing connected coordinates: no new room spawns.
-export function otherHouseProximity(zone,p,touch=false){
+export function otherHouseProximity(zone,p,touch=false,shownRoom=null){
   if(!p)return {prepare:null,secondary:null};
   const inBand=(n,c,w)=>Math.abs(n-c)<=w;
-  if((zone==='hall'||zone==='bedroom')&&inBand(p.y,20.625,.75)&&inBand(p.z,0,3.25)){
+  if((zone==='hall'||zone==='bedroom')&&inBand(p.y,20.625,.75)&&inBand(p.z,0,4.7)){
     const other=zone==='hall'?'bedroom':'hall';
-    if(inBand(p.x,18.37,3.55))return {
-      prepare:other,secondary:inBand(p.z,0,touch?1.05:1.55)&&inBand(p.x,18.37,touch?1.2:1.85)?other:null
-    };
+    if(inBand(p.x,18.37,7.2)){
+      const held=shownRoom===other ? .65 : 0;
+      return {prepare:other,
+        secondary:inBand(p.z,0,(touch?2.2:2.75)+held)&&inBand(p.x,18.37,(touch?4.6:5.6)+held)?other:null};
+    }
   }
   // Stair itself stays visible in hall, archive and library; only keep the
   // room at the open end visible while the player is still at that end.
   if(zone==='archive'&&inBand(p.y,13.175,.88)&&inBand(p.x,8.45,1.38)&&inBand(p.z,-12.5,touch?1.25:1.9))
     return {prepare:'hall',secondary:'hall'};
-  if(zone==='archive'&&inBand(p.y,-7,.7)&&inBand(p.z,-.5,1.75)&&inBand(p.x,11,3.7))
-    return {prepare:'library',secondary:inBand(p.z,-.5,.95)&&inBand(p.x,11,touch?1.3:1.9)?'library':null};
+  if(zone==='archive'&&inBand(p.y,-7,.70)&&inBand(p.z,-.5,2.6)&&inBand(p.x,11,5.4)){
+    // The stair landing is always drawn in both rooms, so only the heavier
+    // library interior needs a draw window from the bottom archive flight.
+    const held=shownRoom==='library' ? .6 : 0;
+    return {prepare:'library',secondary:inBand(p.z,-.5,1.35+held)&&inBand(p.x,11,(touch?2.2:2.8)+held)?'library':null};
+  }
   return {prepare:null,secondary:null};
 }

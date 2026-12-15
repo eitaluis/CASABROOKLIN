@@ -136,18 +136,21 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     map: bannerTexture, roughness: 0.94, side: THREE.DoubleSide
   });
   for (const side of [-1, 1]) {
+    // Keep the same banners on solid masonry, not in the sightline of the open doors.
+    const bannerZ = walkableDoors ? -2.72 : -0.5;
     const banner = new THREE.Mesh(new THREE.PlaneGeometry(2.05, 4.25), bannerMaterial);
     banner.name = 'estandarte solar egípcio';
-    banner.position.set(side * 13.82, 20.4, -0.5);
+    banner.position.set(side * 13.82, 20.4, bannerZ);
     banner.rotation.y = side === 1 ? -Math.PI / 2 : Math.PI / 2;
     banner.castShadow = true;
     scene.add(banner);
     const rod = new THREE.Mesh(new THREE.CylinderGeometry(0.055, 0.055, 2.45, 10), brass);
     rod.name = 'haste de estandarte';
-    rod.rotation.z = Math.PI / 2;
-    rod.position.set(side * 13.82, 22.58, -0.5);
+    if (walkableDoors) rod.rotation.x = Math.PI / 2;
+    else rod.rotation.z = Math.PI / 2;
+    rod.position.set(side * 13.82, 22.58, bannerZ);
     scene.add(rod);
-    for (const z of [-1.42, 0.42]) {
+    for (const z of [bannerZ - .92, bannerZ + .92]) {
       const finial = new THREE.Mesh(new THREE.SphereGeometry(0.09, 10, 8), shabtiGold);
       finial.position.set(side * 13.82, 22.58, z);
       scene.add(finial);

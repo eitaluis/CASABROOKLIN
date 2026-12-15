@@ -1,5 +1,5 @@
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
-import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=walk-under-door-01';
+import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=passages-in-sight-01';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
@@ -16,7 +16,7 @@ import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-r
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=williamsburg-flight-sector-20261211a';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
-import { buildInteriorDetails } from './interior-details.js?v=walkable-roof-02';
+import { buildInteriorDetails } from './interior-details.js?v=passages-in-sight-01';
 import { buildLibrary } from './library.js?v=interior-stair-clearance-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
@@ -366,8 +366,8 @@ function updateHallTrainingWalkway(zone,position){
   mansionRevealGroup.visible=showExterior;
   visibleRoofWalkway.visible=showExterior;
   magicalInteriorGroup.visible=zone!=='dock'||canShowHall;
-  const primary=hallTrainingProximity(zone,position,isTouchDevice);
-  const {prepare,secondary}=primary.prepare?primary:otherHouseProximity(zone,position,isTouchDevice);
+  const primary=hallTrainingProximity(zone,position,isTouchDevice,shownWalkwaySecondary);
+  const {prepare,secondary}=primary.prepare?primary:otherHouseProximity(zone,position,isTouchDevice,shownWalkwaySecondary);
   // Warm once on the gallery before reaching the doorway, not on its crossing
   // frame. In graphics recovery keep the lower memory single-room profile.
   const ready=(name)=>name==='hall'?grandSalon:name==='training'?trainingRoomImpl:
@@ -413,8 +413,8 @@ function ensureRoom(name) {
     grandSalon = buildGrandSalon({
       THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, lightHall, walkableRoof:walkableHouseEnabled, colliders, interactables, groundSurfaces
     });
-    addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-14.13,y:19.56,z:0,yaw:Math.PI/2,width:1.85});
-    addRoomPlaque(THREE,roomRoots.hall,'QUARTO DE CARTER',{x:14.13,y:23.31,z:0,yaw:-Math.PI/2,width:1.85});
+    addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-13.88,y:19.82,z:0,yaw:Math.PI/2,width:1.85});
+    addRoomPlaque(THREE,roomRoots.hall,'QUARTO DE CARTER',{x:13.88,y:23.57,z:0,yaw:-Math.PI/2,width:1.85});
     if(walkableHouseEnabled) {
       const old=roomRoots.hall.getObjectByName('Passagem para a Sala de Treinamento');
       if(old)old.visible=false;

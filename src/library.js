@@ -543,7 +543,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     const step = new THREE.Mesh(stepGeometry, stairStone);
     step.name = 'degrau curvo de calcário da biblioteca';
     step.position.set(x, top - 0.09, z);
-    step.rotation.y = angle + Math.PI / 2;
+    step.rotation.y = Math.PI / 2 - angle;
     step.castShadow = true;
     step.receiveShadow = true;
     scene.add(step);
@@ -557,7 +557,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
       const landing = new THREE.Mesh(new THREE.BoxGeometry(3.3, 0.2, 3.1), stairStone);
       landing.name = 'patamar de calcário da escadaria';
       landing.position.set(lx, landingY - 0.1, lz);
-      landing.rotation.y = landingAngle + Math.PI / 2;
+      landing.rotation.y = Math.PI / 2 - landingAngle;
       landing.castShadow = true;
       landing.receiveShadow = true;
       scene.add(landing);
@@ -565,10 +565,13 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     }
   }
 
+  // The last tread runs tangent into the lower landing; the portal approaches
+  // the top landing from the outer radial direction.
+  stairPathPoints.push({x:stairRadius,y:floorY,z:centerZ});
   function makeRail(offset, height) {
     // Leave the first 1.6 m open on the outer rail where the hall stair meets
     // this existing landing; both the upper entry and lower exit stay walkable.
-    const railPath = offset>0?stairPathPoints.slice(3):stairPathPoints;
+    const railPath = stairPathPoints.slice(offset>0?3:0,-2);
     const points = railPath.map((p) => {
       const radialX = p.x / stairRadius;
       const radialZ = (p.z - centerZ) / stairRadius;
@@ -583,6 +586,16 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     rail.name = 'corrimão curvo de bronze da biblioteca';
     rail.castShadow = true;
     scene.add(rail);
+    // Prevent falling through an existing visible rail. Use short segments so
+    // boxes don't intrude into the winding route at diagonal orientations.
+    for(let i=0;i+1<points.length;i++){
+      const a=points[i],b=points[i+1];
+      colliders.push({
+        minX:Math.min(a.x,b.x)-.055,maxX:Math.max(a.x,b.x)+.055,
+        minZ:Math.min(a.z,b.z)-.055,maxZ:Math.max(a.z,b.z)+.055,
+        minY:Math.min(a.y,b.y)-height+.04,maxY:Math.max(a.y,b.y)+.08
+      });
+    }
     for (let i = 0; i < railPath.length; i += 5) {
       const p = railPath[i];
       const radialX = p.x / stairRadius;
@@ -599,13 +612,16 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   }
   makeRail(-stairWidth * 0.5 + 0.06, 0.94);
   makeRail(stairWidth * 0.5 - 0.06, 0.94);
-  for (const [landingAngle, landingY] of [[0, wallTop], [totalAngle, floorY]]) {
-    const pad = new THREE.Mesh(new THREE.BoxGeometry(3.35, 0.2, 3.1), stairStone);
-    pad.name = 'patamar de entrada da escadaria da biblioteca';
-    pad.position.set(Math.cos(landingAngle) * stairRadius, landingY - 0.1, Math.sin(landingAngle) * stairRadius + centerZ);
-    pad.rotation.y = landingAngle + Math.PI / 2;
-    pad.receiveShadow = true;
-    scene.add(pad);
+  const stairLandings=[
+    // The upper pad ends at the first tread, rather than covering it from
+    // above. The real corridor enters from the outer side at centerZ.
+    {name:'patamar superior da biblioteca',x:stairRadius+.22,z:centerZ-.56,y:wallTop,w:3.2,d:1.18},
+    {name:'patamar inferior da biblioteca',x:stairRadius,z:centerZ+.66,y:floorY,w:3.1,d:1.42}
+  ];
+  for(const a of stairLandings){
+    const pad=new THREE.Mesh(new THREE.BoxGeometry(a.w,.2,a.d),stairStone);
+    pad.name=a.name;pad.position.set(a.x,a.y-.1,a.z);
+    pad.receiveShadow=true;scene.add(pad);
   }
 
   // Quatro estatuetas humanas de cerâmica. O pedestal permanece imóvel;
@@ -1159,7 +1175,8 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   }
 
   return {
-    stairPaths: [{ points: stairPathPoints, width: stairWidth, maxSnapHeight: 1.25 }],
+    stairPaths: [{ points: stairPathPoints, width: stairWidth, maxSnapHeight: .52 }],
+    stairLandings:stairLandings.map(a=>({minX:a.x-a.w/2,maxX:a.x+a.w/2,minZ:a.z-a.d/2,maxZ:a.z+a.d/2,height:a.y})),
     update,
     dimensions: { radius, height: wallHeight, nicheCount, stairSteps: totalSteps }
   };

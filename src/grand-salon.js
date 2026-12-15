@@ -313,7 +313,7 @@ function createHallBatchCuller(scene) {
 function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   const {
     centerX,baseY,topY,startZ,direction,width=1.9,depth=.53,count=18,
-    landingWidth=2.45,landingDepth=1.75
+    landingWidth=2.45,landingDepth=1.75,colliders=[]
   }=options;
   const rise=(topY-baseY)/count,thick=.19;
   const left=[],right=[],lowL=[],lowR=[];
@@ -386,7 +386,18 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
     tube(lowL,.035,brass,96,8),tube(lowR,.035,brass,96,8)
   );
 
-  const landingZ=endZ+direction*.34;
+  // Place the face of the slab at the final tread. The old centered pad projected
+  // back .535 m into the flight, visibly overlapping a rising character.
+  const landingZ=endZ+direction*landingDepth*.5;
+  const guardPieces=Math.ceil(run/.65);
+  for(const side of [-1,1]){
+    const edgeX=centerX+side*(width*.5+.105);
+    for(let i=1;i<guardPieces-1;i++){
+      const t=(i+.5)/guardPieces;
+      addBoxCollider(colliders,edgeX,baseY+riseTotal*t+.48,startZ+direction*run*t,
+        .13,1.12,run/guardPieces+.02);
+    }
+  }
   const landing=new THREE.Mesh(hallRounded(scene,landingWidth,.25,landingDepth,12,.045),stone);
   landing.name='patamar amplo de calcário da escadaria monumental';
   landing.position.set(centerX,topY-.125,landingZ);
@@ -414,7 +425,7 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
     centerX,width,startZ,endZ,bottomY:baseY,topY,
     landingPlatform:{
       minX:centerX-landingWidth/2+.02,maxX:centerX+landingWidth/2-.02,
-      minZ:landingZ-landingDepth/2+.02,maxZ:landingZ+landingDepth/2-.02,
+      minZ:landingZ-landingDepth/2-.02,maxZ:landingZ+landingDepth/2+.02,
       height:topY
     }
   };
@@ -577,10 +588,41 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
   return platforms;
 }
 
-function addGalleryWalkways(scene,stone,groundSurfaces) {
+const HALL_GALLERY_HEIGHTS=[16.875,20.625,24.375];
+const HALL_FLIGHTS=[
+  {x:5.65,baseY:13.175,topY:16.875,startZ:7.95,direction:-1,width:1.9,depth:.53,count:18,landingWidth:2.45,landingDepth:1.75},
+  {x:10.02,baseY:16.875,topY:20.625,startZ:1.47,direction:1,width:1.72,depth:.34,count:18,landingWidth:2.35,landingDepth:1.35},
+  {x:12,baseY:20.625,topY:24.375,startZ:7.8,direction:-1,width:1.65,depth:.53,count:18,landingWidth:2.45,landingDepth:1.75}
+];
+
+function subtractOpening(rect,cut){
+  const ix=Math.max(rect.minX,cut.minX),ax=Math.min(rect.maxX,cut.maxX);
+  const iz=Math.max(rect.minZ,cut.minZ),az=Math.min(rect.maxZ,cut.maxZ);
+  if(ix>=ax||iz>=az)return [rect];
+  return [
+    {...rect,maxX:ix},{...rect,minX:ax},
+    {minX:ix,maxX:ax,minZ:rect.minZ,maxZ:iz},
+    {minX:ix,maxX:ax,minZ:az,maxZ:rect.maxZ}
+  ].filter(r=>r.maxX-r.minX>.025&&r.maxZ-r.minZ>.025);
+}
+
+function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders) {
   const platforms=[];
-  const levels=[16.875,20.625,24.375];
-  for(const floorY of levels)for(const side of [-1,1]) {
+  const slabDepth=.55,clearance=2.05;
+  const addGuard=(y,x0,z0,x1,z1)=>{
+    if(Math.hypot(x1-x0,z1-z0)<.05)return;
+    scene.add(tube([[x0,y+.96,z0],[x1,y+.96,z1]],.065,wood,16,7));
+    scene.add(tube([[x0,y+.22,z0],[x1,y+.22,z1]],.032,brass,12,7));
+    const poses=[],parts=Math.max(1,Math.ceil(Math.hypot(x1-x0,z1-z0)/.63));
+    for(let i=0;i<=parts;i++){
+      const t=i/parts;
+      poses.push([x0+(x1-x0)*t,y+.47,z0+(z1-z0)*t]);
+    }
+    addOpaqueInstances(scene,new THREE.CylinderGeometry(.052,.065,.91,8),brass,poses,
+      'balústres de proteção do vão da escadaria');
+    addBoxCollider(colliders,(x0+x1)/2,y+.48,(z0+z1)/2,Math.abs(x1-x0)+.12,.96,Math.abs(z1-z0)+.12);
+  };
+  for(const floorY of HALL_GALLERY_HEIGHTS)for(const side of [-1,1]) {
     const pieces=[
       {x:side*8.3,z:-.5,w:1.4,d:19.0},
       {x:side*12.55,z:-.5,w:1.7,d:19.0},
@@ -589,24 +631,43 @@ function addGalleryWalkways(scene,stone,groundSurfaces) {
       {x:side*10.35,z:-.91,w:2.72,d:1.72},
       {x:side*10.35,z:7.35,w:2.72,d:1.72}
     ];
+    const flight=HALL_FLIGHTS.find(f=>f.topY===floorY);
+    const x=side*flight.x,run=flight.count*flight.depth;
+    const exit=flight.startZ+flight.direction*run;
+    // The soffit, not just the floor surface, must clear Carter's head.
+    const under=exit-flight.direction*run*(slabDepth+clearance)/(flight.topY-flight.baseY);
+    const half=flight.width/2+.25;
+    const opening={minX:x-half,maxX:x+half,minZ:Math.min(under,exit),maxZ:Math.max(under,exit)};
     for(const p of pieces) {
-      const slab=new THREE.Mesh(new RoundedBoxGeometry(p.w,.55,p.d,8,.07),stone);
-      slab.name='plataforma de calcário da galeria com vão de escada';
-      slab.position.set(p.x,floorY-.275,p.z);
-      slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
-      groundSurfaces?.push(slab);
-      platforms.push({
-        // The slabs meet edge-to-edge. Keep a 2 cm seam overlap in the
-        // walk mesh so the controller cannot drop to the floor below.
-        minX:p.x-p.w/2-.02,maxX:p.x+p.w/2+.02,
-        minZ:p.z-p.d/2-.02,maxZ:p.z+p.d/2+.02,height:floorY
-      });
+      const rect={minX:p.x-p.w/2,maxX:p.x+p.w/2,minZ:p.z-p.d/2,maxZ:p.z+p.d/2};
+      for(const b of subtractOpening(rect,opening)){
+        const slab=new THREE.Mesh(new RoundedBoxGeometry(b.maxX-b.minX,slabDepth,b.maxZ-b.minZ,8,.07),stone);
+        slab.name='plataforma de calcário da galeria com vão de escada';
+        slab.position.set((b.minX+b.maxX)/2,floorY-slabDepth*.5,(b.minZ+b.maxZ)/2);
+        slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+        groundSurfaces?.push(slab);
+        platforms.push({minX:b.minX-.02,maxX:b.maxX+.02,minZ:b.minZ-.02,maxZ:b.maxZ+.02,height:floorY});
+      }
+    }
+    // Extend the approved gallery rail profile on the exposed inside edge.
+    // Keep the first-floor crossing and the stair side entries unobstructed.
+    const innerX=side*7.61;
+    const exposed=floorY===16.875?[[-9.98,-5.38],[-1.42,8.98]]:[[-9.98,8.98]];
+    for(const [a,b] of exposed)addGuard(floorY,innerX,a,innerX,b);
+    // Keep the exact exit mouth and doors open. Rails sit at the carved edges
+    // adjoining the slab; don't fence the monumental stair on the lower floor.
+    if(flight.x>7.6){
+      for(const edge of [opening.minX,opening.maxX])for(const [z0,z1] of [[-10,-1.8],[-1.77,-.05],[6.49,9.2]]){
+        const a=Math.max(z0,opening.minZ),b=Math.min(z1,opening.maxZ);
+        if(b-a>.18)addGuard(floorY,edge,a,edge,b);
+      }
+      if(under<=-1.8||under>=6.49)addGuard(floorY,opening.minX,under,opening.maxX,under);
     }
   }
   return platforms;
 }
 
-function addBalustrades(scene,stone,brass,wood) {
+function addBalustrades(scene,stone,brass,wood,colliders) {
   scene.traverse(o=>{if(o.name==='guarda-corpo da sacada'||o.name==='balaústre'||o.name==='viga sacada')o.visible=false;});
   const geo=new THREE.LatheGeometry([
     new THREE.Vector2(.035,0),new THREE.Vector2(.07,.08),new THREE.Vector2(.065,.17),
@@ -617,6 +678,7 @@ function addBalustrades(scene,stone,brass,wood) {
   for(let level=0;level<3;level++)for(const side of [-1,1]) {
     const y=16.875+level*3.75,x=side*13.08;
     for(const [z0,z1] of segments) {
+      addBoxCollider(colliders,x,y+.46,(z0+z1)/2,.12,.94,z1-z0);
       const pts=[],low=[],count=Math.max(2,Math.round((z1-z0)*3));
       for(let i=0;i<=count;i++) {
         const z=z0+(z1-z0)*i/count;pts.push([x,y+1.03,z]);low.push([x,y+.16,z]);
@@ -2555,7 +2617,7 @@ function addModernTelevision(scene,brass,colliders,interactables) {
   return group;
 }
 
-function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePlatforms) {
+function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePlatforms,colliders) {
   const deck=new THREE.Mesh(new RoundedBoxGeometry(16.4,.48,2.1,12,.055),stone);
   deck.name='passarela elevada central entre as duas alas';
   deck.position.set(0,16.635,-4.28);
@@ -2565,7 +2627,16 @@ function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePla
   });
   for(const side of [-1,1]) {
     const railZ=-4.28+side*.94;
+    // The south rail already has two intended side entries at the stair
+    // connectors. The visual rail and walking collision use the same cuts.
+    const intervals=side<0?[[-8.1,8.1]]:[[-8.1,-7.33],[-4.1,4.1],[7.33,8.1]];
+    for(const [left,right] of intervals){
+      addBoxCollider(colliders,(left+right)/2,17.34,railZ,right-left,.94,.12);
+      scene.add(tube([[left,17.78,railZ],[right,17.78,railZ]],.065,wood,80,12));
+      scene.add(tube([[left,17.71,railZ],[right,17.71,railZ]],.018,brass,80,8));
+    }
     for(let x=-7.9;x<=7.91;x+=1.65) {
+      if(!intervals.some(([left,right])=>x>=left&&x<=right))continue;
       const post=new THREE.Mesh(new THREE.LatheGeometry([
         new THREE.Vector2(.045,0),new THREE.Vector2(.065,.16),
         new THREE.Vector2(.04,.42),new THREE.Vector2(.08,.62),
@@ -2574,8 +2645,6 @@ function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePla
       post.name='poste torneado da passarela elevada';
       post.position.set(x,16.9,railZ);post.castShadow=true;scene.add(post);
     }
-    scene.add(tube([[-8.1,17.78,railZ],[8.1,17.78,railZ]],.065,wood,80,12));
-    scene.add(tube([[-8.1,17.71,railZ],[8.1,17.71,railZ]],.018,brass,80,8));
   }
   for(const side of [-1,1]) {
     const connector=new THREE.Mesh(new RoundedBoxGeometry(3.25,.34,1.75,8,.04),stone);
@@ -2699,11 +2768,11 @@ function buildHall({
   scene.traverse(object=>{
     if(['viga sacada','guarda-corpo da sacada','balaústre'].includes(object.name))object.visible=false;
   });
-  addBalustrades(scene,stone,brass,railWood);
+  addBalustrades(scene,stone,brass,railWood,colliders);
   addGreatHallWarmLighting(scene);
 
   const stairRamps=[];
-  const walkablePlatforms=addGalleryWalkways(scene,stone,groundSurfaces);
+  const walkablePlatforms=addGalleryWalkways(scene,stone,railWood,brass,groundSurfaces,colliders);
   walkablePlatforms.push(...addBalconyDoorRows(
     scene,stone,darkWood,brass,colliders,interactables,groundSurfaces
   ));
@@ -2714,15 +2783,14 @@ function buildHall({
   for(const side of [-1,1]) {
     // Ground floor to first gallery: broad central pair that flanks the statue.
     const central=stairFlight(scene,stone,pale,brass,railWood,{
-      centerX:side*5.65,baseY:13.175,topY:16.875,startZ:7.95,
-      direction:-1,width:1.9,depth:.53,count:18,landingWidth:2.45
+      ...HALL_FLIGHTS[0],centerX:side*HALL_FLIGHTS[0].x,colliders
     });
     stairRamps.push(central);walkablePlatforms.push(central.landingPlatform);
 
-    // First to second gallery: a separate upper flight in the open bay, not above the first stair.
+    // Keep z≈0 open between the gallery walks and training door. The former
+    // ramp started north of that opening and crossed it under head height.
     const upper=stairFlight(scene,stone,pale,brass,railWood,{
-      centerX:side*9.65,baseY:16.875,topY:20.625,startZ:-1.95,
-      direction:1,width:1.72,depth:.53,count:18,landingWidth:2.35
+      ...HALL_FLIGHTS[1],centerX:side*HALL_FLIGHTS[1].x,colliders
     });
     stairRamps.push(upper);walkablePlatforms.push(upper.landingPlatform);
     const lowerConnector=new THREE.Mesh(new RoundedBoxGeometry(3.9,.34,1.55,8,.04),stone);
@@ -2735,10 +2803,19 @@ function buildHall({
       minZ:-2.73,maxZ:-1.17,height:16.875
     });
 
+    const firstGalleryStairPad=new THREE.Mesh(new RoundedBoxGeometry(2.92,.34,1.26,8,.04),stone);
+    firstGalleryStairPad.name='patamar livre na base da escada da primeira galeria';
+    firstGalleryStairPad.position.set(side*9.30,16.705,1.13);
+    firstGalleryStairPad.castShadow=true;firstGalleryStairPad.receiveShadow=true;scene.add(firstGalleryStairPad);
+    groundSurfaces?.push(firstGalleryStairPad);
+    walkablePlatforms.push({
+      minX:side<0?-10.78:7.82,maxX:side<0?-7.82:10.78,
+      minZ:.49,maxZ:1.77,height:16.875
+    });
+
     // Second to third gallery: the outermost flight meets the side balcony walk.
     const topFlight=stairFlight(scene,stone,pale,brass,railWood,{
-      centerX:side*12.0,baseY:20.625,topY:24.375,startZ:7.8,
-      direction:-1,width:1.65,depth:.53,count:18,landingWidth:2.45
+      ...HALL_FLIGHTS[2],centerX:side*HALL_FLIGHTS[2].x,colliders
     });
     stairRamps.push(topFlight);walkablePlatforms.push(topFlight.landingPlatform);
     const topConnector=new THREE.Mesh(new RoundedBoxGeometry(2.95,.34,1.55,8,.04),stone);
@@ -2751,7 +2828,7 @@ function buildHall({
       minZ:7.02,maxZ:8.58,height:20.625
     });
   }
-  addCentralCrossBridge(scene,stone,railWood,brass,groundSurfaces,walkablePlatforms);
+  addCentralCrossBridge(scene,stone,railWood,brass,groundSurfaces,walkablePlatforms,colliders);
 
   // Musical instruments and ceremonial weapons: bespoke high-detail forms,
   // because no compatible licensed Egyptian instrument pack was verified.

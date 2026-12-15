@@ -7,7 +7,7 @@ export const ROOF_HOUSE_PATH=Object.freeze([
  [23.63,.16,19.3], [A,.16,Z0], [A,4.47,Z1], [A,4.47,6.24],
  [B,4.47,6.24], [B,4.47,Z1], [B,8.79,Z0], [B,8.79,19.52],
  [A,8.79,19.52], [A,8.79,Z0], [A,13.10,Z1], [A,13.10,6.24],
- [26.10,13.10,6.24], [26.10,13.10,12.36], [1.05,13.16,12.36], [1.05,13.175,8.80]
+ [21.46,13.10,6.24], [21.46,13.10,12.36], [1.05,13.16,12.36], [1.05,13.175,8.80]
 ].map(Object.freeze));
 export function roofHouseProximity(zone,p,touch=false){
  const correctHeight=p&&Math.abs(p.y-13.175)<1.15;
@@ -66,18 +66,38 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
  slab('Patamar iluminado da entrada da escada',22.5,24.77,18.55,20.1,HEIGHTS[0]);
  slab('Patamar da volta norte',22.5,28.42,5.61,7.26,HEIGHTS[1]);
  slab('Patamar da volta sul',22.5,28.42,18.48,20.15,HEIGHTS[2]);
- slab('Patamar superior aberto',22.5,27.1,5.61,7.26,HEIGHTS[3]);
- slab('Ligação ao passadiço do telhado',25.12,27.1,7.20,9.05,HEIGHTS[3]);
+ slab('Patamar superior aberto',20.48,24.77,5.61,7.26,HEIGHTS[3]);
+ slab('Ligação ao passadiço do telhado',20.48,22.45,7.24,13.53,HEIGHTS[3]);
  slab('Pedra contínua sob a porta que sobe',-1.98,1.98,9.43,12.48,13.175,stone);
- for(const [z,y,maxX] of [[5.63,4.47,28.38],[20.13,8.79,28.38],[5.63,13.10,27.075]]){
-   beam('guarda exterior do patamar',[22.55,y+.95,z],[maxX,y+.95,z],rail,.085);
-   const mid=(22.55+maxX)/2;
-   collider(mid,y+.47,z,maxX-22.55,.94,.11);
-   for(const x of [22.57,mid,maxX])beam('montante do patamar',[x,y,z],[x,y+.95,z],rail,.065);
+ // Keep the walking edge and its collision together. Only the stair mouths
+ // and the crossing onto the west-facing passadiço stay open.
+ const guard=(x1,z1,x2,z2,y)=>{
+   beam('guarda exterior do patamar',[x1,y+.95,z1],[x2,y+.95,z2],rail,.085);
+   beam('travessa baixa do patamar',[x1,y+.40,z1],[x2,y+.40,z2],rail,.055);
+   const len=Math.hypot(x2-x1,z2-z1);
+   collider((x1+x2)/2,y+.47,(z1+z2)/2,Math.abs(x2-x1)+.09,.94,Math.abs(z2-z1)+.09);
+   const count=Math.max(1,Math.ceil(len/2.5));
+   for(let i=0;i<=count;i++){
+     const t=i/count,x=x1+(x2-x1)*t,z=z1+(z2-z1)*t;
+     beam('montante do patamar',[x,y,z],[x,y+.95,z],rail,.065);
+   }
+ };
+ for(const [outerZ,stairZ,y] of [[5.63,7.24,4.47],[20.13,18.50,8.79]]){
+   guard(22.55,outerZ,28.38,outerZ,y);
+   for(const x of [22.55,28.38])guard(x,outerZ,x,stairZ,y);
+   guard(24.72,stairZ,26.18,stairZ,y);
  }
+ guard(20.53,5.63,24.72,5.63,13.10);
+ guard(20.53,5.63,20.53,10.70,13.10);
+ guard(24.72,5.63,24.72,7.23,13.10);
+ guard(22.42,7.28,22.42,13.48,13.10);
+ guard(20.51,13.48,22.42,13.48,13.10);
+ // Existing passadiço rails are rendered by world.js; match their collision,
+ // leaving the original wood-door approach clear for the entrance.
+ for(const z of [10.76,13.44])collider((2.30+20.51)/2,13.63,z,20.51-2.30,1.0,.12);
  // Two small visible non-powered markers: no extra dynamic scene luminaires.
  const amber=new THREE.MeshBasicMaterial({color:0xffd08b});
- for(const [x,y,z] of [[22.54,.82,19.86],[24.71,.82,19.86],[25.11,13.98,7.35]]){
+ for(const [x,y,z] of [[22.54,.82,19.86],[24.71,.82,19.86],[20.56,13.98,7.35]]){
    beam('balizador âmbar do acesso',[x,y-.58,z],[x,y+.04,z],rail,.09);
    beam('placa de luz âmbar da escada',[x,y-.03,z],[x,y+.17,z],amber,.11);
  }

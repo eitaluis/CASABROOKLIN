@@ -1,4 +1,4 @@
-import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=walkable-roof-02';
+import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
 import * as THREE from 'three';
@@ -10,17 +10,17 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vert
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=brooklyn-rotinas-salao-20261211a';
-import { buildWorld } from './world.js?v=walkable-roof-02';
+import { buildWorld } from './world.js?v=stairs-clearance-01';
 import { buildExterior } from './exterior.js?v=walkable-roof-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=williamsburg-flight-sector-20261211a';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetails } from './interior-details.js?v=walkable-roof-02';
-import { buildLibrary } from './library.js?v=physical-house-routes-20261211a';
+import { buildLibrary } from './library.js?v=interior-stair-clearance-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
-import { buildLibraryApproach } from './library-approach.js?v=physical-house-routes-20261211a';
-import { buildGrandSalon } from './grand-salon.js?v=hall-terrace-glass-20261214a';
+import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
+import { buildGrandSalon } from './grand-salon.js?v=interior-stair-clearance-01';
 import { buildTrainingRoom } from './training-room.js?v=walk-under-door-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=carter-bedroom-asset-first-20261127a';
@@ -33,7 +33,7 @@ import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=ndah-snap-20261211b';
 import { createCharacter } from './character.js?v=carter-satchel-surface-20261211a';
-import { createThirdPersonController } from './third-person.js?v=walk-under-door-01';
+import { createThirdPersonController } from './third-person.js?v=stairs-clearance-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -295,12 +295,13 @@ function activateRoom(name) {
 // caminhos e portais quando cada sala for criada, sem reconstruir o controlador.
 const stairRamps = [];
 const walkablePlatforms = [
-  // Patamar inferior da escada, elevado apenas 16 cm em relação ao pátio.
-  { minX: 22.3, maxX: 27.7, minZ: 10.3, maxZ: 15.7, height: 0.16 },
-  // Patamar alargado: liga o último degrau à face aberta do telhado.
-  { minX: 22.45, maxX: 30.55, minZ: 8.25, maxZ: 13.75, height: 13.10 },
+  // Patamares do caracol antigo não podem cobrir a escada física.
+  ...(walkableHouseEnabled?[]:[
+    { minX: 22.3, maxX: 27.7, minZ: 10.3, maxZ: 15.7, height: 0.16 },
+    { minX: 22.45, maxX: 30.55, minZ: 8.25, maxZ: 13.75, height: 13.10 }
+  ]),
   // Passarela elevada que conduz do patamar até o portal da mansão.
-  { minX: -0.2, maxX: 25.25, minZ: 10.7, maxZ: 13.5, height: 13.16 },
+  { minX: -0.2, maxX: walkableHouseEnabled?21.95:25.25, minZ: 10.7, maxZ: 13.5, height: 13.16 },
   { minX: -14.4, maxX: 14.4, minZ: -10.4, maxZ: 9.7, height: 13.175 }
 ];
 // Opt-in staging pilot, sharing the untouched exterior scene and controls.
@@ -406,6 +407,7 @@ function ensureRoom(name) {
   if (name === 'library' && !libraryScene) {
     libraryScene = buildLibrary({ THREE, scene:roomRoots.library, interactables, colliders, limestone, camera, mobileBackdropLod:isTouchDevice });
     walkableCurves.push(...(libraryScene.stairPaths || []));
+    walkablePlatforms.push(...(libraryScene.stairLandings || []));
   }
   if (name === 'hall' && !grandSalon) {
     grandSalon = buildGrandSalon({

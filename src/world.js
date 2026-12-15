@@ -198,7 +198,9 @@ for(let i=0;i<stairCount;i+=4){
 const stairBaseLanding=box('patamar inferior reforçado da escada',[25,.06,13.0],[5.4,.2,5.4],stairSteel,false);groundSurfaces.push(stairBaseLanding);
 const oldStairParts=scene.children.slice(oldStairStart);
 const roofPathStart=scene.children.length;
-// Plataforma ampliada para virar e sair da escada pelo lado aberto do telhado.
+// A plataforma do antigo caracol cobria o novo lance em planta.
+// Só o modo antigo pode construí-la; o módulo novo traz seu próprio patamar.
+if(!walkableRoof){
 const stairTopLanding=box('patamar superior de saída da escada',[26.5,13.0,11.0],[8.0,.2,5.4],stairSteel,false);groundSurfaces.push(stairTopLanding);
 // Guarda-corpo nas três bordas externas; a borda oeste permanece aberta para a passarela do portal.
 line([[30.38,13.84,8.38],[30.48,13.84,11.0],[30.38,13.84,13.62]],stairSteel,.095);
@@ -212,15 +214,19 @@ for(const x of [26.2,28.2,30.38]){
 for(const z of [9.2,10.9,12.7]){
   cyl('montante do guarda-corpo da borda leste',[30.38,13.49,z],.055,.055,.78,stairSteel,10);
 }
-const portalWalkway=box('passarela metálica entre escada e portal',[12.5,13.05,12.1],[25,.22,2.8],stairSteel,false);groundSurfaces.push(portalWalkway);
+}
+// The physical approach joins west of the exposed stair shaft. The old
+// span ran above the third flight and clipped through Carter's head.
+const roofWalkEnd=walkableRoof?21.93:25;
+const portalWalkway=box('passarela metálica entre escada e portal',[roofWalkEnd/2,13.05,12.1],[roofWalkEnd,.22,2.8],stairSteel,false);groundSurfaces.push(portalWalkway);
 for(const side of [-1,1]){
- const z=12.1+side*1.34;
- line([[walkableRoof?2.30:0,13.92,z],[5,13.92,z],[10,13.92,z],[15,13.92,z],[20,13.92,z],[25,13.92,z]],stairSteel,.105);
- for(let x=walkableRoof?2.35:1;x<25;x+=2.4){
+ const z=12.1+side*1.34,end=walkableRoof?20.51:25;
+ line([[walkableRoof?2.30:0,13.92,z],[5,13.92,z],[10,13.92,z],[15,13.92,z],[end,13.92,z]],stairSteel,.105);
+ for(let x=walkableRoof?2.35:1;x<end;x+=2.4){
   box('montante da guarda da passarela',[x,13.55,z],[.10,.95,.10],stairSteel,false);
  }
 }
-for(let x=0.6;x<25;x+=.85){
+for(let x=0.6;x<roofWalkEnd-.1;x+=.85){
  box('ripa antiderrapante da passarela',[x,13.19,12.1],[.055,.035,2.55],outdoorSteel,false,false);
 }
 const roofPathParts=scene.children.slice(roofPathStart);

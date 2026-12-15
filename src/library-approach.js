@@ -18,15 +18,25 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
   ];
   // Each level run is constrained by head-height limestone walls; top and
   // bottom openings stay clear for the original hall and library thresholds.
-  const width=2.72;
+  const width=2.72, halfPad=width/2;
+  const walkingPoints=[points[0]];
   for(let i=1;i<points.length;i++){
     const [ax,ay,az]=points[i-1],[bx,by,bz]=points[i];
     const across=ax!==bx,length=across?Math.abs(bx-ax):Math.abs(bz-az);
     const stair=ay!==by, steps=stair?40:1;
+    // The entire square turning pad stays level. End the incline at its
+    // actual edge instead of sending the top few steps through the slab.
+    const padInset=stair?halfPad:0;
+    const run=length-2*padInset;
+    const dirX=(bx-ax)/length,dirZ=(bz-az)/length;
+    const sx=ax+dirX*padInset,sz=az+dirZ*padInset;
+    const ex=bx-dirX*padInset,ez=bz-dirZ*padInset;
+    if(stair)walkingPoints.push([sx,ay,sz],[ex,by,ez]);
+    walkingPoints.push([bx,by,bz]);
     for(let step=0;step<steps;step++){
       const t=(step+.5)/steps;
-      blocks.push([ax+(bx-ax)*t,ay+(by-ay)*t-.175,az+(bz-az)*t,
-        across?length/steps+.02:width,.35,across?width:length/steps+.02]);
+      blocks.push([sx+(ex-sx)*t,ay+(by-ay)*t-.175,sz+(ez-sz)*t,
+        across?run/steps+.02:width,.35,across?width:run/steps+.02]);
     }
     // Walls end a little short of corners to clear the player's turn radius.
     for(const side of [-1,1]){
@@ -34,7 +44,7 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
       if(stair){
         for(let n=1;n<7;n++){
           const t=(n+.5)/8;
-          brick('lateral da escada de calcário',ax+(bx-ax)*t,ay+(by-ay)*t+.87,az+offset,length/8+.02,2.45,.16,true);
+          brick('lateral da escada de calcário',sx+(ex-sx)*t,ay+(by-ay)*t+.87,sz+offset,run/8+.02,2.45,.16,true);
         }
       }else{
         const w=across?Math.max(length-2.4,.5):.16,d=across?.16:Math.max(length-2.4,.5);
@@ -52,5 +62,5 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
     batch.setMatrixAt(i,matrix);
   });
   batch.instanceMatrix.needsUpdate=true;scene.add(batch);groundSurfaces.push(batch);
-  walkableCurves.push({points:points.map(p=>new THREE.Vector3(...p)),width,maxSnapHeight:.9,followCenterline:true});
+  walkableCurves.push({points:walkingPoints.map(p=>new THREE.Vector3(...p)),width,maxSnapHeight:.9,followCenterline:true});
 }

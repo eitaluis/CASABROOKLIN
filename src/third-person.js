@@ -20,6 +20,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let cameraCue = null;
   let airborne = false;
   let verticalVelocity = 0;
+  let supportFallSpeed = 0;
   let jumpFloorHeight = 0;
   let cameraShakeRemaining = 0;
   let horusPreviousFov=null;
@@ -174,6 +175,27 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     return { height: zones[zoneName].base ?? 0, raised: false };
   }
 
+  function followWalkingSupport(position,surface,dt) {
+    // A platform several floors below is a destination for gravity, not a step.
+    // Adjacent treads and small seams still transfer support immediately.
+    const drop=position.y-surface.height;
+    if(drop <= .30 && (supportFallSpeed===0 || drop<=.035)) {
+      const landed=supportFallSpeed>0;
+      supportFallSpeed=0;
+      position.y=surface.height;
+      jumpFloorHeight=surface.height;
+      if(landed)character.land?.();
+      return;
+    }
+    supportFallSpeed=Math.min(18,supportFallSpeed+9.3*dt);
+    position.y=Math.max(surface.height,position.y-supportFallSpeed*dt);
+    if(position.y<=surface.height){
+      supportFallSpeed=0;
+      jumpFloorHeight=surface.height;
+      character.land?.();
+    }
+  }
+
   function focusOnRoof(){
     const p=getPosition();
     cameraCue={
@@ -201,6 +223,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     cameraCue = null;
     airborne = false;
     verticalVelocity = 0;
+    supportFallSpeed = 0;
     cameraShakeRemaining = 0;
     character.model.position.set(...zone.pos);
     if (character.human) character.human.reset();
@@ -229,7 +252,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         character.faceTarget?.(facingTarget);
       }
     }
-    airborne=false;verticalVelocity=0;jumpFloorHeight=target.y;
+    airborne=false;verticalVelocity=0;supportFallSpeed=0;jumpFloorHeight=target.y;
     smoothVelocity.set(0,0,0);fallbackSpeed=0;cameraCue=null;
     cameraShakeRemaining=0;firstCameraFrame=true;
     return true;
@@ -325,7 +348,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }, { passive: true });
 
   function startJump() {
-    if (controlsLocked || airborne) return false;
+    if (controlsLocked || airborne || supportFallSpeed > 0) return false;
     const p = getPosition();
     const ground = getWalkingSurface(p.x, p.z, p.y).height;
     if (p.y < ground) p.y = ground;
@@ -511,15 +534,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
           jumpFloorHeight = walkingSurface.height;
           character.land?.();
         }
-      } else if (walkingSurface.raised) {
-        updated.y = walkingSurface.height;
-        jumpFloorHeight = walkingSurface.height;
-      } else if (updated.y > walkingSurface.height) {
-        updated.y = Math.max(walkingSurface.height, updated.y - 9.81 * dt);
-      } else {
-        updated.y = walkingSurface.height;
-        jumpFloorHeight = walkingSurface.height;
-      }
+      } else followWalkingSupport(updated,walkingSurface,dt);
     } else {
       const targetVelocity = direction.clone().multiplyScalar(speedTarget);
       const response = input.moving ? 8.8 : 10.8;
@@ -553,15 +568,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
           jumpFloorHeight = walkingSurface.height;
           character.land?.();
         }
-      } else if (walkingSurface.raised) {
-        current.y = walkingSurface.height;
-        jumpFloorHeight = walkingSurface.height;
-      } else if (current.y > walkingSurface.height) {
-        current.y = Math.max(walkingSurface.height, current.y - 9.81 * dt);
-      } else {
-        current.y = walkingSurface.height;
-        jumpFloorHeight = walkingSurface.height;
-      }
+      } else followWalkingSupport(current,walkingSurface,dt);
 
       fallbackSpeed = smoothVelocity.length();
       if (direction.lengthSq() > 0.0001) {

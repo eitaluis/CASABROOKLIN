@@ -1,6 +1,12 @@
 // Detalhes de interiores construídos para a linguagem híbrida cinematográfica.
 // Geometria procedural leve: nenhuma dependência externa de runtime.
-export function buildInteriorDetails({ THREE, scene, interactables = [], walkableDoors = false }) {
+export function buildInteriorDetails(config) {
+  const work=buildInteriorDetailSteps(config);
+  let step;
+  do step=work.next();while(!step.done);
+  return step.value;
+}
+export function* buildInteriorDetailSteps({ THREE, scene, legacyScene=scene, interactables=[], walkableDoors=false }) {
   const brass = new THREE.MeshStandardMaterial({ color: 0xb88b4d, metalness: 0.72, roughness: 0.3 });
   const darkBrass = new THREE.MeshStandardMaterial({ color: 0x604323, metalness: 0.68, roughness: 0.4 });
   const cedar = new THREE.MeshStandardMaterial({ color: 0x4b2d20, roughness: 0.72 });
@@ -91,6 +97,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     petal.scale.set(.55,.19,1.0);petal.position.set(x*.9,25.29,z*.9);
     petal.rotation.y=-angle;chandelier.add(petal);
   }
+  yield 'shared-lustre';
   for(const [x,y,z,intensity,distance] of [
     [0,24.15,-.5,1.35,19],
     [-2.1,23.9,-.5,.45,12],
@@ -101,6 +108,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     light.position.set(x,y,z);scene.add(light);
   }
 
+  yield 'shared-luzes';
   // Estandartes verticais: tecido escuro, borda bordada e motivo solar alado.
   const bannerCanvas = document.createElement('canvas');
   bannerCanvas.width = 256;
@@ -161,6 +169,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     for (const z of [-6.5, 7.0]) addSconce(side * 13.75, 17.55, z, side === 1 ? -Math.PI / 2 : Math.PI / 2);
   }
 
+  yield 'shared-estandartes';
   // Frisos dourados e pequenas placas de relevo ao redor do salão.
   for (const side of [-1, 1]) {
     for (const y of [16.9, 20.65, 24.4]) {
@@ -188,6 +197,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     }
   }
 
+  yield 'shared-frisos';
   // Mesas laterais com luminárias e vasos para ocupar as laterais do conjunto de sofás.
   const sideTableTop = new THREE.MeshStandardMaterial({ color: 0x62402a, roughness: 0.72 });
   for (const side of [-1, 1]) {
@@ -226,8 +236,9 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     table.add(glow);
   }
 
+  yield 'shared-mesas-laterais';
   // BIBLIOTECA — substituir as estantes genéricas por nichos escavados na rocha.
-  scene.traverse((object) => {
+  legacyScene.traverse((object) => {
     if (object.name === 'estante curva' || object.name === 'livro antigo') object.visible = false;
     if (object.name === 'biblioteca teto plano provisório') object.visible = false;
   });
@@ -314,6 +325,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
   dome.receiveShadow = true;
   scene.add(dome);
 
+  yield 'shared-cúpula-nut';
   // Geb no piso: cartografia verde-terra, círculos rituais e linhas topográficas.
   const earthCanvas = document.createElement('canvas');
   earthCanvas.width = 1024;
@@ -368,6 +380,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     scene.add(ring);
   }
 
+  yield 'shared-mosaico-geb';
   // 48 nichos circulares em três faixas, com rolos de papiro guardados.
   const scrollWood = new THREE.MeshStandardMaterial({ color: 0x765137, roughness: 0.78 });
   const scrollCord = new THREE.MeshStandardMaterial({ color: 0x9d7339, roughness: 0.78 });
@@ -481,8 +494,10 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
       });
     }
   }
+  yield 'shared-nichos-legados';
   for (let i = 0; i < 4; i++) addShabti(i * Math.PI / 2, i);
 
+  yield 'shared-servidores';
   // Mesa de leitura: lâmpadas de óleo e rolos abertos.
   const lectern = new THREE.Group();
   lectern.name = 'objetos de leitura da biblioteca';
@@ -516,6 +531,7 @@ export function buildInteriorDetails({ THREE, scene, interactables = [], walkabl
     lectern.add(light);
   }
 
+  yield 'shared-papiro-e-leitura';
   // Molduras de parede com sinais hieroglíficos nas transições da câmara.
   for (let i = 0; i < 12; i++) {
     const a = i / 12 * Math.PI * 2;

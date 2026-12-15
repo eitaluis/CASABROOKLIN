@@ -47,11 +47,18 @@ function batchShabtiRenderParts(root, THREE) {
 // Brooklyn House — Sala de Treinamento
 // Reconstrução 3D jogável: quadra de madeira, abóbada pintada, efígies de Rá/cestas,
 // guerreiros shabti e prática de magia. Layout e vários acabamentos são interpretativos.
-export function buildTrainingRoom({
+export function buildTrainingRoom(config) {
+  const iterator=buildTrainingRoomSteps(config);
+  let step;
+  do step=iterator.next(); while(!step.done);
+  return step.value;
+}
+export function* buildTrainingRoomSteps({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated, camera=null,
   walkableDoor = false,
   onPlayerHit = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
-  readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false
+  readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false,
+  wordVeiled = () => false, wordSanctuary = () => false
 }) {
   const floorY = 16.875;
   const centerX = -25.35;
@@ -78,6 +85,7 @@ export function buildTrainingRoom({
   faienceCtx.fillStyle=faienceGrad;faienceCtx.fillRect(0,0,512,512);
   let faienceSeed=76123;const faienceRand=()=>{faienceSeed=(faienceSeed*1664525+1013904223)>>>0;return faienceSeed/4294967296;};
   for(let i=0;i<6200;i++){
+    if(i>0&&i%1000===0)yield 'training-faience-texture';
     const x=faienceRand()*512,y=faienceRand()*512,r=.35+faienceRand()*2.2;
     faienceCtx.fillStyle=faienceRand()>.5?'rgba(218,231,185,.12)':'rgba(8,49,57,.13)';
     faienceCtx.beginPath();faienceCtx.arc(x,y,r,0,Math.PI*2);faienceCtx.fill();
@@ -194,7 +202,7 @@ export function buildTrainingRoom({
   // Textura procedural determinística de tábuas de carvalho/ nogueira, com relevo de veio.
   // O material final usa canais de cor e bump próprios; Wood Floor 001 (ambientCG, CC0)
   // fica registado como referência aberta para uma futura troca por mapas fotográficos locais.
-  function makeWoodMaps() {
+  function* makeWoodMaps() {
     let seed = 43817;
     const random = () => {
       seed = (seed * 1664525 + 1013904223) >>> 0;
@@ -211,6 +219,7 @@ export function buildTrainingRoom({
     b.fillStyle = '#888888'; b.fillRect(0, 0, w, h);
     const plankH = 42;
     for (let row = 0; row < 24; row++) {
+      if(row>0&&row%4===0)yield 'training-floor-texture-row';
       const offset = row % 2 ? 122 : 0;
       for (let col = -1; col < 7; col++) {
         const x = col * 250 + offset;
@@ -255,12 +264,14 @@ export function buildTrainingRoom({
     map.anisotropy = bump.anisotropy = 8;
     return { map, bump };
   }
-  const floorMaps = makeWoodMaps();
+  yield 'training-layout';
+  const floorMaps = yield* makeWoodMaps();
   floor.material = new THREE.MeshPhysicalMaterial({
     map: floorMaps.map, bumpMap: floorMaps.bump, bumpScale: 0.032,
     roughness: 0.38, metalness: 0.015, clearcoat: 0.36, clearcoatRoughness: 0.28
   });
   // Complementa o desenho das tábuas com mapas PBR locais CC0 de nogueira (normal/roughness).
+  yield 'training-floor-material';
   const roomTextureLoader = new THREE.TextureLoader();
   const loadRoomPbr = (path, color = false, repeat = [2, 4]) => {
     const texture = roomTextureLoader.load(path);
@@ -530,7 +541,9 @@ export function buildTrainingRoom({
     }
     return new THREE.CanvasTexture(canvas);
   }
+  yield 'training-sidewalls';
   const fresco = makeFrescoTexture();
+  yield 'training-fresco-canvas';
   fresco.colorSpace = THREE.SRGBColorSpace;
   fresco.wrapS = THREE.RepeatWrapping; fresco.wrapT = THREE.ClampToEdgeWrapping;
   const vertices = [], uvs = [], indices = [];
@@ -868,7 +881,9 @@ export function buildTrainingRoom({
   // Encoste a face posterior do trono e os braços de sustentação no lado interno do calcário.
   // A figura projeta-se para dentro da quadra, em vez de ficar embutida ou suspensa diante da parede.
   const raWallInset = 0.98;
+  yield 'training-arch-and-rafters';
   addRaHoop(room.minZ + raWallInset, 0, 'Rá — cesta norte');
+  yield 'training-ra-north';
   addRaHoop(room.maxZ - raWallInset, Math.PI, 'Rá — cesta sul');
 
   // Painel de pontuação em papiro, atualizado quando a bola ou os projéteis acertam.
@@ -886,6 +901,7 @@ export function buildTrainingRoom({
     if (active) { scoreCtx.font = 'bold 18px Georgia'; scoreCtx.fillStyle = '#f4b765'; scoreCtx.fillText('PRÁTICA DE ALVOS ATIVA', 320, 157); }
     scoreboardTexture.needsUpdate = true;
   }
+  yield 'training-ra-and-vault';
   const scoreboardTexture = new THREE.CanvasTexture(scoreCanvas);
   scoreboardTexture.colorSpace = THREE.SRGBColorSpace;
   const scoreboard = new THREE.Mesh(
@@ -1086,6 +1102,7 @@ export function buildTrainingRoom({
   const shabtiFullScale=.82;
   // Faixas junto aos muros e às duas efígies de Rá ficam reservadas para decoração; IA permanece na quadra útil.
   const combatBounds={minX:room.minX+2.8,maxX:eastWallX-2.65,minZ:room.minZ+4.8,maxZ:room.maxZ-4.8};
+  yield 'training-sports-props';
   const shabtiTemplate=new THREE.Group();shabtiTemplate.name='shabti mumiiforme de faiança azul-esverdeada';
   function shabtiMesh(parent,name,geometry,material,pos,scale=null){
     const mesh=new THREE.Mesh(geometry,material);mesh.name=name;mesh.position.set(pos[0],pos[1],pos[2]);
@@ -1384,11 +1401,14 @@ export function buildTrainingRoom({
     }).catch(error => console.warn('[training scan]', placement.asset, error));
     return group;
   }
-  const wallGodStatues = wallGodStatuePlacements.map(addWallGodStatue);
+  yield 'training-warrior-batch';
+  const wallGodStatues=[];
+  for(const placement of wallGodStatuePlacements){wallGodStatues.push(addWallGodStatue(placement));yield 'training-wall-statue';}
 
   // Cada miniatura dos quatro guerreiros usa o scan do Shabti de Ramose.
   // A forma procedural só aparece na transformação para o guerreiro armado.
   const shabtiOffsets=[[-6.2,-10.2],[6.2,-10.2],[-6.2,10.2],[6.2,10.2]];
+  yield 'training-statue-niches';
   const shabtiWarriors = shabtiOffsets.map((offset,index)=>{
     const group=index===0?shabtiTemplate:shabtiTemplate.clone(true);
     group.name='guerreiro shabti '+(index+1);
@@ -1762,6 +1782,7 @@ export function buildTrainingRoom({
   }
 
   function respawnShabtiRandomly(state, playerPosition) {
+    state.divineWord = null;
     let spawn = state.origin.clone();
     for (let attempt = 0; attempt < 36; attempt++) {
       const candidate = new THREE.Vector3(
@@ -1810,6 +1831,7 @@ export function buildTrainingRoom({
   }
 
   function restoreShabtiMiniature(state,position=state.origin) {
+    state.divineWord = null;
     state.group.visible=true; state.group.position.copy(position);
     state.group.rotation.set(0,0,0); state.group.scale.setScalar(state.miniScale);
     state.warriorForm.visible=!state.scanRoot.children.length;
@@ -1904,6 +1926,7 @@ export function buildTrainingRoom({
 
   // Quadro-negro físico para a aula. A existência de um quadro é adaptação visual:
   // o romance descreve a atividade Magic Problem-Solving 101 / Whatever Works, não o objeto.
+  yield 'training-shabti-clones';
   const problemBoard = new THREE.Group();
   problemBoard.name = 'quadro-negro físico da aula Whatever Works';
   problemBoard.position.set(westWallX + 0.34, floorY + 2.03, 12.45);
@@ -1967,6 +1990,7 @@ export function buildTrainingRoom({
   const eraser = new THREE.Mesh(new THREE.BoxGeometry(.19,.055,.12),new THREE.MeshStandardMaterial({color:0x9c7655,roughness:.88}));
   eraser.position.set(.68,-1.015,.27);
   problemBoard.add(eraser);
+  yield 'training-chalkboard';
   scene.add(problemBoard);
   addInteractable({
     name: 'Quadro da aula Magic Problem-Solving 101', label: 'Whatever Works — prova prática',
@@ -1980,14 +2004,14 @@ export function buildTrainingRoom({
     }
   });
 
-  function hitShabti(state, weaponName, impactDirection = null, impactKind = 'khopesh') {
+  function hitShabti(state, weaponName, impactDirection = null, impactKind = 'khopesh', amount = 1) {
     if(!shabtiActive||!state?.active||state.spawnProgress<.92)return null;
     if(state.hitAt>0)return 'O guerreiro ainda está recuperando o equilíbrio. Aguarde a abertura da guarda.';
     const direction = impactDirection?.clone?.() || state.group.position.clone().sub(latestPlayerPosition);
     direction.setY(0);
     if(direction.lengthSq()<.001)direction.set(0,0,1);
     direction.normalize();
-    state.health -= 1;
+    state.health -= amount;
     if(state.health<=0){
       if(state.cracksFirst)state.cracksFirst.visible=true;
       if(state.cracksFinal)state.cracksFinal.visible=true;
@@ -2002,6 +2026,22 @@ export function buildTrainingRoom({
     return impactKind==='leopardo'
       ? 'O leopardo atingiu o shabti em cheio. A faiança estala e o guerreiro cambaleia; falta um golpe.'
       : 'O khopesh atingiu o shabti. O torso recua, a guarda se abre e surgem rachaduras na faiança; falta um golpe.';
+  }
+
+  function applyDivineWord(state,mode,direction,duration){
+    if(!shabtiActive||!state?.active||state.spawnProgress<.92)return null;
+    const status=state.divineWord ??= {};
+    switch(mode){
+      case 'ember':status.ember=duration;status.emberDir=direction.clone();return 'A faiança ficou em brasa.';
+      case 'still':status.hush=duration;state.aiState='approach';return 'O shabti parou por instantes.';
+      case 'peace':status.peace=duration;state.aiState='approach';return 'O shabti abaixa a guarda.';
+      case 'bind':status.bind=duration;return 'Laços luminosos prenderam os pés do shabti.';
+      case 'strike':
+      case 'fist':
+        return hitShabti(state,'magic',direction,mode,mode==='fist'?2:1) &&
+          (state.active ? 'A faiança abriu uma rachadura.' : 'O shabti perde o equilíbrio e vai se partir.');
+      default:return null;
+    }
   }
 
   // Portal duplo de madeira e bronze, inicialmente aberto para permitir circulação.
@@ -2183,6 +2223,18 @@ export function buildTrainingRoom({
           if(t>=1){setMiniatureOnlyVisibility(state,false);state.aura.visible=false;}
         }
         const enemyPosition=state.group.position;
+        const word=state.divineWord;
+        if(word){
+          for(const key of ['hush','peace','bind'])if(word[key]>0)word[key]=Math.max(0,word[key]-dt);
+          if(word.ember>0){word.ember=Math.max(0,word.ember-dt);if(word.ember===0){
+            if(state.hitAt>0)word.ember=.09;
+            else{hitShabti(state,'magic',word.emberDir,'ember');message='O calor abriu uma rachadura na faiança.';}
+          }}
+          if(!state.active)continue;
+        }
+        const conceal=wordVeiled();
+        const peace=word?.peace>0;
+        const sanctuary=wordSanctuary(playerPosition);
         const dx=playerPosition.x-enemyPosition.x, dz=playerPosition.z-enemyPosition.z;
         const distance=Math.hypot(dx,dz), faceYaw=Math.atan2(dx,dz);
         state.group.rotation.y=faceYaw;
@@ -2232,8 +2284,13 @@ export function buildTrainingRoom({
             message=completeShabti(state,'O shabti errou o golpe, bateu de cabeça na parede e se desfez em fragmentos de faiança.');
           }
           if(state.stumbleTimer<=0&&state.active)message=completeShabti(state,'O shabti perdeu o equilíbrio e se despedaçou ao atingir a parede.');
+        } else if(word?.hush>0||conceal){
+          if(state.aiState!=='stumble')state.aiState='approach';
+          state.attackCooldown=Math.max(state.attackCooldown,.35);
+        } else if((peace||sanctuary)&&(state.aiState==='windup'||state.aiState==='strike')){
+          state.aiState='approach';state.attackCooldown=.32;
         } else if(state.aiState==='approach'){
-          if(distance>2.25&&state.spawnProgress>=1){
+          if(distance>2.25&&state.spawnProgress>=1&&!(word?.bind>0)){
             const step=Math.min(distance-1.95,state.moveSpeed*dt);
             if(distance>.001){
               const nextX=enemyPosition.x+(dx/distance)*step,nextZ=enemyPosition.z+(dz/distance)*step;
@@ -2251,7 +2308,7 @@ export function buildTrainingRoom({
             state.shieldForearm.rotation.set(.18+Math.cos(gaitPhase)*.08,0,0);
             state.group.rotation.x=Math.sin(gaitPhase*2)*.018;
             state.group.position.y=floorY+Math.abs(Math.sin(gaitPhase))*.035;
-          } else if(distance<=2.25&&state.attackCooldown<=0&&state.spawnProgress>=1){state.aiState='windup';state.windup=.72;state.strikeResolved=false;}
+          } else if(distance<=2.25&&state.attackCooldown<=0&&state.spawnProgress>=1&&!peace&&!sanctuary){state.aiState='windup';state.windup=.72;state.strikeResolved=false;}
           else state.attackCooldown=Math.max(0,state.attackCooldown-dt);
         } else if(state.aiState==='windup'){
           state.windup=Math.max(0,state.windup-dt);
@@ -2381,6 +2438,7 @@ export function buildTrainingRoom({
     const plaque = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.72), new THREE.MeshBasicMaterial({ map: texture }));
     plaque.position.set(x, y, z); plaque.rotation.y = rotationY; scene.add(plaque);
   }
+  yield 'training-runtime-ready';
   addWallLabel('SALA DE TREINAMENTO', centerX, floorY + 3.0, room.maxZ - 0.62, Math.PI);
   addWallLabel('MAGIC PROBLEM-SOLVING 101', centerX, floorY + 3.0, room.minZ + 0.62, 0);
 
@@ -2399,6 +2457,7 @@ export function buildTrainingRoom({
     onWeaponUse,
     findHaDiTarget,
     applyHaDi,
+    applyDivineWord,
     getLeopardTargets({ position, zone }) {
       if (zone !== 'training' || !shabtiActive) return [];
       return shabtiWarriors

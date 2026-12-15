@@ -302,6 +302,28 @@ body.freak-manual-air #mobile .actions{display:none!important}
   z-index:12;max-height:calc(100dvh - 156px);overflow-y:auto}
  #leftpanel.portrait-open,#minimap.portrait-open{display:block;background:rgba(11,18,19,.95)}
 }
+/* One contextual control, not ten extra HUD buttons. */
+#divineWordsToggle{position:fixed;top:calc(9px + env(safe-area-inset-top));left:50%;transform:translateX(-50%);
+ z-index:9;min-height:44px;border:1px solid #d3b17490;background:#101c20f2;color:#f4e5bc;border-radius:999px;
+ padding:0 16px;font:700 11px system-ui;letter-spacing:.08em;cursor:pointer;touch-action:manipulation}
+#grimoire{width:min(620px,calc(100% - 22px));max-width:none;max-height:min(680px,calc(100dvh - 22px));
+ box-sizing:border-box;padding:16px;border:1px solid #ae935d;border-radius:11px;background:#142326;color:#f5e9cb;overflow:auto}
+#grimoire::backdrop{background:#0b1218bd}
+.grimoireHead{display:flex;align-items:center;justify-content:space-between;gap:8px}
+.grimoireHead h2{font:600 22px/1.1 Cinzel,Georgia,serif;margin:0}
+#closeGrimoire{background:#202e31;color:inherit;border:1px solid #a88c64;border-radius:6px;min-width:44px;min-height:44px;cursor:pointer}
+#wordsFeedback{font:500 13px/1.35 system-ui;color:#e5d9b7;margin:7px 0 12px;min-height:16px}
+#divineWordCards{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+#divineWordCards button{min-height:63px;background:#24363a;color:#fff4db;border:1px solid #51615e;border-left:3px solid var(--word-color);
+ border-radius:4px;text-align:left;padding:7px;cursor:pointer;touch-action:manipulation;display:grid;gap:3px;font:600 13px system-ui}
+#divineWordCards button:focus-visible,#divineWordCards button:hover{background:#354b50;outline:1px solid var(--word-color)}
+#divineWordCards small{font:400 12px/1.25 system-ui;color:#eee6d4}
+#divineWordCards span{font:700 10px system-ui;color:var(--word-color)}
+@media(max-width:440px){
+ #divineWordsToggle{font-size:9px;min-height:44px;padding:0 8px;left:auto;right:95px;transform:none;top:calc(4px + env(safe-area-inset-top))}
+ #divineWordsToggle span{display:none}#grimoire{padding:11px}#divineWordCards button{font-size:11px}
+}
+@media(max-height:450px){#grimoire{padding:10px}#divineWordCards button{min-height:51px;padding:4px 6px}}
 </style>
 </head>
 <body>
@@ -324,6 +346,12 @@ body.freak-manual-air #mobile .actions{display:none!important}
 </aside>
 <aside id="minimap"><div class="maptitle">PLANTA DE EXPLORAÇÃO</div><canvas id="map" width="264" height="216"></canvas><div class="mapfoot">NAVEGAÇÃO · ACESSO RÁPIDO</div></aside>
 <button id="mobileWorldMenu" type="button" aria-label="Abrir ambientes" title="Ambientes">𓂀</button><button id="mobileMapToggle" type="button" aria-label="Abrir mapa" title="Mapa">⌖</button>
+<button id="divineWordsToggle" type="button" aria-haspopup="dialog" aria-controls="grimoire">GRIMÓRIO <span>· B</span></button>
+<dialog id="grimoire" aria-labelledby="grimoireTitle">
+  <div class="grimoireHead"><h2 id="grimoireTitle">Grimório</h2><button id="closeGrimoire" type="button" aria-label="Fechar grimório">✕</button></div>
+  <p id="wordsFeedback" role="status"></p>
+  <div id="divineWordCards"></div>
+</dialog>
 <div id="crosshair"></div>
 <div id="bottom"><div id="hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> mover &nbsp; <span class="key">Mouse</span> orbitar câmera<br><span class="key">Shift</span> correr &nbsp; <span class="key">Espaço</span> saltar &nbsp; <span class="key">E</span> interagir &nbsp; <span class="key">I</span> inventário &nbsp; <span class="key">F</span> atacar &nbsp; <span class="key">G</span> HA-DI (Shabti) &nbsp; <span class="key">T</span> Falcão &nbsp; <span class="key">H</span> Avatar de Hórus &nbsp; <span class="key">Q</span> proteção &nbsp; <span class="key">6</span> Freak</div><div id="status">TERCEIRA PESSOA<br>WASD · MOUSE · SHIFT</div></div>
 <div id="bottomMessages"><div id="toast"></div></div>
@@ -409,7 +437,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=carter-walt-duel-20261215a');
+        await import('./src/main.js?v=route-grimoire-warmup-20261215b');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

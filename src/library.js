@@ -3,7 +3,13 @@
 // Geb e Nut mantêm superfícies e UVs preparados para as pinturas finais aprovadas;
 // as imagens finais ficam deliberadamente pendentes enquanto a geração estiver suspensa.
 
-export function buildLibrary({ THREE, scene, interactables = [], colliders = [], limestone = null, camera = null, mobileBackdropLod = false }) {
+export function buildLibrary(config) {
+  const iterator=buildLibrarySteps(config);
+  let step;
+  do step=iterator.next(); while(!step.done);
+  return step.value;
+}
+export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders = [], limestone = null, camera = null, mobileBackdropLod = false }) {
   const centerZ = -0.5;
   const floorY = -17.4;
   const radius = 15.5;
@@ -130,7 +136,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
 
   // Atlas de parede único, com cenas e sequências hieroglíficas diferentes.
   // Os sinais são uma interpretação decorativa; o romance não fixa o conteúdo das inscrições.
-  function makeWallFresco() {
+  function* makeWallFresco() {
     const canvas = document.createElement('canvas');
     // Same authored coordinates, half-resolution backing store.
     canvas.width = 2048;
@@ -143,6 +149,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     const cellW = 4096 / cols, cellH = 2048 / rows;
 
     for (let row = 0; row < rows; row++) {
+      if(row>0)yield 'library-painted-atlas-row';
       for (let col = 0; col < cols; col++) {
         const x = col * cellW, y = row * cellH;
         const paletteIndex = Math.floor(libraryRandom() * pigment.length);
@@ -245,7 +252,8 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     return texture;
   }
 
-  const wallFresco = makeWallFresco();
+  yield 'library-materials';
+  const wallFresco = yield* makeWallFresco();
   // Alpha map perfura a superfície exatamente nas coordenadas UV de cada cavidade.
   // O túnel, o fundo recuado e a cápsula instanciada ficam visíveis através da abertura.
   const nicheAlphaCanvas = document.createElement('canvas');
@@ -256,6 +264,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   alphaContext.fillRect(0, 0, nicheAlphaCanvas.width, nicheAlphaCanvas.height);
   const circumference = Math.PI * 2 * radius;
   for (let row = 0; row < rows; row++) {
+    if(row>0&&row%5===0)yield 'library-niche-layout-rows';
     for (let col = 0; col < columns; col++) {
       const angle = (col + (row % 2) * 0.5) * ((Math.PI * 2) / columns);
       const u = ((Math.PI - angle) / (Math.PI * 2) + 1) % 1;
@@ -272,6 +281,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
       }
     }
   }
+  yield 'library-niche-mask';
   const nicheAlphaMap = new THREE.CanvasTexture(nicheAlphaCanvas);
   nicheAlphaMap.needsUpdate = true;
   const wallMaterial = new THREE.MeshStandardMaterial({
@@ -401,6 +411,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
       finalize() { for (const mesh of batches) { mesh.instanceMatrix.needsUpdate = true; mesh.computeBoundingSphere(); mesh.boundingSphere.radius += 0.2; } }
     };
   }
+  yield 'library-shell-geometry';
   const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, stone, nicheCount, true, distantNicheRing);
   const nicheTunnels = instanced('túneis de pedra dos nichos', nicheTunnelGeometry, nicheStone, nicheCount, false, distantNicheTunnel);
   const nicheBacks = instanced('fundos recuados dos nichos', nicheBackGeometry, darkStone, nicheCount, false, distantNicheBack);
@@ -411,6 +422,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   const capsuleScrolls = instanced('papiros dentro das cápsulas', scrollGeometry, parchment, nicheCount, false, distantScroll);
   const capsuleLabels = instanced('etiquetas dos tubos de papiro', new THREE.PlaneGeometry(0.21, 0.07), capsuleLabelMaterial, nicheCount);
 
+  yield 'library-instance-allocation';
   const forward = new THREE.Vector3(0, 0, 1);
   const tempMatrix = new THREE.Matrix4();
   const unitScale = new THREE.Vector3(1, 1, 1);
@@ -439,6 +451,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   }
 
   for (let row = 0; row < rows; row++) {
+    if(row>0&&row%5===0)yield 'library-niche-layout-rows';
     for (let col = 0; col < columns; col++) {
       const index = row * columns + col;
       const surface = surfaceFor(row, col);
@@ -515,6 +528,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     mesh.finalize();
   }
 
+  yield 'library-niche-matrices';
   // Escadaria monumental: três lances curvos contínuos, três patamares e corrimãos.
   const stairRadius = 10.35;
   const stairWidth = 2.7;
@@ -624,6 +638,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     pad.receiveShadow=true;scene.add(pad);
   }
 
+  yield 'library-vault-stairs';
   // Quatro estatuetas humanas de cerâmica. O pedestal permanece imóvel;
   // o corpo articulado pode descer, procurar um objeto e regressar.
   const ceramic = new THREE.MeshStandardMaterial({ color: 0xd9c6a1, metalness: 0.06, roughness: 0.27 });
@@ -873,6 +888,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
     }
   }
 
+  yield 'library-servitor-models';
   // Mesa de trabalho em calcário, com bolsa de Julius, papiros e kit de escriba.
   const table = new THREE.Group();
   table.name = 'mesa comprida de pedra da biblioteca';
@@ -1051,6 +1067,7 @@ export function buildLibrary({ THREE, scene, interactables = [], colliders = [],
   centralRelief.position.set(0, 0.04, 0.19);
   narmerPalette.add(centralRelief);
 
+  yield 'library-furniture';
   // Tarefas dos pequenos servos: um busca o papiro em inglês; o do cajado
   // em gancho procura a Paleta de Narmer, conforme os acontecimentos do romance.
   let activeTask = null;

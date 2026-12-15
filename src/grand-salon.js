@@ -1,5 +1,5 @@
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
-import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=hall-terrace-glass-20261214a';
+import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=hall-doors-grimoire-01';
 import * as ThreeEngine from 'three';
 import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -84,9 +84,25 @@ function tex(draw, w=1024, h=1024, rx=1, ry=1) {
   t.wrapS=t.wrapT=THREE.RepeatWrapping; t.repeat.set(rx,ry); t.anisotropy=8; return t;
 }
 
-function stoneMaterial() {
+// Same seeded paint, sizing and color spaces; pause only between groups
+// of canvas operations. No art asset or map is replaced.
+function* textureInSteps(draw,w=1024,h=1024,rx=1,ry=1){
+  const canvas=document.createElement('canvas');
+  const scale=lightBuild?Math.min(1,256/Math.max(w,h)):1;
+  canvas.width=Math.max(1,Math.round(w*scale));
+  canvas.height=Math.max(1,Math.round(h*scale));
+  const ctx=canvas.getContext('2d');
+  ctx.scale(scale,scale);
+  yield* draw(ctx,w,h);
+  const map=new THREE.CanvasTexture(canvas);
+  map.colorSpace=THREE.SRGBColorSpace;
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.repeat.set(rx,ry);map.anisotropy=8;
+  return map;
+}
+function* stoneMaterialSteps() {
   const r=seeded(221);
-  const map=tex((g,w,h)=>{
+  const map=yield* textureInSteps(function*(g,w,h){
     g.fillStyle='#bba986'; g.fillRect(0,0,w,h);
     for(let y=0,row=0;y<h;y+=168,row++){
       const offset=row%2?-118:0;
@@ -98,7 +114,7 @@ function stoneMaterial() {
         g.strokeStyle='rgba(248,229,191,0.25)';g.lineWidth=2;g.beginPath();g.moveTo(x+5,y+6);g.lineTo(x+226,y+6);g.stroke();
       }
     }
-    for(let i=0;i<23000;i++){
+    for(let i=0;i<23000;i++){if(i>0&&i%2400===0)yield 'hall-stone-patina';
       const a=0.025+r()*0.07;g.fillStyle=r()>0.5?'rgba(255,240,211,'+a+')':'rgba(65,48,31,'+a+')';
       const s=1+r()*2.5;g.fillRect(r()*w,r()*h,s,s);
     }
@@ -107,33 +123,33 @@ function stoneMaterial() {
       g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+20,y-6,x+43,y+10,x+68,y+2);g.stroke();
     }
   },1024,1024,2,1.4);
-  const bump=tex((g,w,h)=>{
+  const bump=yield* textureInSteps(function*(g,w,h){
     g.fillStyle='#888';g.fillRect(0,0,w,h);
-    for(let i=0;i<34000;i++){const v=Math.floor(78+r()*96);g.fillStyle='rgb('+v+','+v+','+v+')';const s=1+r()*2.2;g.fillRect(r()*w,r()*h,s,s);}
+    for(let i=0;i<34000;i++){if(i>0&&i%2400===0)yield 'hall-stone-bump';const v=Math.floor(78+r()*96);g.fillStyle='rgb('+v+','+v+','+v+')';const s=1+r()*2.2;g.fillRect(r()*w,r()*h,s,s);}
     g.strokeStyle='#555';g.lineWidth=3;for(let y=0;y<h;y+=168){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+(r()-.5)*6);g.stroke();}
   },1024,1024,2,1.4); bump.colorSpace=THREE.NoColorSpace;
   return new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.045,roughness:.94});
 }
 
-function woodMaterial() {
+function* woodMaterialSteps() {
   const r=seeded(831);
-  const map=tex((g,w,h)=>{
+  const map=yield* textureInSteps(function*(g,w,h){
     const grad=g.createLinearGradient(0,0,w,0);
     grad.addColorStop(0,'#342015');grad.addColorStop(.3,'#68442a');grad.addColorStop(.58,'#55351f');grad.addColorStop(1,'#2b1a12');
     g.fillStyle=grad;g.fillRect(0,0,w,h);
     for(let i=0;i<1400;i++){const x=r()*w,y=r()*h;g.strokeStyle=r()>.5?'rgba(211,162,108,0.1)':'rgba(15,8,5,0.19)';g.lineWidth=.5+r()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+50,y-3,x+90,y+5,x+160,y+(r()-.5)*7);g.stroke();}
     for(let i=0;i<8;i++){const x=r()*w,y=r()*h;g.strokeStyle='rgba(18,9,5,0.28)';g.beginPath();g.ellipse(x,y,12+r()*22,3+r()*5,r(),0,Math.PI*2);g.stroke();}
   },1024,512,2.2,1);
-  const bump=tex((g,w,h)=>{
+  const bump=yield* textureInSteps(function*(g,w,h){
     g.fillStyle='#777';g.fillRect(0,0,w,h);
-    for(let i=0;i<25000;i++){const v=Math.floor(95+r()*76);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(r()*w,r()*h,1+r()*2,1+r());}
+    for(let i=0;i<25000;i++){if(i>0&&i%2400===0)yield 'hall-wood-bump';const v=Math.floor(95+r()*76);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(r()*w,r()*h,1+r()*2,1+r());}
   },1024,512,2.2,1);bump.colorSpace=THREE.NoColorSpace;
   return new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.02,roughness:.78});
 }
 
-function marbleMaterial() {
+function* marbleMaterialSteps() {
   const r=seeded(511);
-  const map=tex((g,w,h)=>{
+  const map=yield* textureInSteps(function*(g,w,h){
     g.fillStyle='#101717';g.fillRect(0,0,w,h);
     for(let i=0;i<220;i++){
       const x=r()*w,y=r()*h;
@@ -145,7 +161,7 @@ function marbleMaterial() {
       g.bezierCurveTo(x+230,y-48,x+255,y+22,x+284,y+5);
       g.stroke();
     }
-    for(let i=0;i<30000;i++){
+    for(let i=0;i<30000;i++){if(i>0&&i%2400===0)yield 'hall-marble-patina';
       const n=0.025+r()*.08;
       g.fillStyle=r()>.5?'rgba(255,255,255,'+n+')':'rgba(0,0,0,'+n+')';
       g.fillRect(r()*w,r()*h,.6+r()*1.8,.6+r()*1.8);
@@ -449,7 +465,7 @@ function addGreatHallWarmLighting(scene) {
   }
 }
 
-function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groundSurfaces) {
+function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot=false) {
   const platforms=[];
   const levels=[16.875,20.625,24.375];
   const positions=[-7,0,7];
@@ -482,14 +498,14 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
         // Two former blind bays are the continuous passages on their own floors.
         const through=z===0&&(side<0?floorY===levels[0]:floorY===levels[1]);
         if(through){
-          const inner=12.4,outer=side<0?16.5:18.5,depth=1.84;
+          const inner=12.4,outer=side<0?16.5:bedroomWingPilot?14.47:18.5,depth=1.84;
           const passage=new THREE.Mesh(new THREE.BoxGeometry(outer-inner,.22,depth),stone);
           passage.name=side<0?'Passagem para a Sala de Treinamento':'Passagem para o Quarto de Carter';
           passage.position.set(side*(inner+outer)/2,floorY-.11,z);
           passage.receiveShadow=true;scene.add(passage);groundSurfaces?.push(passage);
           platforms.push({minX:side<0?-outer:inner,maxX:side<0?-inner:outer,minZ:-depth/2,maxZ:depth/2,height:floorY});
           // Low physical parapets keep the connector continuous with the stone gallery.
-          for(const end of [-1,1]){
+          for(const end of (side>0&&bedroomWingPilot?[]:[-1,1])){
             const rail=new THREE.Mesh(new THREE.BoxGeometry(outer-14.2,.82,.14),stone);
             rail.position.set(side*(14.2+outer)/2,floorY+.41,end*(depth/2+.07));
             scene.add(rail);
@@ -497,16 +513,18 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
           }
           return;
         }
-        const roomX=side*16.08,roomWidth=3.55,roomDepth=4.35,roomHeight=3.28;
+        const narrower=bedroomWingPilot&&side>0&&floorY===levels[1];
+        const roomBack=narrower?16.15:17.82;
+        const roomX=side*(narrower?15.23:16.08),roomWidth=narrower?1.86:3.55,roomDepth=4.35,roomHeight=3.28;
         const floor=new THREE.Mesh(new RoundedBoxGeometry(roomWidth,.22,roomDepth,8,.045),stone);
         floor.name='piso de calcário da sala lateral da galeria';
         floor.position.set(roomX,floorY-.11,z);floor.receiveShadow=true;floor.castShadow=true;scene.add(floor);
         groundSurfaces?.push(floor);
         const back=new THREE.Mesh(new RoundedBoxGeometry(.22,roomHeight,roomDepth,8,.035),stone);
         back.name='parede de fundo da sala lateral';
-        back.position.set(side*17.82,floorY+roomHeight/2,z);
+        back.position.set(side*roomBack,floorY+roomHeight/2,z);
         back.castShadow=true;back.receiveShadow=true;scene.add(back);
-        addBoxCollider(colliders,side*17.82,floorY+roomHeight/2,z,.22,roomHeight,roomDepth);
+        addBoxCollider(colliders,side*roomBack,floorY+roomHeight/2,z,.22,roomHeight,roomDepth);
         for(const end of [-1,1]) {
           const partition=new THREE.Mesh(new RoundedBoxGeometry(roomWidth,roomHeight,.18,8,.03),stone);
           partition.name='parede divisória da sala lateral';
@@ -519,13 +537,18 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
         ceiling.position.set(roomX,floorY+3.48,z);ceiling.receiveShadow=true;scene.add(ceiling);
         const consoleBase=new THREE.Mesh(new RoundedBoxGeometry(1.45,.58,.56,8,.06),roomWood);
         consoleBase.name='console de nogueira da sala lateral';
-        consoleBase.position.set(side*16.95,floorY+.34,z);
+        consoleBase.position.set(side*(narrower?16.15:16.95),floorY+.34,z);
         consoleBase.castShadow=true;consoleBase.receiveShadow=true;scene.add(consoleBase);
         const consoleTop=new THREE.Mesh(new RoundedBoxGeometry(1.62,.09,.66,8,.035),brass);
-        consoleTop.position.set(side*16.95,floorY+.66,z);scene.add(consoleTop);
-        addBoxCollider(colliders,side*16.95,floorY+.36,z,1.5,.72,.62);
+        consoleTop.position.set(side*(narrower?16.15:16.95),floorY+.66,z);scene.add(consoleTop);
+        if(narrower){
+          consoleBase.position.set(15.70,floorY+.34,z-1.05);
+          consoleTop.position.set(15.70,floorY+.66,z-1.05);
+          consoleBase.rotation.y=consoleTop.rotation.y=Math.PI/2;
+          addBoxCollider(colliders,15.70,floorY+.36,z-1.05,.62,.72,1.5);
+        }else addBoxCollider(colliders,side*16.95,floorY+.36,z,1.5,.72,.62);
         platforms.push({
-          minX:side<0?-17.82:14.30,maxX:side<0?-14.30:17.82,
+          minX:side<0?-17.82:14.30,maxX:side<0?-14.30:roomBack,
           minZ:z-roomDepth/2+.14,maxZ:z+roomDepth/2-.14,height:floorY
         });
         const portal=new THREE.Group();
@@ -567,7 +590,9 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
           label:'Porta de nogueira da galeria',
           description:'Porta de madeira com ferragens de bronze. Pressione E ou INTERAGIR para abrir e atravessar.',
           position:new THREE.Vector3(side*13.15,floorY+1.15,z),radius:2.65,
-          onInteract(){
+          onInteract(player){
+            if(opened&&player&&Math.abs(player.x-side*wallX)<.62&&Math.abs(player.z-z)<1.23)
+              return 'Afaste-se da soleira antes de fechar a porta.';
             opened=!opened;
             if(opened) {
               hinge.rotation.y=side<0?-Math.PI/2:Math.PI/2;
@@ -607,7 +632,7 @@ function subtractOpening(rect,cut){
   ].filter(r=>r.maxX-r.minX>.025&&r.maxZ-r.minZ>.025);
 }
 
-function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders) {
+function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders,bedroomWingPilot=false) {
   const platforms=[];
   const slabDepth=.55,clearance=2.05;
   const addGuard=(y,x0,z0,x1,z1)=>{
@@ -632,6 +657,9 @@ function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders) {
       {x:side*10.35,z:-.91,w:2.72,d:1.72},
       {x:side*10.35,z:7.35,w:2.72,d:1.72}
     ];
+    const bedroomLanding=bedroomWingPilot&&side===1&&floorY===20.625;
+    // Flush bay around the old supporting column; existing stair flights are unchanged.
+    if(bedroomLanding)pieces.push({x:7.13,z:6.685,w:.94,d:4.13});
     const flight=HALL_FLIGHTS.find(f=>f.topY===floorY);
     const x=side*flight.x,run=flight.count*flight.depth;
     const exit=flight.startZ+flight.direction*run;
@@ -653,8 +681,13 @@ function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders) {
     // Extend the approved gallery rail profile on the exposed inside edge.
     // Keep the first-floor crossing and the stair side entries unobstructed.
     const innerX=side*7.61;
-    const exposed=floorY===16.875?[[-9.98,-5.38],[-1.42,8.98]]:[[-9.98,8.98]];
+    const exposed=floorY===16.875?[[-9.98,-5.38],[-1.42,8.98]]:bedroomLanding?[[-9.98,4.62],[8.75,8.98]]:[[-9.98,8.98]];
     for(const [a,b] of exposed)addGuard(floorY,innerX,a,innerX,b);
+    if(bedroomLanding){
+      addGuard(floorY,innerX,4.62,6.67,4.62);
+      addGuard(floorY,6.67,4.62,6.67,8.75);
+      addGuard(floorY,6.67,8.75,innerX,8.75);
+    }
     // Keep the exact exit mouth and doors open. Rails sit at the carved edges
     // adjoining the slab; don't fence the monumental stair on the lower floor.
     if(flight.x>7.6){
@@ -668,7 +701,7 @@ function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders) {
   return platforms;
 }
 
-function addBalustrades(scene,stone,brass,wood,colliders) {
+function* addBalustrades(scene,stone,brass,wood,colliders) {
   scene.traverse(o=>{if(o.name==='guarda-corpo da sacada'||o.name==='balaústre'||o.name==='viga sacada')o.visible=false;});
   const geo=new THREE.LatheGeometry([
     new THREE.Vector2(.035,0),new THREE.Vector2(.07,.08),new THREE.Vector2(.065,.17),
@@ -700,6 +733,7 @@ function addBalustrades(scene,stone,brass,wood,colliders) {
       post.name='poste de interrupção do guarda-corpo para acesso às portas';
       post.position.set(x,y,z);post.castShadow=true;scene.add(post);
     }
+    yield 'hall-balustrade-side-level';
   }
 }
 
@@ -875,15 +909,16 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
 }
 
 
-function createRug(scene) {
+function* createRug(scene) {
   const rand=seeded(20261126);
-  const color=tex((g,w,h)=>{
+  const color=yield* textureInSteps(function*(g,w,h){
     const base=g.createLinearGradient(0,0,w,h);
     base.addColorStop(0,'#0e2025');base.addColorStop(.48,'#233b3d');base.addColorStop(1,'#101e23');
     g.fillStyle=base;g.fillRect(0,0,w,h);
     const palettes=['#28474a','#375352','#52604d','#6a583f','#233c40','#40565a'];
     const sw=50,sh=40;
     for(let row=-1;row<Math.ceil(h/sh)+1;row++) {
+      if(row>0&&row%5===0)yield 'hall-rug-texture-rows';
       const offset=(row%2)*sw*.5;
       for(let col=-1;col<Math.ceil(w/sw)+1;col++) {
         const x=col*sw+offset,y=row*sh,tone=palettes[Math.floor(rand()*palettes.length)];
@@ -904,10 +939,11 @@ function createRug(scene) {
     g.strokeStyle='rgba(226,197,143,.48)';g.lineWidth=3;g.strokeRect(27,27,w-54,h-54);
     for(let i=0;i<1200;i++){g.fillStyle=rand()>.5?'rgba(211,194,150,.06)':'rgba(0,0,0,.08)';g.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*2);}
   },1024,1024,1,1);
-  const bump=tex((g,w,h)=>{
+  const bump=yield* textureInSteps(function*(g,w,h){
     g.fillStyle='#727272';g.fillRect(0,0,w,h);
     const sw=50,sh=40;
     for(let row=-1;row<Math.ceil(h/sh)+1;row++) {
+      if(row>0&&row%5===0)yield 'hall-rug-texture-rows';
       const offset=(row%2)*sw*.5;
       for(let col=-1;col<Math.ceil(w/sw)+1;col++) {
         const x=col*sw+offset,y=row*sh;g.fillStyle='#aaaaaa';g.beginPath();g.moveTo(x-sw*.46,y);
@@ -917,7 +953,7 @@ function createRug(scene) {
         g.strokeStyle='#404040';g.lineWidth=2;g.stroke();
       }
     }
-    for(let i=0;i<16000;i++){const v=Math.floor(90+rand()*75);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*2);}
+    for(let i=0;i<16000;i++){if(i>0&&i%2400===0)yield 'hall-rug-bump-grain';const v=Math.floor(90+rand()*75);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*2);}
   },1024,1024,1,1);
   bump.colorSpace=THREE.NoColorSpace;
   const hide=new THREE.Shape();
@@ -1158,8 +1194,7 @@ function addFireplaceHearth(scene,stone,brass) {
   lip.position.set(0,13.49,-8.72);scene.add(lip);
 }
 
-function addFire(scene,animated,camera,isTouchDevice=false) {
-  const logMat=woodMaterial();
+function addFire(scene,animated,camera,isTouchDevice=false,logMat) {
   for(let i=0;i<5;i++){
     const log=new THREE.Mesh(new THREE.CylinderGeometry(.075,.105,1.16,20),logMat);
     log.name='lenha de nogueira carbonizada da lareira';
@@ -1244,14 +1279,14 @@ function addFire(scene,animated,camera,isTouchDevice=false) {
   };
 }
 
-function papyrusMaterial() {
+function* papyrusMaterial() {
   const rand=seeded(6317);
-  const color=tex((g,w,h)=>{
+  const color=yield* textureInSteps(function*(g,w,h){
     const base=g.createLinearGradient(0,0,w,0);
     base.addColorStop(0,'#9f865b');base.addColorStop(.08,'#d7c49a');
     base.addColorStop(.5,'#e2d2aa');base.addColorStop(.92,'#c6ad7e');base.addColorStop(1,'#9e8258');
     g.fillStyle=base;g.fillRect(0,0,w,h);
-    for(let i=0;i<4200;i++){
+    for(let i=0;i<4200;i++){if(i>0&&i%700===0)yield 'hall-papyrus-fibres';
       const y=rand()*h,x=rand()*w;
       g.strokeStyle=rand()>.5?'rgba(255,245,212,.16)':'rgba(89,65,38,.12)';
       g.lineWidth=.4+rand()*1.4;
@@ -1266,9 +1301,9 @@ function papyrusMaterial() {
     g.strokeStyle='rgba(112,77,43,.4)';g.lineWidth=5;g.strokeRect(12,12,w-24,h-24);
     g.strokeStyle='rgba(247,228,188,.48)';g.lineWidth=2;g.strokeRect(21,21,w-42,h-42);
   },512,512,1,1);
-  const bump=tex((g,w,h)=>{
+  const bump=yield* textureInSteps(function*(g,w,h){
     g.fillStyle='#777';g.fillRect(0,0,w,h);
-    for(let i=0;i<18000;i++){
+    for(let i=0;i<18000;i++){if(i>0&&i%2400===0)yield 'hall-papyrus-bump';
       const v=Math.floor(90+rand()*82);
       g.fillStyle='rgb('+v+','+v+','+v+')';
       g.fillRect(rand()*w,rand()*h,.5+rand()*1.8,.5+rand()*1.6);
@@ -2154,7 +2189,7 @@ function createTaperedTube(points,radii,material,tubularSegments=48,radialSegmen
   return mesh;
 }
 
-function addThoth(scene,marble,pale,brass,reliefTex,wood) {
+function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
   const group=new THREE.Group();group.name='estátua monumental de Thoth em basalto';group.position.set(0,13.175,-.5);
   const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.96,2.08,.48,96),pale);plinth.name='base cilíndrica integrada de calcário de Thoth';plinth.position.y=.24;plinth.castShadow=true;plinth.receiveShadow=true;group.add(plinth);
   const step=new THREE.Mesh(new THREE.CylinderGeometry(1.72,1.82,.28,96),marble);step.name='degrau circular de mármore negro sob Thoth';step.position.y=.6;step.castShadow=true;group.add(step);
@@ -2200,6 +2235,7 @@ function addThoth(scene,marble,pale,brass,reliefTex,wood) {
     group.add(pleat);
   }
 
+  yield 'thoth-lower-body';
   const torso=new THREE.Mesh(new THREE.LatheGeometry([
     new THREE.Vector2(.36,0),new THREE.Vector2(.43,.12),new THREE.Vector2(.48,.28),
     new THREE.Vector2(.53,.56),new THREE.Vector2(.59,.92),new THREE.Vector2(.69,1.27),
@@ -2232,6 +2268,7 @@ function addThoth(scene,marble,pale,brass,reliefTex,wood) {
   const goldL=new THREE.MeshStandardMaterial({color:0xd4b16f,metalness:.68,roughness:.25});
   const waist=new THREE.Mesh(new THREE.TorusGeometry(.55,.075,10,56),gold);waist.rotation.x=Math.PI/2;waist.position.set(0,2.78,.02);group.add(waist);
   for(const y of [4.16,4.29,4.42]){const c=new THREE.Mesh(new THREE.TorusGeometry(.67+(y-4.16)*.18,.055,10,72),gold);c.rotation.x=Math.PI/2;c.position.set(0,y,.14);c.scale.set(1.18,1,.98);group.add(c);}
+  yield 'thoth-torso';
   const neck=new THREE.Mesh(new THREE.LatheGeometry([
     new THREE.Vector2(.16,0),new THREE.Vector2(.205,.12),new THREE.Vector2(.19,.32),
     new THREE.Vector2(.165,.54),new THREE.Vector2(.16,.78),new THREE.Vector2(.19,1.02)
@@ -2249,6 +2286,7 @@ function addThoth(scene,marble,pale,brass,reliefTex,wood) {
     groove.name='sulco de pena no pescoço de Thoth';group.add(groove);
   }
 
+  yield 'thoth-neck';
   const head=new THREE.Mesh(new THREE.SphereGeometry(.43,48,32),marble);
   head.name='cabeça alongada de íbis de Thoth';
   head.position.set(0,5.35,.025);head.scale.set(.72,1.02,.82);
@@ -2288,7 +2326,8 @@ function addThoth(scene,marble,pale,brass,reliefTex,wood) {
     const cuff=new THREE.Mesh(new THREE.TorusGeometry(.14,.032,8,24),gold);cuff.rotation.x=Math.PI/2;cuff.position.set(s*.78,2.86,.2);group.add(cuff);
   }
   // Papiro aberto com o sinal composto Per Ankh (casa + vida), mantido legível à altura do jogador.
-  const papyrus=papyrusMaterial();
+  yield 'thoth-head-and-arms';
+  const papyrus=yield* papyrusMaterial();
   const scrollGeometry=new THREE.PlaneGeometry(1.02,.78,18,14);
   const scrollPositions=scrollGeometry.attributes.position;
   for(let i=0;i<scrollPositions.count;i++){
@@ -2317,6 +2356,7 @@ function addThoth(scene,marble,pale,brass,reliefTex,wood) {
   }));
   perAnkh.name='inscrição Per Ankh no papiro';
   perAnkh.position.set(-.52,3.13,.585);group.add(perAnkh);
+  yield 'thoth-scroll';
   const stylus=tube([
     [.76,2.66,.3],[.84,2.94,.36],[.94,3.25,.4],[1.02,3.52,.42]
   ],.022,rollerMaterial,20,8);
@@ -2650,16 +2690,34 @@ function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePla
 }
 
 export function buildGrandSalon(config) {
-  if(!config.lightHall)return buildHall(config);
-  lightBuild=new Map();
-  Object.assign(THREE,lightGeometry);
-  try{return buildHall(config);}
-  finally{
-    for(const name of Object.keys(lightGeometry))THREE[name]=ThreeEngine[name];
-    lightBuild=null;
+  return finishHallBuild(buildGrandSalonSteps(config));
+}
+function finishHallBuild(iterator) {
+  let step;
+  do step=iterator.next(); while(!step.done);
+  return step.value;
+}
+export function* buildGrandSalonSteps(config) {
+  const hall=buildHall(config);
+  if(!config.lightHall)return yield* hall;
+  const geometryCache=new Map();
+  while(true){
+    let next;
+    lightBuild=geometryCache;
+    Object.assign(THREE,lightGeometry);
+    try{next=hall.next();}
+    finally{
+      // Restore constructors before yielding: other rooms and the active
+      // renderer may now work on the same thread.
+      for(const name of Object.keys(lightGeometry))THREE[name]=ThreeEngine[name];
+      lightBuild=null;
+    }
+    if(next.done)return next.value;
+    yield next.value;
   }
 }
-function buildHall({
+function* buildHall({
+  bedroomWingPilot=false,
   THREE: T,
   scene,
   animated=[],
@@ -2672,10 +2730,11 @@ function buildHall({
   groundSurfaces=[]
 }) {
   if(mobileGeometryBudget&&!lightBuild)hallRoundedByRoot.set(scene,new Map());
-  const stone=stoneMaterial();
+  const stone=yield* stoneMaterialSteps();
   stone.color.set(0xe3cfaa); // limestone remains warm under the local PBR maps
-  const walnut=woodMaterial();
-  const marble=marbleMaterial();
+  const walnut=yield* woodMaterialSteps();
+  const logMat=walnut.clone();
+  const marble=yield* marbleMaterialSteps();
   const brass=new T.MeshStandardMaterial({color:0xb78d4f,metalness:.72,roughness:.29});
   const pale=new T.MeshStandardMaterial({color:0xd3c09a,roughness:.9});
   const floorMaterial=new T.MeshStandardMaterial({color:lightBuild?0xe3cfaa:0xffffff,map:lightBuild?stone.map:null,roughness:.72});
@@ -2698,6 +2757,7 @@ function buildHall({
   });
   const relief=reliefTexture();
 
+  yield 'hall-materials-fresco';
   scene.traverse(o=>{
     if([
       'sofá legado do Grande Salão','tapete legado do Grande Salão',
@@ -2750,6 +2810,7 @@ function buildHall({
     }
   }
 
+  yield 'hall-columns';
   const railWood=new T.MeshStandardMaterial({
     color:0x92704b,map:walnut.map,normalMap:walnut.normalMap,
     normalScale:new T.Vector2(.68,.68),roughnessMap:walnut.roughnessMap,roughness:.78
@@ -2758,18 +2819,22 @@ function buildHall({
   scene.traverse(object=>{
     if(['viga sacada','guarda-corpo da sacada','balaústre'].includes(object.name))object.visible=false;
   });
-  addBalustrades(scene,stone,brass,railWood,colliders);
+  yield* addBalustrades(scene,stone,brass,railWood,colliders);
+  yield 'hall-balustrades';
   addGreatHallWarmLighting(scene);
 
   const stairRamps=[];
-  const walkablePlatforms=addGalleryWalkways(scene,stone,railWood,brass,groundSurfaces,colliders);
+  const walkablePlatforms=addGalleryWalkways(scene,stone,railWood,brass,groundSurfaces,colliders,bedroomWingPilot);
+  yield 'hall-gallery';
   walkablePlatforms.push(...addBalconyDoorRows(
-    scene,stone,darkWood,brass,colliders,interactables,groundSurfaces
+    scene,stone,darkWood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot
   ));
+  yield 'hall-gallery-doors';
   addGreatHallRearWall(scene,stone,brass,colliders);
   addRearTerraceOpenings(scene,stone,colliders);
   addLowerPassages(scene,stone,brass,colliders,walkablePlatforms,groundSurfaces);
 
+  yield 'hall-shell';
   for(const side of [-1,1]) {
     // Ground floor to first gallery: broad central pair that flanks the statue.
     const central=stairFlight(scene,stone,pale,brass,railWood,{
@@ -2777,6 +2842,7 @@ function buildHall({
     });
     stairRamps.push(central);walkablePlatforms.push(central.landingPlatform);
 
+    yield 'hall-central-flight';
     // Keep z≈0 open between the gallery walks and training door. The former
     // ramp started north of that opening and crossed it under head height.
     const upper=stairFlight(scene,stone,pale,brass,railWood,{
@@ -2803,6 +2869,7 @@ function buildHall({
       minZ:.49,maxZ:1.77,height:16.875
     });
 
+    yield 'hall-upper-flight';
     // Second to third gallery: the outermost flight meets the side balcony walk.
     const topFlight=stairFlight(scene,stone,pale,brass,railWood,{
       ...HALL_FLIGHTS[2],centerX:side*HALL_FLIGHTS[2].x,colliders
@@ -2817,28 +2884,40 @@ function buildHall({
       minX:side<0?-14.0:11.1,maxX:side<0?-11.1:14.0,
       minZ:7.02,maxZ:8.58,height:20.625
     });
+    yield 'hall-third-flight';
   }
+  yield 'hall-stairs';
   addCentralCrossBridge(scene,stone,railWood,brass,groundSurfaces,walkablePlatforms,colliders);
 
   // Musical instruments and ceremonial weapons: bespoke high-detail forms,
   // because no compatible licensed Egyptian instrument pack was verified.
+  yield 'hall-bridge';
   addHarpDisplay(scene,-11.65,13.32,-9.64,walnut,brass,colliders,interactables);
+  yield 'hall-harp-left';
   addHarpDisplay(scene,11.65,13.32,-9.64,walnut,brass,colliders,interactables);
+  yield 'hall-harp-right';
   addCeremonialDrum(scene,-12.6,13.18,1.2,walnut,brass,colliders,interactables);
   addCeremonialDrum(scene,12.6,13.18,1.2,walnut,brass,colliders,interactables);
+  yield 'hall-drums';
   addWallSpear(scene,-11.8,15.65,8.82,Math.PI,walnut,brass,colliders,interactables);
   addWallSpear(scene,11.8,15.65,8.82,Math.PI,walnut,brass,colliders,interactables);
+  yield 'hall-spears';
   addWallKhopesh(scene,-10.4,15.9,8.82,Math.PI,walnut,brass,interactables);
   addWallKhopesh(scene,10.4,15.9,8.82,Math.PI,walnut,brass,interactables);
+  yield 'hall-khopesh';
   addModernTelevision(scene,brass,colliders,interactables);
 
+  yield 'hall-instruments-weapons';
   addWallReliefs(scene,brass,darkWood,stone,relief);
+  yield 'hall-reliefs';
   ceilingOrnament(scene,brass,darkWood);
   addFireplaceSurround(scene,stone,brass,darkWood);
 
   // Sourced iconography enriches the existing physical props without duplicating them.
+  yield 'hall-ceiling-hearth';
   addSideTerraceGlassDoors(scene,brass,stone,colliders,interactables);
   walkablePlatforms.push(...addTerrace(scene,stone,walnut,brass,colliders,interactables,groundSurfaces));
+  yield 'hall-terrace-shell';
   const terraceGlazing=walkableRoof?installHallTerraceGlazing({THREE:T,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}):null;
   if(!walkableRoof)addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables);
   addIconPlaque(scene,'harp',[-11.65,16.02,-9.84],0,darkWood,brass,.42);
@@ -2850,6 +2929,7 @@ function buildHall({
     createWallFluteRack(scene,side,darkWood,brass,ironMaterial(),colliders,interactables);
   }
 
+  yield 'hall-glass-and-plaques';
   const upholstery=new T.MeshStandardMaterial({
     color:0x65402f,
     roughness:.86,
@@ -2865,7 +2945,8 @@ function buildHall({
   ];
   loadSofaAssets(scene,sofaFallbacks,colliders,interactables);
 
-  const rug=createRug(scene);
+  yield 'hall-sofas';
+  const rug=yield* createRug(scene);
   const table=centerTable(scene,walnut,brass);
   addBoxCollider(colliders,0,13.47,-4.6,2.75,.72,2.75);
   interactables.push({
@@ -2877,8 +2958,9 @@ function buildHall({
     radius:2.1
   });
 
+  yield 'hall-rug-furniture';
   addFireplaceHearth(scene,stone,brass);
-  const fire=addFire(scene,animated,camera,isTouchDevice);
+  const fire=addFire(scene,animated,camera,isTouchDevice,logMat);
   const fireLight=fire.fireLight;
   addBoxCollider(colliders,0,14.55,-8.3,3.2,2.4,.9);
   interactables.push({
@@ -2890,7 +2972,9 @@ function buildHall({
     radius:2.2
   });
 
-  addThoth(scene,marble,pale,brass,relief,walnut);
+  yield 'hall-hearth-fire';
+  yield* addThoth(scene,marble,pale,brass,relief,walnut);
+  yield 'hall-thoth';
   addThothBaseSeating(scene,stone,marble,walnut,brass,colliders,interactables);
   addBoxCollider(colliders,0,17.75,-.5,2.7,9.2,2.7);
   interactables.push({
@@ -2903,6 +2987,7 @@ function buildHall({
     radius:4.8
   });
 
+  yield 'hall-seating';
   const sideLight=new T.PointLight(0xffbe78,.9,12,1.8);
   sideLight.position.set(0,20.3,7.9);
   scene.add(sideLight);

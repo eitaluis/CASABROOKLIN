@@ -173,15 +173,15 @@ export function buildBedroom({
       [0.16, 2.75, 0.12], mat.brass);
   }
 
-  for (const z of [-4.6, 3.65]) {
-    const pane = new THREE.Mesh(new THREE.PlaneGeometry(2.2, 2.62), mat.glass);
+  for (const [z,width] of [[-4.67,4.04],[3.67,3.96]]) {
+    const pane = new THREE.Mesh(new THREE.PlaneGeometry(width, 2.62), mat.glass);
     pane.name = 'vidro fixo panorâmico do quarto';
     pane.rotation.y = Math.PI / 2;
     pane.position.set(31.59, floorY + 1.4, z);
     pane.castShadow = false;
     root.add(pane);
     // Fixed side lights remain solid even when the central sliding leaves open.
-    addCollider(31.6, floorY + 1.4, z, 0.18, 2.7, 2.2);
+    addCollider(31.6, floorY + 1.4, z, 0.18, 2.7, width);
   }
 
   const doorPanelA = addBox('folha móvel esquerda da porta de vidro',
@@ -203,9 +203,10 @@ export function buildBedroom({
     [0.24, 0.08, 4.6], mat.brass);
   for (const z of [-5.75, 4.75]) {
     addBox('mureta baixa lateral do deck', [34.85, floorY + 0.38, z],
-      [6.0, 0.76, 0.16], mat.walnut);
+      [6.6, 0.76, 0.16], mat.walnut);
+    addCollider(34.87, floorY + .45, z, 6.62, .96, .16);
     addBox('corrimão de bronze do deck', [34.85, floorY + 0.82, z],
-      [6.0, 0.09, 0.09], mat.brass);
+      [6.6, 0.09, 0.09], mat.brass);
   }
   for (let i = 0; i < 5; i++) {
     const x = 32.3 + i * 1.25;
@@ -571,17 +572,29 @@ export function buildBedroom({
   }
 
   // CC0 Tevy models — pinned versions, with a smaller LOD on touch devices.
-  let loader = null;
-  if (renderer) {
-    try {
-      const ktx2 = new KTX2Loader()
-        .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/libs/basis/')
-        .detectSupport(renderer);
-      loader = new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
-      loader.setCrossOrigin('anonymous');
-    } catch (error) {
-      console.warn('CASABROOKLIN bedroom: KTX2/GLTF loader unavailable; keeping local fallbacks.', error);
-    }
+  let loader = null, furnitureRequested=false;
+
+  function startFurnitureModels(){
+    if(!renderer||furnitureRequested)return;
+    furnitureRequested=true;
+    // GPU compression probing and model requests must not block the
+    // synchronous passage update. The complete original fallback geometry,
+    // floors, colliders and door interactions are already in place.
+    const begin=()=>{
+      try {
+        const ktx2=new KTX2Loader()
+          .setTranscoderPath('https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/libs/basis/')
+          .setWorkerLimit(2)
+          .detectSupport(renderer);
+        loader=new GLTFLoader().setKTX2Loader(ktx2).setMeshoptDecoder(MeshoptDecoder);
+        loader.setCrossOrigin('anonymous');
+        loadFurnishings();
+      } catch(error) {
+        console.warn('CASABROOKLIN bedroom: KTX2/GLTF loader unavailable; keeping local fallbacks.',error);
+      }
+    };
+    if(typeof requestIdleCallback==='function')requestIdleCallback(begin,{timeout:5000});
+    else setTimeout(begin,250);
   }
 
   function loadModel(label, slug, version, position, rotationY, scale, fallbackGroup, hidePattern = null) {
@@ -615,31 +628,34 @@ export function buildBedroom({
     });
   }
 
-  loadModel('Cama king-size', 'double-bed', 'v1',
-    [26.2, floorY, 0.0], Math.PI / 2, 1.08, fallback.bed, /pillow/i);
-  loadModel('Criado-mudo', 'nightstand', 'v2',
-    [25.05, floorY, -1.4], 0, 1.0, fallback.nightstand);
-  loadModel('Televisão e console', 'tv-stand', 'v2',
-    [27.1, floorY, 5.02], Math.PI, 1.0, fallback.tv);
-  loadModel('Mesa e computador', 'office-desk', 'v2',
-    [29.45, floorY, 1.85], -Math.PI / 2, 1.0, fallback.desk);
-  loadModel('Armário de pia da kitchenette', 'kitchen-base-unit-sink', 'v1',
-    [26.1, floorY, -6.15], 0, 1.0, fallback.kitchenSink);
-  loadDirectModel('Geladeira compacta da kitchenette',
-    'https://files.innerscene.com/library/undercounter-fridge-bef8ea56/b0630c86bd61b5170a0c/undercounter-fridge.glb',
-    [29.55, floorY, -6.15], 0, 1.0, fallback.fridge);
-  loadModel('Gaveteiro da kitchenette', 'kitchen-base-unit-drawers', 'v1',
-    [27.45, floorY, -6.15], 0, 1.0, fallback.kitchenDrawers);
-  loadModel('Pia de banheiro', 'bathroom-vanity', 'v1',
-    [19.25, floorY, -5.55], 0, 1.0, fallback.bathVanity);
-  loadModel('Banheira privativa', 'bathtub', 'v1',
-    [21.2, floorY, -3.2], 0, 1.0, fallback.bathtub);
-  loadModel('Vaso sanitário', 'toilet', 'v1',
-    [22.35, floorY, -5.45], 0, 1.0, fallback.toilet);
-  loadModel('Caixa acústica esquerda', 'bookshelf-speaker', 'v1',
-    [25.75, floorY + 0.28, 4.55], 0, 1.0, speakerFallbacks[0]);
-  loadModel('Caixa acústica direita', 'bookshelf-speaker', 'v1',
-    [28.4, floorY + 0.28, 4.55], 0, 1.0, speakerFallbacks[1]);
+  function loadFurnishings(){
+    loadModel('Cama king-size', 'double-bed', 'v1',
+      [26.2, floorY, 0.0], Math.PI / 2, 1.08, fallback.bed, /pillow/i);
+    loadModel('Criado-mudo', 'nightstand', 'v2',
+      [25.05, floorY, -1.4], 0, 1.0, fallback.nightstand);
+    loadModel('Televisão e console', 'tv-stand', 'v2',
+      [27.1, floorY, 5.02], Math.PI, 1.0, fallback.tv);
+    loadModel('Mesa e computador', 'office-desk', 'v2',
+      [29.45, floorY, 1.85], -Math.PI / 2, 1.0, fallback.desk);
+    loadModel('Armário de pia da kitchenette', 'kitchen-base-unit-sink', 'v1',
+      [26.1, floorY, -6.15], 0, 1.0, fallback.kitchenSink);
+    loadDirectModel('Geladeira compacta da kitchenette',
+      'https://files.innerscene.com/library/undercounter-fridge-bef8ea56/b0630c86bd61b5170a0c/undercounter-fridge.glb',
+      [29.55, floorY, -6.15], 0, 1.0, fallback.fridge);
+    loadModel('Gaveteiro da kitchenette', 'kitchen-base-unit-drawers', 'v1',
+      [27.45, floorY, -6.15], 0, 1.0, fallback.kitchenDrawers);
+    loadModel('Pia de banheiro', 'bathroom-vanity', 'v1',
+      [19.25, floorY, -5.55], 0, 1.0, fallback.bathVanity);
+    loadModel('Banheira privativa', 'bathtub', 'v1',
+      [21.2, floorY, -3.2], 0, 1.0, fallback.bathtub);
+    loadModel('Vaso sanitário', 'toilet', 'v1',
+      [22.35, floorY, -5.45], 0, 1.0, fallback.toilet);
+    loadModel('Caixa acústica esquerda', 'bookshelf-speaker', 'v1',
+      [25.75, floorY + 0.28, 4.55], 0, 1.0, speakerFallbacks[0]);
+    loadModel('Caixa acústica direita', 'bookshelf-speaker', 'v1',
+      [28.4, floorY + 0.28, 4.55], 0, 1.0, speakerFallbacks[1]);
+
+  }
 
   // Colliders for solid furniture, leaving the passage and deck opening clear.
   addCollider(26.2, floorY + 0.65, 0.0, 2.45, 1.3, 2.15);
@@ -659,11 +675,14 @@ export function buildBedroom({
   });
   interactables.push({
     name: 'Portas panorâmicas do deck',
+    kind:'bedroom-deck-door',
     label: 'Portas do deck',
     prompt: 'E / INTERAGIR · Destrancar ou abrir as portas do deck',
     position: new THREE.Vector3(31.15, floorY + 1.1, -0.5),
     radius: 2.3,
-    onInteract() {
+    onInteract(player) {
+      if(doorOpen&&player&&Math.abs(player.x-31.6)<.62&&Math.abs(player.z+.5)<2.5)
+        return 'Saia do trilho antes de fechar as portas do deck.';
       if (!doorUnlocked) {
         doorUnlocked = true;
         return 'Carter destranca as portas de vidro que dão para o deck.';
@@ -750,7 +769,7 @@ export function buildBedroom({
     doorProgress = THREE.MathUtils.damp(doorProgress, target, 5.5, dt);
     doorPanelA.position.z = THREE.MathUtils.lerp(-1.55, -3.25, doorProgress);
     doorPanelB.position.z = THREE.MathUtils.lerp(0.55, 2.25, doorProgress);
-    if (doorOpen) {
+    if (doorOpen && doorProgress>.88) {
       const index = colliders.indexOf(deckDoorCollider);
       if (index >= 0) colliders.splice(index, 1);
     } else if (!colliders.includes(deckDoorCollider)) {
@@ -760,6 +779,7 @@ export function buildBedroom({
 
   return {
     root,
+    startFurnitureModels,
     update,
     getStatus: () => ({ doorUnlocked, doorOpen, bathDoorOpen, tvOn })
   };

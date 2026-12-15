@@ -827,6 +827,7 @@ export function createInventory({
 
   return {
     toggle, equip, unequip, use,
+    canWordSummon:()=>!staffWorldDropped&&!transition&&activeItem!=='staff'&&approvedStaffItem.userData.assetState==='loaded',
     releaseStaff() {
       if (activeItem !== 'staff' || transition || staffWorldDropped) return null;
       const item = items.get('staff');

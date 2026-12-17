@@ -80,9 +80,115 @@ const CARTER_COMBAT_ANIMATIONS = [
 // Link compartilhado do Carter aprovado no Ara 3D Gen.
 // A malha humana, o rosto, o cabelo e as proporções permanecem preservados.
 const CARTER_SHARE_URL = 'https://ara3dgen.com/app/#c=XVDLboQwDPyVyr2iClbs87ZdqZce-wHImwaIgBg5jlZoxb_XoVTt9pDIM9aMx76Dx8HCCS7IYvnpHb2FDLBRLn_ZbMtyV24O232x_BkMMZh-6ZUZ3KxrWlnByDQSiyMfErNVk5qdQQ-nQuvgUpVnYDCaXxQ6pwVMFH1TrYJqQB2RgZ2sWsGV6eYVtuhYYWh1Sl6sxIV6SuxzsS82-ZuyFKV2Ggo8LasIjQqidzXxUIXWsSh7JREakl10UglTDJaDNhrkwXr5kKlP0-__lEqMKHqplDpQ7z5VY35C6I3OxwvMuteD7aNKW843f3Wv5fG8O8CchC0tWwdvsfuOZJB5SodA0436YP4C';
-// Same Ara body and rig, approved rolled-cuff garment and dark work trousers.
-const CARTER_FIELD_OUTFIT_URL = 'https://ara3dgen.com/app/#c=XZDBboMwDIZfZfKuaAoBStsbQ91lxz0AclkKERBHIYihqu8-B7Va2QHk_0P-bHwFg4OCI5TovHIvn2gURIANM_EmszTdpXKf5fH6jmCYxrpfv6URzEo3rb8H68iS85rMGEjGkovTNRo4xlyPOlQighqn-i-NneYCFppMU90bqgH7sIRaFKvg7Gg2HFvUjuPY8hQR30FJPQX6GuexFB9MafIXzUuBofVXPFkO1umRTBVCBGfyngamNbqGKovGj4wbdIMy_ssvfRh8fW4KCT1fKGw7k-tmhY576sf8MinyvXgQGVBRHEQu4BZt5mxMXYudftYk70mWbDWJkAeZBA39XMh9_1MYtBafFbtTWia7raKQeXyCGzv4fOtVH651ObeEO2PdWX7g9gs';
+// Exact approved Ara identity and original brown oxfords; only the garment slots differ.
+const CARTER_FIELD_OUTFIT_URL = 'https://ara3dgen.com/app/#c=ZZHNboMwDIBfZfKuaOKfrreWdpcd9wAopSlEQBw5QR2q-u5zENXKdgiyv8ifjXMDLQYJWygFOUkvn0JLCEA0zMK3OEvTPI03WRHN3wCG0db9fJcGcJWqad2SGEKD5BRq60nGkgupWmjYRhxb5aMwgFqM9W9mO8UBTDjqploKqkH0fgg5SVbBifCqOW2FIk5ty13CaAEl9ujpa1REcfjBFEd3UTwUaJx_xaHxVXWL2Fe2VeQYntA5HJiPWl2QhsoRjlaS5btG0CC1-3JT7_vf1rWcG-F4VX7srhWd4pL6MUUZ7_JN9iCxR_v0fV8c4B7877VyWezV-dmVlMk-2axcC2IXfrPq_EehhTHiWZEf0zLJ14pdXERHuLODNzkv-OHyb0M0-ZWLujN84P4D';
 
+const CARTER_TROUSER_URL=new URL('../assets/models/carter-elvaerwyn-graphite-trousers.glb?v=carter-khaki-fitted-sleeves-20261217c',import.meta.url);
+async function loadCarterTrouser(){
+  try{
+    const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+    const response=await fetch(CARTER_TROUSER_URL,{signal:AbortSignal.timeout(6000)});
+    if(!response.ok)return null;
+    return (await new GLTFLoader().parseAsync(await response.arrayBuffer(),new URL('.',CARTER_TROUSER_URL).href)).scene;
+  }catch(error){console.warn('[Carter] Calça de campo indisponível',error);return null;}
+}
+function applyCarterTrouser(hero,scene){
+  let replacement;
+  scene?.traverse(mesh=>{if(mesh.isSkinnedMesh)replacement=mesh;});
+  if(!replacement)return;
+  const backups=[];
+  let body;
+  hero.scene.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh)return;
+    if(/^Uniform trousers/i.test(mesh.material?.name||''))backups.push(mesh);
+    if(!body||mesh.skeleton.bones.length>body.skeleton.bones.length)body=mesh;
+  });
+  if(!body||!backups.length)return;
+  const target=backups[0];
+  const bones=new Map(target.skeleton.bones.map((bone,i)=>[bone.name,i]));
+  const indices=replacement.skeleton.bones.map(bone=>bones.get(bone.name));
+  if(indices.some(i=>i===undefined))return;
+  const geo=replacement.geometry.clone(),js=geo.getAttribute('skinIndex');
+  const used=new Set();
+  for(let i=0;i<js.array.length;i++){
+    const index=indices[js.array[i]];
+    if(index===undefined)throw new Error('Índice da calça fora do esqueleto');
+    js.array[i]=index;used.add(index);
+  }
+  js.needsUpdate=true;
+  const trousers=new THREE.SkinnedMesh(geo,replacement.material);
+  trousers.name='Carter · calça reta Elvaerwyn';
+  trousers.position.copy(replacement.position);
+  trousers.quaternion.copy(replacement.quaternion);
+  trousers.scale.copy(replacement.scale);
+  trousers.castShadow=target.castShadow;trousers.receiveShadow=target.receiveShadow;
+  trousers.frustumCulled=false;
+  target.parent.add(trousers);
+  trousers.bind(target.skeleton,target.bindMatrix);
+  for(const old of backups)old.visible=false;
+  trousers.userData={source:'Elvaerwyn · CC BY',bones:used.size};
+}
+
+function easeFit(x){x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);}
+function fitCarterShirt(hero){
+  const upper=[],arms=[];
+  hero.scene.traverse(mesh=>{
+    if(!mesh.isSkinnedMesh)return;
+    const mat=mesh.material?.name||'';
+    if(/^Fitted uniform (loose short sleeves|open sleeve hems)$/i.test(mat))arms.push(mesh);
+    else if(/^Fitted uniform (shirt|buttons)$|^Uniform (chest pockets|pocket flaps)$/i.test(mat))upper.push(mesh);
+  });
+  const torso=upper.find(m=>m.material.name==='Fitted uniform shirt');
+  const sleeves=arms.find(m=>/loose short sleeves/i.test(m.material.name));
+  if(!torso||!sleeves)return;
+  const used=m=>new Set(m.geometry.index?.array||Array.from({length:m.geometry.attributes.position.count},(_,i)=>i));
+  const t=torso.geometry.attributes.position;
+  const yLo=Math.min(...[...used(torso)].map(i=>t.getY(i)));
+  const raw=sleeves.geometry.attributes.position,point=new THREE.Vector3();
+  hero.scene.updateMatrixWorld(true);
+  const fits=['Right','Left'].map(side=>{
+    const upper=hero.scene.getObjectByName(side+'Arm');
+    const elbow=hero.scene.getObjectByName(side+'ForeArm');
+    if(!upper||!elbow)return null;
+    const origin=sleeves.worldToLocal(upper.getWorldPosition(new THREE.Vector3()));
+    const delta=sleeves.worldToLocal(elbow.getWorldPosition(new THREE.Vector3())).sub(origin);
+    const length=delta.length(),axis=delta.normalize(),sign=Math.sign(origin.x);
+    const ids=[...used(sleeves)].filter(i=>Math.sign(raw.getX(i))===sign);
+    const end=Math.max(...ids.map(i=>point.fromBufferAttribute(raw,i).sub(origin).dot(axis)));
+    return {origin,axis,end,extension:Math.min(.047,Math.max(.015,length*.91-end)),sign};
+  });
+  const radial=new THREE.Vector3();
+  for(const mesh of [...upper,...arms]){
+    const geo=mesh.geometry.clone(),p=geo.attributes.position;
+    const sleeved=arms.includes(mesh);
+    for(const j of used(mesh)){
+      let x=p.getX(j),y=p.getY(j),z=p.getZ(j);
+      if(sleeved){
+        const fit=fits.find(c=>c?.sign===Math.sign(x));
+        if(fit&&Number.isFinite(fit.end)){
+          point.set(x,y,z).sub(fit.origin);
+          const axial=point.dot(fit.axis);
+          const amp=easeFit((axial-fit.end+.105)/.100);
+          radial.copy(point).addScaledVector(fit.axis,-axial);
+          const radius=radial.length(), closer=Math.max(.034, radius*(1-.39*amp));
+          if(radius>.0001)radial.multiplyScalar(THREE.MathUtils.lerp(radius,closer,amp)/radius);
+          point.copy(fit.origin).addScaledVector(fit.axis,axial+fit.extension*amp).add(radial);
+          x=point.x;y=point.y;z=point.z;
+        }
+      }else{
+        const waist=1-easeFit((y-yLo)/.255);
+        y-=.066*waist;
+        x*=1-.095*waist;
+        z=.037+(z-.037)*(1-.055*waist);
+
+      }
+      p.setXYZ(j,x,y,z);
+    }
+    p.needsUpdate=true;
+    geo.computeVertexNormals();
+    mesh.geometry=geo;
+  }
+}
 const CORE_ANIMATIONS = [
   'idle',
   'walk',
@@ -134,6 +240,7 @@ export async function createCharacter({
   const [injuryPack,falconPosePack,wardBashPack,incantations] = characterSource === CARTER_SHARE_URL
     ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations()]) : [null,null,null,null];
   const isCarter = characterSource === CARTER_SHARE_URL;
+  const trouserAsset=isCarter?loadCarterTrouser():null;
   const hero = await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
@@ -161,8 +268,15 @@ export async function createCharacter({
   });
 
   if (isCarter) {
-    // The built-in cuff mesh comes bundled with a DOC stencil; keep the garment, never the print.
-    hero.scene.traverse(mesh => { if (mesh.isMesh && !Array.isArray(mesh.material) && /^DOC print$/i.test(mesh.material?.name || "")) mesh.visible = false; });
+    const fittedTrouser=await trouserAsset;
+    applyCarterTrouser(hero,fittedTrouser);
+    if(fittedTrouser)fitCarterShirt(hero);
+    hero.scene.traverse(mesh => {
+      if (!mesh.isSkinnedMesh || !/^Fitted uniform open sleeve hems$/i.test(mesh.material?.name || '')) return;
+      mesh.material=mesh.material.clone();
+      mesh.material.color.multiplyScalar(0.88);
+      mesh.material.name='Carter · punho bege';
+    });
   }
   const mixer = new THREE.AnimationMixer(hero.scene);
   const limpClip = injuryPack ? hero.clip(CARTER_INJURY_WALK) : null;

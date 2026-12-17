@@ -43,7 +43,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=amax-original-20261217';
+import { createCharacter } from './character.js?v=carter-khaki-fitted-sleeves-20261217c';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

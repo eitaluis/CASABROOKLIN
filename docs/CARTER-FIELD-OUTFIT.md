@@ -1,4 +1,9 @@
-# Carter — traje de campo
+# Carter — traje de campo cáqui e grafite
 - O perfil de [Rick Riordan](https://rickriordan.com/character/carter-kane/) identifica Carter e sua ligação com Hórus. O [kit editorial Disney–Hyperion](https://images.barnesandnoble.com/pimages/kids/pdf/Kane_Chronicles_Event_Kit.pdf#page=8) mostra uma camisa azul, calça e bolsa, e os [quadrinhos oficiais](https://books.disney.com/book/red-pyramid-the-graphic-novel/) são uma adaptação ilustrada de Orpheus Collar. Essas roupas variam; a camisa bege com punhos dobrados é a direção visual escolhida pelo usuário no storyboard, não uma alegação de uniforme canônico.
-- Reaproveitamos o catálogo da versão Ara 3D Gen que o jogo já carrega: camisa de colarinho com geometria de punhos enrolados sem estampa, calça cargo escura e sapatos marrons de cadarço. São sapatos Oxford do catálogo como aproximação às botas da referência; não incluímos um modelo adicional.
-- Alteramos somente `top`, `bottom`, `shoes` e os acabamentos dos três. Corpo, rosto, cabelo, proporções e fluxo de animações/ossos são os mesmos. Bolsa, medalhão e empunhaduras preservam a lógica existente. Sem download adicional de GLB, alteração no rig ou novo fornecedor; termos do Ara estão no manifesto.
+- Camisa de botão caqui: base MakeHuman `male_casualsuit01` via Ara `school_shirt` (sem dragonas). MakeHuman system assets CC0, [catálogo](https://static.makehumancommunity.org/assets/assetpacks/makehuman_system_assets.html). Punho em tom discretamente mais escuro.
+- Calça reta `elvs_male_trouser` de Elvaerwyn, Creative Commons Attribution (CC BY, o pacote oficial não identifica versão): [catálogo Pants 02](https://static.makehumancommunity.org/assets/assetpacks/pants02.html), [origem](https://www.makehumancommunity.org/node/1796). Modificações: adaptação ao corpo Carter original com os pesos Ara/MakeHuman, cor grafite e exportação separada como GLB. Fonte aprovada explícita, sem cordão/corrente, sem bolsos cargo.
+- Corpo, rosto, cabelo, rig, sapatos oxford marrons, bolsa, medalhão e khopesh preservados. Nenhum outro personagem alterado. Desktop e celular compartilham a mesma versão.
+
+- Revisão pedida na prova: boca da calça afunilada, cintura levemente mais baixa, camisa mais comprida e acompanhando o tronco, punhos mais justos no braço. Nenhuma substituição de ativos ou de rig.
+
+- Revisão só da camisa: ombros mais naturais, mangas levemente mais longas, boca menor e acabamento de punho preservado; calça aprovada intacta.

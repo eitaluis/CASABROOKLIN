@@ -1,4 +1,4 @@
-import {createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-field-20261217a';
+import {createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-gold-hex-20261217';
 import * as THREE from 'three';
 import { createQuickWardClock, QUICK_WARD } from './quick-ward-clock.mjs?v=ndah-snap-20261211a';
 

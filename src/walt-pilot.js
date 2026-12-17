@@ -1,5 +1,5 @@
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=amax-original-20261217';
-import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-field-20261217a';
+import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-gold-hex-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';
 import {createCircleDuel,DUEL_SPELLS} from './walt-circle-duel.mjs?v=walt-mobile-duel-01';
@@ -120,9 +120,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   let sharedAnimator=null, appearance=null, appearanceStatus='off';
   if(sharedMotion){
     appearanceStatus='loading';
-    void import('./walt-appearance.js?v=walt-duel-telegraph-01').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
+    void import('./walt-appearance.js?v=walt-direct-carter-01').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-kinemiq-walk-01').then(({createWaltSharedMotion})=>{
+  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-direct-carter-01').then(({createWaltSharedMotion})=>{
     sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual});
   }).catch(e=>console.warn('[Locomoção do Walt]',e));
   const v=(p)=>new T.Vector3(p.x,p.y,p.z);
@@ -478,7 +478,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const targetYaw=npcMoving>.1?evadeHeading:avatar.visible&&(viewNpc||near&&!latestEscort.moving)
       ? Math.atan2(observed.x-point.x,observed.z-point.z):latestEscort.yaw;
     let angle=targetYaw-npcYaw;
-    angle=Math.atan2(Math.sin(angle),Math.cos(angle));npcYaw+=angle*Math.min(1,dt*10);
+    angle=Math.atan2(Math.sin(angle),Math.cos(angle));npcYaw+=angle*(1-Math.exp(-dt*(npcMoving>.1?12:10)));
     avatar.rotation.y=npcYaw;
     const carrying=phase==='escorting'&&(!sharedMotion||latestEscort.zone==='hall');
     const moving=(latestEscort.moving&&!viewNpc)||npcMoving>.1;
@@ -491,9 +491,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(sharedAnimator&&avatar.visible&&phase==='crafting'&&near)void sharedAnimator.setup();
     const duelMode=avatar.visible&&phase==='active'&&!evade?(warding?'guard':jaguarTell?'throw':(casting||fireCasting)?'cast':'ready'):null;
     const progress=jaguarTell?Math.min(jaguar.snapshot().age/JAGUAR_RULES.windup,1):casting&&pulseDuration>0?T.MathUtils.clamp(pulseAge/pulseDuration,0,1):0;
-    sharedAnimator?.update(dt,{moving,pace:evade?'walk':latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:evade?0:latestEscort.grade,track,
+    const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?'walk':latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:evade?0:latestEscort.grade,track,
       duelMode,duelProgress:warding?Math.min(guardAge/.94,1):progress});
-    if(avatar.visible)appearance?.sync();
+    if(avatar.visible)appearance?.sync(skeletalPose,dt);
     if(phase==='active'){avatar.updateMatrixWorld(true);jaguar.update(dt,npc,observed);}
     const lives=avatar.visible&&casting&&Number.isFinite(pulseAge);
     flare.visible=lives&&progress<.78;pulse.visible=lives&&progress>=.72;
@@ -522,7 +522,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       flash.position.copy(flashPoint);flash.scale.setScalar(.54+flashAge*3.7);
       flash.material.opacity=(1-flashAge/.24)*.92;
     }
-    if(phase==='active'&&stealth?.isHidden('walt')){avatar.visible=false;flare.visible=false;}
+    if(phase==='active'&&stealth?.isHidden('walt')){avatar.visible=false;flare.visible=false;pulse.visible=false;}
     item.position.copy(avatar.position);
   }
   return {update,cast,castAmax,leave,actorPosition:()=>v(npc),actorVisual:()=>avatar,leopardStep,

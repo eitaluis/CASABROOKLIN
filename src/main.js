@@ -41,7 +41,7 @@ import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
-import { createProtectionSystem } from './protection-system.js?v=ward-field-20261217a';
+import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=amax-original-20261217';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -1416,7 +1416,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=brooklyn-duel-veil-20261217').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=brooklyn-gold-ward-gait-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

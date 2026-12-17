@@ -1,3 +1,4 @@
+import {createGoldHexFrontWard} from './ward-front-hex.mjs?v=ward-gold-hex-20261217';
 // Transparent Fresnel edge principle: MinusZero, Simple Energy Shield (CC0 1.0).
 // Curved panels, edge reveal, local contact pulse and pooled boundary panels are original game work.
 export const FRONT_WARD_HALF_ANGLE=53*Math.PI/180;
@@ -83,28 +84,8 @@ function panelMaterial(THREE,color,edgeFade){
   wardImpact:{value:0},wardContact:{value:new THREE.Vector2(.5,.52)},wardFadeEdges:{value:edgeFade}
  }});
 }
-export function createFrontWardVisual({THREE,parent,heightScale=1,color=0xf7b457}){
- const geometry=panelGeometry(THREE);
- shapePanel(geometry,{radius:.89*heightScale,half:FRONT_WARD_HALF_ANGLE,height:1.16*heightScale,cap:true});
- const material=panelMaterial(THREE,color,.05);
- const node=new THREE.Mesh(geometry,material);
- node.name='N’Dah · setor angular frontal';
- node.position.y=1.12*heightScale;node.renderOrder=6;node.visible=false;parent.add(node);
- const u=material.uniforms;
- return {
-  mesh:node,
-  present(yaw,elapsed,remaining){
-   node.visible=true;node.rotation.y=yaw;
-   u.wardAge.value=elapsed/1000;
-   u.wardFade.value=THREE.MathUtils.smoothstep(elapsed,0,110)*THREE.MathUtils.smoothstep(remaining,0,148);
-  },
-  hit(angle,height,ratio){
-   u.wardImpact.value=clamp(ratio,0,1);
-   if(Number.isFinite(angle))u.wardContact.value.set(clamp(angle/FRONT_WARD_HALF_ANGLE*.5+.5,0,1),clamp(.5+height/(1.16*heightScale),0,1));
-  },
-  hide(){node.visible=false;u.wardFade.value=0;u.wardImpact.value=0;},
-  dispose(){node.removeFromParent();geometry.dispose();material.dispose();}
- };
+export function createFrontWardVisual(options){
+ return createGoldHexFrontWard({...options,halfAngle:FRONT_WARD_HALF_ANGLE});
 }
 
 export function createDuelBoundaryImpact({THREE,scene}){

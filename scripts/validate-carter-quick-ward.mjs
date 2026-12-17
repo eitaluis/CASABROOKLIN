@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
 import {createDuelBoundaryImpact,isWithinFrontWard} from '../src/ward-field.mjs';
+import {frontWardContactUV} from '../src/ward-front-hex.mjs';
 import {createProtectionSystem} from '../src/protection-system.js';
 
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
@@ -19,25 +20,30 @@ const character={
 const ward=createProtectionSystem({THREE,scene,character,camera,now:()=>t,
   controller:{getPosition:()=>position,getForward:()=>forward},
   canSpendEnergy:e=>available>=e,spendEnergy(e){available-=e;return true;}});
-const mesh=scene.getObjectByName('N’Dah · setor angular frontal');
+const mesh=scene.getObjectByName('N’Dah · disco hexagonal dourado frontal');
 const u=mesh.material.uniforms;
+const verts=mesh.geometry.getAttribute('position');let min=Infinity,max=-Infinity;
+for(let i=0;i<verts.count;i++){min=Math.min(min,verts.getZ(i));max=Math.max(max,verts.getZ(i));}
+assert(min>.65&&max<1.01,'the shallow geometry is front only, never surrounding the caster');
+assert.deepEqual(frontWardContactUV(0,0,Math.PI/3),[0,0]);
+const [sx,sy]=frontWardContactUV(.9,.75,Math.PI/3);assert(sx>0&&sy>0&&Math.hypot(sx,sy)<=.9100001);
 assert(!ward.isActive);
 assert(ward.activate().success&&pose&&ward.isActive);
 assert.equal(available,18);
 assert(!ward.activate().success);
 assert.equal(available,18);
 t=200;ward.update();
-assert.equal(weight,1);assert.equal(elapsedSeen,200);assert(u.wardFade.value>.9);
+assert.equal(weight,1);assert.equal(elapsedSeen,200);assert(u.amount.value>.9);
 const front={x:2.5,z:2},side={x:4,z:4},back={x:2,z:5};
 assert(isWithinFrontWard(position,forward,front));
 assert(!isWithinFrontWard(position,forward,side)&&!isWithinFrontWard(position,forward,back));
 assert(!ward.tryBlockHit({attacker:back})&&!ward.tryBlockHit({attacker:side})&&!ward.tryBlockHit({}));
 assert(ward.tryBlockHit({attacker:front,contact:{y:14.35}}));ward.update();
-assert(u.wardImpact.value>.95 && u.wardContact.value.x<.5 && u.wardContact.value.y>.5);
+assert(u.hitAmount.value>.95 && u.contact.value.x<0 && u.contact.value.y>0);
 forward.set(1,0,0);ward.update();
 assert(!ward.tryBlockHit({attacker:front})&&ward.tryBlockHit({attacker:side}));
 assert(Math.abs(mesh.rotation.y-Math.PI/2)<1e-8);
-t=721;ward.update();assert.equal(u.wardImpact.value,0);
+t=721;ward.update();assert.equal(u.hitAmount.value,0);
 t=819;assert(ward.tryBlockHit({attacker:side}));
 t=820;assert(!ward.tryBlockHit({attacker:side}));assert(!pose);assert(!scene.getObjectByName('CarterQuickFrontProtection').visible);
 t=1299;assert(!ward.activate().success);

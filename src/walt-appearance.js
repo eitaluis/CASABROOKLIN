@@ -16,7 +16,8 @@ export async function attachWaltAppearance(T, visual){
   body.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
   body.add(scene);
   const rest=limbs.map(([a,b])=>({q:a.quaternion.clone(),direction:b.position.clone().normalize()}));
-  const headQ=rig.Head.quaternion.clone(), palm=rig.RightHand;
+  const bind=new Map(Object.entries(rig).map(([name,bone])=>[name,bone.quaternion.clone()]));
+  const hipsRest=rig.Hips.position.clone(),headQ=rig.Head.quaternion.clone(),palm=rig.RightHand;
   const u=new T.Vector3(),v=new T.Vector3(),axis=new T.Vector3(),rot=new T.Quaternion(),local=new T.Quaternion();
   // The gameplay loop still poses the tested procedural motion driver. Transfer
   // its exact directions onto the approved skinned mesh, after shared clip mixing.
@@ -32,7 +33,10 @@ export async function attachWaltAppearance(T, visual){
   const amulet=new T.Mesh(held.geometry,held.material);
   amulet.scale.set(.032,.041,.039);carry.add(amulet);
   // The near edge of the loop meets the hand instead of floating at a world offset.
-  function sync(){
+  let directCount=0,pelvis=0;
+  function sync(motion,dt=1/60){
+    for(const [name,q] of bind)rig[name].quaternion.copy(q);
+    rig.Hips.position.copy(hipsRest);scene.position.y=0;directCount=0;
     body.updateWorldMatrix(true,true);
     limbs.forEach(([a,b,from,to],i)=>{
       if(to)v.copy(to.getWorldPosition(v)).sub(from.getWorldPosition(u)).normalize();
@@ -44,6 +48,30 @@ export async function attachWaltAppearance(T, visual){
       a.updateWorldMatrix(false,true);
     });
     rig.Head.quaternion.copy(headQ).multiply(head.quaternion);
+    if(motion?.rig&&motion.rest){
+      for(const [name,base] of bind){
+        const source=motion.rig.get(name),origin=motion.rest.get(name);
+        if(!source||!origin)continue;
+        // Apply the real animation relative to each skeleton’s authored bind;
+        // preserve Walt’s own limb lengths, weights, clothes and hand socket.
+        local.copy(base).multiply(origin.inv).multiply(source.quaternion).normalize();
+        rig[name].quaternion.slerp(local,motion.weight);directCount++;
+      }
+      const donorHips=motion.rig.get('Hips'),hipBind=motion.rest.get('Hips');
+      if(donorHips&&hipBind)rig.Hips.position.y+=T.MathUtils.clamp(donorHips.position.y-hipBind.position.y,-.11,.13)*motion.weight;
+      scene.updateWorldMatrix(true,true);
+      const sole=['Right','Left'].map(side=>{
+        const foot=rig[side+'Foot'].getWorldPosition(u),toe=rig[side+'ToeBase'].getWorldPosition(v);
+        const nearest=foot.y<toe.y?foot:toe;
+        const slope=motion.grade*((nearest.x-body.parent.position.x)*Math.sin(body.parent.rotation.y)
+          +(nearest.z-body.parent.position.z)*Math.cos(body.parent.rotation.y));
+        return nearest.y-body.parent.position.y-slope-.032;
+      });
+      const lowest=Math.min(...sole),wanted=T.MathUtils.clamp(.018-lowest,-.12,.18);
+      pelvis+=(wanted-pelvis)*(1-Math.exp(-dt*18));
+      scene.position.y=Math.max(pelvis,wanted>0?wanted-.028:-.12)*motion.weight;
+      scene.updateWorldMatrix(true,true);
+    }else pelvis=0;
     amulet.visible=held.visible;
     
     // The driver's original charm remains a pose reference, not a second model.
@@ -54,5 +82,5 @@ export async function attachWaltAppearance(T, visual){
     // hard-coded NPC position or the invisible motion donor's hand.
     return carry.getWorldPosition(out);
   }
-  return {sync,getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,source:'Ara The Basketball Player, 16 years'})};
+  return {sync,getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,source:'Ara The Basketball Player, 16 years'})};
 }

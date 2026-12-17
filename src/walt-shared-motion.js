@@ -1,9 +1,8 @@
-import {createCharacter} from './character.js?v=walt-kinemiq-walk-01';
+import {createCharacter} from './character.js?v=amax-original-20261217';
 
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
-const WALK_PACK=new URL('../assets/animations/walt-kinemiq.ara-pack.json?v=walt-kinemiq-walk-01',import.meta.url);
-export const SHARED_WALT_CLIPS=Object.freeze({walk:'walt-kinemiq/walk_fwd_loop',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
+export const SHARED_WALT_CLIPS=Object.freeze({idle:'idle',walk:'walk',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
 const duelClips=Object.freeze({ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point',throw:'carter-moves/overhandthrow'});
 const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
   Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
@@ -12,23 +11,19 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
   const {avatar,body,arms,legs,held,feet}=visual;
   const first=new T.Vector3(),v=new T.Vector3(),tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
   const q=new T.Quaternion(),inv=new T.Quaternion();
-  let actor,bones,mixer,actions,duelActions,blend=0,duelBlend=0,pelvis=0;
+  let actor,bones,mixer,gaitMixer,actions,duelActions,gait,armed=null,rigPose=null,bindPose=null,blend=0,duelBlend=0,gaitWeight=0;
   const data={status:'waiting',mode:null,clipName:null,weights:{},error:null,
     tested:Object.fromEntries(Object.keys(SHARED_WALT_CLIPS).map(id=>[id,{frames:0,minimumFoot:null,maximumFoot:null,maxGrip:0}]))};
   async function setup(){
     if(data.status!=='waiting')return;
     data.status='loading';
     try{
-      let walkPack=null;
-      try {
-        const response=await fetch(WALK_PACK,{signal:AbortSignal.timeout(2800)});
-        if(response.ok)walkPack=await response.text();
-      } catch(error){console.warn('[Caminhada opcional de Walt]',error);}
-      actor=await load({scene:root,characterSource:{model:SOURCE,name:'Walt motion rig'},attachCarterAccessories:false,
-        characterName:'Walt motion rig',extraMotionPacks:walkPack?[walkPack]:[],extraMotionIds:walkPack?[SHARED_WALT_CLIPS.walk]:[]});
+      actor=await load({scene:root,characterSource:{model:SOURCE,name:'Walt motion rig'},attachCarterAccessories:false,characterName:'Walt motion rig'});
       actor.mixer.stopAllAction();
       const src=actor.ara.scene;
       const ids=[...Object.values(sides).flat(),'WeaponR'];
+      rigPose=new Map();src.traverse(o=>{if(o.isBone)rigPose.set(o.name,o);});
+      bindPose=new Map(Array.from(rigPose,([k,n])=>[k,{inv:n.quaternion.clone().invert(),position:n.position.clone()}]));
       const key=n=>String(n).toLowerCase().replace(/[^a-z]/g,'').replace(/^(mixamorig|armature)/,'');
       const rigNodes=new Map();
       src.traverse(node=>{if(node.isBone||key(node.name)==='weaponr')rigNodes.set(key(node.name),node);});
@@ -50,11 +45,11 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
       }
       const missing=ids.filter(id=>!bones[id]);
       if(missing.length)throw Error('Juntas faltando: '+missing.join(', '));
-      mixer=new T.AnimationMixer(src);
-      const clips=Object.fromEntries(Object.entries(SHARED_WALT_CLIPS).map(([k,id])=>[k,actor.ara.clip(id)||(k==='walk'?actor.ara.clip('walk'):null)]));
+      mixer=new T.AnimationMixer(src);gaitMixer=new T.AnimationMixer(src);
+      const clips=Object.fromEntries(Object.entries(SHARED_WALT_CLIPS).map(([k,id])=>[k,actor.ara.clip(id)]));
       if(Object.values(clips).some(c=>!c?.tracks?.length||!c.duration))throw Error('Clipes compartilhados indisponíveis neste rig.');
-      actions=Object.fromEntries(Object.entries(clips).map(([k,clip])=>[k,mixer.clipAction(clip).setEffectiveWeight(0).play()]));
-      data.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,{id:k==='walk'&&!actor.ara.clip(SHARED_WALT_CLIPS.walk)?'walk':SHARED_WALT_CLIPS[k],tracks:c.tracks.length,duration:c.duration}]));
+      actions=Object.fromEntries(Object.entries(clips).map(([k,clip])=>[k,gaitMixer.clipAction(clip)]));
+      data.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,{id:SHARED_WALT_CLIPS[k],tracks:c.tracks.length,duration:c.duration}]));
       const duelLoaded=Object.fromEntries(Object.entries(duelClips).map(([k,id])=>[k,actor.ara.clip(id)]).filter(([,c])=>c?.tracks?.length&&c.duration));
       duelActions=Object.fromEntries(Object.entries(duelLoaded).map(([k,clip])=>{
         const action=mixer.clipAction(clip).setEffectiveWeight(0).play();
@@ -84,8 +79,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
       return;
     }
     blend=0;duelBlend=Math.min(.88,duelBlend+dt*8);
-    const previous=Object.values(actions);
-    for(const a of previous)a.setEffectiveWeight(0);
+    if(gait){gait.stop();gaitMixer.stopAllAction();gait=null;armed=null;}
     for(const [k,a] of Object.entries(duelActions)){
       a.setEffectiveWeight(Number(k===mode));
       if(k===mode&&k!=='ready'){
@@ -110,63 +104,35 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
   }
   function update(dt,{moving,pace,carrying,speed,track,grade=0,duelMode,duelProgress=0}={}){
     if((track||duelMode)&&data.status==='waiting')void setup();
-    data.mode=data.clipName=null;
-    if(data.status==='ready'&&duelMode){animateDuel(dt,duelMode,duelProgress);return;}
+    data.mode=data.clipName=null;data.directPose=false;
+    if(data.status==='ready'&&duelMode){gaitWeight=0;animateDuel(dt,duelMode,duelProgress);return null;}
     duelBlend=0;
     if(duelActions)for(const action of Object.values(duelActions))action.setEffectiveWeight(0);
-    if(data.status!=='ready'||!track||!moving||!['walk','run'].includes(pace)){
-      blend=Math.max(0,blend-dt*8);pelvis*=Math.exp(-13*dt);return;
+    if(data.status!=='ready'||!track){
+      if(gait){gait.stop();gaitMixer.stopAllAction();gait=null;armed=null;}
+      gaitWeight=0;return null;
     }
-    const uphill=Math.abs(grade)>.12;
-    const mode=pace==='walk'||uphill?'walk':carrying?'carry':'run';
-    blend=Math.min(.96,blend+dt*9);
-    actor.model.position.copy(avatar.position);
-    // Walt faces local +Z; the source Ara root faces -Z.
-    actor.model.rotation.y=avatar.rotation.y+Math.PI;
-    for(const [name,a] of Object.entries(actions)){
-      a.setEffectiveWeight(T.MathUtils.lerp(a.getEffectiveWeight(),Number(name===mode),Math.min(dt*14,1)));
-      a.setEffectiveTimeScale(T.MathUtils.clamp((speed||1.64)/(mode==='walk'?1.64:3.65),.56,1.28));
-      data.weights[name]=+a.getEffectiveWeight().toFixed(4);
+    const stair=Math.abs(grade)>.12;
+    const mode=!moving?'idle':pace==='walk'||stair?'walk':carrying?'carry':'run';
+    if(!gait||armed!==Boolean(carrying)){
+      if(gait)gait.stop();
+      armed=Boolean(carrying);
+      gait=actor.ara.locomotion(gaitMixer,{idle:SHARED_WALT_CLIPS.idle,walk:SHARED_WALT_CLIPS.walk,
+        run:SHARED_WALT_CLIPS[armed?'carry':'run'],smoothing:.18});
     }
-    mixer.update(dt);actor.model.updateWorldMatrix(true,true);
-    for(const [side,i] of [['Right',0],['Left',1]]){
-      const [a,b,c,d,e,f,g]=sides[side].map(k=>bones[k]);
-      aim(arms[i],a,b,down);aim(arms[i].userData.lower,b,c,down);
-      aim(legs[i],d,e,down);aim(legs[i].userData.lower,e,f,down);
-      aim(feet[i],f,g,tmp.set(0,0,1));
-    }
-    if(carrying){
-      const socket=bones.WeaponR;
-      socket.getWorldPosition(v).sub(bones.RightHand.getWorldPosition(first)).clampLength(0,.043);
-      held.parent.getWorldQuaternion(inv).invert();
-      held.position.copy(v.applyQuaternion(inv)).add(tmp.set(0,-.233,.021));
-      socket.getWorldQuaternion(q);held.parent.getWorldQuaternion(inv).invert();
-      held.quaternion.slerp(inv.multiply(q),blend);
-    }
-    // Preserve the visible shoe's own scale rather than donor limbs/root motion.
-    const floorBias=foot=>grade*((foot.x-avatar.position.x)*Math.sin(avatar.rotation.y)+(foot.z-avatar.position.z)*Math.cos(avatar.rotation.y));
-    const low=()=>Math.min(...feet.map(f=>{
-      const shoe=f.localToWorld(new T.Vector3(0,-.077,.085));return shoe.y-avatar.position.y-floorBias(shoe);
-    }));
-    avatar.updateWorldMatrix(true,true);
-    let clearance=low();
-    const highestSupport=mode==='walk'?.041:.126;
-    const target=T.MathUtils.clamp(clearance,.016,highestSupport);
-    const needed=T.MathUtils.clamp(target-clearance,-.16,.24);
-    pelvis+=(needed-pelvis)*(1-Math.exp(-19*dt));
-    body.position.y+=Math.max(pelvis,needed>0?needed-.010:-.16);
-    avatar.updateWorldMatrix(true,true);clearance=low();
-    const stats=data.tested[mode];
-    if(data.weights[mode]>.8){
-      stats.frames++;
-      stats.minimumFoot=+Math.min(stats.minimumFoot??Infinity,clearance).toFixed(4);
-      stats.maximumFoot=+Math.max(stats.maximumFoot??-Infinity,clearance).toFixed(4);
-      if(carrying){
-        const point=held.parent.localToWorld(tmp.set(0,-.233,.021));
-        stats.maxGrip=+Math.max(stats.maxGrip,held.getWorldPosition(first).distanceTo(point)).toFixed(4);
-      }
-    }
-    data.mode=mode;data.clipName=data.clips[mode].id;data.terrain=uphill?'stairs':'level';
+    gaitWeight+=(1-gaitWeight)*(1-Math.exp(-dt*16));
+    const paceSpeed=Math.max(0,speed||0);
+    // Actual route speeds stay unchanged; only feed the equivalent animation speed
+    // into Carter’s own regular idle/walk/sprint mixer, preserving stride phase.
+    gait.speed=mode==='idle'?0:mode==='walk'?gait.walkSpeed*Math.min(1,paceSpeed/(stair?1.38:1.64)):
+      gait.walkSpeed+(gait.runSpeed-gait.walkSpeed)*T.MathUtils.clamp((paceSpeed-1.64)/(3.15-1.64),0,1);
+    gaitMixer.update(dt);
+    actor.model.updateWorldMatrix(true,true);
+    data.weights=Object.fromEntries(Object.entries(actions).map(([id,a])=>[id,+a.getEffectiveWeight().toFixed(4)]));
+    data.mode=mode;data.clipName=data.clips[mode].id;data.terrain=stair?'stairs':'level';data.directPose=true;
+    data.speed=paceSpeed;data.mixerSpeed=gait.speed;
+    if(data.weights[mode]>.80)data.tested[mode].frames++;
+    return {rig:rigPose,rest:bindPose,weight:gaitWeight,stair,grade};
   }
   return {setup,update,ready:()=>data.status==='ready',snapshot:()=>structuredClone(data)};
 }

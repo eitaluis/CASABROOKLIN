@@ -1,0 +1,4 @@
+# Walt · Por que a passada parecia diferente
+- Carter usa o `walk` e `idle` nativos do Ara para a passada normal, inclusive em escadas; não há clipe de escada separado nesse controlador. A corrida usa os clipes KinemIQ/Quaternius CC0 `carter-moves/sprint_loop` e `carter-moves/sprint_shield_loop`.
+- A versão anterior de Walt carregava outra caminhada, `walt-kinemiq/walk_fwd_loop` (1,33 s), ainda disponível no projeto; não era a passada de Carter (1,07 s). O caminho usava pivôs procedurais intermediários e perdia torção dos ombros, tronco e mãos.
+- A versão de paridade aplica o ciclo Ara de Carter e ambas as corridas KinemIQ no mixer original Ara, com o mesmo amortecimento de 0,18 s. A pose relativa aos ossos é aplicada diretamente à malha própria de Walt. A escala, distância, aceleração, degraus, colisões, amuleto, ações de duelo e velocidade de jogo não mudam. O chão continua físico; o contato da sola compensa apenas no visual.

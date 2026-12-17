@@ -1,7 +1,6 @@
 import {staffChannels} from './carter-held-aim.mjs?v=staff-grip-20261217';
-// Existing Ara-compatible Carter assets. Use upper-body quaternion tracks only;
-// sampled poses are blended over locomotion instead of taking over his feet.
-// All spell overlays leave the torso and legs to upright locomotion.
+// Native Grimoire motion keeps all original donor bone rotations. The old
+// upper-body profile is reserved for unrelated controls and the separately edited veil.
 const START='carter-falcon/spell_start', THROW='carter-moves/overhandthrow';
 const CAST='carter-incantations/spell_cast', END='carter-incantations/spell_end';
 const BLOCK='carter-moves/protection_block', COMBO='carter-moves/melee_combo';
@@ -13,9 +12,9 @@ const originalAmax=Object.freeze({release:AMAX_DONOR.release,duration:AMAX_DONOR
   prepare:segment(START,0,1),fire:segment(CAST,0,1),recover:segment(END,0,1)});
 const profile=(release,duration)=>Object.freeze({release,duration,prepare:segment(START,.025,.98),fire:segment(CAST,.05,.55),recover:segment(END,.03,.99)});
 export const CARTER_SPELL_MOTIONS=Object.freeze({
-  ember:originalAmax,still:profile(.24,.78),peace:profile(.28,.90),staff:profile(.23,.76),
-  veil:profile(.25,.83),opening:profile(.20,.70),bind:profile(.29,.94),strike:profile(.21,.74),
-  fist:profile(.24,.81),knot:profile(.31,.94),repair:profile(.27,.92),avatar:profile(.35,1)
+  ember:originalAmax,still:originalAmax,peace:originalAmax,staff:profile(.23,.76),
+  veil:profile(.25,.83),opening:originalAmax,bind:originalAmax,strike:originalAmax,
+  fist:originalAmax,knot:originalAmax,repair:originalAmax,avatar:profile(.35,1)
 });
 const fallback={
   [START]:['fight_idle','use_press'], [CAST]:[START,THROW,'point'], [END]:[START,'fight_idle'], [THROW]:['throw_grenade','point'],
@@ -28,7 +27,7 @@ const upperTrack=/(?:\.bones\[([^\]]+)\]|([^./\[\]]+))\.quaternion$/;
 const clamp=(v)=>Math.max(0,Math.min(1,v));
 const smooth=(v)=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*clamp(t);
-export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,staffHeld=()=>false}) {
+export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bodyOrigin,centerAmaxRelease=false,staffHeld=()=>false}) {
   const cache=new Map();let motion=null,applied=[];
   const left=new THREE.Quaternion(),right=new THREE.Quaternion();
   function resolveClip(id,exact=false) {
@@ -92,6 +91,33 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,sta
     };
     aim(arm,fore,upper);aim(fore,hand,lower);aim(hand,knuckle,forward);
   }
+  // In Carter's retarget the donor left palm points outward on the first
+  // recovery frame. Ease only the left upper-arm yaw across that release beat.
+  // Rotating around world-up keeps release height, elbow shape and hand curl.
+  function centerLeftRelease(sample){
+    if(!centerAmaxRelease||!bodyOrigin||!bodyForward)return;
+    const rel=AMAX_DONOR.release;
+    const weight=smooth((sample-rel+.13)/.13)*(1-smooth((sample-rel)/.18));
+    if(weight<=0)return;
+    const arm=findBone('LeftArm'),hand=findBone('LeftHand'),knuckle=findBone('LeftHandIndex1');
+    if(!arm?.parent||!hand)return;
+    const origin=bodyOrigin(),ahead=bodyForward().setY(0).normalize();
+    if(ahead.lengthSq()<.9)return;
+    const up=new THREE.Vector3(0,1,0),side=ahead.clone().cross(up);
+    const pivot=arm.getWorldPosition(new THREE.Vector3());
+    const palm=hand.getWorldPosition(new THREE.Vector3());
+    if(knuckle)palm.lerp(knuckle.getWorldPosition(new THREE.Vector3()),.72);
+    const local=palm.clone().sub(pivot),x=local.dot(side),z=local.dot(ahead);
+    const offset=palm.clone().sub(origin).dot(side),pivotX=pivot.clone().sub(origin).dot(side);
+    if(Math.abs(offset)<.06||z<=.04)return;
+    const target=Math.sign(offset)*.06;
+    const theta=THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp((target-pivotX)/Math.hypot(x,z),-.98,.98))-Math.atan2(x,z),-.98,.98);
+    const parent=arm.parent.getWorldQuaternion(new THREE.Quaternion());
+    const yaw=new THREE.Quaternion().setFromAxisAngle(up,-theta*weight);
+    if(!applied.some(([b])=>b===arm))applied.push([arm,arm.quaternion.clone()]);
+    arm.quaternion.premultiply(parent.clone().invert().multiply(yaw).multiply(parent));
+    arm.updateWorldMatrix(false,true);
+  }
   function applyExact(active,dt){
     const before=active.t,t=active.t+=dt;
     if(t>=active.plan.duration){motion=null;return;}
@@ -108,6 +134,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,sta
       left.fromArray(track.evaluate(local));
       bone.quaternion.slerp(left,edge);
     }
+    if(active.mode==='ember')centerLeftRelease(sample);
   }
   function apply(dt) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;

@@ -1,4 +1,4 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=amax-original-20261217';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -731,7 +731,7 @@ export async function createCharacter({
   // Sample only the approved Ara-compatible Spell Start right arm. Keep the
   // normal locomotion mixer running; no hips, root or leg tracks can get in.
   let heldCombatItem=null;
-  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
+  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:isCarter,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
   const handGripBone=handBone('Right'),gripFore=findRigBone(['RightForeArm','mixamorigRightForeArm']);
   const gripArm=findRigBone(['RightArm','mixamorigRightArm']);
   let khopeshIdlePose=[];

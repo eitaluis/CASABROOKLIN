@@ -1,4 +1,4 @@
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=amax-original-20261217';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
 import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-gold-hex-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';

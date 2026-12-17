@@ -32,9 +32,17 @@ for(const id of ids){
  assert(pose.start(id));
  for(let t=0;t<p.duration;t+=.01){
    pose.restore();pose.apply(.01);
-   assert(['Spine','Spine1','Spine2','Hips','RightLeg'].every(n=>bones[n].quaternion.angleTo(new T.Quaternion())<1e-8));
-   if(t>=p.release-.015&&t<p.release-.005)assert(bones.RightArm.quaternion.angleTo(new T.Quaternion())>.55);
+   const stage=pose.status();
+   if(!stage)continue;
+   if(p.exact){
+     const q=bones.LeftHand.quaternion;
+     assert(jointNames.every(n=>bones[n].quaternion.angleTo(q)<.001),id);
+     if(t>.23&&t<p.duration-.23)assert(q.angleTo(new T.Quaternion())>.25,id);
+   }else{
+     assert(['Spine','Spine1','Spine2','Hips','RightLeg'].every(n=>bones[n].quaternion.angleTo(new T.Quaternion())<1e-8));
+     if(t>=p.release-.015&&t<p.release-.005)assert(bones.RightArm.quaternion.angleTo(new T.Quaternion())>.55);
+   }
  }
  pose.stop();
 }
-console.log('9 existing upright sequences, exact free KinemIQ clip identifiers, nearest clear chest + wall/void checks passed.');
+console.log('8 native sequences plus independent veil, exact free KinemIQ clip identifiers, nearest clear chest + wall/void checks passed.');

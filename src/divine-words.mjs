@@ -1,5 +1,5 @@
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-original-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-violet-puff-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
@@ -118,7 +118,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       }
       return null;
     }
-    const staffTargeted=inventory.usesStaffChannel?.(spec.mode);
+    const staffTargeted=!CARTER_SPELL_MOTIONS[spec.mode]?.exact&&inventory.usesStaffChannel?.(spec.mode);
     const targets=training.getLeopardTargets(c).map(t=>({...t,kind:'lesson'}));
     const can=z?.sentinel;
     if(can?.awake)targets.push({kind:'word-sentinel',state:can,position:can.model.position});
@@ -142,8 +142,9 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function fireOrigin(c,side='Right'){return handOrigin?.(side) ?? point(c.position,0,1.32,0).addScaledVector(c.forward,.54);}
   function spellSource(spec,c){
-    // No equipment source silently replaces the original bare right palm.
-    if(spec?.mode==='ember')return {origin:fireOrigin(c,AMAX_DONOR.side),direction:c.forward.clone().setY(0).normalize()};
+    // Native Grimoire casts use the donor's actual left palm even if the
+    // unrelated physical staff is in the right grip.
+    if(CARTER_SPELL_MOTIONS[spec?.mode]?.exact)return {origin:fireOrigin(c,AMAX_DONOR.side),direction:c.forward.clone().setY(0).normalize()};
     return staffMuzzle?.(spec?.mode)??{origin:fireOrigin(c),direction:c.forward.clone().setY(0).normalize()};
   }
   function shootFire(spec,c){
@@ -229,7 +230,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(!canSpend(spec.cost))return fail(`Energia insuficiente. ${spec.name} custa ${spec.cost}.`);
     const plan=CARTER_SPELL_MOTIONS[spec.mode];
     const started=beginSpellMotion?.(spec.mode);
-    if(spec.mode==='ember'&&!started)return fail('A’MAX ainda está preparando a animação.');
+    if(plan.exact&&beginSpellMotion&&!started)return fail('Aguarde a animação de conjuração.');
     pendingCast={spec,target,zone:c.zone,left:plan.release};
     if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c,AMAX_DONOR.side));
     else onSpellAudio?.('conjure',point(c.position,0,1.1,0));
@@ -300,9 +301,9 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(pendingCast){
       const cast=pendingCast;
       if(c.zone!==cast.zone||blocked(cast.spec.id)||amaxBlocked()){cancelAmax();toast('Conjuração interrompida.');}
-      else if(cast.spec.mode==='ember'&&readSpellMotion){
+      else if(CARTER_SPELL_MOTIONS[cast.spec.mode]?.exact&&readSpellMotion){
         const motion=readSpellMotion();
-        if(!motion?.exact){cancelAmax();toast('Conjuração interrompida.');}
+        if(!motion?.exact||motion.mode!==cast.spec.mode){cancelAmax();toast('Conjuração interrompida.');}
         else if(motion.elapsed>=motion.release){pendingCast=null;release(cast,c);}
       }else if((cast.left-=dt)<=1e-7){pendingCast=null;release(cast,c);}
     }

@@ -28,7 +28,13 @@ assert(contact&&contact.exact&&contact.releaseSide==='Left');
 assert.deepEqual(contact.clips,['carter-falcon/spell_start','carter-incantations/spell_cast','carter-incantations/spell_end']);
 test.stop();assert(bones.RightForeArm.quaternion.angleTo(origin)<1e-8);
 assert(test.start('strike'));test.apply(.30);
-assert(bones.Spine.quaternion.angleTo(origin)<1e-8,'Other grimoire spells still keep their earlier layering');
+assert(bones.Spine.quaternion.angleTo(origin)>.4,'HA-WI uses the same native donor body pose');
+for(const mode of ['still','peace','repair','opening','bind','strike','fist','knot']){
+ assert(test.start(mode));test.restore();test.apply(.32);
+ assert(test.status()?.exact&&test.status()?.release===17/30&&test.status().releaseSide==='Left',mode);
+}
+assert(test.start('veil'));test.restore();test.apply(.28);assert(!test.status().exact,'L’MUN is independently maintained');
+assert(test.start('avatar'));test.restore();test.apply(.28);assert(!test.status().exact,'Horus is not a numbered Grimoire spell');
 const incomplete=createCarterSpellMotion({THREE:T,findBone:n=>bones[n],findClip:id=>id.endsWith('spell_cast')?null:make(.4)});
 assert.equal(incomplete.start('ember'),false,'A’MAX must never substitute a fallback gesture');
-console.log('A’MAX exact native KinemIQ Start/Cast/End: left release at Shoot frame 1, all donor rotations, no alternate motion, no other spell change.');
+console.log('A’MAX exact native KinemIQ Start/Cast/End: left release at Shoot frame 1, native other numbered casts, and independent veil/avatar.');

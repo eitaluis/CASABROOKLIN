@@ -587,6 +587,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       if (zoneName !== portal.from || (portal.passable && !portal.passable())) continue;
       if ((portal.minY!=null&&p.y<portal.minY)||(portal.maxY!=null&&p.y>portal.maxY)) continue;
       const axisValue = p[portal.axis];
+      if(portal.maxAxis!=null&&axisValue>portal.maxAxis)continue;
       const transverseValue = portal.axis === 'x' ? p.z : p.x;
       const inOpening = transverseValue >= portal.rangeMin && transverseValue <= portal.rangeMax;
       const crossed = portal.direction === 'lt'

@@ -25,7 +25,7 @@ import { buildInteriorDetailSteps } from './interior-details.js?v=warm-interior-
 import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
-import { buildGrandSalonSteps } from './grand-salon.js?v=public-audio-20261217b';
+import { buildGrandSalonSteps } from './grand-salon.js?v=filipe-terrace-01';
 import { buildTrainingRoomSteps } from './training-room.js?v=progressive-warm-training-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=public-audio-20261217b';
@@ -38,7 +38,7 @@ import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
 import { createCharacter } from './character.js?v=amax-upright-free-flight-20261217';
-import { createThirdPersonController } from './third-person.js?v=public-audio-20261217b';
+import { createThirdPersonController } from './third-person.js?v=filipe-terrace-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -387,7 +387,7 @@ const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: wat
 const walkableCurves = [];
 const zonePortals = [
   { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
-  { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
+  { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, maxAxis:13.52, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
   { from:'hall', to:'training', axis:'x', direction:'lt', threshold:HALL_TRAINING_WALKWAY.toTrainingX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
   { from:'training', to:'hall', axis:'x', direction:'gt', threshold:HALL_TRAINING_WALKWAY.toHallX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
   { from:'hall', to:'bedroom', axis:'x', direction:'gt', threshold:bedroomWingPilot?BEDROOM_WING.entry:18.43, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
@@ -1303,7 +1303,7 @@ function interactWithNearby() {
   let nearestDistance = Infinity;
   for (const item of interactables) {
     if (item.isAvailable?.() === false) continue;
-    if(item.kind==='hall-terrace-door'&&controller.zone!=='hall')continue;
+    if((item.kind==='hall-terrace-door'||item.kind==='filipe-feed')&&controller.zone!=='hall')continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     if ((item.kind==='spell-prop'||item.kind==='training-shabti-rubble')&&magicSystem.isCasting)continue;
     const distance = p.distanceTo(item.position);
@@ -1346,7 +1346,7 @@ function interactWithNearby() {
     character.playAction?.(nearest.action, { fade: 0.22, interruptOnMovement: true });
   }
   const priorDoor=nearest.acousticState?.();
-  const result = typeof nearest.onInteract === 'function' ? nearest.onInteract(['hall-terrace-door','bedroom-deck-door','door'].includes(nearest.kind)?p:undefined) : null;
+  const result = typeof nearest.onInteract === 'function' ? nearest.onInteract(['hall-terrace-door','bedroom-deck-door','door','filipe-feed'].includes(nearest.kind)?p:undefined) : null;
   const door=nearest.acousticState?.();
   if(door!==undefined&&door!==priorDoor)houseAudio.play(priorDoor==='locked'?'latch':door===false?'door-close':'door-'+nearest.acousticMaterial,nearest.position,.85);
   toast(result || nearest.description || nearest.label || nearest.name);
@@ -1552,6 +1552,7 @@ function animate() {
     grandSalon?.terraceGlazing?.update(dt);
     if (fireLight) fireLight.intensity = 4.25 + Math.sin(time * 8.7) * 0.72;
     grandSalon?.update?.(time);
+    grandSalon?.filipe?.update(dt,controller.getPosition(),activeRoomName==='hall'&&!graphicsDegraded);
   }
   if (activeRoomName === 'bedroom') {
     bedroomScene?.update?.(time, dt);
@@ -1605,10 +1606,11 @@ function animate() {
   }
   // Companheiros e transportes exteriores mantêm o prompt acessível em qualquer zona.
   for (const item of interactables) {
-    if(item.kind==='hall-terrace-door'&&controller.zone!=='hall')continue;
-    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop' && item.kind !== 'hall-terrace-door') continue;
+    if((item.kind==='hall-terrace-door'||item.kind==='filipe-feed')&&controller.zone!=='hall')continue;
+    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop' && item.kind !== 'hall-terrace-door' && item.kind !== 'filipe-feed') continue;
     if (item.kind === 'spell-prop' && (magicSystem.isCasting || !item.isAvailable())) continue;
     if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
+    if (item.kind === 'filipe-feed' && !item.isAvailable?.()) continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     const distance = controller.getPosition().distanceTo(item.position);
     if (distance <= item.radius && distance < nearbyTrainingDistance) {

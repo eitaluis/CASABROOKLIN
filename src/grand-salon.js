@@ -1,3 +1,4 @@
+import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=public-audio-20261217b';
 import * as ThreeEngine from 'three';
@@ -1853,9 +1854,9 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
     new THREE.MeshStandardMaterial({color:0x223b40,roughness:.28,metalness:.12}));
   poolBed.name='bacia de pedra escura da piscina do terraço';
   poolBed.position.set(14.0,12.78,24.0);poolBed.receiveShadow=true;scene.add(poolBed);
-  const water=new THREE.Mesh(new RoundedBoxGeometry(4.45,.05,7.45,8,.04),
+  const water=new THREE.Mesh(new RoundedBoxGeometry(4.56,.05,7.68,8,.025),
     new THREE.MeshPhysicalMaterial({color:0x668e94,roughness:.16,metalness:.2,transparent:true,opacity:.82,transmission:lightBuild?0:.2}));
-  water.name='água da piscina do terraço';water.position.set(14.0,12.99,24.0);scene.add(water);
+  water.name='água da piscina do terraço';water.position.set(14.0,13.00,24.0);scene.add(water);
   for(const [x,z,w,d] of [
     [14.0,19.95,5.3,.42],[14.0,28.05,5.3,.42],[11.55,24.0,.42,8.1],[16.45,24.0,.42,8.1]
   ]) {
@@ -1863,7 +1864,7 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
     coping.name='borda de calcário da piscina';coping.position.set(x,13.0,z);
     coping.castShadow=true;coping.receiveShadow=true;scene.add(coping);
   }
-  addBoxCollider(colliders,14.0,13.25,24.0,4.5,.45,7.4);
+  addBoxCollider(colliders,14.0,13.25,24.0,4.62,.45,7.72);
   // Dining table and chairs.
   const table=new THREE.Mesh(new RoundedBoxGeometry(2.25,.16,1.18,8,.08),wood);
   table.name='mesa de jantar do terraço';table.position.set(5.1,13.96,17.25);
@@ -1931,8 +1932,8 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
   scene.add(tube([[2.2,14.28,31.0],[20.6,14.28,31.0]],.045,wood,48,8));
   interactables.push({
     name:'Piscina do terraço',kind:'inspect',label:'Piscina do terraço',
-    description:'Piscina retangular em pedra escura, encaixada no piso externo do terraço.',
-    position:new THREE.Vector3(14.0,13.35,24.0),radius:3.2
+    description:'A piscina de Filipe da Macedônia ocupa o terraço em frente ao Grande Salão.',
+    position:new THREE.Vector3(11.56,13.35,24.31),radius:1.63
   });
   interactables.push({
     name:'Fogueira do terraço',kind:'inspect',label:'Fogueira do terraço',
@@ -2919,6 +2920,7 @@ function* buildHall({
   yield 'hall-ceiling-hearth';
   addSideTerraceGlassDoors(scene,brass,stone,colliders,interactables);
   walkablePlatforms.push(...addTerrace(scene,stone,walnut,brass,colliders,interactables,groundSurfaces));
+  const filipe=installFilipe({THREE:T,scene,interactables,loader:new GLTFLoader(),url:assetUrl('models/filipe/filipe-albino.glb?v=filipe-albino-lod-01')});
   yield 'hall-terrace-shell';
   const terraceGlazing=walkableRoof?installHallTerraceGlazing({THREE:T,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}):null;
   if(!walkableRoof)addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables);
@@ -3003,6 +3005,7 @@ function* buildHall({
     stairRamps,
     walkablePlatforms,
     terraceGlazing,
+    filipe,
     interactables,
     rug,
     table

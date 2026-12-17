@@ -17,6 +17,7 @@ const STEP = 1/60;
 export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}) {
   let phase='human', p=null, home=null, volume=null, zone=null, landing=null;
   let t=0, yaw=0, vx=0, vy=0, vz=0, bank=0, pitch=0, airborne=false;
+  let boost=0,beatClock=0,beatPush=0;
   const events = [];
   const emit = type => events.push(type);
   const go = state => { phase=state;t=0; };
@@ -33,11 +34,12 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
     speed:Math.hypot(vx,vz), verticalSpeed:vy,
     humanVisible:!airborne, falconVisible:airborne,
     camera:airborne?'chase':'third-person',
-    wingMotion:!airborne?null:phase==='landing'||vy>.3||Math.hypot(vx,vz)<3.8?'flap':'glide',
+    boost,beatClock,beatPush,
+    wingMotion:!airborne?null:phase==='landing'||boost>.04||vy>.3||Math.hypot(vx,vz)<3.8?'flap':'glide',
   });
   const drainEvents = () => events.splice(0);
   function human() {
-    airborne=false;vx=vy=vz=bank=pitch=0;landing=null;
+    airborne=false;vx=vy=vz=bank=pitch=0;boost=beatClock=beatPush=0;landing=null;
     go('human');
   }
   function toggle(context={}) {
@@ -56,7 +58,7 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
       if(!supported(q)||Math.hypot(q.x-p.x,q.z-p.z)>5.5||q.y>p.y+.025||!clear(p,q)){
         emit('landing-unavailable');return false;
       }
-      landing=xyz(q);go('landing');return true;
+      landing=xyz(q);boost=beatPush=0;go('landing');return true;
     }
     return false;
   }
@@ -96,9 +98,20 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
     if(phase!=='flight')return;
     const target=getFalconMovement(input,yaw);
     const twist=angle(target.yaw-yaw);
+    // Boost is forward intent, not a second control axis or a launch from idle.
+    const pushForward=input.boost===true&&finite(input.forward)>.17&&target.speed>1.3;
+    boost=lerp(boost,Number(pushForward),ease(pushForward?4.7:8.5,dt));
+    if(boost>=.003)beatClock=(beatClock+dt*lerp(1.8,2.65,boost))%1;
+    else boost=beatClock=0;
+    const drive=clamp((Math.cos(twist)-.18)/.82,0,1);
+    // The strongest thrust spans the center of the same downstroke seen on the
+    // real wing rig. It is velocity, not position, so every pulse is swept.
+    const downstroke=beatClock>=.35&&beatClock<=.63?Math.sin((beatClock-.35)*Math.PI/.28)**2:0;
+    beatPush=.97*boost*downstroke*drive;
+    const targetSpeed=target.speed*(1+.91*boost*drive)+beatPush*clamp(target.speed/5,0,1);
     yaw=angle(yaw+twist*ease(8,dt));
-    vx=lerp(vx,-Math.sin(target.yaw)*target.speed,ease(5.6,dt));
-    vz=lerp(vz,-Math.cos(target.yaw)*target.speed,ease(5.6,dt));
+    vx=lerp(vx,-Math.sin(target.yaw)*targetSpeed,ease(5.6,dt));
+    vz=lerp(vz,-Math.cos(target.yaw)*targetSpeed,ease(5.6,dt));
     vy=lerp(vy,target.lift,ease(5.6,dt));
     // Allow a deliberate low pass, but only the checked landing phase may
     // reach the real ground. No free joystick dive through the surface.

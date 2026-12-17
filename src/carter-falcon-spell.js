@@ -1,7 +1,7 @@
-import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=peregrine-vertical-approved-20261211a';
+import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=falcon-wing-boost-20261217';
 import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-camera-steering-20261211a';
+import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-wing-boost-20261217';
 
 const key = name => name.toLowerCase().replace(/[^a-z]/g,'');
 const finite = v => Number.isFinite(v) ? v : 0;
@@ -280,8 +280,9 @@ export function createCarterFalconSpell({
         playBird(state.phase==='landing'?'land':state.wingMotion==='glide'?'glide':'fly');
       }
       verticalPose?.restore();
+      if(running)running.setEffectiveTimeScale(state.phase==='flight'&&running===actions?.fly?1+state.boost*.34:1);
       mixer?.update(dt);
-      if(state.phase==='flight')verticalPose?.apply(verticalWeights);
+      if(state.phase==='flight')verticalPose?.apply({...verticalWeights,boost:state.boost,beatClock:state.beatClock});
       const viewYaw=Number.isFinite(input.cameraYaw)?input.cameraYaw:state.yaw;
       const viewPitch=finite(input.cameraPitch);
       const forwardX=-Math.sin(viewYaw),forwardZ=-Math.cos(viewYaw);

@@ -11,7 +11,7 @@ import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan
 import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
 import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=peregrine-vertical-approved-20261211a';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-wing-boost-20261217';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=thoth-outward-seats-01';
@@ -1136,6 +1136,22 @@ const falconVolume=realCity?NYC_FALCON_LIMITS:williamsburgFlight?.falconVolume??
 const falconKeys=new Set(),freakAirKeys=new Set();
 const falconTouch=document.getElementById('falconCast');
 const falconPager=document.getElementById('falconAirControls');
+const falconAirBoost=document.getElementById('falconBoost');
+const falconSpeedFX=document.getElementById('falconSpeedFx');
+let boostTouch=null,speedBlur=0;
+function clearAirBoost(){
+  boostTouch=null;if(falconAirBoost)falconAirBoost.dataset.pressing='0';
+}
+function presentAirBoost(dt){
+  if(!falconSpeedFX)return;
+  const air=falconSpell?.phase==='flight'?falconSpell.getFlightState():null;
+  // Actual velocity gates the effect: no animation at rest or against an obstacle.
+  const goal=air?air.boost*THREE.MathUtils.smoothstep(air.speed,8.7,14.7):0;
+  speedBlur+=(goal-speedBlur)*(1-Math.exp(-dt*(goal>speedBlur?9:13)));
+  if(speedBlur<.008)speedBlur=0;
+  falconSpeedFX.hidden=speedBlur===0;
+  if(speedBlur>0)falconSpeedFX.style.opacity=(.58*speedBlur).toFixed(3);
+}
 function falconPointClear(a,b,r=.43) {
   if(realCity&&!clearNYCFalcon(a,b,realFlightSolids,r))return false;
   if(!realCity&&williamsburgFlight&&(!clearWaterfrontFalcon(a,b,williamsburgFlight.obstacles,r)||
@@ -1160,7 +1176,8 @@ function movementControlState(keys){
 }
 function falconControlState(){
   const {yaw,pitch}=controller.getFalconView();
-  return {...movementControlState(falconKeys),cameraYaw:yaw,cameraPitch:pitch};
+  return {...movementControlState(falconKeys),cameraYaw:yaw,cameraPitch:pitch,
+    boost:boostTouch!==null||falconKeys.has('ShiftLeft')||falconKeys.has('ShiftRight')};
 }
 function freakAirControlState(){
   const {yaw,pitch}=controller.getFalconView();
@@ -1212,6 +1229,7 @@ falconSpell=createCarterFalconSpell({
     document.body.classList.toggle('falcon-in-flight',flying);
     if(falconPager)falconPager.hidden=!flying;
     if(falconTouch)falconTouch.textContent=active?'CANCELAR':'FALCÃO';
+    if(stage!=='flight')clearAirBoost();
     if(!active)falconKeys.clear();
   }
 });
@@ -1221,6 +1239,15 @@ airLandButton?.addEventListener('click',()=>{
   if(freakRiverPilot?.isRiding()) return toast(freakRiverPilot.interact());
   toggleFalconInteraction();
 });
+falconAirBoost?.addEventListener('pointerdown',event=>{
+  if(falconSpell?.phase!=='flight'||event.button!==0||boostTouch!==null)return;
+  event.preventDefault();boostTouch=event.pointerId;
+  falconAirBoost.setPointerCapture?.(event.pointerId);
+  falconAirBoost.dataset.pressing='1';
+});
+for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
+  falconAirBoost?.addEventListener(eventName,event=>{if(event.pointerId===boostTouch)clearAirBoost();});
+}
 const flightKeys=new Set(['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','ShiftRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 window.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.altKey||event.metaKey||document.activeElement?.matches('input,textarea,[contenteditable="true"]'))return;
@@ -1237,7 +1264,7 @@ window.addEventListener('keydown',event=>{
   event.stopImmediatePropagation();
 },true);
 window.addEventListener('keyup',event=>{falconKeys.delete(event.code);freakAirKeys.delete(event.code);},true);
-window.addEventListener('blur',()=>{falconKeys.clear();freakAirKeys.clear();});
+window.addEventListener('blur',()=>{falconKeys.clear();freakAirKeys.clear();clearAirBoost();});
 
 const freakBot = createFreakCompanion({
   THREE,
@@ -1511,6 +1538,7 @@ function animate() {
     falconPager.hidden=!steeringFreak&&!falconFlying;
     falconPager.setAttribute('aria-label',steeringFreak?'Controles da canoa':'Controles do falcão');
     if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
+    if(falconAirBoost)falconAirBoost.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
@@ -1524,6 +1552,7 @@ function animate() {
   } else movementState=controller.update(dt);
   updateHallTrainingWalkway(controller.zone,controller.getPosition());
   falconSpell?.update(dt,falconControlState());
+  presentAirBoost(dt);
   const flying=inAir(falconSpell?.phase,ridingFreak?freakRiverPilot.snapshot().phase:null);
   if(houseAudio.enabled){
     audioRight.setFromMatrixColumn(camera.matrixWorld,0);

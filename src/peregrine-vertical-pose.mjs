@@ -56,7 +56,7 @@ export function bindPeregrineVerticalPose(THREE,actor){
  const z=new THREE.Vector3(0,0,1), y=new THREE.Vector3(0,1,0), x=new THREE.Vector3(1,0,0);
  const r=new THREE.Quaternion(),turn=new THREE.Quaternion(),delta=new THREE.Quaternion();
  const identity=new THREE.Quaternion();
- const articulated=new Float32Array(7),weighted=new Float32Array(6);
+ const articulated=new Float32Array(7),power=new Float32Array(7),weighted=new Float32Array(6);
  let applied=false;
  function restore(){
    if(!applied)return;
@@ -69,13 +69,18 @@ export function bindPeregrineVerticalPose(THREE,actor){
  }
  return {
    restore,
-   apply({climb,dive,recovery,clock}){
-     if(climb+dive+recovery<.004)return;
+   apply({climb,dive,recovery,clock,boost=0,beatClock=0}){
+     if(climb+dive+recovery+boost<.004)return;
      for(const o of original){o.q.copy(o.b.quaternion);o.s.copy(o.b.scale);}
      applied=true;
      stroke(clock,articulated);
-     const weight=climb+dive+recovery,bankAmount=clamp(weight,0,1);
-     for(let i=0;i<6;i++)weighted[i]=(articulated[i]*climb+tuck[i]*dive+recoverPose[i]*recovery)/weight;
+     stroke(beatClock,power);
+     const drive=boost*.86;
+     const weight=climb+dive+recovery+drive,bankAmount=clamp(weight,0,1);
+     for(let i=0;i<6;i++){
+       const wingGain=i===0?1.18:i===1?1.12:1.05;
+       weighted[i]=(articulated[i]*climb+tuck[i]*dive+recoverPose[i]*recovery+power[i]*drive*wingGain)/weight;
+     }
      for(let i=0;i<3;i++){
        for(let j=0;j<2;j++){
          const sign=j===0?-1:1;
@@ -86,8 +91,8 @@ export function bindPeregrineVerticalPose(THREE,actor){
      // Head is baked into BirdBody. Damp the approved flapping clip's tiny
      // torso wobble during the dive rather than invent a neck skeleton.
      steer(body,r.setFromAxisAngle(x,-3*rad*climb+2*rad*dive),bankAmount);
-     steer(tail,r.setFromAxisAngle(x,(articulated[6]*climb-.12*dive+.28*recovery)/Math.max(.001,bankAmount)),bankAmount);
-     tail.scale.x*=1+.12*climb-.09*dive+.13*recovery;
+     steer(tail,r.setFromAxisAngle(x,(articulated[6]*climb-.12*dive+.28*recovery+power[6]*drive)/Math.max(.001,bankAmount)),bankAmount);
+     tail.scale.x*=1+.12*climb-.09*dive+.13*recovery+.032*drive;
    }
  };
 }

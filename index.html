@@ -234,6 +234,15 @@
 }
 
 body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-manual-air #scene{touch-action:none}
+#falconSpeedFx{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse closest-side,transparent 69%,rgba(194,224,236,.085) 115%,transparent 149%);
+  -webkit-mask-image:radial-gradient(ellipse closest-side,transparent 70%,#000 120%);
+  mask-image:radial-gradient(ellipse closest-side,transparent 70%,#000 120%);
+  -webkit-backdrop-filter:blur(2.25px) contrast(.93);backdrop-filter:blur(2.25px) contrast(.93);}
+#falconSpeedFx[hidden]{display:none}
+#falconBoost[data-pressing="1"]{background:#3b5a56;color:#fff;outline:1px solid #dbd4aa}
+@media (pointer:coarse){#falconSpeedFx{-webkit-backdrop-filter:blur(1.3px);backdrop-filter:blur(1.3px)}}
+@media (prefers-reduced-motion:reduce){#falconSpeedFx{display:none!important}}
 #falconAirControls,#falconCast[hidden],#falconAirControls[hidden],#falconAirControls button[hidden]{display:none!important}
 @media(max-width:1050px) and (pointer:coarse){
   body.falcon-active #mobile .actions > :not(#falconCast),body.falcon-active #horusAvatarButton{display:none!important}
@@ -334,7 +343,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 </style>
 </head>
 <body>
-<canvas id="scene"></canvas><div id="vignette"></div>
+<canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="vignette"></div>
 <div id="loading" class="done"><div class="loading-card"><img class="loading-emblem" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt=""><div class="loading-title">BROOKLYN HOUSE</div><div class="loading-message" id="loadingMessage">Preparando o ambiente…</div><div class="loading-track" aria-hidden="true"></div></div></div>
 <header id="topbar">
   <div class="brand"><div class="brand-mark">𓂀</div><div><div class="eyebrow">As Crônicas dos Kane · Livro I</div><h1>BROOKLYN HOUSE</h1><p>East River · Brooklyn, New York</p></div></div>
@@ -368,7 +377,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   <div id="divineWordCards"></div>
 </dialog>
 <div id="crosshair"></div>
-<div id="bottom"><div id="hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> mover &nbsp; <span class="key">Mouse</span> orbitar câmera<br><span class="key">Shift</span> correr &nbsp; <span class="key">Espaço</span> saltar &nbsp; <span class="key">E</span> interagir &nbsp; <span class="key">I</span> inventário &nbsp; <span class="key">F</span> atacar &nbsp; <span class="key">G</span> HA-DI (Shabti) &nbsp; <span class="key">T</span> Falcão &nbsp; <span class="key">H</span> Avatar de Hórus &nbsp; <span class="key">Q</span> proteção &nbsp; <span class="key">1–0</span> Grimório</div><div id="status">TERCEIRA PESSOA<br>WASD · MOUSE · SHIFT</div></div>
+<div id="bottom"><div id="hint"><span class="key">W</span><span class="key">A</span><span class="key">S</span><span class="key">D</span> mover &nbsp; <span class="key">Mouse</span> orbitar câmera<br><span class="key">Shift</span> correr / acelerar o falcão &nbsp; <span class="key">Espaço</span> saltar &nbsp; <span class="key">E</span> interagir &nbsp; <span class="key">I</span> inventário &nbsp; <span class="key">F</span> atacar &nbsp; <span class="key">G</span> HA-DI (Shabti) &nbsp; <span class="key">T</span> Falcão &nbsp; <span class="key">H</span> Avatar de Hórus &nbsp; <span class="key">Q</span> proteção &nbsp; <span class="key">1–0</span> Grimório</div><div id="status">TERCEIRA PESSOA<br>WASD · MOUSE · SHIFT</div></div>
 <div id="bottomMessages"><div id="toast"></div></div>
 <div id="mobile" aria-label="Controles de toque">
   <div class="joystick" id="joystick" aria-label="Joystick de movimento">
@@ -385,7 +394,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <button id="protectionButton" type="button" aria-label="Ativar proteção com varinha" title="Proteção · Q">PROTEGER</button>
     <button id="haDiButton" type="button" hidden aria-label="Conjurar HA-DI no Shabti">HA-DI</button>
   </div>
-  <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconLand" type="button">POUSAR</button></div>
+  <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconBoost" type="button" aria-label="Segure para acelerar o falcão" hidden>IMPULSO</button><button id="falconLand" type="button">POUSAR</button></div>
 </div>
 <button id="inventoryToggle" type="button">INVENTÁRIO <span>· I</span></button>
 <aside id="inventoryPanel" hidden aria-label="Inventário do Carter">
@@ -462,7 +471,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=brooklyn-critters-20261217k');
+        await import('./src/main.js?v=falcon-wing-boost-20261217');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

@@ -2,7 +2,7 @@
    As massas próximas usam geometria original. Modelos CC0 do GitHub entram somente
    como marcos distantes, depois de conferência de licença e estrutura do GLB. */
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createEastRiverSkyMaterial } from './east-river-sky.js?v=east-river-sky-b3-20261211a';
+import { createEastRiverSkyMaterial } from './east-river-sky.js?v=industrial-pano-01';
 
 export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture }) {
   const env = new THREE.Group();
@@ -673,13 +673,14 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     addSpatialWindowBatches(name, horizonWindowGeometry, material, matrices);
   }
 
-  // Mantém a mesma abóbada e visibilidade do East River; substitui somente
-  // o gradiente interpolado e os antigos painéis de nuvem pelo céu B.
+  // Abóbada fotográfica mantendo a visibilidade externa das janelas e docas.
   const skyDome = new THREE.Mesh(
     new THREE.SphereGeometry(880, 32, 18),
-    createEastRiverSkyMaterial(THREE)
+    createEastRiverSkyMaterial(THREE,{isTouchDevice})
   );
   skyDome.name = 'abóbada atmosférica azul do East River';
+  skyDome.frustumCulled=false;
+  skyDome.renderOrder=-10000;
   env.add(skyDome);
 
   // Modelos CC0 do GitHub — marcos distantes do horizonte de Manhattan.

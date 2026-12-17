@@ -1,7 +1,7 @@
-// Approved East River sky B: thin cirrus and a warm near-horizon veil.
-// The core shader and deterministic texture exactly match the reviewed B3 captures.
-// Sky only: no ambient lighting, scene fog, exposures, waves or geometry changes.
-export function createEastRiverSkyMaterial(THREE) {
+// Photo panorama is the CC0 Poly Haven Industrial Sunset (Pure Sky).
+// The procedural sky remains a safe fallback while the local texture loads.
+// Background only: never changes lights, exposure, fog, water or room geometry.
+export function createEastRiverSkyMaterial(THREE,{isTouchDevice=false,panoramaUrl}={}) {
   const size=128;
   const pixels=new Uint8Array(size*size*4);
   // A small periodic noise field is generated only once, then sampled twice.
@@ -37,19 +37,22 @@ export function createEastRiverSkyMaterial(THREE) {
   const horizonWarmth=new THREE.Color(0xd6c39e);
   const material=new THREE.ShaderMaterial({
     uniforms:{noiseMap:{value:noise},horizon:{value:horizon},middle:{value:middle},zenith:{value:zenith},
-      farHaze:{value:farHaze},cloudLight:{value:cloudLight},horizonWarmth:{value:horizonWarmth}},
-    side:THREE.BackSide,depthWrite:false,toneMapped:true,fog:false,
+      farHaze:{value:farHaze},cloudLight:{value:cloudLight},horizonWarmth:{value:horizonWarmth},panorama:{value:null},panoramaReady:{value:0}},
+    side:THREE.BackSide,depthTest:false,depthWrite:false,toneMapped:true,fog:false,
     vertexShader:`
       varying vec3 domePosition;
       void main(){
-        domePosition=(modelMatrix*vec4(position,1.0)).xyz;
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);
+        // Remove view translation: the horizon follows orientation, never position.
+        domePosition=position;
+        gl_Position=projectionMatrix*vec4(mat3(viewMatrix)*domePosition,1.0);
+        gl_Position.z=gl_Position.w*.999999;
       }
     `,
     fragmentShader:`
       precision highp float;
       varying vec3 domePosition;
-      uniform sampler2D noiseMap;
+      uniform sampler2D noiseMap,panorama;
+      uniform float panoramaReady;
       uniform vec3 horizon,middle,zenith,farHaze,cloudLight,horizonWarmth;
       // A band has a long soft stem, slight rise, a hooked taper and two
       // different ruptured feather edges; no billboards or ray marching.
@@ -70,8 +73,18 @@ export function createEastRiverSkyMaterial(THREE) {
         return along*(main*(.10+.68*gaps)+tail*.27*fray+top*.18*fray);
       }
       void main(){
-        vec3 ray=normalize(domePosition-cameraPosition);
+        vec3 ray=normalize(domePosition);
         float altitude=ray.y;
+        if (panoramaReady>.5) {
+          // The sun sits toward the river/Manhattan (+X); pure sky has no buildings.
+          float u=fract(atan(ray.z,ray.x)*.1591549431+.60);
+          float v=asin(clamp(altitude,-1.0,1.0))*.3183098862+.50;
+          vec3 skyPhoto=texture2D(panorama,vec2(u,v)).rgb;
+          // The downloadable texture already has a photographic exposure baked in.
+          gl_FragColor=vec4(skyPhoto,1.0);
+          #include <colorspace_fragment>
+          return;
+        }
         float above=max(0.0,altitude);
         vec3 sky=mix(horizon,middle,smoothstep(-.12,.29,altitude));
         sky=mix(sky,zenith,smoothstep(.18,.95,altitude));
@@ -107,6 +120,17 @@ export function createEastRiverSkyMaterial(THREE) {
       }
     `
   });
-  material.addEventListener('dispose',()=>noise.dispose());
+  let disposed=false,skyMap=null;
+  const resolution=isTouchDevice?'1024':'2048';
+  const url=panoramaUrl??new URL('../assets/textures/industrial-sunset-puresky-'+resolution+'.jpg?v=industrial-pano-01',import.meta.url).href;
+  if(typeof document!=='undefined')new THREE.TextureLoader().load(url,map=>{
+    if(disposed){map.dispose();return;}
+    map.colorSpace=THREE.SRGBColorSpace;
+    map.wrapS=THREE.RepeatWrapping;
+    skyMap=map;material.uniforms.panorama.value=map;material.uniforms.panoramaReady.value=1;
+  },undefined,()=>{/* An unavailable sky asset should never block gameplay. */});
+  material.addEventListener('dispose',()=>{
+    disposed=true;noise.dispose();skyMap?.dispose();material.uniforms.panorama.value=null;
+  });
   return material;
 }

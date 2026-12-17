@@ -12,7 +12,7 @@ export function createProtectionSystem({
   const heightScale = (character.height || 1.75) / 1.75;
   const rules = { ...QUICK_WARD, energyCost, windowMs: duration * 1000 };
   const clock = createQuickWardClock({ now, canSpend:canSpendEnergy, spend:spendEnergy, rules });
-  let presented = false;
+  let presented=false, usingBash=false;
   let hitAt = -Infinity;
   const root = new Three.Group();
   root.name = 'CarterQuickGoldProtection';
@@ -125,6 +125,7 @@ export function createProtectionSystem({
   function finishPresentation() {
     if(!presented)return;
     presented=false;
+    usingBash=false;
     root.visible=false;
     wand.visible=false;
     spark.visible=false;
@@ -153,7 +154,7 @@ export function createProtectionSystem({
     gold.opacity=(.32+.61*reveal)*fade;
     glow.opacity=(.11+.19*snap)*fade;
     const pose=smooth(elapsed,0,92)*smooth(snapshot.remainingMs,0,290);
-    character.setProtectionPoseWeight?.(pose,elapsed);
+    if(!usingBash)character.setProtectionPoseWeight?.(pose,elapsed);
     handQuaternion.identity();
     wand.position.copy(hand);
     wand.quaternion.copy(character.getHandWorldQuaternion?.('Right',handQuaternion) || handQuaternion);
@@ -195,7 +196,8 @@ export function createProtectionSystem({
     root.visible=true;
     wand.visible=true;
     hitAt=-Infinity;
-    character.setProtectionPose?.(true);
+    usingBash=character.playProtectionBash?.()===true;
+    if(!usingBash)character.setProtectionPose?.(true);
     refresh(clock.snapshot());
     return {success:true,message:'N’dah · Proteção'};
   }

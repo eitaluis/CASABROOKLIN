@@ -264,6 +264,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         if(e.actor==='carter'&&e.spell==='a-max'){
           character.startGrimoireMotion?.('ember');fireDelay={left:.35,flight:e.impactAfter-.35};onFire('conjure',{});
         }
+        if(e.actor==='carter'&&e.spell==='protection')character.playProtectionBash?.();
         if(e.actor==='carter'&&e.spell==='ha-di'){
           fx.carter=.82;character.playAction?.('point',{fade:.14,interruptOnMovement:true});
         }

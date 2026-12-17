@@ -1,0 +1,16 @@
+{
+  "id": "carter-ward-bash-preview/shield_bash",
+  "sourcePage": "https://kinemiq.app/animations/shield-bash/",
+  "studio": "https://kinemiq.app/studio/?how=new&use=k%3Ashield_oneshot",
+  "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/shield_oneshot.glb",
+  "author": "Quaternius",
+  "sourceLibrary": "Universal Animation Library",
+  "license": "CC0-1.0",
+  "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "sha256": "09a0379e78dac62d344b88f92137e0ffa3e1afdfad985ac2b3755b143869aa29",
+  "sourceClip": "Armature",
+  "sourceDuration": 0.8333333333333334,
+  "sourceBytes": 132720,
+  "runtime": "Default activation pose, Ara 0.18.1 retarget (50 bones). No changes to effects, energy, duration, cooldown, hit protection, or movement displacement.",
+  "adaptation": "Original Shield - bash leads with left arm; the retargeted motion is reflected across the sagittal plane to put the approved wand hand first, no new geometry or rules."
+}

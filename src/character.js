@@ -6,6 +6,17 @@ import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara
 import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
 import { createCarterAccessories } from './character-accessories.js?v=carter-satchel-surface-20261211a';
 
+const WARD_BASH_ID='carter-ward-bash-preview/shield_bash';
+const WARD_BASH_PACK=new URL('../assets/animations/carter-ward-bash.ara-pack.json?v=ward-bash-20261217a',import.meta.url).href;
+async function loadWardBashPack(){
+  try{
+    const r=await fetch(WARD_BASH_PACK,{signal:AbortSignal.timeout(2600)});
+    if(!r.ok)return null;
+    const text=await r.text();
+    const pack=await readPack(text);
+    return pack.animations.some(a=>a.id===WARD_BASH_ID&&!a.loop)?text:null;
+  }catch{return null;}
+}
 const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=staff-overhand-pack-20261211a', import.meta.url).href;
 const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;
 const CARTER_INJURY_WALK = 'carter-injury/limp_right';
@@ -105,7 +116,7 @@ const AVAILABLE_CINEMATIC_ANIMATIONS = CINEMATIC_ANIMATIONS.filter((id) => ARA_A
 const REACTION_ANIMATIONS = ['hit_front', 'hit_back', 'hit_left', 'hit_right'];
 const AVAILABLE_ACTION_ANIMATIONS = [...AVAILABLE_CINEMATIC_ANIMATIONS, ...REACTION_ANIMATIONS]
   .filter((id) => ARA_ANIMATION_IDS.has(id));
-const PACK_ACTION_ANIMATIONS = [...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
+const PACK_ACTION_ANIMATIONS = [WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
 
 export async function createCharacter({
   scene,
@@ -116,18 +127,19 @@ export async function createCharacter({
   onActionChange = () => {}
 }) {
   const loading = document.getElementById('loading');
-  const [injuryPack,falconPosePack,incantations] = characterSource === CARTER_SHARE_URL
-    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadIncantations()]) : [null,null,null];
+  const [injuryPack,falconPosePack,wardBashPack,incantations] = characterSource === CARTER_SHARE_URL
+    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations()]) : [null,null,null,null];
   const hero = await createAraCharacter(characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations].filter(Boolean),
+    packs: [wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations].filter(Boolean),
     animations: [...new Set([
       ...CORE_ANIMATIONS,
       ...AVAILABLE_CINEMATIC_ANIMATIONS,
       ...Object.values(CARTER_MOVE_CLIPS),
+      ...(wardBashPack?[WARD_BASH_ID]:[]),
       ...(injuryPack ? [CARTER_INJURY_WALK] : []),
       ...(falconPosePack ? CARTER_FALCON_POSES : []),
       ...(incantations?INCANTATION_CLIPS:[])
@@ -903,6 +915,10 @@ export async function createCharacter({
     setSprintArmed,
     get isSprintArmed() { return sprintArmed; },
     playAction,
+    playProtectionBash(){
+      if(!wardBashPack||sitting||disposed||jumping)return false;
+      return playAction(WARD_BASH_ID,{fade:.07,interruptOnMovement:false});
+    },
     startAmaxMotion(){return !disposed&&!sitting&&!currentAction&&amaxMotion.start('ember');},
     startGrimoireMotion(mode){return !disposed&&!sitting&&!currentAction&&amaxMotion.start(mode);},
     stopAmaxMotion(){amaxMotion.stop();},

@@ -77,12 +77,12 @@ button.active,button:hover{background:#9b7542;color:#111}
   <button id="game">ABRIR O JOGO ↗</button>
 </div>
 <script type="importmap">
-{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/","ara3d":"https://cdn.jsdelivr.net/npm/ara3d@0.18.1/dist/index.js"}}
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/","ara3d":"https://cdn.jsdelivr.net/npm/ara3d@0.18.1/dist/index.js"}}
 </script>
 <script type="module">
 import * as THREE from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
-import { createCharacter } from './src/character.js?v=carter-satchel-surface-20261211a';
+import { createCharacter } from './src/character.js?v=carter-field-outfit-20261217';
 import { createInventory } from './src/inventory.js?v=carter-combat-inputs-20261127a';
 
 const canvas = document.getElementById('stage');

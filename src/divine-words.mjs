@@ -1,5 +1,5 @@
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=carter-forward-20261217b';
+import {CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=staff-grip-clearance-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=amax-upright-free-flight-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
@@ -20,7 +20,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,beginSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const firePick=makeFireSurfacePicker(THREE,fireRoot);
@@ -115,24 +115,35 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       }
       return null;
     }
+    const staffTargeted=inventory.usesStaffChannel?.(spec.mode);
     const targets=training.getLeopardTargets(c).map(t=>({...t,kind:'lesson'}));
     const can=z?.sentinel;
     if(can?.awake)targets.push({kind:'word-sentinel',state:can,position:can.model.position});
     const target=targets.filter(t=>!(['strike','fist'].includes(spec.mode) && t.kind==='lesson' && t.state.hitAt>.02))
-      .filter(t=>aimed(THREE,c,t.position,spec.range)&&clear(c,t.position,t.state.collider))
+      .filter(t=>{
+        if(!aimed(THREE,c,t.position,spec.range,staffTargeted?.93:.61)||!clear(c,t.position,t.state.collider))return false;
+        if(!staffTargeted)return true;
+        const offset=t.position.clone().sub(c.position).setY(0);
+        const along=offset.dot(c.forward);
+        return along>.3&&offset.addScaledVector(c.forward,-along).length()<.65;
+      })
       .sort((a,b)=>a.position.distanceToSquared(c.position)-b.position.distanceToSquared(c.position))[0];
     if(target)return target;
     return null;
   }
   function magicEffect(spec,c,target){
-    const base=target.position.clone(),origin=fireOrigin(c);
+    const base=target.position.clone(),source=spellSource(spec,c),origin=source.origin;
     const end=target.kind==='self'?point(c.position,0,spec.mode==='knot'?.10:1.30,0)
       :point(target.position,0,['ember','opening'].includes(spec.mode)?.36:.78,0);
-    cinematics.start(spec,{origin,end,forward:c.forward.clone(),base,zone:c.zone,targetKind:target.kind});
+    cinematics.start(spec,{origin,end,forward:source.staff?source.direction:c.forward.clone(),base,zone:c.zone,targetKind:target.kind});
   }
   function fireOrigin(c){return handOrigin?.('Right') ?? point(c.position,0,1.32,0).addScaledVector(c.forward,.54);}
+  function spellSource(spec,c){
+    // No equipment source silently replaces the original bare right palm.
+    return staffMuzzle?.(spec?.mode)??{origin:fireOrigin(c),direction:c.forward.clone().setY(0).normalize()};
+  }
   function shootFire(spec,c){
-    const origin=fireOrigin(c), direction=c.forward.clone().setY(0).normalize();
+    const {origin,direction}=spellSource(spec,c);
     const zone=c.zone,z=zoneStore.get(zone);
     const actorTargets=training.getLeopardTargets(c).map(t=>({...t,kind:'lesson',
       key:t.state,alive:()=>t.state.active,chest:()=>point(t.state.group?.position??t.position,0,1.18*(t.state.fullScale??1),0)}));
@@ -233,11 +244,18 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       if(result?.ok){hold=.42;clock.set(spec.id,HI_NEHM.cooldown);lastCast=spec.id;veil=0;onSpellAudio?.('release',target.position);}
       toast(result?.message??'Não foi possível remontar esses fragmentos.');return;
     }
+    const muzzle=spellSource(spec,c);
+    if(muzzle.staff){
+      const palm=fireOrigin(c), shaft=muzzle.origin.clone().sub(palm), len=shaft.length();
+      if(len>.18&&firePick(palm,shaft.normalize(),len)?.solid){
+        stopSpellMotion?.();toast('Afaste a ponta do cajado do obstáculo.');return;
+      }
+    }
     if(!spend(spec.cost)){stopSpellMotion?.();toast('Energia insuficiente para concluir.');return;}
     hold=spec.mode==='ember'?.25:.42;clock.set(spec.id,spec.mode==='knot'?7:1.35);lastCast=spec.id;
     if(spec.mode!=='veil')veil=0;
     if(spec.mode==='ember'){shootFire(spec,c);return;}
-    onSpellAudio?.('release',fireOrigin(c));
+    onSpellAudio?.('release',spellSource(spec,c).origin);
     magicEffect(spec,c,target);
     let message;
     if(target.kind==='cache'){Object.assign(target.z,{opened:true});message='O fecho cedeu. Um pergaminho está à vista.';}
@@ -253,7 +271,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const spec=DIVINE_WORDS[0],c=readCaster();
     if(phase==='conjure'){onAmaxAudio?.('conjure',p.origin?.()??c.position);return;}
     if(phase==='launch'){
-      const origin=p.origin?.()??fireOrigin(c),end=p.chest();
+      const origin=p.origin?.()??spellSource(spec,c).origin,end=p.chest();
       onAmaxAudio?.('release',origin);
       cinematics.start(spec,{origin,end,forward:end.clone().sub(origin).normalize(),base:point(end,0,-.55,0),
         zone:c.zone,targetKind:'duel',flightTime:p.duration});

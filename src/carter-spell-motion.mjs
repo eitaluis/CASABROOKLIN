@@ -1,3 +1,4 @@
+import {staffChannels} from './carter-held-aim.mjs?v=staff-grip-20261217';
 // Existing Ara-compatible Carter assets. Use upper-body quaternion tracks only;
 // sampled poses are blended over locomotion instead of taking over his feet.
 // All spell overlays leave the torso and legs to upright locomotion.
@@ -22,7 +23,7 @@ const upperTrack=/(?:\.bones\[([^\]]+)\]|([^./\[\]]+))\.quaternion$/;
 const clamp=(v)=>Math.max(0,Math.min(1,v));
 const smooth=(v)=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*clamp(t);
-export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward}) {
+export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,staffHeld=()=>false}) {
   const cache=new Map();let motion=null,applied=[];
   const left=new THREE.Quaternion(),right=new THREE.Quaternion();
   function resolveClip(id) {
@@ -54,12 +55,12 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward}) {
     stop();
     const layers=[plan.prepare,plan.fire,plan.recover].map(layer);
     if(!layers.some(Boolean))return false;
-    motion={mode,plan,layers,t:0,used:layers.map(l=>l?.id??null)};
+    motion={mode,plan,layers,t:0,staff:staffChannels(mode)&&staffHeld(),used:layers.map(l=>l?.id??null)};
     return true;
   }
   // Retain the licensed three clip gestures. Correct only their release-point drift on
   // Carter's own bind pose, keeping head, chest, hips and feet untouched.
-  function alignRelease(weight){
+  function alignRelease(weight,staff=false){
     if(!bodyForward||weight<=0)return;
     const arm=findBone('RightArm'),fore=findBone('RightForeArm'),hand=findBone('RightHand'),knuckle=findBone('RightHandIndex1');
     if(!arm||!fore||!hand)return;
@@ -68,8 +69,8 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward}) {
     const side=forward.clone().cross(new THREE.Vector3(0,1,0)).normalize();
     // Bend gently at the elbow. As elbow offsets cancel one another, the palm
     // reaches directly out from the shoulder, without folding the torso.
-    const upper=forward.clone().addScaledVector(down,.13).addScaledVector(side,.083).normalize();
-    const lower=forward.clone().addScaledVector(down,-.17).addScaledVector(side,-.105).normalize();
+    const upper=forward.clone().addScaledVector(down,.13).addScaledVector(side,staff?.23:.083).normalize();
+    const lower=forward.clone().addScaledVector(down,-.17).addScaledVector(side,staff?.155:-.105).normalize();
     const aim=(bone,end,direction)=>{
       if(!bone?.parent||!end)return;
       const from=end.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
@@ -101,6 +102,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward}) {
     }
     const weight=smooth(t/.105)*(1-smooth((t-plan.duration+.19)/.19));
     for(const bone of new Set([...(a?.tracks.keys()??[]),...(b?.tracks.keys()??[])])){
+      if(motion.staff&&/left/i.test(bone.name))continue;
       if(a?.torso.has(bone)||b?.torso.has(bone))continue;
       const from=a?.tracks.get(bone),to=b?.tracks.get(bone);
       const base=bone.quaternion.clone();applied.push([bone,base]);
@@ -109,8 +111,12 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward}) {
       left.slerp(right,blend);
       bone.quaternion.slerp(left,weight);
     }
-    if(motion.mode!=='avatar')alignRelease(smooth((t-r*.46)/(r*.48))*(1-smooth((t-r-.065)/.15)));
+    if(motion.mode!=='avatar'){
+      const settle=motion.staff?smooth((t-r*.33)/(r*.40))*(1-smooth((t-r-.16)/.19)):
+        smooth((t-r*.46)/(r*.48))*(1-smooth((t-r-.065)/.15));
+      alignRelease(settle,motion.staff);
+    }
   }
   return {start:startMotion,stop,restore,apply,get active(){return Boolean(motion);},status:()=>motion?
-    {mode:motion.mode,elapsed:motion.t,phase:motion.t<motion.plan.release?'preparation':'recovery',release:motion.plan.release,clips:motion.used}:null};
+    {mode:motion.mode,elapsed:motion.t,phase:motion.t<motion.plan.release?'preparation':'recovery',release:motion.plan.release,staff:motion.staff,clips:motion.used}:null};
 }

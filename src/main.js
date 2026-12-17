@@ -1,8 +1,9 @@
+import {drawHouseRouteMap} from './house-route-map.mjs?v=house-wayfinding-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-moves-20261217a';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-body-flight-20261217w';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=carter-forward-combat-wall-02';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=staff-grip-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -16,8 +17,8 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-body-fl
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=jaz-bandana-20261217d';
-import { buildWorld } from './world.js?v=stairs-clearance-01';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=brooklyn-mix-khufu-20261217x';
+import { buildWorld } from './world.js?v=central-skylight-01';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=khufu-field-audio-20261217';
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
@@ -28,20 +29,20 @@ import { buildInteriorDetailSteps } from './interior-details.js?v=warm-interior-
 import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=joinery-01';
-import { buildGrandSalonSteps } from './grand-salon.js?v=joinery-01';
+import { buildGrandSalonSteps } from './grand-salon.js?v=central-skylight-01';
 import { buildTrainingRoomSteps } from './training-room.js?v=carter-training-20261217x';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=carter-forward-combat-01';
-import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
+import { createInventory } from './inventory.js?v=staff-grip-20261217';
+import { createStaffLeopard } from './staff-leopard.js?v=staff-grip-20261217';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=ward-field-20261217a';
-import { createCharacter } from './character.js?v=carter-forward-combat-02';
-import { createThirdPersonController } from './third-person.js?v=carter-brace-filipe-terrace-01';
+import { createCharacter } from './character.js?v=brooke-donor-clothes-combat-20261217y';
+import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -184,7 +185,7 @@ const world = buildWorld({
   canvasSign, rugTex, limestone, concrete, metal, gold, stone, brickMat, darkBrick, woodMat,
   cedarMat, darkGlass, plaster, walkableRoof:walkableHouseEnabled
 });
-const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup } = world;
+const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup, skylightTop } = world;
 const houseAudio=createHouseAudio();
 const combatSound=createCombatSound(houseAudio.play);
 const audioToggle=document.getElementById('houseAudioToggle');
@@ -500,6 +501,7 @@ function updateHallTrainingWalkway(zone,position){
     const {target,after}=pendingTravel;pendingTravel=null;
     if(!freakRiverPilot?.isRiding()&&controller.teleport(target))after?.();
   }
+  if(skylightTop)skylightTop.visible=roomRoots.hall.visible||mansionRevealGroup.visible;
   if(mansionRevealGroup.visible){
     const drawLegacyWings=!roomRoots.hall.visible;
     for(const part of mansionRevealGroup.children)if(part.name.startsWith('fachada frontal da mansão'))part.visible=drawLegacyWings;
@@ -591,6 +593,9 @@ function* buildRoomSteps(name) {
     addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-13.88,y:19.82,z:0,yaw:Math.PI/2,width:1.85});
     if(walkableHouseEnabled){
       addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:8.45,y:16.90,z:-8.92,yaw:0,width:1.90});
+      addRoomPlaque(THREE,roomRoots.hall,'TERRAÇO POSTERIOR  ↑',{x:-8.45,y:16.90,z:-8.92,yaw:0,width:2.20});
+      addRoomPlaque(THREE,roomRoots.hall,'VOLTA AO GRANDE SALÃO',{x:-8.45,y:16.28,z:-12.48,yaw:Math.PI,width:2.10});
+      addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:8.45,y:16.30,z:-12.45,yaw:Math.PI,width:1.72});
       addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  →',{x:2.9,y:14.80,z:-7.88,yaw:0,width:1.77});
       addRoomPlaque(THREE,roomRoots.hall,'TERRAÇO  →',{x:-11.2,y:15.62,z:4.12,yaw:Math.PI/2,width:1.70});
       addRoomPlaque(THREE,roomRoots.hall,'GRANDE SALÃO  ←',{x:-14.42,y:16.21,z:4.88,yaw:-Math.PI/2,width:1.87});
@@ -1127,6 +1132,7 @@ divineWords=createDivineWords({
     onFire:()=>housePopulation.fireHit?.(n.name),
   })),
   handOrigin:side=>character.getCastPalmPosition(side),
+  staffMuzzle:mode=>inventory.getStaffMuzzle(mode),
   onSpellAudio:combatSound,
   onAmaxAudio:(phase,position)=>houseAudio.play('amax-'+phase,position,{conjure:.48,release:.82,impact:.94}[phase]??.75),
   beginSpellMotion:mode=>character.startGrimoireMotion(mode),stopSpellMotion:()=>character.stopAmaxMotion(),
@@ -1380,7 +1386,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=walt-gait-combat-20261217x').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=walt-kinemiq-walk-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -1547,9 +1553,18 @@ canvas.addEventListener('click', () => {
 const map = document.getElementById('map');
 const mapContext = map.getContext('2d');
 const flightZoneName=document.getElementById('zoneName');
+const mapFooter=document.querySelector('#minimap .mapfoot');
+let mapInteriorView=false;
 let displayedFlightLocation=null;
 function drawMap() {
   const g = mapContext;
+  const p=controller.getPosition();
+  const interior=walkableHouseEnabled&&drawHouseRouteMap(g,controller.zone,p);
+  if(interior!==mapInteriorView){
+    mapInteriorView=interior;
+    if(mapFooter)mapFooter.textContent=interior?'ROTAS A PÉ · SEM ESCALA':'NAVEGAÇÃO · ACESSO RÁPIDO';
+  }
+  if(interior){displayedFlightLocation=null;return;}
   g.clearRect(0, 0, 264, 216);
   g.fillStyle = '#172326'; g.fillRect(0, 0, 264, 216);
   g.strokeStyle = 'rgba(208,173,105,.24)'; g.lineWidth = 1;
@@ -1578,7 +1593,6 @@ function drawMap() {
   g.fillStyle = '#c5a66b'; g.beginPath(); g.arc(171, 140, 3, 0, Math.PI * 2); g.fill();
   g.fillText('PÍER', 158, 130);
 
-  const p = controller.getPosition();
   const boat=manhattanFlight&&freakRiverPilot?.isRiding()?freakRiverPilot.snapshot().pose?.hull:null;
   const mapFlight=boat??(realCity&&falconSpell?.active?falconSpell.getFlightState()?.position:null);
   const mapped=mapFlight?manhattanFlightMapPoint(mapFlight,manhattanFlight?.bounds):null;
@@ -1639,6 +1653,7 @@ function animate() {
     if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
     for(const button of [falconAirBoost,falconClimbButton,falconDiveButton])if(button)button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
+  controller.setCastBraced(inventory.isStaffBraced);
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){

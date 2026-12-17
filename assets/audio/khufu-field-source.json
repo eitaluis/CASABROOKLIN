@@ -1,0 +1,21 @@
+{
+  "observation": 156843805,
+  "sound": 657727,
+  "license": "CC0-1.0",
+  "source": "https://www.inaturalist.org/observations/156843805",
+  "download": "https://static.inaturalist.org/sounds/657727.m4a?1682571548",
+  "author": "jordaan (burgert)",
+  "taxon": "Papio ursinus",
+  "quality": "research",
+  "originalSha256": "8361ce774d68df2c56f728065337c76dc222e7af5ebb2dfbd45c0f5e1fb970c1",
+  "cuts": {
+    "khufu-greet.m4a": [
+      8.02,
+      8.49
+    ],
+    "khufu-call.m4a": [
+      5.12,
+      5.73
+    ]
+  }
+}

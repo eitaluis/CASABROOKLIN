@@ -401,7 +401,7 @@ export function createStaffLeopard({
     flight = {
       position: start,
       lastSafe,
-      velocity: direction.multiplyScalar(zone === 'dock' ? 7.4 : 5.2).add(new THREE.Vector3(0, 2.15, 0)),
+      velocity: direction.multiplyScalar(zone === 'dock' ? 7.4 : 5.2).add(new THREE.Vector3(0, 1.78, 0)),
       elapsed: 0,
       morphStarted: null
     };
@@ -477,7 +477,12 @@ export function createStaffLeopard({
       const landed = flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05;
       if (landed) flight.position.y = floorY + 0.055;
       staff.position.copy(flight.position);
-      staff.rotation.z += dt * 7.5;
+      // Lead with the crystal, not a vertical end-over-end flip.
+      if(flight.velocity.lengthSq()>.01){
+        const up=new THREE.Vector3(0,1,0),trajectory=flight.velocity.clone().normalize();
+        const aim=new THREE.Quaternion().setFromUnitVectors(up,trajectory);
+        staff.quaternion.slerp(aim,1-Math.exp(-11*dt));
+      }
       const height = Math.max(0, flight.position.y - floorY - 0.055);
       const timeToFloor = (flight.velocity.y + Math.sqrt(flight.velocity.y ** 2 + 2 * 9.81 * height)) / 9.81;
       const morphDuration = 0.34;

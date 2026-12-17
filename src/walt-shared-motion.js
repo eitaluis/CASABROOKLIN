@@ -1,8 +1,9 @@
-import {createCharacter} from './character.js?v=carter-ward-refino-01';
+import {createCharacter} from './character.js?v=walt-kinemiq-walk-01';
 
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
-export const SHARED_WALT_CLIPS=Object.freeze({walk:'walk',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
+const WALK_PACK=new URL('../assets/animations/walt-kinemiq.ara-pack.json?v=walt-kinemiq-walk-01',import.meta.url);
+export const SHARED_WALT_CLIPS=Object.freeze({walk:'walt-kinemiq/walk_fwd_loop',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
 const duelClips=Object.freeze({ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point',throw:'carter-moves/overhandthrow'});
 const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
   Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
@@ -18,7 +19,13 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     if(data.status!=='waiting')return;
     data.status='loading';
     try{
-      actor=await load({scene:root,characterSource:{model:SOURCE,name:'Walt motion rig'},attachCarterAccessories:false,characterName:'Walt motion rig'});
+      let walkPack=null;
+      try {
+        const response=await fetch(WALK_PACK,{signal:AbortSignal.timeout(2800)});
+        if(response.ok)walkPack=await response.text();
+      } catch(error){console.warn('[Caminhada opcional de Walt]',error);}
+      actor=await load({scene:root,characterSource:{model:SOURCE,name:'Walt motion rig'},attachCarterAccessories:false,
+        characterName:'Walt motion rig',extraMotionPacks:walkPack?[walkPack]:[],extraMotionIds:walkPack?[SHARED_WALT_CLIPS.walk]:[]});
       actor.mixer.stopAllAction();
       const src=actor.ara.scene;
       const ids=[...Object.values(sides).flat(),'WeaponR'];
@@ -44,10 +51,10 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
       const missing=ids.filter(id=>!bones[id]);
       if(missing.length)throw Error('Juntas faltando: '+missing.join(', '));
       mixer=new T.AnimationMixer(src);
-      const clips=Object.fromEntries(Object.entries(SHARED_WALT_CLIPS).map(([k,id])=>[k,actor.ara.clip(id)]));
+      const clips=Object.fromEntries(Object.entries(SHARED_WALT_CLIPS).map(([k,id])=>[k,actor.ara.clip(id)||(k==='walk'?actor.ara.clip('walk'):null)]));
       if(Object.values(clips).some(c=>!c?.tracks?.length||!c.duration))throw Error('Clipes compartilhados indisponíveis neste rig.');
       actions=Object.fromEntries(Object.entries(clips).map(([k,clip])=>[k,mixer.clipAction(clip).setEffectiveWeight(0).play()]));
-      data.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,{id:SHARED_WALT_CLIPS[k],tracks:c.tracks.length,duration:c.duration}]));
+      data.clips=Object.fromEntries(Object.entries(clips).map(([k,c])=>[k,{id:k==='walk'&&!actor.ara.clip(SHARED_WALT_CLIPS.walk)?'walk':SHARED_WALT_CLIPS[k],tracks:c.tracks.length,duration:c.duration}]));
       const duelLoaded=Object.fromEntries(Object.entries(duelClips).map(([k,id])=>[k,actor.ara.clip(id)]).filter(([,c])=>c?.tracks?.length&&c.duration));
       duelActions=Object.fromEntries(Object.entries(duelLoaded).map(([k,clip])=>{
         const action=mixer.clipAction(clip).setEffectiveWeight(0).play();
@@ -159,7 +166,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
         stats.maxGrip=+Math.max(stats.maxGrip,held.getWorldPosition(first).distanceTo(point)).toFixed(4);
       }
     }
-    data.mode=mode;data.clipName=SHARED_WALT_CLIPS[mode];data.terrain=uphill?'stairs':'level';
+    data.mode=mode;data.clipName=data.clips[mode].id;data.terrain=uphill?'stairs':'level';
   }
   return {setup,update,ready:()=>data.status==='ready',snapshot:()=>structuredClone(data)};
 }

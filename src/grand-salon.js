@@ -1,3 +1,4 @@
+import {restoreCedarRafters} from './great-hall-skylight.mjs?v=glass-01';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
@@ -776,12 +777,12 @@ function addWallReliefs(scene,brass,wood,stone,texture) {
   }
 }
 
-function ceilingOrnament(scene,brass,wood) {
+function ceilingOrnament(scene,brass,wood,z0=-.5) {
   const med=new THREE.Mesh(new THREE.CylinderGeometry(3.35,3.55,.14,96),wood);
-  med.name='medalhão de cedro do teto';med.position.set(0,28.28,-.5);med.castShadow=true;scene.add(med);
+  med.name='medalhão de cedro do teto';med.position.set(0,28.28,z0);med.castShadow=true;scene.add(med);
   for(const r of [2.85,3.05,3.28]) {
     const ring=new THREE.Mesh(new THREE.TorusGeometry(r,.035,10,96),brass);
-    ring.rotation.x=Math.PI/2;ring.position.set(0,28.19,-.5);scene.add(ring);
+    ring.rotation.x=Math.PI/2;ring.position.set(0,28.19,z0);scene.add(ring);
   }
   const petalMaterial=new THREE.MeshStandardMaterial({color:0xc3a36b,metalness:.62,roughness:.34});
   for(let i=0;i<12;i++) {
@@ -789,12 +790,12 @@ function ceilingOrnament(scene,brass,wood) {
     const petal=new THREE.Mesh(new THREE.SphereGeometry(.48,24,16),petalMaterial);
     petal.name='pétala de lótus arredondada do medalhão do teto';
     petal.scale.set(.42,.12,.88);
-    petal.position.set(Math.cos(angle)*.4,28.08,Math.sin(angle)*.4-.5);
+    petal.position.set(Math.cos(angle)*.4,28.08,Math.sin(angle)*.4+z0);
     petal.rotation.y=-angle;scene.add(petal);
   }
   const core=new THREE.Mesh(new THREE.SphereGeometry(.34,32,20),petalMaterial);
   core.name='núcleo arredondado do medalhão de lótus';
-  core.scale.set(1,.22,1);core.position.set(0,28.08,-.5);scene.add(core);
+  core.scale.set(1,.22,1);core.position.set(0,28.08,z0);scene.add(core);
 }
 function createSofa(scene,x,z,rotation,upholstery,wood,brass) {
   const group=new THREE.Group();
@@ -1858,6 +1859,14 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
     slab.position.set(p.x,13.0,p.z);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
     groundSurfaces?.push(slab);
     platforms.push({minX:p.x-p.w/2+.08,maxX:p.x+p.w/2-.08,minZ:p.z-p.d/2+.08,maxZ:p.z+p.d/2-.08,height:13.175});
+  }
+  // Four actual corner joints complete the perimeter loop. Adjacent bevels
+  // formerly left gaps between inset walking supports despite touching in plan.
+  for(const x of [-17.6,17.6])for(const z of [-12,12]){
+    const join=new THREE.Mesh(new THREE.BoxGeometry(6.52,.31,.36),deckMat);
+    join.name='Junta maciça de calcário do terraço';join.position.set(x,13.011,z);
+    join.receiveShadow=true;scene.add(join);groundSurfaces?.push(join);
+    platforms.push({minX:x-3.15,maxX:x+3.15,minZ:z-.16,maxZ:z+.16,height:13.175});
   }
   // Reflective pool sits lower than the paving; a hidden perimeter collider preserves the coping.
   const poolBed=new THREE.Mesh(new RoundedBoxGeometry(4.65,.32,7.65,8,.08),
@@ -2924,7 +2933,14 @@ function* buildHall({
   yield 'hall-instruments-weapons';
   addWallReliefs(scene,brass,darkWood,stone,relief);
   yield 'hall-reliefs';
-  ceilingOrnament(scene,brass,darkWood);
+  if(walkableRoof){
+    restoreCedarRafters({THREE:T,root:scene});
+    const medallion=new T.Group();
+    medallion.name='Medalhão de lótus no forro de cedro, fora da abertura';
+    medallion.position.z=-7.23;
+    medallion.scale.set(.84,1,.84);
+    ceilingOrnament(medallion,brass,darkWood,0);scene.add(medallion);
+  }else ceilingOrnament(scene,brass,darkWood);
   addFireplaceSurround(scene,stone,brass,darkWood);
 
   // Sourced iconography enriches the existing physical props without duplicating them.

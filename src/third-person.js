@@ -14,7 +14,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let cameraDistance = window.innerHeight > window.innerWidth ? 3.35 : 3.2;
   window.addEventListener('resize', () => { cameraDistance = window.innerHeight > window.innerWidth ? 3.35 : 3.2; });
   let pointerLocked = false;
-  let controlsLocked = false;
+  let controlsLocked = false, castBraced=false;
   let firstCameraFrame = true;
   let fallbackSpeed = 0;
   let cameraCue = null;
@@ -348,7 +348,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }, { passive: true });
 
   function startJump() {
-    if (controlsLocked || airborne || supportFallSpeed > 0) return false;
+    if (controlsLocked || castBraced || airborne || supportFallSpeed > 0) return false;
     const p = getPosition();
     const ground = getWalkingSurface(p.x, p.z, p.y).height;
     if (p.y < ground) p.y = ground;
@@ -440,7 +440,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   });
 
   function inputDirection() {
-    if (controlsLocked) return { forward: 0, strafe: 0, magnitude: 0, moving: false };
+    if (controlsLocked||castBraced) return { forward: 0, strafe: 0, magnitude: 0, moving: false };
     let forward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0)
       - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - touch.moveY;
     let strafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0)
@@ -701,6 +701,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     teleport,
     placeAt,
     setLocked,
+    setCastBraced(on){
+      const next=Boolean(on);
+      if(next&&!castBraced){smoothVelocity.set(0,0,0);fallbackSpeed=0;}
+      castBraced=next;
+    },
     capturePointer,
     getPosition,
     sampleMovementStick() { return {forward:-touch.moveY,turn:touch.moveX}; },

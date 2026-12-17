@@ -1,3 +1,4 @@
+import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion,bladeAimQuaternion} from './carter-held-aim.mjs?v=staff-grip-20261217';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Inventário diegético do Carter: os objetos ficam no Duat até serem retirados.
@@ -576,6 +577,8 @@ export function createInventory({
       // A empunhadura de couro do GLB vai de 0,82 a 1,00 m acima do pé.
       // Alinhe o centro real do couro a WeaponR, sem reescalar o modelo.
       model.position.set(0, -0.91, 0);
+      const staffTip=new THREE.Object3D();staffTip.name='RuneStaffRealTip';
+      staffTip.position.y=STAFF_TIP_FROM_GRIP;approvedStaffItem.add(staffTip);
       model.traverse(node => {
         if (!node.isMesh) return;
         node.castShadow = true;
@@ -661,6 +664,45 @@ export function createInventory({
   // Source clip: the lead elbow extends sharply in frame 12, at 30 fps.
   const staffReleaseAt = 10 / 30;
   let pendingKhopesh=null,wardPresentation=false;
+  const desiredGrip=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
+  const palmPosition=new THREE.Vector3();
+  let lastKhopeshGrip=null;
+  function alignItem(item,pitch,blade=false,weight=1){
+    const axis=bodyAim(THREE,character.getForward(),pitch);
+    const facing=blade?bladeAimQuaternion(THREE,axis,desiredGrip):staffAimQuaternion(THREE,axis,desiredGrip);
+    socket.getWorldQuaternion(parentRotation).invert();
+    item.quaternion.copy(item.userData.restQuaternion).slerp(facing.premultiply(parentRotation),weight);
+    item.position.copy(item.userData.restPosition);
+    const palm=character.getCastPalmPosition('Right',palmPosition);
+    if(palm)item.position.lerp(socket.worldToLocal(palm),Math.min(1,weight*1.5));
+    item.updateWorldMatrix(true,true);
+  }
+  function usesStaff(mode){return activeItem==='staff'&&!transition&&!wardPresentation&&!staffWorldDropped&&
+    approvedStaffItem.userData.assetState==='loaded'&&staffChannels(mode);}
+  function presentHeldWeapon(){
+    if(transition||wardPresentation||staffWorldDropped)return;
+    if(activeItem==='staff'){
+      const casting=character.amaxMotionStatus;
+      if(casting&&usesStaff(casting.mode)){
+        const t=casting.elapsed,r=casting.release;
+        const weight=THREE.MathUtils.smoothstep(t,r*.23,r*.72)*(1-THREE.MathUtils.smoothstep(t,r+.16,r+.37));
+        alignItem(approvedStaffItem,STAFF_PITCH,false,weight);
+      }else if(pendingStaffThrow){
+        const w=THREE.MathUtils.smoothstep(character.activeActionElapsed,staffReleaseAt*.46,staffReleaseAt*.9);
+        alignItem(approvedStaffItem,STAFF_PITCH,false,w);
+      }else {
+        approvedStaffItem.quaternion.copy(approvedStaffItem.userData.restQuaternion);
+        approvedStaffItem.position.copy(approvedStaffItem.userData.restPosition);
+      }
+    }else if(activeItem==='khopesh'){
+      const item=approvedKhopeshItem;
+      if(pendingKhopesh&&lastKhopeshGrip){item.quaternion.copy(lastKhopeshGrip);return;}
+      if(!character.activeActionId&&!character.amaxMotionStatus){
+        alignItem(item,Math.PI/13,true,1);
+        lastKhopeshGrip=item.quaternion.clone();
+      }
+    }
+  }
   const meleeRelease=.44;
   const restRotation = socket.rotation.clone();
   const panel = document.getElementById('inventoryPanel');
@@ -713,6 +755,7 @@ export function createInventory({
     }
 
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
+    character.setHeldCombatItem?.(transition?null:activeItem);
     character.setSprintArmed?.(armed);
     [document.getElementById('inventoryUse'), document.getElementById('inventoryMobileUse')]
       .forEach((button) => {
@@ -754,7 +797,7 @@ export function createInventory({
   }
 
   const equip = (name) => {
-    if (!items.has(name)||wardPresentation||pendingKhopesh||pendingStaffThrow) return;
+    if (!items.has(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus) return;
     if (name === 'staff') {
       if (staffWorldDropped) return;
       if (approvedStaffItem.userData.assetState !== 'loaded') {
@@ -779,7 +822,7 @@ export function createInventory({
   };
 
   const unequip = () => {
-    if(wardPresentation||pendingKhopesh||pendingStaffThrow)return;
+    if(wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus)return;
     queuedItem = null;
     beginStore();
   };
@@ -836,6 +879,17 @@ export function createInventory({
 
   return {
     toggle, equip, unequip, use,
+    get isStaffBraced(){const pose=character.amaxMotionStatus;return Boolean(pose&&usesStaff(pose.mode)&&pose.elapsed<pose.release+.18);},
+    usesStaffChannel:usesStaff,
+    getStaffMuzzle(mode){
+      if(!usesStaff(mode)||!character.amaxMotionStatus)return null;
+      presentHeldWeapon();
+      const tip=approvedStaffItem.getObjectByName('RuneStaffRealTip');
+      if(!tip)return null;
+      const origin=tip.getWorldPosition(new THREE.Vector3());
+      const grip=approvedStaffItem.getWorldPosition(new THREE.Vector3());
+      return {origin,direction:origin.clone().sub(grip).normalize(),staff:true};
+    },
     setWardPresentation(on){wardPresentation=Boolean(on);socket.visible=!wardPresentation;},
     get committedAttack(){return Boolean(pendingKhopesh||pendingStaffThrow);},
     canWordSummon:()=>!staffWorldDropped&&!transition&&activeItem!=='staff'&&approvedStaffItem.userData.assetState==='loaded',
@@ -843,6 +897,7 @@ export function createInventory({
       if (activeItem !== 'staff' || transition || staffWorldDropped) return null;
       const item = items.get('staff');
       if (!item) return null;
+      alignItem(item,STAFF_PITCH);
       item.updateWorldMatrix(true, false);
       scene.attach(item);
       item.visible = true;
@@ -953,7 +1008,7 @@ export function createInventory({
 
       // The hand bone alone carries the blade. A second socket swing made
       // the blade rotate out of the palm at the hit marker.
-      if(!transition)socket.rotation.copy(restRotation);
+      if(!transition){socket.rotation.copy(restRotation);presentHeldWeapon();}
     },
     get equipped() {
       return activeItem === 'staff' || activeItem === 'khopesh' ? activeItem : null;

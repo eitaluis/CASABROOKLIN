@@ -1,3 +1,4 @@
+import {installGreatHallSkylight} from './great-hall-skylight.mjs?v=glass-01';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
  const groundSurfaces=[];
@@ -144,7 +145,7 @@ box('lintel monumental do portal',[0,19.0,11.0],[4.2,.85,.85],stone,false);
 box('fachada posterior da mansão',[0,houseY,-12.0],[32,houseH,.85],stone,true);
 box('lateral oeste da mansão',[-15.6,houseY,-.5],[.85,houseH,23],stone,true);
 for(const z of [-8.2,8.2])box('lateral leste da mansão',[15.6,houseY,z],[.85,houseH,6.6],stone,true);box('lintel da passagem para ala',[15.6,20.65,-.5],[.85,.55,6.0],stone,true);
-box('telhado da mansão',[0,30.45,-.5],[33,.8,24],cedarMat,false);
+if(!walkableRoof)box('telhado da mansão',[0,30.45,-.5],[33,.8,24],cedarMat,false);
 for(let floor=0;floor<5;floor++){
  const yy=13.9+floor*3.35;
  for(let x=-11.7;x<=11.8;x+=5.85){
@@ -276,7 +277,7 @@ const hallFloor=box('piso do Grande Salão',[0,hallFloorY,-.5],[29,.45,20],new T
 for(let z of [-10.2,9.2])box('parede interna do salão',[0,20.6,z],[29,15.5,.55],stone,false);
 for(let x of [-14.2,14.2])box('parede lateral do salão',[x,20.6,-.5],[.55,15.5,20],stone,false);
 for(let i=0;i<4;i++)box('viga de cedro do teto',[0,28.25,-8.4+i*5.2],[28,.35,.36],cedarMat,false);
-box('forro de cedro',[0,28.55,-.5],[28.5,.38,20],cedarMat,false);
+if(!walkableRoof)box('forro de cedro',[0,28.55,-.5],[28.5,.38,20],cedarMat,false);
 for(let x of [-8.8,8.8])for(let z of [-6.7,6.3])addColumn(x,z,13.2,14.9,true);
 for(let level=0;level<3;level++){const y=16.6+level*3.75;for(let side of [-1,1]){
  box('sacada de calcário',[side*10.5,y,-.5],[5.8,.55,18],stone,false);
@@ -378,7 +379,12 @@ for(const child of scene.children.slice(interiorBuildStart)){
   magicalInteriorGroup.add(child);
 }
 scene.add(magicalInteriorGroup);
+const skylightTop = new THREE.Group();
+skylightTop.name='Claraboia central da Casa Brooklin';skylightTop.visible=false;
+scene.add(skylightTop);
+if(walkableRoof)installGreatHallSkylight({THREE,roof:mansionRevealGroup,soffit:magicalInteriorGroup,top:skylightTop,cedar:cedarMat,
+  steel:new THREE.MeshStandardMaterial({color:0x5b676b,metalness:.55,roughness:.55})});
 magicalInteriorGroup.visible=false;
 
-return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
+return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,skylightTop,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
 }

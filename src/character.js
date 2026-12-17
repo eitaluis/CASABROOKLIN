@@ -1,4 +1,4 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=carter-forward-combat-01';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=staff-grip-clearance-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -80,6 +80,8 @@ const CARTER_COMBAT_ANIMATIONS = [
 // Link compartilhado do Carter aprovado no Ara 3D Gen.
 // A malha humana, o rosto, o cabelo e as proporções permanecem preservados.
 const CARTER_SHARE_URL = 'https://ara3dgen.com/app/#c=XVDLboQwDPyVyr2iClbs87ZdqZce-wHImwaIgBg5jlZoxb_XoVTt9pDIM9aMx76Dx8HCCS7IYvnpHb2FDLBRLn_ZbMtyV24O232x_BkMMZh-6ZUZ3KxrWlnByDQSiyMfErNVk5qdQQ-nQuvgUpVnYDCaXxQ6pwVMFH1TrYJqQB2RgZ2sWsGV6eYVtuhYYWh1Sl6sxIV6SuxzsS82-ZuyFKV2Ggo8LasIjQqidzXxUIXWsSh7JREakl10UglTDJaDNhrkwXr5kKlP0-__lEqMKHqplDpQ7z5VY35C6I3OxwvMuteD7aNKW843f3Wv5fG8O8CchC0tWwdvsfuOZJB5SodA0436YP4C';
+// Same Ara body and rig, approved rolled-cuff garment and dark work trousers.
+const CARTER_FIELD_OUTFIT_URL = 'https://ara3dgen.com/app/#c=XZDBboMwDIZfZfKuaAoBStsbQ91lxz0AclkKERBHIYihqu8-B7Va2QHk_0P-bHwFg4OCI5TovHIvn2gURIANM_EmszTdpXKf5fH6jmCYxrpfv6URzEo3rb8H68iS85rMGEjGkovTNRo4xlyPOlQighqn-i-NneYCFppMU90bqgH7sIRaFKvg7Gg2HFvUjuPY8hQR30FJPQX6GuexFB9MafIXzUuBofVXPFkO1umRTBVCBGfyngamNbqGKovGj4wbdIMy_ssvfRh8fW4KCT1fKGw7k-tmhY576sf8MinyvXgQGVBRHEQu4BZt5mxMXYudftYk70mWbDWJkAeZBA39XMh9_1MYtBafFbtTWia7raKQeXyCGzv4fOtVH651ObeEO2PdWX7g9gs';
 
 const CORE_ANIMATIONS = [
   'idle',
@@ -123,20 +125,24 @@ export async function createCharacter({
   characterSource = CARTER_SHARE_URL,
   characterName = 'Carter Kane',
   attachCarterAccessories = true,
+  extraMotionPacks = [],
+  extraMotionIds = [],
   onModeChange = () => {},
   onActionChange = () => {}
 }) {
   const loading = document.getElementById('loading');
   const [injuryPack,falconPosePack,wardBashPack,incantations] = characterSource === CARTER_SHARE_URL
     ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations()]) : [null,null,null,null];
-  const hero = await createAraCharacter(characterSource, {
+  const isCarter = characterSource === CARTER_SHARE_URL;
+  const hero = await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations].filter(Boolean),
+    packs: [wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations,...extraMotionPacks].filter(Boolean),
     animations: [...new Set([
       ...CORE_ANIMATIONS,
+      ...extraMotionIds,
       ...AVAILABLE_CINEMATIC_ANIMATIONS,
       ...Object.values(CARTER_MOVE_CLIPS),
       ...(wardBashPack?[WARD_BASH_ID]:[]),
@@ -154,6 +160,10 @@ export async function createCharacter({
     }
   });
 
+  if (isCarter) {
+    // The built-in cuff mesh comes bundled with a DOC stencil; keep the garment, never the print.
+    hero.scene.traverse(mesh => { if (mesh.isMesh && !Array.isArray(mesh.material) && /^DOC print$/i.test(mesh.material?.name || "")) mesh.visible = false; });
+  }
   const mixer = new THREE.AnimationMixer(hero.scene);
   const limpClip = injuryPack ? hero.clip(CARTER_INJURY_WALK) : null;
   let injured = false;
@@ -606,7 +616,33 @@ export async function createCharacter({
 
   // Sample only the approved Ara-compatible Spell Start right arm. Keep the
   // normal locomotion mixer running; no hips, root or leg tracks can get in.
-  const amaxMotion=createCarterSpellMotion({THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
+  let heldCombatItem=null;
+  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
+  const handGripBone=handBone('Right'),gripFore=findRigBone(['RightForeArm','mixamorigRightForeArm']);
+  const gripArm=findRigBone(['RightArm','mixamorigRightArm']);
+  let khopeshIdlePose=[];
+  function clearKhopeshPose(){
+    for(const [bone,q] of khopeshIdlePose)bone.quaternion.copy(q);
+    khopeshIdlePose=[];
+  }
+  function setKhopeshIdleGrip(speed){
+    if(heldCombatItem!=='khopesh'||currentAction||jumping||sitting||protectionPoseActive||amaxMotion.active||!gripArm||!gripFore||!handGripBone)return;
+    const weight=1-THREE.MathUtils.smoothstep(speed,.35,1.85);if(weight<.02)return;
+    const forward=new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+    const up=new THREE.Vector3(0,1,0);
+    const right=forward.clone().cross(up);
+    const aim=(bone,end,target)=>{
+      if(!bone.parent)return;
+      const from=end.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
+      if(from.lengthSq()<.9)return;
+      khopeshIdlePose.push([bone,bone.quaternion.clone()]);
+      const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+      const q=parent.clone().invert().multiply(new THREE.Quaternion().setFromUnitVectors(from,target.normalize())).multiply(parent).multiply(bone.quaternion);
+      bone.quaternion.slerp(q,weight);bone.updateWorldMatrix(false,true);
+    };
+    aim(gripArm,gripFore,forward.clone().multiplyScalar(.31).addScaledVector(up,-.92).addScaledVector(right,.105));
+    aim(gripFore,handGripBone,forward.clone().addScaledVector(up,.36).addScaledVector(right,-.20));
+  }
   const wardClip=hero.clip('carter-falcon/spell_start');
   let wardElapsed=0;
   let protectionPoseWeight=0;
@@ -934,6 +970,7 @@ export async function createCharacter({
     land,
     attack,
     setSprintArmed,
+    setHeldCombatItem(item){heldCombatItem=item;},
     get isSprintArmed() { return sprintArmed; },
     playAction,
     playProtectionBash(){
@@ -1034,7 +1071,7 @@ export async function createCharacter({
     accessoryAttachment: accessories?.attachment || 'none',
     updateFallback(dt, speed) {
       if (disposed) return;
-      amaxMotion.restore();
+      amaxMotion.restore();clearKhopeshPose();
       movementSpeed = speed;
       // Reactions and gestures have a short authored grace period, then movement
       // can cancel them so repeated incoming hits never lock the locomotion.
@@ -1062,6 +1099,7 @@ export async function createCharacter({
       if (castingHandPose) applyCastingHandPose();
       updateProtectionArm();
       if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt);
+      setKhopeshIdleGrip(speed);
       accessories?.update(dt, movementSpeed);
     },
     resetFallback() {

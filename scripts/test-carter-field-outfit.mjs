@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {inflateRawSync} from 'node:zlib';
+const source=readFileSync(new URL('../src/character.js',import.meta.url),'utf8');
+const share=name=>JSON.parse(inflateRawSync(Buffer.from(source.match(new RegExp("const "+name+" = '[^#]+#c=([a-zA-Z0-9_-]+)'"))[1],'base64url')).toString());
+const {top,bottom,shoes,garmentStyles,...identity}=share('CARTER_FIELD_OUTFIT_URL');
+const {top:a,bottom:b,shoes:c,garmentStyles:d,...originalIdentity}=share('CARTER_SHARE_URL');
+assert.deepEqual(identity,originalIdentity);
+assert.deepEqual([top,bottom,shoes],['prison_top','cargo_pants','oxfords']);
+assert.equal(garmentStyles[top].color,'#C3A780');
+assert.equal(garmentStyles[bottom].color,'#3B3530');
+assert.equal(garmentStyles[shoes].color,'#6E4C36');
+assert.match(source,/createAraCharacter\(isCarter \? CARTER_FIELD_OUTFIT_URL : characterSource/);
+assert.match(source,/DOC print/);
+console.log('Carter approved wardrobe: material trims and cuff geometry mode only, all human parameters unchanged.');

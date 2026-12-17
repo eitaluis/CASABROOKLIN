@@ -1,4 +1,4 @@
-import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=brooklyn-score-ember-khufu-20261217x';
+import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=khufu-field-audio-20261217';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 // Keep the score below the user's persistent slider without touching its balance across zones.

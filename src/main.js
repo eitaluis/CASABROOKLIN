@@ -6,7 +6,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-lmun-wrap-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-amax-hold-lmun-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -44,7 +44,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=brooklyn-lmun-wrap-20261217';
+import { createCharacter } from './character.js?v=brooklyn-amax-hold-lmun-20261217';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1448,7 +1448,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=resident-duels-ripple-veil-20261217').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=brooklyn-amax-hold-lmun-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,residents:housePopulation,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

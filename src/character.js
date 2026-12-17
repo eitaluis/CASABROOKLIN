@@ -1,4 +1,4 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-lmun-wrap-20261217';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-amax-hold-lmun-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';

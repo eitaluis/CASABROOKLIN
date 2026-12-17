@@ -99,14 +99,14 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     };
     aim(arm,fore,upper);aim(fore,hand,lower);aim(hand,knuckle,forward);
   }
-  // In Carter's retarget the donor left palm points outward on the first
-  // recovery frame. Ease only the left upper-arm yaw across that release beat.
+  // In Carter's retarget the donor palm sweeps left while held out. Keep
+  // the arm in the forward lane through the complete launch and lowering.
   // Rotating around world-up keeps release height, elbow shape and hand curl.
   function centerLeftRelease(sample){
     if(!centerAmaxRelease||!bodyOrigin||!bodyForward)return;
     const rel=AMAX_DONOR.release;
-    const weight=smooth((sample-rel+.13)/.13)*(1-smooth((sample-rel)/.18));
-    if(weight<=0)return;
+    const envelope=smooth((sample-.145)/.175)*(1-smooth((sample-rel-.71)/.14));
+    if(envelope<=0)return;
     const arm=findBone('LeftArm'),hand=findBone('LeftHand'),knuckle=findBone('LeftHandIndex1');
     if(!arm?.parent||!hand)return;
     const origin=bodyOrigin(),ahead=bodyForward().setY(0).normalize();
@@ -116,10 +116,16 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const palm=hand.getWorldPosition(new THREE.Vector3());
     if(knuckle)palm.lerp(knuckle.getWorldPosition(new THREE.Vector3()),.72);
     const local=palm.clone().sub(pivot),x=local.dot(side),z=local.dot(ahead);
-    const offset=palm.clone().sub(origin).dot(side),pivotX=pivot.clone().sub(origin).dot(side);
-    if(Math.abs(offset)<.06||z<=.04)return;
-    const target=Math.sign(offset)*.06;
-    const theta=THREE.MathUtils.clamp(Math.asin(THREE.MathUtils.clamp((target-pivotX)/Math.hypot(x,z),-.98,.98))-Math.atan2(x,z),-.98,.98);
+    const radial=Math.hypot(x,z);
+    if(radial<.03)return;
+    const pivotX=pivot.clone().sub(origin).dot(side);
+    // Release the constraint only once the hand has lowered. Holding a
+    // stable left-of-sternum lane avoids crossing the torso in recovery.
+    const weight=envelope*smooth((palm.y-origin.y-.76)/.20);
+    const target=-.055;
+    const desired=Math.asin(THREE.MathUtils.clamp((target-pivotX)/radial,-.98,.98));
+    const raw=desired-Math.atan2(x,z);
+    const theta=THREE.MathUtils.clamp(Math.atan2(Math.sin(raw),Math.cos(raw)),-1.34,1.34);
     const parent=arm.parent.getWorldQuaternion(new THREE.Quaternion());
     const yaw=new THREE.Quaternion().setFromAxisAngle(up,-theta*weight);
     if(!applied.some(([b])=>b===arm))applied.push([arm,arm.quaternion.clone()]);

@@ -1,5 +1,5 @@
 import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=resident-duel-01';
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-amax-hold-lmun-20261217';
 import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
 import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-impact-ripple-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';

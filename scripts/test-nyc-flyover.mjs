@@ -1,0 +1,78 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {readFileSync} from 'node:fs';
+import {createCarterFalconFlight} from '../src/carter-falcon-flight.mjs';
+import {createFreakCarriage} from '../src/freak-carriage.js';
+import {MOORING,WALKING_EXIT,FREAK_TOW_ALTITUDE,sweepRiverAssembly,riverReturnWaypoints,reachedWaypoint,atRiverDock,RIVER_ROUTE} from '../src/freak-river-course.js';
+import {prepareManhattanFlightSector,manhattanFlightMapPoint} from '../src/manhattan-flight-sector.mjs';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,createNYCFlyover,clearNYCFalcon,clampNYCCamera} from '../src/nyc-flyover.mjs';
+const THREE=await import(pathToFileURL(process.argv[2]).href);
+const src=new URL('../src/waterfront-environment.js',import.meta.url);
+const sky=new URL('../src/east-river-sky.js',import.meta.url).href;
+const body=readFileSync(src,'utf8').replace(/import \{ GLTFLoader \}[^\n]+/,'class GLTFLoader { load() {} }')
+ .replace(/\.\/east-river-sky\.js\?v=[^']+/,sky).replace(/import.meta.url/g,JSON.stringify(src.href));
+const {buildWaterfrontEnvironment}=await import('data:text/javascript;base64,'+Buffer.from(body).toString('base64'));
+assert(NYC_COLLISIONS.boxes.length>=100);
+const height=66,maxRoof=Math.max(...NYC_COLLISIONS.boxes.filter(b=>b.minZ<86&&b.maxZ>13).map(b=>b.maxY));
+assert(maxRoof<height-1.2,'both hull and tow clear measured roofs in corridor');
+for(const isTouchDevice of [false,true]){
+ const scene=new THREE.Scene();
+ const bridgeGroup=new THREE.Group(),deck=new THREE.Mesh(new THREE.BoxGeometry(570,1.3,25));
+ deck.position.set(306,40.55,28);bridgeGroup.position.z=112;bridgeGroup.add(deck);scene.add(bridgeGroup);
+ const waterfront=buildWaterfrontEnvironment({THREE,scene,isTouchDevice,realNYC:true});
+ const sector=prepareManhattanFlightSector({THREE,waterfront,bridgeGroup,flightBounds:NYC_LIMITS});
+ assert(sector,'same built-in shore/bridge geometry must support the selected tile');
+ const city=createNYCFlyover({THREE,waterfront,isTouchDevice});
+ city.update({x:28,y:1,z:42});
+ const distant=city.stats();
+ assert(distant.visibleFar>0&&distant.visibleNear===0);
+ city.update({x:760,y:52,z:51});
+ assert(city.stats().visibleNear>0&&city.stats().visibleNear+city.stats().visibleFar===city.stats().tiles);
+ city.update({x:760,y:52,z:51},false);
+ assert.equal(city.root.visible,false);
+ const wall=NYC_COLLISIONS.boxes.find(b=>b.id==='1083401'),zc=(wall.minZ+wall.maxZ)/2;
+ const collisionA={x:wall.minX-3,y:12,z:zc},collisionB={x:wall.maxX+3,y:12,z:zc};
+ assert(NYC_COLLISIONS.query({...wall}).includes(wall));
+ assert(!clearNYCFalcon(collisionA,collisionB,sector.solids),'no crossing real building even when render group hidden');
+ assert(clearNYCFalcon({...collisionA,y:height},{...collisionB,y:height},sector.solids));
+ const camera=new THREE.PerspectiveCamera();camera.position.set(collisionA.x,12,zc);
+ assert(clampNYCCamera(camera,{x:collisionB.x,y:10,z:zc}));
+ assert(camera.position.x>wall.maxX);
+ assert.equal(clampNYCCamera(camera,{x:collisionB.x,y:10,z:zc}),false);
+
+ const c=createFreakCarriage({isReady:()=>true,canBoard:()=>true,canExit:()=>true,
+  canDock:({hull,yaw})=>atRiverDock(hull,yaw),freakAltitude:FREAK_TOW_ALTITUDE,
+  sweep:(a,b)=>sweepRiverAssembly(a,b,sector.solids,NYC_LIMITS,NYC_COLLISIONS.query)});
+ assert(c.board({hull:MOORING,rider:WALKING_EXIT,yaw:MOORING.yaw,grounded:true,zone:'dock',bounds:NYC_LIMITS}));
+ assert(c.takeoff());
+ function stepUntil(input,done,max=20000,core=c){
+  for(let i=0;i<max;i++){core.update(1/60,input);if(done(core.snapshot()))return core.snapshot();}
+  assert.fail(JSON.stringify({input,s:core.snapshot()}));
+ }
+ stepUntil({},s=>s.phase==='flight');
+ for(const waypoint of RIVER_ROUTE.slice(0,3))stepUntil({waypoint},s=>reachedWaypoint(s.pose,waypoint));
+ let waypoint={x:300,y:height,z:50,yaw:-Math.PI/2};
+ stepUntil({waypoint},s=>reachedWaypoint(s.pose,waypoint));
+ const view=stepUntil({manual:true,cameraRelative:true,forward:1,cameraYaw:-Math.PI/2,cameraPitch:0},s=>s.pose.hull.x>945);
+ assert(manhattanFlightMapPoint(view.pose.hull,NYC_LIMITS).x>253);
+ assert(!c.land({x:950,y:0,z:50}));
+ for(const waypoint of riverReturnWaypoints(view.pose,NYC_LIMITS))stepUntil({waypoint},s=>reachedWaypoint(s.pose,waypoint));
+ assert(c.land(MOORING,MOORING.yaw));stepUntil({},s=>s.phase==='boarded');assert(c.leave(WALKING_EXIT));
+ console.log(isTouchDevice?'Touch geometry':'Desktop geometry', city.stats().buildings,city.stats().tiles,
+   'building LOS, real carriage play path to x>945 and safe original dry landing passed');
+
+ const f=createCarterFalconFlight({isReady:()=>true,sweptClear:(a,b)=>clearNYCFalcon(a,b,sector.solids),
+  safeLanding:(p,z)=>z==='dock'&&p.x<28&&p.x>=-26&&p.y===0&&p.z>=20&&p.z<=55});
+ assert(f.toggle({grounded:true,position:{x:0,y:0,z:42},zone:'dock',yaw:-Math.PI/2,volume:NYC_FALCON_LIMITS}));
+ stepUntil({},s=>s.phase==='flight',200,f);
+ const fwd={forward:1,cameraYaw:-Math.PI/2,cameraPitch:.78};
+ stepUntil(fwd,s=>s.position.y>=height+.2,8000,f);
+ stepUntil({...fwd,cameraPitch:0},s=>s.position.x>950,20000,f);
+ assert(!f.toggle({landingPoint:{x:950,y:0,z:42}}));
+ const back={forward:1,cameraYaw:Math.PI/2};
+ stepUntil(back,s=>s.position.x<24,20000,f);
+ const down=stepUntil({...back,cameraPitch:-.78},s=>s.position.y<2,4000,f).position;
+ assert(f.toggle({landingPoint:{x:Math.max(-26,down.x),y:0,z:down.z}}));
+ stepUntil({},s=>s.phase==='human',1000,f);
+ console.log('Falcon: takeoff, manual NYC crossing and return, dry quay landing passed');
+}

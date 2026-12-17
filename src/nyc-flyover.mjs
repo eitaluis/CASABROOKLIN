@@ -1,0 +1,167 @@
+import {NYC_BUILDINGS} from './nyc-footprints-data.mjs?v=nyc-oti-flyover-1';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
+
+const freeze=Object.freeze;
+const QUAY=589.6;
+const TILE=72;
+const BASE=-.047;
+export const NYC_DISTRICT=freeze({minX:591.2,maxX:1090,minZ:-148,maxZ:267});
+export const NYC_LIMITS=freeze({
+  x:freeze([31.8,1084]),y:freeze([-.58,EXTERIOR_FLIGHT.carriageManhattan]),
+  z:freeze([17,83]),assemblyCeiling:EXTERIOR_FLIGHT.carriageManhattan+EXTERIOR_FLIGHT.assemblyHeadroom,
+  manhattan:true,realNYC:true,eastCruiseReference:1030
+});
+export const NYC_FALCON_LIMITS=freeze({
+  minX:-27,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:EXTERIOR_FLIGHT.carriageManhattan,
+  minZ:NYC_LIMITS.z[0],maxZ:NYC_LIMITS.z[1]
+});
+const padding=.25;
+const boundsFor=([id,roof,rings])=>{
+  const ring=rings[0],x=ring.map(p=>p[0]),z=ring.map(p=>p[1]);
+  return freeze({id,minX:Math.min(...x)-padding,maxX:Math.max(...x)+padding,minY:BASE-.04,
+    maxY:roof+padding,minZ:Math.min(...z)-padding,maxZ:Math.max(...z)+padding});
+};
+export function makeNYCCollision(){
+  const boxes=freeze(NYC_BUILDINGS.map(boundsFor)), buckets=new Map();
+  const tile=x=>Math.floor(x/TILE);
+  const visit=(r,fn)=>{
+    for(let x=tile(r.minX);x<=tile(r.maxX);x++)
+      for(let z=tile(r.minZ);z<=tile(r.maxZ);z++)fn(x+':'+z);
+  };
+  for(const b of boxes)visit(b,k=>{if(!buckets.has(k))buckets.set(k,[]);buckets.get(k).push(b);});
+  return freeze({boxes,query(region){
+    const near=new Set();
+    visit(region,k=>{for(const b of buckets.get(k)??[])near.add(b);});
+    return [...near];
+  }});
+}
+export const NYC_COLLISIONS=makeNYCCollision();
+const intersects=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minY<b.maxY&&a.maxY>b.minY&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
+export function clearNYCFalcon(a,b,existing=[],r=.43){
+  const v=NYC_FALCON_LIMITS;
+  if(b.x<v.minX||b.x>v.maxX||b.z<v.minZ||b.z>v.maxZ||b.y<v.minY||b.y>v.maxY)return false;
+  const sweep={minX:Math.min(a.x,b.x)-r,maxX:Math.max(a.x,b.x)+r,minY:Math.min(a.y,b.y)+.12,
+    maxY:Math.max(a.y,b.y)+.64,minZ:Math.min(a.z,b.z)-r,maxZ:Math.max(a.z,b.z)+r};
+  if(sweep.maxX>30.05&&sweep.minY<2.75)return false;
+  if(sweep.maxX>QUAY-1.7&&sweep.minY<3.8)return false;
+  return !existing.some(c=>intersects(sweep,c))&&!NYC_COLLISIONS.query(sweep).some(c=>intersects(sweep,c));
+}
+export const withinRealNYCCrop=(x,z)=>x>=NYC_DISTRICT.minX&&x<=NYC_DISTRICT.maxX&&z>=NYC_DISTRICT.minZ&&z<=NYC_DISTRICT.maxZ;
+
+// Each 72m block uses one batch per visible LOD. Collision is compiled
+// separately and remains valid when a tile is back-facing, far, or hidden.
+export function createNYCFlyover({THREE, waterfront, isTouchDevice=false}){
+  const root=new THREE.Group();root.name='Lower East Side · NYC OTI';
+  waterfront.add(root);
+  const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});
+  // Only footprints and roof heights are municipal. This inexpensive, stylized
+  // facade treatment gives windows/floor lines without asserting exact fenestration.
+  mat.onBeforeCompile=shader=>{
+    shader.vertexShader='varying vec3 vNycWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>',
+      '#include <begin_vertex>\nvNycWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
+    shader.fragmentShader='varying vec3 vNycWorld;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+      vec3 axis=normalize(cross(dFdx(vNycWorld),dFdy(vNycWorld)));
+      if(abs(axis.y)<.35){
+        vec2 plan=vec2(vNycWorld.x,vNycWorld.z);
+        float span=dot(plan,normalize(vec2(-axis.z,axis.x)));
+        float facadeDist=length(vNycWorld-cameraPosition);
+        float detail=1.0-smoothstep(125.0,235.0,facadeDist);
+        vec2 uv=vec2(span/2.70,vNycWorld.y/3.38);
+        vec2 edge=abs(fract(uv)-vec2(.5));
+        float opening=(1.0-smoothstep(.26,.35,edge.x))*(1.0-smoothstep(.24,.34,edge.y));
+        float ledge=smoothstep(.438,.473,edge.y)*(1.0-smoothstep(.473,.498,edge.y));
+        float rowTone=.93+.07*sin(floor(uv.y)*4.1);
+        vec3 glass=vec3(.064,.115,.133)*rowTone;
+        diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.0,.84,detail*ledge),glass,opening*detail*.66);
+      }`);
+  };
+  const roofColors=[0x586467,0x6b6d64,0x79776f,0x9b8d7d,0x576568];
+  const facadeColors=[0xa49380,0x847a6d,0x916f5e,0xb39a81,0x768a8e,0x8ca4a6];
+  const cells=new Map();
+  function paint(o,points,color,normal){
+    for(const p of points){
+      o.pos.push(...p);o.col.push(color.r,color.g,color.b);o.norm.push(...normal);
+    }
+  }
+  function rows(item,bounds,out,lod){
+    const [id,h,input]=item;
+    const [x0,x1,z0,z1]=[bounds.minX+.25,bounds.maxX-.25,bounds.minZ+.25,bounds.maxZ-.25];
+    const rings=lod?[[[x0,z0],[x0,z1],[x1,z1],[x1,z0]]]:input;
+    const shell=rings[0],wallCW=shell.reduce((sum,p,j)=>{const q=shell[(j+1)%shell.length];return sum+p[0]*q[1]-q[0]*p[1];},0)<0,loops=rings.map(r=>r.map(p=>new THREE.Vector2(p[0],p[1])));
+    const points=loops.flat(), [outer,...holes]=loops;
+    const index=Number(id)%facadeColors.length;
+    const wall=new THREE.Color(facadeColors[index]),roof=new THREE.Color(roofColors[(index+Math.floor(h))%roofColors.length]);
+    const choose=(p,y)=>[p.x,y,p.y];
+    for(const tri of THREE.ShapeUtils.triangulateShape(outer.slice(),holes.map(a=>a.slice()))){
+      let [a,b,c]=tri.map(k=>points[k]);
+      if((b.x-a.x)*(c.y-a.y)>(b.y-a.y)*(c.x-a.x))[b,c]=[c,b];
+      paint(out,[choose(a,h),choose(b,h),choose(c,h)],roof,[0,1,0]);
+    }
+    for(const ring of rings){
+      const cw=wallCW;
+      for(let j=0;j<ring.length;j++){
+        const [x,z]=ring[j],[u,v]=ring[(j+1)%ring.length],dx=u-x,dz=v-z;
+        const len=Math.hypot(dx,dz);if(len<.03)continue;
+        const dir=cw?-1:1,n=[dir*dz/len,0,-dir*dx/len];
+        const a=[x,BASE,z],b=[u,BASE,v],c=[u,h,v],d=[x,h,z];
+        paint(out,cw?[a,b,c,a,c,d]:[a,c,b,a,d,c],wall,n);
+      }
+    }
+  }
+  function mesh(rows,name,center){
+    const g=new THREE.BufferGeometry();
+    for(const [k,arr] of [['position',rows.pos],['normal',rows.norm],['color',rows.col]])g.setAttribute(k,new THREE.Float32BufferAttribute(arr,3));
+    g.translate(-center[0],0,-center[1]);g.computeBoundingSphere();
+    const m=new THREE.Mesh(g,mat);m.position.set(center[0],0,center[1]);m.name=name;
+    m.renderOrder=0;m.receiveShadow=true;root.add(m);return m;
+  }
+  for(let i=0;i<NYC_BUILDINGS.length;i++){
+    const b=NYC_COLLISIONS.boxes[i],x=Math.floor((b.minX+b.maxX)/2/TILE),z=Math.floor((b.minZ+b.maxZ)/2/TILE),key=x+':'+z;
+    if(!cells.has(key))cells.set(key,{key,center:[(x+.5)*TILE,(z+.5)*TILE],near:{pos:[],col:[],norm:[]},far:{pos:[],col:[],norm:[]}});
+    const c=cells.get(key),item=NYC_BUILDINGS[i];
+    rows(item,b,c.near,false);rows(item,b,c.far,true);
+  }
+  for(const c of cells.values()){
+    c.meshNear=mesh(c.near,'NYC · detalhe '+c.key,c.center);
+    c.meshFar=mesh(c.far,'NYC · silhueta '+c.key,c.center);
+    c.near=c.far=null;
+  }
+  const close=isTouchDevice?137:200;
+  const update=(camera,enabled=true)=>{
+    root.visible=enabled;
+    if(!enabled)return;
+    for(const c of cells.values()){
+      const d=Math.hypot(camera.x-c.center[0],camera.z-c.center[1],camera.y*.28);
+      c.meshNear.visible=d<close;
+      c.meshFar.visible=d>=close&&d<1150;
+    }
+  };
+  return {root,update,stats:()=>({buildings:NYC_BUILDINGS.length,tiles:cells.size,
+    visibleNear:[...cells.values()].filter(c=>c.meshNear.visible).length,
+    visibleFar:[...cells.values()].filter(c=>c.meshFar.visible).length})};
+}
+
+// Block the short camera sight line as well as the aircraft so an outside face
+// cannot occlude the whole view when turning beside a building.
+export function clampNYCCamera(camera,target){
+  const eye=camera.position,r=.18,start={...target,y:target.y+1.44};
+  const ray={minX:Math.min(start.x,eye.x)-r,maxX:Math.max(start.x,eye.x)+r,
+    minZ:Math.min(start.z,eye.z)-r,maxZ:Math.max(start.z,eye.z)+r};
+  let best=1;
+  for(const b of NYC_COLLISIONS.query(ray)){
+    let entry=0,leave=1;
+    for(const axis of ['x','y','z']){
+      const k=axis.toUpperCase(),d=eye[axis]-start[axis],lo=b['min'+k]-r,hi=b['max'+k]+r;
+      if(Math.abs(d)<1e-7){if(start[axis]<lo||start[axis]>hi){entry=2;break;}continue;}
+      const t1=(lo-start[axis])/d,t2=(hi-start[axis])/d;
+      entry=Math.max(entry,Math.min(t1,t2));leave=Math.min(leave,Math.max(t1,t2));
+    }
+    if(entry>0&&entry<=leave&&entry<best)best=entry;
+  }
+  if(best===1)return false;
+  // 0.4m separation avoids chatter against a face without moving the vehicle.
+  const fraction=Math.max(0,best-.40/Math.hypot(eye.x-start.x,eye.y-start.y,eye.z-start.z));
+  eye.set(start.x+(eye.x-start.x)*fraction,start.y+(eye.y-start.y)*fraction,start.z+(eye.z-start.z)*fraction);
+  camera.lookAt(start.x,start.y,start.z);
+  return true;
+}

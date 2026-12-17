@@ -1,7 +1,7 @@
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=manhattan-district-20261211a';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=manhattan-district-20261211a';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=exterior-flight-altitude-20261217';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=nyc-oti-flyover-1';
 
-export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[]}) {
+export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null}) {
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
   let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0;
@@ -28,7 +28,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     canReachExistingSeat(rider,assembly,zone) {
       return zone==='dock'&&onBoardingBank(rider)&&canClaimCarter();
     },
-    sweepHullFreakAndTow: (from,to)=>sweepRiverAssembly(from,to,flightObstacles,riverBounds),
+    sweepHullFreakAndTow: (from,to)=>sweepRiverAssembly(from,to,flightObstacles,riverBounds,spatialSolids),
     validateDockAndReturn: ({hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw),
     validateWalkingExit: (point,{hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw)&&clearWalkingExit(point,colliders),
     readExit:()=>WALKING_EXIT,
@@ -102,7 +102,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       if(!canClaimCarter())return 'Não é seguro embarcar com uma ação ativa. Fique de pé e encerre a magia.';
       if(!rigReady()){freak.prepareTow?.();return 'A canoa está atracada. Freak ainda não está pronto para rebocá-la.';}
       flightObstacles=riverBounds===RIVER_BOUNDS
-        ? colliders.filter(c=>c.maxX>=31&&c.minX<=75&&c.maxZ>=15&&c.minZ<=85&&c.minY<=14)
+        ? colliders.filter(c=>c.maxX>=31&&c.minX<=75&&c.maxZ>=15&&c.minZ<=85&&c.minY<=RIVER_BOUNDS.assemblyCeiling)
         : [...colliders,...riverSolids].filter(c=>c.maxX>=riverBounds.x[0]-1&&
           c.minX<=riverBounds.x[1]+1&&c.maxZ>=riverBounds.z[0]-2&&c.minZ<=riverBounds.z[1]+2&&
           c.minY<=(riverBounds.assemblyCeiling??14));
@@ -115,7 +115,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       tripStarted=true; // A failed launch should offer a dry exit, not trap Carter on board.
       return 'A saída está obstruída. Interaja para desembarcar.';
     }
-    if(s.phase==='flight'&&!returnPath){returnPath=riverReturnWaypoints(s.pose);routeLeg=0;returnStall=0;return 'Freak iniciou o retorno assistido à doca.';}
+    if(s.phase==='flight'&&!returnPath){returnPath=riverReturnWaypoints(s.pose,riverBounds);routeLeg=0;returnStall=0;return 'Freak iniciou o retorno assistido à doca.';}
     return returnPath?'Retorno assistido à doca em andamento.':'Freak prepara a canoa para o voo.';
   }
   function update(frameDt,input={}) {

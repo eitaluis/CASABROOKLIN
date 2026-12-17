@@ -38,7 +38,14 @@ export function createFreakCarriage({
   const inside = p=>coords.every(k=>p[k]>=bounds[k][0]&&p[k]<=bounds[k][1]);
   function check(a,b) {
     const from=assembly(a), to=assembly(b);
-    return inside(to.hull)&&inside(to.freak)&&sweep?.(from,to,zone,phase)===true;
+    // Its puller sits above the hull; the published hull cap must not become
+    // a second cap on Freak's center. Both shapes still pass the full swept
+    // assembly envelope. Preserve the legacy shared cap for custom sectors.
+    const pullerY=(bounds.assemblyCeiling??bounds.y[1]);
+    const pullerInside=to.freak.x>=bounds.x[0]&&to.freak.x<=bounds.x[1]&&
+      to.freak.z>=bounds.z[0]&&to.freak.z<=bounds.z[1]&&
+      to.freak.y>=bounds.y[0]&&to.freak.y<=pullerY;
+    return inside(to.hull)&&pullerInside&&sweep?.(from,to,zone,phase)===true;
   }
   function accept(q,nextSpeed,dt){
     const previous=pose.attitude??zeroAttitude();
@@ -69,7 +76,14 @@ export function createFreakCarriage({
       const a={...previous};
       for(const k of Object.keys(a))a[k]=settle(a[k],0,9,dt);
       candidate={...q,attitude:a};
-      if(!check(pose,candidate))return false;
+      if(!check(pose,candidate)){
+        // At an X/Z edge even a small visual tow extension is disallowed.
+        // Keep the last clean rig shape while allowing a clear vertical move.
+        const vertical=phase==='flight'&&q.x===pose.x&&q.z===pose.z&&q.yaw===pose.yaw;
+        if(!vertical)return false;
+        candidate={...q,attitude:{...previous}};
+        if(!check(pose,candidate))return false;
+      }
     }
     speed=nextSpeed;rise=v;pose=candidate;
     effort=settle(effort,clamp(.34+Math.max(v,0)*.13+Math.abs(turn)*.14+(engine?.30:0)+(nextSpeed<2?.15:0),.25,1),5,dt);
@@ -85,6 +99,7 @@ export function createFreakCarriage({
     if(canBoard?.(copy(c.rider),assembly(p),c.zone)!==true)return false;
     bounds=Object.fromEntries(coords.map(k=>[k,[...c.bounds[k]]]));
     bounds.eastCruiseReference=Number.isFinite(c.bounds.eastCruiseReference)?c.bounds.eastCruiseReference:bounds.x[1];
+    bounds.assemblyCeiling=Number.isFinite(c.bounds.assemblyCeiling)?Math.max(bounds.y[1],c.bounds.assemblyCeiling):bounds.y[1];
     zone=c.zone;
     if(!check(p,p)){bounds=null;zone=null;return false;}
     pose=p;origin={...p};phase='boarded';events.push('board');return true;
@@ -155,7 +170,7 @@ export function createFreakCarriage({
       const nextSpeed=settle(speed,target,target<speed?2.65:1.95,dt);
       const nextRise=settle(rise,aim.lift*.76,3.25,dt);
       const floor=Math.max(bounds.y[0],Math.min(pose.y,2.65));
-      const ceiling=Math.min(bounds.y[1],7.8);
+      const ceiling=bounds.y[1];
       const y=clamp(pose.y+nextRise*dt,floor,ceiling);
       const candidate=(h)=>({x:pose.x-Math.sin(h)*nextSpeed*dt,y,z:pose.z-Math.cos(h)*nextSpeed*dt,yaw:h});
       const advance=candidate(yaw);
@@ -170,7 +185,7 @@ export function createFreakCarriage({
     const nextRise=settle(rise,lift*3.1,3,dt);
     const yaw=angle(pose.yaw-steer*1.05*dt);
     const floor=input.manual ? Math.max(bounds.y[0],Math.min(pose.y,2.65)) : bounds.y[0];
-    const ceiling=input.manual ? Math.min(bounds.y[1],7.8) : bounds.y[1];
+    const ceiling=bounds.y[1];
     const q={
       x:pose.x-Math.sin(yaw)*nextSpeed*dt,y:clamp(pose.y+nextRise*dt,floor,ceiling),
       z:pose.z-Math.cos(yaw)*nextSpeed*dt,yaw,

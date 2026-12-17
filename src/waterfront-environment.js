@@ -4,7 +4,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createEastRiverSkyMaterial } from './east-river-sky.js?v=industrial-pano-01';
 
-export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture }) {
+export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture, realNYC=false }) {
   const env = new THREE.Group();
   env.name = 'East River — waterfront Brooklyn e Manhattan';
   scene.add(env);
@@ -376,7 +376,8 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     { x: 794, z: 12, width: 58, depth: 52, height: 112, materialIndex: 0, orientation: -1, color: 0x9babb0 },
     { x: 796, z: 245, width: 56, depth: 50, height: 88, materialIndex: 2, orientation: -1, color: 0xb5a28d }
   ];
-  manhattanFactories.forEach(factory => addFactory({ ...factory, rooftop: true }));
+  const inRealNYCCrop=(x,z)=>realNYC&&x>=591.2&&x<=1090&&z>=-148&&z<=267;
+  manhattanFactories.filter(f=>!inRealNYCCrop(f.x,f.z)).forEach(factory => addFactory({ ...factory, rooftop: true }));
 
   // Pequenas oficinas, casas de tijolo e telhados irregulares atrás das fábricas.
   const rowHouseMat = brickMaterials[2];
@@ -413,6 +414,7 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     [-36, -160, 42, 28, 14], [-42, 205, 46, 30, 16],
     [610, -170, 40, 32, 16], [614, 208, 46, 34, 18]
   ]) {
+    if(inRealNYCCrop(x,z))continue;
     addBox('anexo de depósito portuário', [x, height / 2, z], [width, height, depth], brickMaterials[0], true);
     addBox('telhado de depósito portuário', [x, height + 0.4, z], [width + 1.2, 0.8, depth + 1.2], darkStone, false);
     for (const side of [-1, 1]) {

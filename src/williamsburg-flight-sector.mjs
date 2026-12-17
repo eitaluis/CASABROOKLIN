@@ -1,10 +1,11 @@
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 // Pilot scale, not survey coordinates. The game places Manhattan toward +X;
 // +Z follows the Brooklyn shore toward the Williamsburg Bridge.
 const freeze = v => Object.freeze(v);
-export const FALCON_BASE = freeze({minX:-27,maxX:91,minY:-.025,maxY:18,minZ:19,maxZ:56});
-export const FALCON_WATERFRONT = freeze({minX:-27,maxX:110,minY:-.025,maxY:24,minZ:19,maxZ:124});
+export const FALCON_BASE = freeze({minX:-27,maxX:91,minY:-.025,maxY:EXTERIOR_FLIGHT.falconDock,minZ:19,maxZ:56});
+export const FALCON_WATERFRONT = freeze({minX:-27,maxX:110,minY:-.025,maxY:EXTERIOR_FLIGHT.falconWaterfront,minZ:19,maxZ:124});
 export const CARRIAGE_WATERFRONT = freeze({
-  x:freeze([31.8,110]),y:freeze([-.58,14]),z:freeze([17,124]),assemblyCeiling:20.5,waterOnly:true
+  x:freeze([31.8,110]),y:freeze([-.58,EXTERIOR_FLIGHT.carriageWaterfront]),z:freeze([17,124]),assemblyCeiling:EXTERIOR_FLIGHT.carriageWaterfront+EXTERIOR_FLIGHT.assemblyHeadroom,waterOnly:true
 });
 export const LOOKOUT = freeze({x:18,y:0,z:116});
 export const LANDING = freeze({x:13,y:0,z:108,radius:4.25});
@@ -51,7 +52,8 @@ export function installWilliamsburgFlightSector({THREE,waterfront,walkPilot,walk
     Math.abs(ground.maxY-landY)>.1||seawall.minX<28||deck.minZ<=FALCON_WATERFRONT.maxZ+.5)return null;
   const newObstacles=[];
   const visibleSolids=/fábrica de tijolo|platibanda de fábrica|pilar retangular de concreto|deck de madeira|estaca|defensas|aproximação do Brooklyn à Williamsburg Bridge|coroamento de pedra do cais do Brooklyn|muro de cais do Brooklyn|pilastra de cantaria|cabeço de amarração do cais principal/i;
-  const region=box(46,12,75,140,40,102);
+  const collisionTop=Math.max(FALCON_WATERFRONT.maxY+1,CARRIAGE_WATERFRONT.assemblyCeiling);
+  const region=box(46,collisionTop/2,75,140,collisionTop+2,102);
   waterfront.traverse(node=>{
     if(!node.isMesh||!visibleSolids.test(node.name))return;
     const solid=read(node);

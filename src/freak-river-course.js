@@ -1,12 +1,13 @@
-import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
-import { createFreakCarriage } from './freak-carriage.js?v=manhattan-district-20261211a';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
+import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=exterior-flight-altitude-20261217';
+import { createFreakCarriage } from './freak-carriage.js?v=exterior-flight-altitude-20261217';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
 // (deck near z=112); neither crossing the river nor city overflight is enabled.
 export const FREAK_TOW_ALTITUDE=3.1;
 export const MOORING=Object.freeze({x:33.4,y:-.58,z:41.1,yaw:Math.PI});
 export const WALKING_EXIT=Object.freeze({x:28.15,y:0,z:40.5});
-export const RIVER_BOUNDS=Object.freeze({ x:[31.8,74], y:[-.58,11.5], z:[17,83] });
+export const RIVER_BOUNDS=Object.freeze({ x:[31.8,74], y:[-.58,EXTERIOR_FLIGHT.carriageRiver], z:[17,83], assemblyCeiling:EXTERIOR_FLIGHT.carriageRiver+EXTERIOR_FLIGHT.assemblyHeadroom });
 export const RIVER_ROUTE=Object.freeze([
   {x:33.4,y:3.05,z:46.5,yaw:Math.PI},{x:36.8,y:3.6,z:50},{x:49,y:6.2,z:62},{x:61,y:7,z:61},
   {x:62,y:6.5,z:47},{x:55,y:5.7,z:34},{x:46,y:5,z:27},
@@ -58,7 +59,12 @@ function clearAssembly(a,candidates,bounds) {
   return true;
 }
 
-export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS) {
+export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS,spatialSolids=null) {
+  // Fetch only overlapping loaded/out-of-view city tiles (flight shape's max radius + margin).
+  if(spatialSolids){
+    const points=[from.hull,to.hull,from.freak,to.freak],x=points.map(p=>p.x),z=points.map(p=>p.z);
+    colliders=[...colliders,...spatialSolids({minX:Math.min(...x)-4.6,maxX:Math.max(...x)+4.6,minZ:Math.min(...z)-4.6,maxZ:Math.max(...z)+4.6})];
+  }
   const yaw=Math.atan2(Math.sin(to.yaw-from.yaw),Math.cos(to.yaw-from.yaw));
   const n=Math.max(1,Math.ceil(Math.max(dist(from.hull,to.hull),dist(from.freak,to.freak),Math.abs(yaw)*7.5)/.37));
   for(let i=0;i<=n;i++){
@@ -75,9 +81,9 @@ export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS) {
 
 // A home command first rises in place, then crosses open water, aligns over
 // the river before approaching the original slip. No hard repositioning.
-export function riverReturnWaypoints(pose) {
+export function riverReturnWaypoints(pose,bounds=RIVER_BOUNDS) {
   const { x,y,z }=pose.hull;
-  const clearance=Math.max(y,4.5);
+  const clearance=Math.max(y,bounds.realNYC&&x>587?66:4.5);
   return [
     {x,y:clearance,z,yaw:pose.yaw},
     ...(x>590?[{x:560,y:clearance,z,yaw:pose.yaw}]:[]),

@@ -1,24 +1,25 @@
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 // Technical flight corridor above the existing East River and Manhattan waterfront.
 const freeze=Object.freeze;
 export const MANHATTAN_RIVER_BOUNDS=freeze({
-  x:freeze([31.8,675]), y:freeze([-.58,11.5]), z:freeze([17,83]),
-  assemblyCeiling:13.7, manhattan:true, eastCruiseReference:640
+  x:freeze([31.8,675]), y:freeze([-.58,EXTERIOR_FLIGHT.carriageManhattan]), z:freeze([17,83]),
+  assemblyCeiling:EXTERIOR_FLIGHT.carriageManhattan+EXTERIOR_FLIGHT.assemblyHeadroom, manhattan:true, eastCruiseReference:640
 });
 export const MANHATTAN_QUAY=freeze({edgeX:587.4,clearanceY:3.8});
 const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 
-export function manhattanFlightMapPoint(p) {
+export function manhattanFlightMapPoint(p,bounds=MANHATTAN_RIVER_BOUNDS) {
   const riverFraction=clamp((p.x-33.4)/(590-33.4),0,1);
-  const cityFraction=clamp((p.x-590)/(MANHATTAN_RIVER_BOUNDS.x[1]-590),0,1);
+  const cityFraction=clamp((p.x-590)/(bounds.x[1]-590),0,1);
   const x=p.x>590 ? 252+5*cityFraction : 178+74*riverFraction;
   return {x:clamp(x,8,257),y:clamp(140-(p.z-41.1)*.36,8,208)};
 }
 
-export function prepareManhattanFlightSector({THREE,waterfront,bridgeGroup}) {
+export function prepareManhattanFlightSector({THREE,waterfront,bridgeGroup,flightBounds=MANHATTAN_RIVER_BOUNDS}) {
   const ground=waterfront?.getObjectByName('solo urbano de Manhattan');
   const quay=waterfront?.getObjectByName('coroamento de pedra do cais de Manhattan');
   if(!ground?.isMesh||!quay?.isMesh||!bridgeGroup?.isGroup)return null;
-  const bounds=MANHATTAN_RIVER_BOUNDS;
+  const bounds=flightBounds;
   const city=new THREE.Box3().setFromObject(ground);
   const wall=new THREE.Box3().setFromObject(quay);
   const bridge=new THREE.Box3().setFromObject(bridgeGroup);

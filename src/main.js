@@ -1,8 +1,10 @@
+import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-oti-flyover-1';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-upright-free-flight-20261217';
 import {BEDROOM_WING,bedroomWingLabel,bedroomWingProximity,buildBedroomWing} from './bedroom-wing.mjs?v=wing-route-complete-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=passages-in-sight-01';
-import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=manhattan-district-20261211a';
+import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=nyc-oti-flyover-1';
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
 import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
@@ -15,8 +17,8 @@ import { createHousePopulation } from './house-population.js?v=thoth-outward-sea
 import { buildWorld } from './world.js?v=stairs-clearance-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=public-audio-balanced-20261217e';
 import { buildExterior } from './exterior.js?v=public-audio-20261217b';
-import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=industrial-pano-01';
-import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=williamsburg-flight-sector-20261211a';
+import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=sky-nyc-20261217h';
+import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetailSteps } from './interior-details.js?v=warm-interior-batches-01';
@@ -31,7 +33,7 @@ import { createInventory } from './inventory.js?v=inventory-divine-words-01';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=manhattan-district-20261211a';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
@@ -277,9 +279,11 @@ const exterior = buildExterior({
   THREE, scene, world, interactables, isTouchDevice, walkableRoof:walkableHouseEnabled,
   onReveal:()=>{mansionPerceived=true;revealCameraCue();}
 });
+const wantsRealNYC=new URLSearchParams(window.location.search).get('realNYC')==='1';
 const waterfrontEnvironment = buildWaterfrontEnvironment({
-  THREE, scene, isTouchDevice, brickTexture: brick
+  THREE, scene, isTouchDevice, brickTexture: brick, realNYC:wantsRealNYC
 });
+const groundFogDensity=scene.fog.density;
 const hallWindowDetail=lightHall?waterfrontEnvironment.children
   .filter(node=>node.isMesh&&/^(?:janela|friso|rebaixo|quebra-sol|beiral|cornija|marcação de faixa|pilastra vertical da fachada|embasamento de cantaria|escada vertical de incêndio|corrimão da escada de incêndio|patamar de escada de incêndio|guarda-corpo .*escada de incêndio)/i.test(node.name))
   .map(node=>({node,mask:node.layers.mask})):[];
@@ -368,11 +372,17 @@ const williamsburgFlight = wantWilliamsburgFlight && williamsburgWalkPilot
   ? installWilliamsburgFlightSector({ THREE, waterfront:waterfrontEnvironment, walkPilot:williamsburgWalkPilot, walkablePlatforms })
   : null;
 if(williamsburgFlight) zones.dock.walkingColliders.push(...williamsburgFlight.walkingObstacles);
-const manhattanFlight=williamsburgQuery.get('manhattanFlight')==='1'
-  ? prepareManhattanFlightSector({THREE,waterfront:waterfrontEnvironment,bridgeGroup:exterior.bridgeGroup})
+const manhattanFlight=wantsRealNYC||williamsburgQuery.get('manhattanFlight')==='1'
+  ? prepareManhattanFlightSector({THREE,waterfront:waterfrontEnvironment,bridgeGroup:exterior.bridgeGroup,
+    flightBounds:wantsRealNYC?NYC_LIMITS:undefined})
   : null;
-const manhattanDistrict=manhattanFlight?createApprovedManhattanDistrict({THREE,waterfront:waterfrontEnvironment}):null;
-if(manhattanDistrict)document.getElementById('manhattanCredits').hidden=false;
+const realCity=wantsRealNYC&&manhattanFlight?createNYCFlyover({THREE,waterfront:waterfrontEnvironment,isTouchDevice}):null;
+const manhattanDistrict=manhattanFlight&&!realCity?createApprovedManhattanDistrict({THREE,waterfront:waterfrontEnvironment}):null;
+if(realCity||manhattanDistrict){
+  const credit=document.getElementById('manhattanCredits');
+  if(credit){credit.hidden=false;if(realCity){credit.textContent='Lower East Side · NYC Open Data / OTI';if(credit.tagName==='A')credit.href='https://data.cityofnewyork.us/d/5zhs-2jue';}}
+}
+const realFlightSolids=realCity?[...manhattanFlight.solids,...(williamsburgFlight?.obstacles??[])]:null;
 const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
 const zonePortals = [
@@ -1121,12 +1131,13 @@ staffLeopard = createStaffLeopard({
 
 // Exterior-only pilot: the human can land on the existing dock, not on water
 // or a rooftop. A subsequent route can add explicit validated landing anchors.
-const falconVolume=williamsburgFlight?.falconVolume??FALCON_BASE;
+const falconVolume=realCity?NYC_FALCON_LIMITS:williamsburgFlight?.falconVolume??FALCON_BASE;
 const falconKeys=new Set(),freakAirKeys=new Set();
 const falconTouch=document.getElementById('falconCast');
 const falconPager=document.getElementById('falconAirControls');
 function falconPointClear(a,b,r=.43) {
-  if(williamsburgFlight&&(!clearWaterfrontFalcon(a,b,williamsburgFlight.obstacles,r)||
+  if(realCity&&!clearNYCFalcon(a,b,realFlightSolids,r))return false;
+  if(!realCity&&williamsburgFlight&&(!clearWaterfrontFalcon(a,b,williamsburgFlight.obstacles,r)||
     !clearWaterfrontFalcon(a,b,colliders,r))) return false;
   // Inflated swept AABB conservatively includes wing margin over a physics step.
   const lowX=Math.min(a.x,b.x)-r,highX=Math.max(a.x,b.x)+r;
@@ -1242,7 +1253,8 @@ let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,
   riverBounds:manhattanFlight?.bounds??williamsburgFlight?.carriageBounds,
-  riverSolids:manhattanFlight?[...manhattanFlight.solids,...MANHATTAN_CITY_SOLIDS]:williamsburgFlight?.obstacles,
+  riverSolids:realCity?realFlightSolids:manhattanFlight?[...manhattanFlight.solids,...MANHATTAN_CITY_SOLIDS]:williamsburgFlight?.obstacles,
+  spatialSolids:realCity?NYC_COLLISIONS.query:undefined,
   canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive && !(character.horusVisual?.fit > .045) &&
     !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'
 });
@@ -1442,7 +1454,8 @@ function drawMap() {
 
   const p = controller.getPosition();
   const boat=manhattanFlight&&freakRiverPilot?.isRiding()?freakRiverPilot.snapshot().pose?.hull:null;
-  const mapped=boat?manhattanFlightMapPoint(boat):null;
+  const mapFlight=boat??(realCity&&falconSpell?.active?falconSpell.getFlightState()?.position:null);
+  const mapped=mapFlight?manhattanFlightMapPoint(mapFlight,manhattanFlight?.bounds):null;
   const flightLocation=boat?.x>=590?'Orla · Manhattan':boat?.x>=50?'East River':null;
   if(flightLocation!==displayedFlightLocation){
     displayedFlightLocation=flightLocation;
@@ -1677,6 +1690,14 @@ function animate() {
   drawMap();
   manhattanDistrict?.update(ridingFreak?freakRiverPilot.snapshot().pose?.hull:null);
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
+  const actualAirPosition=activeRoomName==='dock'
+    ? (ridingFreak?freakRiverPilot.snapshot().pose?.hull:falconSpell?.active?falconSpell.getFlightState()?.position:null):null;
+  if(realCity){
+    if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);
+    realCity.update(camera.position,waterfrontEnvironment.visible);
+  }
+  if(activeRoomName!=='dock')scene.fog.density=groundFogDensity;
+  else scene.fog.density+=(exteriorFlightFog(actualAirPosition?.y,groundFogDensity)-scene.fog.density)*(1-Math.exp(-dt*4));
   const trainingPhase = activeRoomName !== 'training' ? '' :
     trainingStatus.challengeActive ? 'class' : trainingStatus.targetPracticeActive ? 'targets' : 'idle';
   const trainingPhaseChanged = trainingPhase !== lastTrainingPhase;

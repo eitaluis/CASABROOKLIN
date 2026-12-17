@@ -32,30 +32,47 @@ export function shabtiClipAt(s,dt){
   }
   return {name:'sword_idle',seconds:(s.modelIdleTime=(s.modelIdleTime||0)+dt),loop:true,armed:true};
 }
-export function loadShabtiWarriorSource(){ return new GLTFLoader().loadAsync(URL.href); }
-export function installShabtiWarrior(THREE,state,source){
+let warriorSource,bladeSource;
+export function loadShabtiWarriorSource(){
+  return warriorSource??=new GLTFLoader().loadAsync(URL.href).catch(error=>{warriorSource=null;throw error;});
+}
+function loadApprovedBlade(){
+  const url=new globalThis.URL('../assets/models/khopesh-vinish.glb?v=khopesh-local-20261211a',import.meta.url);
+  return bladeSource??=new GLTFLoader().loadAsync(url.href);
+}
+export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
   const root=clone(source.scene);
-  const size=2.18;
   root.name='Shabti terracota — esqueleto original da adaptação'; root.scale.setScalar(size);root.visible=false;
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
   const hand=root.getObjectByName('hand_r');
   let weapon;
   if(hand){
     weapon=new THREE.Group();weapon.name='khopesh do guerreiro de terracota';
-    const blade=state.swordForearm.getObjectByName('khopesh de treino do shabti')?.clone(), guard=state.swordForearm.getObjectByName('guarda da espada curva')?.clone(), grip=state.swordForearm.getObjectByName('punho da espada curva')?.clone();
+    const blade=state.swordForearm?.getObjectByName('khopesh de treino do shabti')?.clone(), guard=state.swordForearm?.getObjectByName('guarda da espada curva')?.clone(), grip=state.swordForearm?.getObjectByName('punho da espada curva')?.clone();
     if(blade&&guard&&grip){
       blade.position.set(-.015,.19,0);guard.position.set(0,.17,0);grip.position.set(0,0,0);
       // Bone +Y runs along the open palm. Rotate the grip so the blade projects past its knuckles.
       weapon.rotation.z=-Math.PI*.50; weapon.position.set(0,.049,-.009);
       weapon.scale.setScalar(1/size);weapon.add(grip,guard,blade);hand.add(weapon);
     }
+    loadApprovedBlade().then(gltf=>{
+      const model=gltf.scene.clone(true);
+      const pivot=model.getObjectByName('Sword')||model;
+      // The published blade extends in +X; Sword is the grip pivot.
+      pivot.position.set(0,0,0);
+      model.rotation.set(-Math.PI/2,0,0);
+      model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
+      weapon.clear();weapon.position.set(0,.049,-.009);
+      weapon.rotation.set(0,0,0);weapon.scale.setScalar(1/size);
+      weapon.add(model);hand.add(weapon);
+    }).catch(error=>console.warn('[shabti retains previous blade]',error));
   }
   state.group.add(root);
   const mixer=new THREE.AnimationMixer(root);
   const clips=new Map(source.animations.map(c=>[c.name,c]));
   let previous=null, old=null, elapsed=.1;
-  return {root, step(s,dt){
-    const pose=shabtiClipAt(s,dt);
+  return {root, step(s,dt,override){
+    const pose=override??shabtiClipAt(s,dt);
     const clip=clips.get(pose.name)||clips.get('sword_idle');
     if(!clip) return;
     const action=mixer.clipAction(clip).setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;

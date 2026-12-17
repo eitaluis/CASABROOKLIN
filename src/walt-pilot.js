@@ -127,7 +127,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     appearanceStatus='loading';
     void import('./walt-appearance.js?v=resident-duel-c6').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';if(visitorLook)appearance?.show?.(false);}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=c6-resident-duel-01').then(({createWaltSharedMotion})=>{
+  if(sharedMotion)void import('./walt-shared-motion.js?v=brooklyn-amax-impact-recoil-20261217').then(({createWaltSharedMotion})=>{
     sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual});
   }).catch(e=>console.warn('[Locomoção do Walt]',e));
   const v=(p)=>new T.Vector3(p.x,p.y,p.z);
@@ -141,7 +141,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const boundary=createDuelBoundaryImpact({THREE:T,scene:stage});
   const carterWardRoot=new T.Group();stage.add(carterWardRoot);
   const carterField=createFrontWardVisual({THREE:T,parent:carterWardRoot,heightScale:(character.height||1.75)/1.75});
-  let carterWardAge=Infinity,wardHitAge=Infinity,wardHitAngle=0;
+  let carterWardAge=Infinity,wardHitAge=Infinity,wardHitAngle=0,npcFireHitAt=-Infinity;
   const marks={}, wards={}, pips={}, flashRing={}, breaks={}, fx={carter:0};
   const circleFx={carter:{hit:0,ended:-Infinity},npc:{hit:0,ended:-Infinity}};
   const cut=.09,parts=8;
@@ -357,13 +357,13 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         if(e.target==='npc'){
           npc={...e.to};
           if(e.knockdown){npcFallAt=clock;npcFallYaw=Math.atan2(e.from.x-e.to.x,e.from.z-e.to.z);evadeUntil=-1;npcMoving=0;}
-          if(e.spell==='a-max')onFire('impact',{chest,alive:()=>phase==='active'});
+          if(e.spell==='a-max'){npcFireHitAt=clock;npcMoving=0;evadeUntil=-1;onFire('impact',{chest,alive:()=>phase==='active'});}
         }
         // Only hit displacement moves Carter, after the arena's swept collision check.
         else if(controller.zone==='training'&&canStand(e.to)){
           character.model.position.copy(v(e.to));controller.triggerHit();
           if(e.knockdown&&!character.playHaDiFall?.())character.playReaction?.('front');
-          if(e.spell==='walt-ember')onFire('impact',{chest:carterChest,key:'carter-duel-chest',alive:()=>phase==='active'});
+          if(e.spell==='walt-ember'){character.playReaction?.('front');onFire('impact',{chest:carterChest,key:'carter-duel-chest',alive:()=>phase==='active'});}
         }
       }
       if(e.type==='result'){
@@ -417,7 +417,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const veil=stealth?.amount('walt')??0;
     if(veil>.001&&veil<.999)return;
     const a=duel.snapshot().actors, w=a?.npc, c=a?.carter;
-    if(!w||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
+    if(!w||clock-npcFireHitAt<.56||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
     const distance=flat(player,npc);
     if(durationReady()&&distance>1.3){
       const danger=c.casting&&c.castingIn>.36&&c.castingIn<.70;
@@ -551,6 +551,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     let angle=targetYaw-npcYaw;
     angle=Math.atan2(Math.sin(angle),Math.cos(angle));npcYaw+=angle*(1-Math.exp(-dt*(npcMoving>.1?12:10)));
     const falling=phase==='active'&&clock-npcFallAt<HA_DI_FALL_SECONDS;
+    const fireFlinch=phase==='active'&&!falling&&clock-npcFireHitAt<.56;
+    avatar.rotation.x=fireFlinch&&!sharedAnimator?.ready()?-.22*Math.sin(Math.PI*(clock-npcFireHitAt)/.56):0;
     avatar.rotation.y=falling?npcFallYaw:npcYaw;
     const carrying=phase==='escorting'&&(!sharedMotion||latestEscort.zone==='hall');
     const moving=(latestEscort.moving&&!viewNpc)||npcMoving>.1;
@@ -561,11 +563,11 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       carrying:sharedMotion?carrying:phase==='escorting'||phase==='returning',noticing:near,casting:(casting||fireCasting||jaguarTell)&&!warding,
       warding,ready:phase==='active'&&!casting&&!warding});
     if(sharedAnimator&&avatar.visible&&phase==='crafting'&&near)void sharedAnimator.setup();
-    const duelMode=avatar.visible&&phase==='active'&&!evade?(falling?'fall':warding?'guard':jaguarTell?'throw':(casting||fireCasting)?'cast':'ready'):null;
+    const duelMode=avatar.visible&&phase==='active'&&!evade?(falling?'fall':fireFlinch?'hit':warding?'guard':jaguarTell?'throw':(casting||fireCasting)?'cast':'ready'):null;
     const progress=jaguarTell?Math.min(jaguar.snapshot().age/JAGUAR_RULES.windup,1):casting&&pulseDuration>0?T.MathUtils.clamp(pulseAge/pulseDuration,0,1):0;
     const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?'walk':latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:visitorLook?visitorGrade:evade?0:latestEscort.grade,track,
-      duelMode,duelProgress:falling?(clock-npcFallAt)/HA_DI_FALL_SECONDS:warding?Math.min(guardAge/.94,1):progress});
-    if(avatar.visible)liveLook()?.sync(!visitorLook&&duelMode&&!falling?null:skeletalPose,dt);
+      duelMode,duelProgress:falling?(clock-npcFallAt)/HA_DI_FALL_SECONDS:fireFlinch?(clock-npcFireHitAt)/.56:warding?Math.min(guardAge/.94,1):progress});
+    if(avatar.visible)liveLook()?.sync(!visitorLook&&duelMode&&!falling&&!fireFlinch?null:skeletalPose,dt);
     if(phase==='active'){avatar.updateMatrixWorld(true);jaguar.update(dt,npc,observed);}
     const lives=avatar.visible&&casting&&view.actors?.npc?.casting!=='walt-hadi'&&Number.isFinite(pulseAge);
     flare.visible=lives&&progress<.78;pulse.visible=lives&&progress>=.72;

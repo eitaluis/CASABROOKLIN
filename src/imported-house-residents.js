@@ -35,7 +35,7 @@ const RIG = {
 };
 const keyOf=name=>name.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 
-export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData} = {}){
+export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig} = {}){
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
   const movement=createResidentMotionBank(THREE,movementData?{getData:movementData}:{});
@@ -126,6 +126,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       const group=new THREE.Group();group.name='NPC GLB · '+name;group.visible=false;group.add(model);
       entry.group=group;entry.bones=bones;
       entry.gait=movement.attach(group);
+      entry.exhibition=exhibitionRig?.attach(group);
       if(spec.nativeClips){
         const idle=animations.find(clip=>clip.name.toLowerCase()==='idle');
         const walk=animations.find(clip=>clip.name.toLowerCase()==='walk');
@@ -214,26 +215,34 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     }
     return toLocal(group,marker||hand,fingerAt).distanceTo(paperAt);
   }
+  function warmActor(name){
+    let entry=entries.get(name);
+    if(!entry){entry={state:'idle',seen:false};entries.set(name,entry);}
+    const allowed=enabled&&Boolean(PILOT[name])&&(!isTouchDevice||name!=='Maya'||Boolean(allowMobileMaya()));
+    if(allowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
+    return entry;
+  }
   function draw(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
     const moving=['walk','run'].includes(n.activity);
     const sharedTravel=moving&&(n.travel||n.activity==='run');
-    if(!spec||(!spec.roaming&&spec.room!==n.zone&&!sharedTravel)||!(moving||(spec.practice?['read','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','listen','talk','observe','sit']:spec.roaming?['read','listen','talk','observe']:['read','listen','talk','sit']).includes(n.activity)))return false;
+    if(!spec||(!spec.roaming&&spec.room!==n.zone&&!sharedTravel&&!n.exhibition&&n.zone!=='training')||!(moving||((spec.practice||n.exhibition)?['read','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','listen','talk','observe','sit']:spec.roaming?['read','listen','talk','observe']:['read','listen','talk','sit']).includes(n.activity)))return false;
     const distance=pose.distance;
-    if(distance>(isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
-    let entry=entries.get(n.name);
-    if(!entry){
-      entry={state:'idle',seen:false};
-      entries.set(n.name,entry);
-    }
-    const mayaRequestAllowed=!isTouchDevice||n.name!=='Maya'||Boolean(allowMobileMaya());
-    if(mayaRequestAllowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(n.name,entry);
+    if(distance>(n.zone==='training'?27:isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
+    const entry=warmActor(n.name);
     if(entry.state!=='ready')return false;
     entry.seen=true;
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
+    if(n.bout?.state==='exhibition'&&!moving&&entry.exhibition){
+      entry.mixer?.stopAllAction();entry.lastAction=null;entry.gait?.reset();
+      group.position.set(pose.x,pose.y,pose.z);group.rotation.y=pose.yaw;
+      const {motion='ready',motionAge=pose.time}=n.bout;
+      if(entry.exhibition.sample(motion,motionAge)){entry.exhibitionUsed=true;entry.contact={action:'exhibition',motion};return true;}
+    }
+    if(entry.exhibitionUsed){entry.exhibition.restore();entry.exhibitionUsed=false;}
     if(moving&&entry.gait&&movement.ready()&&entry.lastAction){entry.mixer?.stopAllAction();entry.lastAction=null;}
     const gait=entry.gait?.draw(n.activity,{...pose,speed:pose.speed??n.speed,grade:pose.grade??n.grade},h);
     if(gait){
@@ -347,5 +356,5 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       fallback:[...entries].filter(([,e])=>e.state==='fallback').map(([n])=>n)};
   }
   function loadedActor(name){const entry=entries.get(name);return entry?.state==='ready'?entry.group:null;}
-  return {draw,begin,endFrame,status,loadedActor};
+  return {draw,begin,endFrame,status,loadedActor,warmActor};
 }

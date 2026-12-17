@@ -1,3 +1,4 @@
+import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=real-exhibition-01';
 const dx=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const point=p=>({x:p.x,y:p.y,z:p.z,zone:p.zone});
@@ -7,9 +8,10 @@ const namesOf=actors=>actors.map(p=>p.source.name);
 export const eligibleExhibitionResident=p=>Boolean(p&&p.age!=='child'&&p.age!=='shabti'&&p.age!==undefined);
 export function createResidentExhibition({
  plan,list=()=>[],clear=()=>true,hold=()=>{},release=()=>{},onInvite=()=>{},
- onRound=()=>{},onFinish=()=>{},secondsBeforeInvite=14,cooldown=42
+ onRound=()=>{},onFinish=()=>{},readyActor=()=>true,secondsBeforeInvite=14,cooldown=42
 }={}){
  let now=0,next=secondsBeforeInvite,phase='idle',seconds=0,actors=[],pairHistory=new Map(),lastPair='',exchange=-1;
+ let combat=null,duelFrame=null,traceSeconds=0;
  const occupants=new Map();
  function publish(a,activity='observe',bout=null,speed=0,grade=0){
    occupants.set(a.source.name,{...a.source,...a.point,yaw:a.yaw,activity,travel:true,exhibition:true,bout,speed,grade});
@@ -39,7 +41,7 @@ export function createResidentExhibition({
     a.route=[point(a.point),...a.route.slice(0,Math.min(a.route.length,a.index)).reverse()];
     a.index=1;a.arrived=false;a.speed=0;a.stuck=0;publish(a,'observe');
   }
-  exchange=-1;setPhase('returning');onFinish(namesOf(actors));
+  combat=null;duelFrame=null;exchange=-1;setPhase('returning');onFinish(namesOf(actors));
  }
  function advance(a,dt,player){
   if(a.arrived)return;
@@ -77,27 +79,45 @@ export function createResidentExhibition({
       && leading.index>3);
     for(const [i,a] of actors.entries())if(i===0||(phase==='returning'?turnClear:seconds>.42))advance(a,dt,player);
     if(actors.every(a=>a.arrived)){
-      if(phase==='travelling'){setPhase('exhibition');exchange=-1;onRound(namesOf(actors));}
+      if(phase==='travelling'){setPhase('preparing');exchange=-1;traceSeconds=0;}
       else{
        for(const a of actors){occupants.delete(a.source.name);release(a.source.name);}
        next=now+cooldown;actors=[];setPhase('idle');
       }
     }else if(phase==='travelling'&&(actors.some(a=>a.stuck>7)||seconds>210))returnHome();
   }
-  if(phase==='exhibition'){
-    const round=Math.floor(seconds/3.2),clock=seconds-round*3.2;
-    for(const [i,a] of actors.entries()){
-      const b=actors[1-i],cast=(round%2===i);
-      const pulse=cast?clamp((clock-.47)/.52)*(1-clamp((clock-1.2)/.88)):0;
-      a.yaw=angle(a.point,b.point);
-      publish(a,'spar',{state:'exhibition',strike:pulse,counter:cast?.08:clamp((clock-.72)/.5)*(1-clamp((clock-2)/.42)),
-        studentAdvance:0,shabtiAdvance:0,tipDepth:.65,t:seconds,caster:cast,clock,round});
+  if(phase==='preparing'){
+    const outfitsReady=actors.every(a=>readyActor(a.source.name));
+    if(outfitsReady)traceSeconds+=dt;
+    if(!outfitsReady&&seconds>=18){returnHome();return;}
+    actors.forEach((a,i)=>{
+      a.yaw=angle(a.point,actors[1-i].point);
+      publish(a,'spar',{state:'exhibition',strike:0,counter:.20,studentAdvance:0,shabtiAdvance:0,trace:outfitsReady?clamp((traceSeconds-i*.35)/1.1):0,tipDepth:.65});
+    });
+    if(traceSeconds>=1.65&&outfitsReady){
+      combat=createResidentExhibitionCombat(clear);
+      if(!combat.start(actors.map(a=>a.point)))returnHome();
+      else{duelFrame=combat.snapshot();setPhase('exhibition');onRound(namesOf(actors));}
     }
-    exchange=round;
-    if(seconds>18.8)returnHome();
+  }
+  if(phase==='exhibition'){
+    duelFrame=combat.update(dt,player);
+    if(duelFrame?.phase!=='active'){returnHome();return;}
+    const ids=['carter','npc'];
+    actors.forEach((a,i)=>{
+      const id=ids[i], f=duelFrame.actors[id], look=duelFrame.look[id], other=duelFrame.actors[ids[1-i]];
+      a.point={...f.position,zone:'training'};
+      a.yaw=angle(a.point,other.position);
+      const activeCast=[...duelFrame.recent].reverse().find(e=>e.actor===id&&e.type==='cast');
+      const motion=look.fall?'fall':f.protected?'guard':f.casting==='a-max'?'fire':f.casting?'force':'ready';
+      const motionAge=look.fall?2.7-look.fall:f.protected?look.wardAge:activeCast&&f.casting?duelFrame.now-activeCast.at:duelFrame.now;
+      const strike=f.casting?clamp(1-f.castingIn/.9):0,counter=f.protected?1:.08;
+      publish(a,look.walk&&!look.fall?'walk':'spar',{state:'exhibition',strike,counter,studentAdvance:0,shabtiAdvance:0,tipDepth:.65,fall:look.fall,motion,motionAge},look.walk?.95:0);
+    });
+    exchange=duelFrame.recent.filter(e=>e.type==='cast').length;
   }
  }
  const clamp=(v)=>Math.min(1,Math.max(0,v));
  return {update,start,returnHome,occupants,state:()=>({phase,seconds,names:namesOf(actors),exchange,
-  positions:actors.map(a=>({...a.point,name:a.source.name,index:a.index,stuck:a.stuck}))})};
+  duel:duelFrame,traceSeconds,positions:actors.map(a=>({...a.point,name:a.source.name,index:a.index,stuck:a.stuck}))})};
 }

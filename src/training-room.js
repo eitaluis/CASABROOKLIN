@@ -1,4 +1,4 @@
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=shabti-terracotta-03';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=shabti-practice-01';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
@@ -105,7 +105,6 @@ export function* buildTrainingRoomSteps({
   const raGoldLight = new THREE.MeshStandardMaterial({ color: 0xe0bb70, metalness: 0.68, roughness: 0.22 });
   const raLapis = new THREE.MeshPhysicalMaterial({ color: 0x183c59, metalness: 0.12, roughness: 0.3, clearcoat: 0.28 });
   const nicheShadow = new THREE.MeshStandardMaterial({ color: 0x625746, roughness: 0.96, metalness: 0 });
-  const paintedLine = new THREE.MeshStandardMaterial({ color: 0xe6d8b6, roughness: 0.62 });
   const warmEmissive = new THREE.MeshStandardMaterial({
     color: 0xffc16a, emissive: 0xff8a29, emissiveIntensity: 1.6,
     metalness: 0.05, roughness: 0.28
@@ -285,50 +284,7 @@ export function* buildTrainingRoomSteps({
   floor.material.normalMap = loadRoomPbr('./assets/textures/wood-walnut/normal.webp', false, [2.2, 5.5]);
   floor.material.roughnessMap = loadRoomPbr('./assets/textures/wood-walnut/roughness.webp', false, [2.2, 5.5]);
   floor.material.normalScale.set(0.38, 0.38);
-  // Moldura perimetral escura e filetes metálicos embutidos.
-  const floorBorderMat = new THREE.MeshStandardMaterial({ color: 0x49301f, roughness: 0.38 });
-  for (const [x,z,w,d] of [
-    [centerX, room.minZ + 0.35, roomWidth - 0.7, 0.24],
-    [centerX, room.maxZ - 0.35, roomWidth - 0.7, 0.24],
-    [room.minX + 0.35, centerZ, 0.24, roomLength - 0.7],
-    [room.maxX - 0.35, centerZ, 0.24, roomLength - 0.7]
-  ]) addBox('moldura perimetral de nogueira do piso', [x, floorY + 0.025, z], [w, 0.045, d], floorBorderMat);
-  const floorInlay = new THREE.MeshStandardMaterial({ color: 0xb78a4e, metalness: 0.42, roughness: 0.42 });
-  for (const x of [room.minX + 0.52, room.maxX - 0.52]) addBox('filete de bronze embutido no piso', [x, floorY + 0.051, centerZ], [0.035, 0.018, roomLength - 1.2], floorInlay, false, false);
-
-  // Linhas de quadra embutidas na madeira, com dimensões aproximadas de uma quadra real.
-  const courtHalfWidth = 7.5; // Quadra regulamentar: 15 m de largura (FIBA 2026).
-  const courtHalfLength = 14.0; // Quadra regulamentar: 28 m de comprimento (FIBA 2026).
-  const courtZ0 = centerZ;
-  const courtX0 = centerX;
-  function courtLine(points, name = 'marcação de quadra') {
-    return addTube(name, points, 0.025, paintedLine, scene, 72);
-  }
-  const leftX = courtX0 - courtHalfWidth, rightX = courtX0 + courtHalfWidth;
-  const nearZ = courtZ0 - courtHalfLength, farZ = courtZ0 + courtHalfLength;
-  courtLine([[leftX, floorY + 0.018, nearZ], [rightX, floorY + 0.018, nearZ], [rightX, floorY + 0.018, farZ], [leftX, floorY + 0.018, farZ], [leftX, floorY + 0.018, nearZ]], 'linhas perimetrais da quadra');
-  courtLine([[courtX0, floorY + 0.019, nearZ], [courtX0, floorY + 0.019, farZ]], 'linha central da quadra');
-  const circlePoints = [];
-  for (let i = 0; i <= 72; i++) {
-    const a = i / 72 * Math.PI * 2;
-    circlePoints.push([courtX0 + Math.cos(a) * 1.8, floorY + 0.02, courtZ0 + Math.sin(a) * 1.8]);
-  }
-  courtLine(circlePoints, 'círculo central da quadra');
-  function courtArc(zCenter, start, end, radius) {
-    const points = [];
-    for (let i = 0; i <= 40; i++) {
-      const a = start + (end - start) * i / 40;
-      points.push([courtX0 + Math.cos(a) * radius, floorY + 0.02, zCenter + Math.sin(a) * radius]);
-    }
-    courtLine(points, 'arco de lance livre');
-  }
-  courtArc(nearZ + 5.8, Math.PI, Math.PI * 2, 1.8);
-  courtArc(farZ - 5.8, 0, Math.PI, 1.8);
-  for (const z of [nearZ + 5.8, farZ - 5.8]) {
-    courtLine([[courtX0 - 2.45, floorY + 0.02, z], [courtX0 + 2.45, floorY + 0.02, z]], 'linha do garrafão');
-    courtLine([[courtX0 - 2.45, floorY + 0.02, z], [courtX0 - 2.45, floorY + 0.02, z + (z < courtZ0 ? 5.8 : -5.8)]], 'lateral do garrafão');
-    courtLine([[courtX0 + 2.45, floorY + 0.02, z], [courtX0 + 2.45, floorY + 0.02, z + (z < courtZ0 ? 5.8 : -5.8)]], 'lateral do garrafão');
-  }
+  // Hardwood remains uninterrupted; gameplay rings belong to the separate duel renderer.
 
   // Paredes, pilares e portal de entrada na ala.
   // Paredes de calcário creme: mapa próprio de alvenaria talhada, pátina e pigmentos.
@@ -586,10 +542,21 @@ export function* buildTrainingRoomSteps({
     addTube('nervura de bronze da abóbada', arch, 0.075, darkBronze, scene, 96);
   }
 
+  // Wall skirting must end at the doorway, not span its open middle.
+  // Neither historical skirting had collision, so walking worked through
+  // what appeared to be a knee-height solid stone obstruction.
+  function sideSkirting(name,x,height,width,tall,endInset,material){
+    const min=room.minZ+endInset,max=room.maxZ-endInset;
+    const spans=x<eastWallX-1?[[min,max]]:[[min,openingStart],[openingEnd,max]];
+    for(const [z0,z1] of spans){
+      addBox(name,[x,floorY+height,(z0+z1)/2],[width,tall,z1-z0],material);
+    }
+  }
+
   // Frisos, molduras e relevos das paredes laterais.
   for (const sideX of [westWallX + 0.48, eastWallX - 0.75]) {
     addBox('friso de calcário gravado', [sideX, floorY + 3.08, centerZ], [0.12, 0.2, roomLength - 0.8], bronze);
-    addBox('rodapé de madeira escura', [sideX, floorY + 0.18, centerZ], [0.16, 0.32, roomLength - 0.8], woodDark);
+    sideSkirting('rodapé de madeira escura',sideX,.18,.16,.32,.40,woodDark);
     for (const z of [-12.1, -6.1, 5.1, 11.1]) {
       addBox('pilastra vertical esculpida', [sideX, floorY + 1.76, z], [0.28, 3.1, 0.46], limestoneShade);
       addBox('capitel de lótus lateral', [sideX, floorY + 3.38, z], [0.48, 0.24, 0.8], bronze);
@@ -603,7 +570,7 @@ export function* buildTrainingRoomSteps({
   }
   for (const x of [westWallX + 0.48, eastWallX - 0.75]) {
     addBox('cornija lateral de calcário', [x, floorY + 3.4, centerZ], [0.32, 0.24, roomLength - 0.5], limestoneShade);
-    addBox('rodapé lateral de calcário', [x, floorY + 0.32, centerZ], [0.3, 0.56, roomLength - 0.5], limestoneShade);
+    sideSkirting('rodapé lateral de calcário',x,.32,.30,.56,.25,limestoneShade);
   }
 
   // Arandelas e iluminação quente controlada; sem centenas de luzes dinâmicas.
@@ -2099,22 +2066,35 @@ export function* buildTrainingRoomSteps({
       if(state.cracksFinal)state.cracksFinal.visible=true;
       return scheduleCombatBreak(state,direction,impactKind);
     }
-    state.hitKind=impactKind; state.hitDirection.copy(direction);
-    state.hitStartPosition.copy(state.group.position);
-    state.hitYaw=Math.atan2(-direction.x,-direction.z);
-    state.hitDuration=impactKind==='leopardo'?.88:.72;
-    state.hitAt=state.hitDuration; state.aiState='stunned'; state.attackCooldown=.65;
+    if(impactKind==='ember'){
+      if(state.cracksFirst)state.cracksFirst.visible=true;
+      return 'O calor abriu uma rachadura na faiança.';
+    }
+    startShabtiRecoil(state,direction,impactKind,impactKind==='leopardo'?.88:.72);
     if(state.cracksFirst)state.cracksFirst.visible=true;
     return impactKind==='leopardo'
       ? 'O leopardo atingiu o shabti em cheio. A faiança estala e o guerreiro cambaleia; falta um golpe.'
       : 'O khopesh atingiu o shabti. O torso recua, a guarda se abre e surgem rachaduras na faiança; falta um golpe.';
+  }
+  function startShabtiRecoil(state,direction,impactKind,duration){
+    state.hitKind=impactKind; state.hitDirection.copy(direction);
+    state.hitStartPosition.copy(state.group.position);
+    state.hitYaw=Math.atan2(-direction.x,-direction.z);
+    state.hitDuration=duration;
+    state.hitAt=duration;state.aiState='stunned';state.attackCooldown=.65;
   }
 
   function applyDivineWord(state,mode,direction,duration){
     if(!shabtiActive||!state?.active||state.spawnProgress<.92)return null;
     const status=state.divineWord ??= {};
     switch(mode){
-      case 'ember':status.ember=duration;status.emberDir=direction.clone();return 'A faiança ficou em brasa.';
+      case 'ember':{
+        const recoil=direction.clone().setY(0);
+        if(recoil.lengthSq()<.001)recoil.set(0,0,1);
+        recoil.normalize();status.ember=duration;status.emberDir=recoil;
+        if(!state.hitAt)startShabtiRecoil(state,recoil,'fire-contact',.51);
+        return 'O shabti recua com o impacto e a faiança fica em brasa.';
+      }
       case 'still':status.hush=duration;state.aiState='approach';return 'O shabti parou por instantes.';
       case 'peace':status.peace=duration;state.aiState='approach';return 'O shabti abaixa a guarda.';
       case 'bind':status.bind=duration;return 'Laços luminosos prenderam os pés do shabti.';
@@ -2338,7 +2318,7 @@ export function* buildTrainingRoomSteps({
           const progress=THREE.MathUtils.clamp(1-state.hitAt/state.hitDuration,0,1);
           const recoil=Math.sin(progress*Math.PI);
           const leopardHit=state.hitKind==='leopardo';
-          const shove=(leopardHit?.48:.28)*recoil;
+          const shove=(leopardHit?.48:state.hitKind==='fire-contact'?.17:.28)*recoil;
           state.group.position.copy(state.hitStartPosition).addScaledVector(state.hitDirection,shove);
           state.group.position.y=floorY+Math.sin(progress*Math.PI)*.035;
           state.group.rotation.y=state.hitYaw;
@@ -2562,6 +2542,7 @@ export function* buildTrainingRoomSteps({
       const message=repairShabti(state);
       return {ok:Boolean(state.rubble?.repair),message};
     },
+    floorMesh:floor,
     canCullExteriorBridge,
     walkablePlatforms,
     zonePortals,

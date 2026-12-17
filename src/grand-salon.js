@@ -380,15 +380,27 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   const spine=new THREE.Mesh(new THREE.BoxGeometry(width-.04,.42,slopeLength+.11),stone);
   spine.name='Intradorso contínuo da escadaria';spine.position.set(centerX,(baseY+topY)*.5-.275,(startZ+endZ)*.5);
   spine.rotation.x=slopeRotation;spine.receiveShadow=true;scene.add(spine);
-  const foot=new THREE.Mesh(new THREE.BoxGeometry(width+.10,.27,.26),stone);
-  foot.name='Soleira maciça na base da escadaria';foot.position.set(centerX,baseY-.135,startZ);foot.receiveShadow=true;scene.add(foot);
+  // Square join beds underlap the approach and the first riser.  The
+  // near ends of the sloping cheeks are capped against those beds.
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(width+.70,.40,.68),stone);
+  foot.name='Leito de calcário sob o primeiro degrau';
+  foot.position.set(centerX,baseY-.205,startZ+direction*.04);
+  foot.receiveShadow=true;scene.add(foot);
+  const riserJoint=new THREE.Mesh(new THREE.BoxGeometry(width+.035,.10,.17),stone);
+  riserJoint.name='Fecho de junta com o primeiro espelho';
+  riserJoint.position.set(centerX,baseY+.007,startZ+direction*.017);
+  riserJoint.receiveShadow=true;scene.add(riserJoint);
   // Full limestone cheek walls support the stair instead of leaving floating treads.
   for(const side of [-1,1]) {
-    const cheek=new THREE.Mesh(hallRounded(scene,.34,.62,slopeLength+.36,10,.055),stone);
+    const cheek=new THREE.Mesh(hallRounded(scene,.405,.62,slopeLength+.36,10,.046),stone);
     cheek.name='parede lateral maciça de calcário da escadaria monumental';
     cheek.position.set(centerX+side*(width/2+.19),(baseY+topY)/2-.16,(startZ+endZ)/2);
     cheek.rotation.x=slopeRotation;
     cheek.castShadow=true;cheek.receiveShadow=true;scene.add(cheek);
+    const heel=new THREE.Mesh(new THREE.BoxGeometry(.405,.39,.36),stone);
+    heel.name='Calço maciço na base da lateral da escada';
+    heel.position.set(cheek.position.x,baseY-.12,startZ+direction*.04);
+    heel.receiveShadow=true;scene.add(heel);
 
     const cap=new THREE.Mesh(hallRounded(scene,.4,.11,slopeLength+.34,10,.035),stone);
     cap.name='coroamento contínuo da lateral da escadaria';
@@ -477,7 +489,7 @@ function addGreatHallWarmLighting(scene) {
   }
 }
 
-function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot=false) {
+function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot=false,walkableTrainingDoor=false) {
   const platforms=[];
   const levels=[16.875,20.625,24.375];
   const positions=[-7,0,7];
@@ -510,6 +522,8 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
         // Two former blind bays are the continuous passages on their own floors.
         const through=z===0&&(side<0?floorY===levels[0]:floorY===levels[1]);
         if(through){
+          // The connected doorway owns one floor and one pair of side walls.
+          if(side<0&&walkableTrainingDoor)return;
           const inner=12.4,outer=side<0?16.5:bedroomWingPilot?14.47:18.5,depth=1.84;
           const passage=new THREE.Mesh(new THREE.BoxGeometry(outer-inner,.22,depth),stone);
           passage.name=side<0?'Passagem para a Sala de Treinamento':'Passagem para o Quarto de Carter';
@@ -2740,7 +2754,7 @@ export function* buildGrandSalonSteps(config) {
   }
 }
 function* buildHall({
-  bedroomWingPilot=false,
+  bedroomWingPilot=false, walkableTrainingDoor=false,
   THREE: T,
   scene,
   animated=[],
@@ -2850,7 +2864,7 @@ function* buildHall({
   const walkablePlatforms=addGalleryWalkways(scene,stone,railWood,brass,groundSurfaces,colliders,bedroomWingPilot);
   yield 'hall-gallery';
   walkablePlatforms.push(...addBalconyDoorRows(
-    scene,stone,darkWood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot
+    scene,stone,darkWood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot,walkableTrainingDoor
   ));
   yield 'hall-gallery-doors';
   addGreatHallRearWall(scene,stone,brass,colliders);

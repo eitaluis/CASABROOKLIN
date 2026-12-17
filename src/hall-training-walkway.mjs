@@ -37,13 +37,12 @@ export function installHallTrainingWalkway({THREE,root,stone,wood,bronze,collide
     return mesh;
   };
   const y=spec.floorY;
-  // Main threshold sits on a single flush plane. Overlap the floor in
-  // plan only; keep the old grey apron and the shared wall planes outside
-  // of the visible walkway and never layer two coincident top faces.
-  const floor=make('Corredor contínuo de calcário · Grande Salão e Treino',-13.78,y-.115,0,2.82,.227,1.84,stone);
-  make('Soleira baixa de bronze · piso do treino',-15.14,y-.021,0,.085,.047,1.66,bronze);
+  // One visual floor: stop precisely at the edge of the room's hardwood.
+  const trainingWoodEdge=-15.15;
+  const floor=make('Piso contínuo de nogueira · Grande Salão e Treino',
+    (spec.innerX+trainingWoodEdge)/2,y-.111,0,spec.innerX-trainingWoodEdge,.220,1.84,wood);
+  root.userData.trainingThreshold=floor;
   groundSurfaces.push(floor);
-  // Continue over the underlying training floor without overlapping visual slabs.
   walkablePlatforms.push({minX:-16.65,maxX:spec.innerX,minZ:-.92,maxZ:.92,height:y});
   for(const side of [-1,1]){
     make('Alvenaria maciça do corredor',-15.28,y+1.38,side*1.01,2.52,2.76,.19,stone,true);
@@ -58,6 +57,21 @@ export function installHallTrainingWalkway({THREE,root,stone,wood,bronze,collide
   make('Verga da porta aberta do treino',-16.50,y+2.82,0,.39,.30,2.22,stone,true);
   make('Verga de entrada desde a galeria',-14.10,y+2.90,0,.30,.22,2.20,wood,true);
   return root;
+}
+
+// Project the same walnut grain across the junction at the same scale.
+export function matchTrainingThreshold(root,trainingFloor) {
+  const threshold=root.userData.trainingThreshold;
+  if(!threshold||!trainingFloor)return;
+  const {width,depth}=trainingFloor.geometry.parameters;
+  const p=threshold.geometry.getAttribute('position'),uv=threshold.geometry.getAttribute('uv');
+  for(let i=0;i<p.count;i++){
+    const u=(p.getX(i)+threshold.position.x-trainingFloor.position.x)/width+.5;
+    const v=.5-(p.getZ(i)+threshold.position.z-trainingFloor.position.z)/depth;
+    uv.setXY(i,u,v);
+  }
+  uv.needsUpdate=true;
+  threshold.material=trainingFloor.material;
 }
 
 // Reuse the house's existing connected coordinates: no new room spawns.

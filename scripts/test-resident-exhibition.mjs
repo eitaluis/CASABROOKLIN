@@ -38,7 +38,20 @@ for(let i=0;i<4600&&e.state().phase!=='exhibition';i++){
 }
 assert.equal(e.state().phase,'exhibition');
 assert(run&&archive);
-step(20);assert([...e.occupants.values()].some(n=>n.bout.caster));
+assert(e.state().duel.seconds>179.8&&e.state().duel.seconds<=180);
+assert(e.state().duel.actors.carter.circle.hits===4&&e.state().duel.actors.npc.circle.hits===4);
+const eventsInCombat=new Map();
+for(let i=0;i<840;i++){
+ step(1);
+ for(const j of e.state().duel.recent)eventsInCombat.set(j.at+'/'+j.type,j);
+}
+const duelEvents=[...eventsInCombat.values()];
+assert.equal(duelEvents.filter(j=>j.type==='circle-blocked').length,8);
+assert(duelEvents.some(j=>j.type==='circle-broken')&&duelEvents.some(j=>j.type==='hadi-mark'));
+assert(duelEvents.some(j=>j.type==='blocked'&&j.spell==='ha-di'));
+assert(duelEvents.some(j=>j.type==='push'&&j.knockdown));
+assert(duelEvents.some(j=>j.type==='cast'&&j.spell==='protection'));
+assert([...e.occupants.values()].some(n=>n.bout.motion));
 step(1,{blocked:true});assert.equal(e.state().phase,'returning');assert(e.occupants.size===2);
 for(let i=0;i<5200&&e.state().phase!=='idle';i++)step(1,{blocked:true});
 assert.equal(held.size,0,JSON.stringify(e.state()));assert.equal(e.occupants.size,0);

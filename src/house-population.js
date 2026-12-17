@@ -1,5 +1,6 @@
+import {createPracticeShabtis} from './practice-shabti.mjs?v=shabti-practice-01';
 import {createResidentCourtRoute} from './resident-court-route.mjs?v=exhibition-20261217a';
-import {createResidentExhibition} from './resident-exhibition.mjs?v=exhibition-20261217a';
+import {createResidentExhibition} from './resident-exhibition.mjs?v=real-exhibition-01';
 import {createConversationAudio} from './combat-audio.mjs?v=combat-sfx-01';
 import {thothSeatAnchor} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
@@ -7,7 +8,8 @@ import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=resident-shared-gait-20261217a';
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=real-exhibition-01';
+import { createImportedResidents } from './imported-house-residents.js?v=real-exhibition-01';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -20,7 +22,7 @@ const AGES = Object.freeze({
   shabti:{scale:1.05,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
 });
 
-export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {}, transitRoot, readCurves, routeClear, onExhibitionCue = () => {} }) {
+export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {}, transitRoot, readCurves, routeClear, readCharacter, onExhibitionCue = () => {} }) {
   const palette = {
     linen:0xd9c8a7, indigo:0x30475d, teal:0x366c68, ochre:0xb58b50,
     plum:0x704d58, olive:0x6a7253, charcoal:0x373c40, gold:0xbc975a,
@@ -28,7 +30,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   };
   const p = palette;
   const converse=createConversationAudio(onCombatSound);
-  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya});
+  const exhibitionRig=createExhibitionRig(THREE,readCharacter);
+  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench=(name,angle,skin,hair,clothes,age='adult',extras={})=>{
@@ -146,6 +149,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     box:new THREE.BoxGeometry(1,1,1)
   };
   const material = new THREE.MeshStandardMaterial({color:0xffffff,roughness:.83,metalness:.03});
+  const practiceShabtis=createPracticeShabtis(THREE);
   const rooms = new Map();
   const pos = new THREE.Vector3(), scale = new THREE.Vector3(), up = new THREE.Vector3(0,1,0);
   const q = new THREE.Quaternion(), yawQ = new THREE.Quaternion(), localQ = new THREE.Quaternion();
@@ -164,7 +168,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       mesh.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
       mesh.castShadow=false; mesh.receiveShadow=false; group.add(mesh); batches[key]=mesh;
     }
-    const room={group,people,batches}; rooms.set(name,room);
+    const room={name,group,people,batches}; rooms.set(name,room);
   }
   const currentResidents=new Map();
   const route=createResidentCourtRoute({readCurves,clear:routeClear});
@@ -188,7 +192,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     return p;
   }
   const exhibition=createResidentExhibition({
-    plan:route.plan,clear:routeClear,hold,release,
+    plan:route.plan,clear:routeClear,hold,release,readyActor:name=>imported.warmActor(name).state==='ready',
     list:()=>roster.filter(n=>n.name!==externalReservation&&!held.has(n.name)).map(n=>readPose(n)).filter(Boolean).map(n=>{
       if(n.activity!=='walk'||n.travel)return n;
       const t=(roomTime+residentIndex.get(n.name).phase)*.65;
@@ -243,6 +247,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const {batches}=room;
     const counts={round:0,tube:0,taper:0,box:0};
     imported.begin();
+    practiceShabtis.begin();
     visibleCount=0;
     for(let i=0;i<room.people.length;i++){
       const n=room.people[i], phase=residentIndex.get(n.name).phase;
@@ -312,6 +317,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         }
         continue;
       }
+      if(sh&&practiceShabtis.draw({name:n.name,parent:room.group,x:originX,y:originY,z:originZ,yaw,bout,time:t,dt:Math.min(.1,Math.max(0,time-lastTick))}))continue;
       const study=reading&&n.name==='Mina'?minaCue:null;
       const yasminRead=reading&&n.name==='Yasmin';
       const studyHands=study?{
@@ -362,6 +368,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         }
         continue;
       }
+      if(!sh&&room.name==='training'){visibleCount--;continue;}
       // Sculpted overlapping volumes, layered cloth, belt, collar and cuffs.
       orb(body,0,hip+.13*torsoRatio,0,.183*width,.19*torsoRatio,.116);
       part('taper',body,0,hip+.25*torsoRatio,0,.218*width,.42*torsoRatio,.14);
@@ -515,7 +522,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       room.people=roster.filter(n=>!held.has(n.name)&&!exhibition.occupants.has(n.name)
         &&!held.has(practiceActors.get(n.name)?.student?.name))
         .map(n=>readPose(n,time)).filter(n=>n&&n.zone===name);
-      for(const moving of exhibition.occupants.values())if(exhibitionInView(name,moving,player))room.people.push(moving);
+      for(const moving of exhibition.occupants.values())if(exhibitionInView(name,moving,player))room.people.unshift(moving);
       if(name==='training')for(const pair of practicePairs)pair.frame=sampleAmbientPractice(practiceTime,pair.gap,pair.delay);
       currentResidents.clear();
       for(const n of room.people){

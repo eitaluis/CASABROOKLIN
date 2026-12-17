@@ -13,7 +13,8 @@ import { renderWithOccludedBridge } from './training-view-culling.js?v=training-
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=thoth-outward-seats-01';
 import { buildWorld } from './world.js?v=stairs-clearance-01';
-import { buildExterior } from './exterior.js?v=walkable-roof-02';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=public-audio-20261217c';
+import { buildExterior } from './exterior.js?v=public-audio-20261217b';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=east-river-sky-b3-20261211a';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=williamsburg-flight-sector-20261211a';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
@@ -22,10 +23,10 @@ import { buildInteriorDetailSteps } from './interior-details.js?v=warm-interior-
 import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
-import { buildGrandSalonSteps } from './grand-salon.js?v=progressive-warm-hall-02';
+import { buildGrandSalonSteps } from './grand-salon.js?v=public-audio-20261217b';
 import { buildTrainingRoomSteps } from './training-room.js?v=progressive-warm-training-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
-import { buildBedroom } from './bedroom.js?v=wing-deck-edge-idle-02';
+import { buildBedroom } from './bedroom.js?v=public-audio-20261217b';
 import { createInventory } from './inventory.js?v=inventory-divine-words-01';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
@@ -35,7 +36,7 @@ import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
 import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
 import { createCharacter } from './character.js?v=carter-ward-refino-01';
-import { createThirdPersonController } from './third-person.js?v=cinematic-words-01-stairs-clearance-01';
+import { createThirdPersonController } from './third-person.js?v=public-audio-20261217b';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -179,6 +180,49 @@ const world = buildWorld({
   cedarMat, darkGlass, plaster, walkableRoof:walkableHouseEnabled
 });
 const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup } = world;
+const houseAudio=createHouseAudio();
+const audioToggle=document.getElementById('houseAudioToggle');
+const showSoundState=enabled=>{
+  if(!audioToggle)return;
+  audioToggle.textContent=enabled?'Silenciar':'Ativar som';
+  audioToggle.setAttribute('aria-pressed',String(enabled));
+};
+const audioMuted=()=>{try{return localStorage.getItem('brooklyn.audio.muted')==='1';}catch{return false;}};
+async function unlockSound(){
+  if(audioMuted()||houseAudio.enabled)return;
+  const startup=window.brooklynStartupAudio;window.brooklynStartupAudio=null;
+  showSoundState(await houseAudio.toggle(true,startup));
+}
+if(window.brooklynStartupAudio)void unlockSound();
+const deferredSoundUnlock=event=>{
+  if(!event.isTrusted||audioMuted()||houseAudio.enabled||event.target?.closest?.('#houseAudio'))return;
+  document.removeEventListener('pointerdown',deferredSoundUnlock);
+  document.removeEventListener('keydown',deferredSoundUnlock);
+  void unlockSound();
+};
+document.addEventListener('pointerdown',deferredSoundUnlock);
+document.addEventListener('keydown',deferredSoundUnlock);
+audioToggle?.addEventListener('click',async()=>{
+  audioToggle.disabled=true;const on=!houseAudio.enabled;
+  try{localStorage.setItem('brooklyn.audio.muted',on?'0':'1');}catch{}
+  showSoundState(await houseAudio.toggle(on));audioToggle.disabled=false;
+});
+for(const [key,suffix] of [['fx','Fx'],['bed','Bed'],['music','Music']]){
+  const control=document.getElementById('houseAudio'+suffix);if(!control)continue;
+  control.value=Math.round(houseAudio.volume[key]*100);
+  control.addEventListener('input',()=>houseAudio.setVolume(key,Number(control.value)/100));
+}
+const audioRay=new THREE.Raycaster();audioRay.near=0;audioRay.far=.58;
+const audioOrigin=new THREE.Vector3(),audioDown=new THREE.Vector3(0,-1,0),audioRight=new THREE.Vector3();
+const playFootfall=createFootfalls((p,intensity)=>{
+  if(!houseAudio.enabled)return;
+  audioRay.set(audioOrigin.copy(p).addScaledVector(audioDown,-.28),audioDown);
+  const mesh=audioRay.intersectObjects(groundSurfaces,false).find(hit=>{
+    for(let o=hit.object;o;o=o.parent)if(!o.visible)return false;
+    return true;
+  })?.object;
+  houseAudio.play('step-'+surfaceFor(controller.zone,mesh,p),p,intensity);
+});
 const visibleRoofWalkway=new THREE.Group();
 visibleRoofWalkway.name='Escada de aço e passadiço do telhado';
 if(walkableHouseEnabled){
@@ -229,6 +273,7 @@ const housePopulation = createHousePopulation({
 let revealCameraCue=()=>{};
 let mansionPerceived=false;
 const exterior = buildExterior({
+  onDoorMotion:(open,p)=>houseAudio.play(open?'door-slide':'door-close',p,.82),
   THREE, scene, world, interactables, isTouchDevice, walkableRoof:walkableHouseEnabled,
   onReveal:()=>{mansionPerceived=true;revealCameraCue();}
 });
@@ -1281,7 +1326,10 @@ function interactWithNearby() {
   if (nearest.action) {
     character.playAction?.(nearest.action, { fade: 0.22, interruptOnMovement: true });
   }
+  const priorDoor=nearest.acousticState?.();
   const result = typeof nearest.onInteract === 'function' ? nearest.onInteract(['hall-terrace-door','bedroom-deck-door','door'].includes(nearest.kind)?p:undefined) : null;
+  const door=nearest.acousticState?.();
+  if(door!==undefined&&door!==priorDoor)houseAudio.play(priorDoor==='locked'?'latch':door===false?'door-close':'door-'+nearest.acousticMaterial,nearest.position,.85);
   toast(result || nearest.description || nearest.label || nearest.name);
 }
 
@@ -1442,6 +1490,12 @@ function animate() {
   } else movementState=controller.update(dt);
   updateHallTrainingWalkway(controller.zone,controller.getPosition());
   falconSpell?.update(dt,falconControlState());
+  const flying=inAir(falconSpell?.phase,ridingFreak?freakRiverPilot.snapshot().phase:null);
+  if(houseAudio.enabled){
+    audioRight.setFromMatrixColumn(camera.matrixWorld,0);
+    houseAudio.frame(controller.zone,flying,camera.position,audioRight);
+  }
+  playFootfall(movementState?.position,controller.hasGroundContact&&!ridingFreak&&!waltPilot?.active(),flying,dt);
   character.updateHorusAvatar?.(dt, controller.zone,walkablePlatforms);
   const horusFraming=character.horusVisual;
   document.documentElement.toggleAttribute('data-horus-framing', Boolean(horusFraming?.fit > .045));

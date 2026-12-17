@@ -92,6 +92,7 @@ export function installHallTerraceGlazing({THREE,scene,stone,colliders,interacta
   const door={
     name:'Porta de vidro frontal do terraço',
     kind:'hall-terrace-door',
+    acousticMaterial:'slide',acousticState:()=>Boolean(target),
     wordCollider:doorCollider,
     label:'Porta de vidro · terraço',
     position:new THREE.Vector3(s.doorCentre,s.floor+.8,z),

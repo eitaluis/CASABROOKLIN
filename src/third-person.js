@@ -714,6 +714,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     },
     get zone() { return zoneName; },
     get isAirborne() { return airborne; },
+    get hasGroundContact() { return !airborne && supportFallSpeed===0; },
     get pointerLocked() { return pointerLocked; }
   };
 }

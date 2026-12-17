@@ -1,5 +1,5 @@
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
-import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=hall-doors-grimoire-01';
+import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=public-audio-20261217b';
 import * as ThreeEngine from 'three';
 import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -587,6 +587,7 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
         let opened=false;
         interactables.push({
           name:'Porta da galeria para sala lateral',kind:'door',
+          acousticMaterial:'wood',acousticState:()=>opened,
           label:'Porta de nogueira da galeria',
           description:'Porta de madeira com ferragens de bronze. Pressione E ou INTERAGIR para abrir e atravessar.',
           position:new THREE.Vector3(side*13.15,floorY+1.15,z),radius:2.65,
@@ -1762,6 +1763,7 @@ function addSideTerraceGlassDoors(scene,brass,stone,colliders,interactables) {
     let opened=false;
     interactables.push({
       name:'Porta lateral de vidro para o terraço',kind:'door',
+      acousticMaterial:'wood',acousticState:()=>opened,
       label:'Porta lateral para o terraço',
       description:'Porta dupla de vidro fumê, emoldurada em calcário e bronze. Pressione E ou INTERAGIR para abrir e acessar o terraço da piscina.',
       position:new THREE.Vector3(side*13.0,14.7,0),radius:3.0,

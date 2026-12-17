@@ -3,7 +3,7 @@ import { buildPapyrusArrivalBoat } from './papyrus-boat.js?v=papyrus-arrival-202
 /* Exterior cinematográfico da Brooklyn House.
    A escala do rio, da Williamsburg Bridge e do skyline é deliberada:
    a mansão permanece em Brooklyn; Manhattan é apenas a margem distante. */
-export function buildExterior({ THREE, scene, world, interactables, isTouchDevice = false, walkableRoof = false, onReveal = () => {} }) {
+export function buildExterior({ THREE, scene, world, interactables, isTouchDevice = false, walkableRoof = false, onReveal = () => {}, onDoorMotion = () => {} }) {
   const water = world.water;
 
   // Mapa procedural de altura, periódico e leve: cria micro-ondas no East River
@@ -447,6 +447,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
   const door = scene.getObjectByName('porta de madeira sem maçaneta');
   let doorProgress = 0;
   let doorTarget = 0;
+  let lastAudibleTarget = 0;
   const closedDoorY = door ? door.position.y : 15.9;
   if(!walkableRoof)interactables.push({
     label: 'Portal da Brooklyn House',
@@ -467,6 +468,9 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
     isRoofDoorPassable(){return !door||doorProgress>.40;},
     update(dt, time = 0) {
       if (door) {
+        if(lastAudibleTarget!==doorTarget && Math.abs(doorProgress-doorTarget)>.01){
+          lastAudibleTarget=doorTarget;onDoorMotion(Boolean(doorTarget),door.position);
+        }
         doorProgress += (doorTarget - doorProgress) * Math.min(1, dt * 2.0);
         door.position.y = closedDoorY + doorProgress * 5.9;
       }

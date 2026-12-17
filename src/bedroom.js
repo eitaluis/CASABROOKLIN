@@ -676,6 +676,7 @@ export function buildBedroom({
   interactables.push({
     name: 'Portas panorâmicas do deck',
     kind:'bedroom-deck-door',
+    acousticMaterial:'slide',acousticState:()=>doorUnlocked?doorOpen:'locked',
     label: 'Portas do deck',
     prompt: 'E / INTERAGIR · Destrancar ou abrir as portas do deck',
     position: new THREE.Vector3(31.15, floorY + 1.1, -0.5),
@@ -730,6 +731,7 @@ export function buildBedroom({
   interactables.push({
     name: 'Banheiro privativo de Carter',
     label: 'Banheiro privativo',
+    acousticMaterial:'slide',acousticState:()=>bathDoorOpen,
     prompt: 'E / INTERAGIR · Abrir ou fechar a porta do banheiro',
     position: new THREE.Vector3(21.85, floorY + 1.0, -2.35),
     radius: 1.7,

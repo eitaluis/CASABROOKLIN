@@ -1,11 +1,2 @@
-# Áudio
-
-Pasta reservada para áudio ambiente e efeitos.
-
-Candidatos para a próxima etapa:
-- passos com variação por superfície (madeira, pedra, metal e concreto);
-- vento e água do East River;
-- reverberação do Grande Salão;
-- ambiente abafado da biblioteca.
-
-Nenhum áudio de terceiros está incluído nesta versão.
+# Áudio local
+O primeiro gesto inicia o áudio se ele não estiver silenciado. Em **Ambientes → Som**, controle separadamente música, ambiente e efeitos ou silencie tudo. A decisão de silenciar persiste. Áudios são servidos junto ao próprio jogo. Veja [os créditos](CREDITS.md).

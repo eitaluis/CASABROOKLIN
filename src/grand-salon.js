@@ -1,3 +1,4 @@
+import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=public-audio-20261217b';
@@ -1822,7 +1823,7 @@ function addTerraceExitFacade(scene,stone,colliders) {
   }
 }
 
-function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurfaces) {
+function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurfaces,waterSurfaces) {
   const platforms=[];
   const deckMat=new THREE.MeshStandardMaterial({
     color:0xc3b89e,roughness:.82,normalMap:stone.normalMap,roughnessMap:stone.roughnessMap,
@@ -1855,8 +1856,9 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
   poolBed.name='bacia de pedra escura da piscina do terraço';
   poolBed.position.set(14.0,12.78,24.0);poolBed.receiveShadow=true;scene.add(poolBed);
   const water=new THREE.Mesh(new RoundedBoxGeometry(4.56,.05,7.68,8,.025),
-    new THREE.MeshPhysicalMaterial({color:0x668e94,roughness:.16,metalness:.2,transparent:true,opacity:.82,transmission:lightBuild?0:.2}));
+    new THREE.MeshStandardMaterial({color:0x548889,roughness:.255,metalness:.10,transparent:true,opacity:.84}));
   water.name='água da piscina do terraço';water.position.set(14.0,13.00,24.0);scene.add(water);
+  waterSurfaces.push(installCheapWater(THREE,water.material,'pool'));
   for(const [x,z,w,d] of [
     [14.0,19.95,5.3,.42],[14.0,28.05,5.3,.42],[11.55,24.0,.42,8.1],[16.45,24.0,.42,8.1]
   ]) {
@@ -2919,7 +2921,8 @@ function* buildHall({
   // Sourced iconography enriches the existing physical props without duplicating them.
   yield 'hall-ceiling-hearth';
   addSideTerraceGlassDoors(scene,brass,stone,colliders,interactables);
-  walkablePlatforms.push(...addTerrace(scene,stone,walnut,brass,colliders,interactables,groundSurfaces));
+  const waterSurfaces=[];
+  walkablePlatforms.push(...addTerrace(scene,stone,walnut,brass,colliders,interactables,groundSurfaces,waterSurfaces));
   const filipe=installFilipe({THREE:T,scene,interactables,loader:new GLTFLoader(),url:assetUrl('models/filipe/filipe-albino.glb?v=filipe-albino-lod-01')});
   yield 'hall-terrace-shell';
   const terraceGlazing=walkableRoof?installHallTerraceGlazing({THREE:T,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}):null;
@@ -3001,7 +3004,7 @@ function* buildHall({
   return {
     fireLight,
     prepareRender(camera,pixelHeight){detailBudget(camera,pixelHeight);batchCull(camera);},
-    update:fire.update,
+    update(time){fire.update(time);for(const surface of waterSurfaces)surface.update(time);},
     stairRamps,
     walkablePlatforms,
     terraceGlazing,

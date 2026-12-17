@@ -1,0 +1,31 @@
+import assert from 'node:assert/strict';
+import {readFile} from 'node:fs/promises';
+import * as Three from 'three';
+import {installCheapWater} from '../src/cheap-water.mjs';
+let loads=0;
+const THREE={...Three,TextureLoader:class{load(href){
+ assert(href.endsWith('assets/textures/cheapwater-normal.png'));
+ loads++;return new Three.Texture();
+}}};
+const riverMat=new THREE.MeshStandardMaterial(),poolMat=new THREE.MeshStandardMaterial();
+const river=installCheapWater(THREE,riverMat,'river'),pool=installCheapWater(THREE,poolMat,'pool');
+assert.equal(loads,1,'same local normal texture object shared for both surfaces');
+const make=(material)=>{
+ const shader={vertexShader:Three.ShaderLib.standard.vertexShader,fragmentShader:Three.ShaderLib.standard.fragmentShader,uniforms:{}};
+ material.onBeforeCompile(shader);
+ return shader;
+};
+const sea=make(riverMat),bath=make(poolMat);
+assert.equal(sea.uniforms.cheapwaterNormal.value,bath.uniforms.cheapwaterNormal.value);
+assert.notEqual(sea.uniforms.cheapwaterMotion.value.y,bath.uniforms.cheapwaterMotion.value.y);
+assert(sea.uniforms.cheapwaterFalloff.value.y>bath.uniforms.cheapwaterFalloff.value.y);
+assert(sea.vertexShader.includes('cheapwaterPosition=(modelMatrix'));
+assert(sea.fragmentShader.includes('cwNoise=(cheapwaterWave'));
+assert(sea.fragmentShader.includes('outgoingLight=mix'));
+assert.equal(sea.uniforms.cheapwaterNormal.value.colorSpace,Three.NoColorSpace);
+pool.update(27);river.update(19);pool.update(NaN);
+assert.equal(sea.uniforms.cheapwaterTime.value,19);
+assert.equal(bath.uniforms.cheapwaterTime.value,27);
+const p=await readFile(new URL('../assets/textures/cheapwater-normal.png',import.meta.url));
+assert.equal(p.readUInt32BE(16),256);assert.equal(p.readUInt32BE(20),256);
+console.log('one native MIT tile; independent distant/close scales; renderer hooks, legal texture and clock passed');

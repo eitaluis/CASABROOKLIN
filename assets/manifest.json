@@ -3,6 +3,19 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "cheapwater-water-normal",
+      "source": "https://github.com/mqnc/cheapwater",
+      "directDownload": "https://raw.githubusercontent.com/mqnc/cheapwater/main/water_normal.png",
+      "author": "Mirko Kunze",
+      "license": "MIT",
+      "licenseUrl": "https://github.com/mqnc/cheapwater/blob/main/LICENSE",
+      "localPath": "assets/textures/cheapwater-normal.png",
+      "format": "PNG RGB; 256 × 256",
+      "sha256": "dbae79c595aa93ffac0dae79750b63d4b04ba0bb81516f790dc3cfadcf3f8f69",
+      "runtimeImported": true,
+      "role": "Textura linear de normais compartilhada pela piscina do Filipe e pelo East River, em três camadas animadas giradas em 120°. Sem cubemap de terceiros ou renderização auxiliar."
+    },
+    {
       "id": "mint-olive-baboon-khufu",
       "source": "https://mint.gg/free-3d-models/olive-baboon",
       "author": "Mint",

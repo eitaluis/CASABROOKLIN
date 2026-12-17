@@ -17,7 +17,7 @@ import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveReso
 import { createHousePopulation } from './house-population.js?v=thoth-outward-seats-01';
 import { buildWorld } from './world.js?v=stairs-clearance-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=public-audio-balanced-20261217e';
-import { buildExterior } from './exterior.js?v=public-audio-20261217b';
+import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=sky-nyc-20261217h';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
@@ -26,7 +26,7 @@ import { buildInteriorDetailSteps } from './interior-details.js?v=warm-interior-
 import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
-import { buildGrandSalonSteps } from './grand-salon.js?v=filipe-terrace-01';
+import { buildGrandSalonSteps } from './grand-salon.js?v=cheapwater-brooklyn-02';
 import { buildTrainingRoomSteps } from './training-room.js?v=carter-shabti-slow-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=public-audio-20261217b';

@@ -2,7 +2,6 @@ import {NYC_BUILDINGS} from './nyc-footprints-data.mjs?v=nyc-oti-flyover-1';
 import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 
 const freeze=Object.freeze;
-const QUAY=589.6;
 const TILE=72;
 const BASE=-.047;
 export const NYC_DISTRICT=freeze({minX:591.2,maxX:1090,minZ:-148,maxZ:267});
@@ -12,8 +11,10 @@ export const NYC_LIMITS=freeze({
   manhattan:true,realNYC:true,eastCruiseReference:1030
 });
 export const NYC_FALCON_LIMITS=freeze({
-  minX:-27,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:142,
-  minZ:NYC_DISTRICT.minZ+2,maxZ:NYC_DISTRICT.maxZ-2
+  // The rendered land slabs cover x[-430,1100], z[-150,270]. This margin
+  // keeps the bird within the built map, not an artificial river channel.
+  minX:-424,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:142,
+  minZ:-145,maxZ:265
 });
 const padding=.25;
 const boundsFor=([id,roof,rings])=>{
@@ -37,18 +38,60 @@ export function makeNYCCollision(){
 }
 export const NYC_COLLISIONS=makeNYCCollision();
 const intersects=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minY<b.maxY&&a.maxY>b.minY&&a.minZ<b.maxZ&&a.maxZ>b.minZ;
-export function clearNYCFalcon(a,b,existing=[],r=.43){
+// Exact center-path sweep against a box inflated for the bird; unlike just
+// intersecting both AABBs it doesn't block an empty diagonal beside a building.
+function sweptBirdAgainst(a,b,c,r){
+  let t0=0,t1=1;
+  for(const [axis,lo,hi] of [
+    ['x',c.minX-r,c.maxX+r],['y',c.minY-.64,c.maxY-.12],['z',c.minZ-r,c.maxZ+r]
+  ]){
+    const d=b[axis]-a[axis];
+    if(Math.abs(d)<1e-7){if(a[axis]<=lo||a[axis]>=hi)return false;continue;}
+    const p=(lo-a[axis])/d,q=(hi-a[axis])/d;
+    t0=Math.max(t0,Math.min(p,q));t1=Math.min(t1,Math.max(p,q));
+    if(t0>=t1)return false;
+  }
+  return true;
+}
+export function clearNYCFalcon(a,b,existing=[],r=.43,mappedBuildings=true){
   const v=NYC_FALCON_LIMITS;
   if(b.x<v.minX||b.x>v.maxX||b.z<v.minZ||b.z>v.maxZ||b.y<v.minY||b.y>v.maxY)return false;
-  // Over the open river use the existing bridge-safe channel. Once in the
-  // mapped city the falcon can leave the corridor and turn along full blocks.
-  const channelMin=NYC_LIMITS.z[0],channelMax=NYC_LIMITS.z[1];
-  if(b.x<NYC_DISTRICT.minX&&(b.z<channelMin||b.z>channelMax))return false;
   const sweep={minX:Math.min(a.x,b.x)-r,maxX:Math.max(a.x,b.x)+r,minY:Math.min(a.y,b.y)+.12,
     maxY:Math.max(a.y,b.y)+.64,minZ:Math.min(a.z,b.z)-r,maxZ:Math.max(a.z,b.z)+r};
-  if(sweep.maxX>30.05&&sweep.minY<2.75)return false;
-  if(sweep.maxX>QUAY-1.7&&sweep.minY<3.8)return false;
-  return !existing.some(c=>intersects(sweep,c))&&!NYC_COLLISIONS.query(sweep).some(c=>intersects(sweep,c));
+  const hit=boxes=>boxes.some(c=>intersects(sweep,c)&&sweptBirdAgainst(a,b,c,r));
+  return !hit(existing)&&(!mappedBuildings||!hit(NYC_COLLISIONS.query(sweep)));
+}
+// Query actual authored meshes once, before view culling changes visibility.
+// Know the named physical surfaces, never use a whole group or decorative
+// bridge cable AABB as a wall over multiple streets/lanes.
+export function collectFalconWaterfrontSolids({THREE,waterfront,bridgeGroup}){
+  const out=[],bounds=new THREE.Box3(),inst=new THREE.Matrix4(),matrix=new THREE.Matrix4();
+  const isPhysical=/^(?:muro de cais|coroamento de pedra do cais|pilastra de cantaria|fábrica de tijolo|platibanda de fábrica|tabuleiro contínuo da Williamsburg Bridge|base de ancoragem da torre)|(?:pilar retangular de concreto|tabuleiro maciço da pista de aproximação|deck de madeira|estaca|defensas)/i;
+  function store(){
+    const {min,max}=bounds;
+    if(bounds.isEmpty()||max.x<NYC_FALCON_LIMITS.minX||min.x>NYC_FALCON_LIMITS.maxX||
+       max.z<NYC_FALCON_LIMITS.minZ||min.z>NYC_FALCON_LIMITS.maxZ)return;
+    out.push(freeze({minX:min.x,maxX:max.x,minY:min.y,maxY:max.y,minZ:min.z,maxZ:max.z}));
+  }
+  for(const root of [waterfront,bridgeGroup]){
+    if(!root)continue;
+    root.updateWorldMatrix(true,true);
+    root.traverse(o=>{
+      if(!o.visible||!o.isMesh)return;
+      if(o.isInstancedMesh){
+        if(o.name!=='treliças estruturais das torres')return;
+        o.geometry.computeBoundingBox();
+        for(let i=0;i<o.count;i++){
+          o.getMatrixAt(i,inst);matrix.multiplyMatrices(o.matrixWorld,inst);
+          bounds.copy(o.geometry.boundingBox).applyMatrix4(matrix);
+          if(bounds.max.y-bounds.min.y>30)store();
+        }
+      }else if(isPhysical.test(o.name)){
+        bounds.setFromObject(o);store();
+      }
+    });
+  }
+  return freeze(out);
 }
 export const withinRealNYCCrop=(x,z)=>x>=NYC_DISTRICT.minX&&x<=NYC_DISTRICT.maxX&&z>=NYC_DISTRICT.minZ&&z<=NYC_DISTRICT.maxZ;
 

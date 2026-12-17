@@ -5,7 +5,7 @@ import {createCarterFalconFlight} from '../src/carter-falcon-flight.mjs';
 import {createFreakCarriage} from '../src/freak-carriage.js';
 import {MOORING,WALKING_EXIT,FREAK_TOW_ALTITUDE,sweepRiverAssembly,riverReturnWaypoints,reachedWaypoint,atRiverDock,RIVER_ROUTE} from '../src/freak-river-course.js';
 import {prepareManhattanFlightSector,manhattanFlightMapPoint} from '../src/manhattan-flight-sector.mjs';
-import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,createNYCFlyover,clearNYCFalcon,clampNYCCamera} from '../src/nyc-flyover.mjs';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,createNYCFlyover,clearNYCFalcon,collectFalconWaterfrontSolids,clampNYCCamera} from '../src/nyc-flyover.mjs';
 const THREE=await import(pathToFileURL(process.argv[2]).href);
 const src=new URL('../src/waterfront-environment.js',import.meta.url);
 const sky=new URL('../src/east-river-sky.js',import.meta.url).href;
@@ -18,10 +18,22 @@ assert(maxRoof<height-1.2,'both hull and tow clear measured roofs in corridor');
 for(const isTouchDevice of [false,true]){
  const scene=new THREE.Scene();
  const bridgeGroup=new THREE.Group(),deck=new THREE.Mesh(new THREE.BoxGeometry(570,1.3,25));
- deck.position.set(306,40.55,28);bridgeGroup.position.z=112;bridgeGroup.add(deck);scene.add(bridgeGroup);
+ deck.position.set(306,40.55,28);deck.name='tabuleiro contínuo da Williamsburg Bridge';bridgeGroup.position.z=112;bridgeGroup.add(deck);scene.add(bridgeGroup);
  const waterfront=buildWaterfrontEnvironment({THREE,scene,isTouchDevice,realNYC:true});
  const sector=prepareManhattanFlightSector({THREE,waterfront,bridgeGroup,flightBounds:NYC_LIMITS});
  assert(sector,'same built-in shore/bridge geometry must support the selected tile');
+ const airSolids=collectFalconWaterfrontSolids({THREE,waterfront,bridgeGroup});
+ assert(airSolids.length>20);
+ const taxi=(a,b)=>clearNYCFalcon(a,b,airSolids);
+ const p=(x,y,z)=>({x,y,z});
+ assert(taxi(p(220,1,-92),p(252,1,-92)),'real water may be skimmed outside canal');
+ assert(!taxi(p(300,40.55,118),p(300,40.55,160)),'solid Williamsburg Bridge deck');
+ assert(taxi(p(300,27,118),p(300,27,160)),'there is air below that deck between supports');
+ assert(taxi(p(300,110,118),p(300,110,160)),'there is air above that deck');
+ assert(!taxi(p(34,1,102),p(28,1,102)),'the visible seawall, not an entire river plane');
+ assert(taxi(p(34,5,102),p(28,5,102)));
+ assert(taxi(p(4,110,30),p(-320,110,30)),'western Brooklyn reaches built geometry');
+ assert(!taxi(p(-421,90,0),p(-435,90,0)),'do not leave the built map');
  const city=createNYCFlyover({THREE,waterfront,isTouchDevice});
  city.update({x:28,y:1,z:42});
  const distant=city.stats();
@@ -69,11 +81,10 @@ for(const isTouchDevice of [false,true]){
  stepUntil({vertical:1,cameraPitch:-.78},s=>s.position.y>=height+.2,8000,f);
  stepUntil(fwd,s=>s.position.x>950,20000,f);
  assert(!f.toggle({landingPoint:{x:950,y:0,z:42}}));
- // Steer along mapped streets outside the old narrow air channel; a river
- // turn outside that channel must still be rejected on either bank.
+ // Mapped streets and open river share the same airspace at either bank.
  const a={x:930,y:102,z:42}, b={x:930,y:102,z:-44};
  assert(clearNYCFalcon(a,b,sector.solids));
- assert(!clearNYCFalcon(b,{...b,x:394},sector.solids));
+ assert(clearNYCFalcon(b,{...b,x:394},airSolids));
  // A controlled return stays in the East River path: back up without
  // using the mouse to change direction, retaining the original air lane.
  const returning=createCarterFalconFlight({isReady:()=>true,sweptClear:(s,t)=>clearNYCFalcon(s,t,sector.solids),
@@ -88,4 +99,28 @@ for(const isTouchDevice of [false,true]){
  assert(returning.toggle({landingPoint:{x:Math.max(-26,down.x),y:0,z:down.z}}));
  stepUntil({},s=>s.phase==='human',1000,returning);
  console.log('Falcon: takeoff, manual NYC crossing and return, dry quay landing passed');
+ const free=createCarterFalconFlight({isReady:()=>true,sweptClear:taxi,safeLanding:(p,z)=>z==='dock'&&p.y===0&&Math.abs(p.x)<26&&p.z>=20&&p.z<=55});
+ assert(free.toggle({grounded:true,position:p(0,0,42),zone:'dock',yaw:-Math.PI/2,volume:NYC_FALCON_LIMITS}));
+ stepUntil({},s=>s.phase==='flight',200,free);
+ stepUntil({vertical:1},s=>s.position.y>=106,1300,free);
+ function steer(yaw){
+   const diff=s=>Math.atan2(Math.sin(yaw-s.yaw),Math.cos(yaw-s.yaw));
+   const dir=-Math.sign(diff(free.snapshot()));
+   stepUntil({right:dir},s=>Math.abs(diff(s))<.026,120,free);
+ }
+ stepUntil({forward:1,boost:true},s=>s.position.x>280,5000,free);
+ steer(0);
+ stepUntil({forward:1,boost:true},s=>s.position.z< -95,5000,free);
+ steer(Math.PI);
+ stepUntil({forward:1,boost:true},s=>s.position.z>203,9000,free);
+ steer(0);
+ stepUntil({forward:1,boost:true},s=>s.position.z<43,7000,free);
+ steer(Math.PI/2);
+ stepUntil({forward:1,boost:true},s=>s.position.x< -145,14000,free);
+ steer(-Math.PI/2);
+ stepUntil({forward:1,boost:true},s=>s.position.x>=12,7000,free);
+ const down2=stepUntil({vertical:-1},s=>s.position.y<2,4500,free).position;
+ assert(free.toggle({landingPoint:{...down2,y:0}}));
+ stepUntil({},s=>s.phase==='human',1000,free);
+ console.log('Full falcon controls: river north→bridge south→western Brooklyn→dock, and solid deck at its real height.');
 }

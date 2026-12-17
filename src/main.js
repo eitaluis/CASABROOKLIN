@@ -2,7 +2,7 @@ import {drawHouseRouteMap} from './house-route-map.mjs?v=house-wayfinding-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-moves-20261217a';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
-import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-body-flight-20261217w';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=staff-grip-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
@@ -22,7 +22,7 @@ import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.m
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
-import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
+import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
 import { buildInteriorDetailSteps } from './interior-details.js?v=warm-interior-batches-01';
@@ -1208,7 +1208,8 @@ staffLeopard = createStaffLeopard({
 
 // Exterior-only pilot: the human can land on the existing dock, not on water
 // or a rooftop. A subsequent route can add explicit validated landing anchors.
-const falconVolume=realCity?NYC_FALCON_LIMITS:williamsburgFlight?.falconVolume??FALCON_BASE;
+const falconVolume=NYC_FALCON_LIMITS;
+const falconSolids=collectFalconWaterfrontSolids({THREE,waterfront:waterfrontEnvironment,bridgeGroup:exterior.bridgeGroup});
 const falconKeys=new Set(),freakAirKeys=new Set();
 const falconTouch=document.getElementById('falconCast');
 const falconPager=document.getElementById('falconAirControls');
@@ -1216,7 +1217,7 @@ const falconAirBoost=document.getElementById('falconBoost');
 const falconSpeedFX=document.getElementById('falconSpeedFx');
 const falconClimbButton=document.getElementById('falconClimb');
 const falconDiveButton=document.getElementById('falconDive');
-let boostTouch=null,speedBlur=0;
+let boostTouch=null,speedBlur=0,nearFalconMapEdge=false;
 const verticalTouches=new Map();
 function clearAirBoost(){
   boostTouch=null;verticalTouches.clear();if(falconAirBoost)falconAirBoost.dataset.pressing='0';
@@ -1224,6 +1225,12 @@ function clearAirBoost(){
 function presentAirBoost(dt){
   if(!falconSpeedFX)return;
   const air=falconSpell?.phase==='flight'?falconSpell.getFlightState():null;
+  const p=air?.position;
+  if(p){
+    const edge=Math.min(p.x-falconVolume.minX,falconVolume.maxX-p.x,p.z-falconVolume.minZ,falconVolume.maxZ-p.z);
+    if(edge<12&&!nearFalconMapEdge){nearFalconMapEdge=true;toast('Borda do mapa construído. Vire para continuar explorando.');}
+    else if(edge>26)nearFalconMapEdge=false;
+  }else nearFalconMapEdge=false;
   // Actual velocity gates the effect: no animation at rest or against an obstacle.
   const goal=air?air.boost*THREE.MathUtils.smoothstep(air.speed,10.0,22.0):0;
   speedBlur+=(goal-speedBlur)*(1-Math.exp(-dt*(goal>speedBlur?9:13)));
@@ -1232,9 +1239,8 @@ function presentAirBoost(dt){
   if(speedBlur>0)falconSpeedFX.style.opacity=(.95*speedBlur).toFixed(3);
 }
 function falconPointClear(a,b,r=.43) {
-  if(realCity&&!clearNYCFalcon(a,b,realFlightSolids,r))return false;
-  if(!realCity&&williamsburgFlight&&(!clearWaterfrontFalcon(a,b,williamsburgFlight.obstacles,r)||
-    !clearWaterfrontFalcon(a,b,colliders,r))) return false;
+  if(!clearNYCFalcon(a,b,falconSolids,r,Boolean(realCity))||
+    williamsburgFlight&&!clearNYCFalcon(a,b,williamsburgFlight.obstacles,r,false))return false;
   // Inflated swept AABB conservatively includes wing margin over a physics step.
   const lowX=Math.min(a.x,b.x)-r,highX=Math.max(a.x,b.x)+r;
   const lowZ=Math.min(a.z,b.z)-r,highZ=Math.max(a.z,b.z)+r;

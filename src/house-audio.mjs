@@ -1,4 +1,4 @@
-import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=public-audio-20261217b';
+import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=public-audio-cinematic-20261217d';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 export const musicFor=(zone,flight)=>flight?'flight':zone==='training'?'training':zone==='dock'?'':'house';

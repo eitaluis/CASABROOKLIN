@@ -1,9 +1,9 @@
 # Casa Brooklin: créditos do áudio
 
 ## Músicas
-- `music-house.m4a` — “Mysterious Calm”, bart. [Original](https://opengameart.org/content/mysterious-calm) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trecho/volume adaptados.
-- `music-training.m4a` — “Exotic Battle”, Kevin MacLeod (incompetech.com). [Original](https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100451) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Trecho/volume adaptados.
-- `music-flight.m4a` — “City in the Clouds”, Peter Eastman (peastman). [Original](https://opengameart.org/content/city-in-the-clouds) · [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/). Trecho/volume adaptados.
+- `music-house.m4a` — “Adventure Begins”, Of Far Different Nature. [Original](https://opengameart.org/content/essentials-pack-for-fantasy-games-loop-box-3-orchestral-soundtracks-for-rpgs-and-adventures) · [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Loop original da coleção LOOP BOX #3. Volume ajustado e convertido para AAC.
+- `music-training.m4a` — “Determined Pursuit”, Emma_MA. [Original](https://opengameart.org/content/determined-pursuit-epic-orchestra-loop) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Loop original com ponto de início adiantado para o trecho de ação, volume ajustado e convertido para AAC.
+- `music-flight.m4a` — “New Sunrise” (V2), nene. [Original](https://opengameart.org/content/new-sunrise) · [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Trecho em crescendo da V2, final e começo suavizados em loop, com volume ajustado e convertido para AAC.
 
 ## Efeitos e ambientes
 Adaptações de originais [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/), recortados/filtrados e convertidos para AAC.

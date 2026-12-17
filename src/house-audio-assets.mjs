@@ -2,4 +2,4 @@
 export const AUDIO_ASSETS=Object.freeze(Object.fromEntries([
  'music-house','music-training','music-flight','bed-dock','bed-house','bed-flight','bed-library','bed-training',
  'step-wood','step-wood-alt','step-stone','step-metal','door-wood','door-close','door-slide','latch','page'
-].map(id=>[id,id+'.m4a'])));
+].map(id=>[id,id+'.m4a'+(id.startsWith('music-')?'?v=cinematic-20261217d':'')])));

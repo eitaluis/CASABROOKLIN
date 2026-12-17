@@ -16,7 +16,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-body-flight-20261217x';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=jaz-bandana-20261217d';
+import { createHousePopulation } from './house-population.js?v=resident-cast-20261217a';
 import { buildWorld } from './world.js?v=central-skylight-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=khufu-field-audio-20261217';
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';

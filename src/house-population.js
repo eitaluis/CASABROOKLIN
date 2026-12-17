@@ -5,7 +5,7 @@ import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=jaz-bandana-20261217d';
+import { createImportedResidents } from './imported-house-residents.js?v=resident-cast-20261217a';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -69,9 +69,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   // The library currently has no physical hall portal, so the unseen connection
   // is represented by a timed transit after traversing the actual library stair.
   // Samir remains in the mobile hall so the same seated vignette is readable.
-  const mobileOmit=new Set(['Omar','Farid','Layla','Nabil','Shabti de prática C']);
-  const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:n.homeOverride||zone})))
-    .filter(n=>!isTouchDevice||!mobileOmit.has(n.name));
+  const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:n.homeOverride||zone})));
   const residentIndex=new Map(roster.map((n,i)=>[n.name,{...n,phase:i*1.71}]));
   const practiceClock=createAmbientPracticeClock(),practiceActors=new Map(),practicePairs=[];
   for(const [studentName,targetName] of [['Tariq','Shabti de prática A'],['Zara','Shabti de prática B'],['Nabil','Shabti de prática C']]){
@@ -84,7 +82,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
 
   const routines={
     Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,45], Amir:[128,45,54,58],
-    ...(isTouchDevice?{}:{Omar:[190,48,35,62],Jaz:[260,65,45,52]})
+    Omar:[190,48,35,62],Jaz:[260,65,45,52]
   };
   const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:36},(_,i)=>{
     const t=(i+1)/36,a=2*Math.PI*(1-t);
@@ -312,11 +310,24 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
           }else part('box',p.ink,-.015,scrollY+.065-j*.028,.381+j*.02,.18-(j%2)*.034,.006,.005);
         }
       }
+      const newPractice=!sh&&spar&&bout?{
+        strike,
+        grip:[-(.20-.04*strike)*h,(hip+.34+strike*.13)*h,(.29+strike*.32)*h],
+        guardGrip:[.19*h,(hip+.39+guard*.07)*h,(.27+guard*.09)*h]
+      }:null;
+      let importedGrip=null;
       if(imported.draw(room,n,{
-        x:originX,y:originY,z:originZ,yaw,time:t,distance,
+        x:originX,y:originY,z:originZ,yaw,time:t,distance,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
         paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
+        if(importedGrip){
+          const hand=importedGrip;
+          const end=[(hand[0]+.06)*(1-strike),hand[1]+(.35-strike*.20)*(1-strike)+(.97/h-hand[1])*strike,
+            (hand[2]+.10)*(1-strike)+(bout.tipDepth/h)*strike];
+          limb(0x826341,hand,end,.027);
+          orb(0xb69b65,...end,.035,.035,.035);
+        }
         continue;
       }
       // Sculpted overlapping volumes, layered cloth, belt, collar and cuffs.

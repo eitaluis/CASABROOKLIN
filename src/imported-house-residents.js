@@ -1,6 +1,18 @@
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
-// remain authoritative. No GLB is requested or shown in training.
+// remain authoritative. Training residents use the existing drill timings.
 const PILOT = {
+  Nadia:{file:'nadia.glb',height:1.65,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Amir:{file:'amir.glb',height:1.62,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Leila:{file:'leila.glb',height:1.61,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Ibrahim:{file:'ibrahim.glb',height:1.81,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Omar:{file:'omar.glb',height:1.69,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Hana:{file:'hana.glb',height:1.64,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Salim:{file:'salim.glb',height:1.78,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Rami:{file:'rami.glb',height:1.72,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Tariq:{file:'tariq.glb',height:1.68,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a',practice:true},
+  Zara:{file:'zara.glb',height:1.73,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a',practice:true},
+  Farid:{file:'farid.glb',height:1.84,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
+  Nabil:{file:'nabil.glb',height:1.61,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a',practice:true},
   Jaz:{room:'library',file:'jaz-bandana.glb',height:1.53,roaming:true,nativeClips:true,assetVersion:'jaz-bandana-20261217d'},
   Yasmin:{room:'library',file:'yasmin.glb',height:1.20},
   Layla:{room:'training',file:'layla.glb',height:1.51},
@@ -202,8 +214,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   function draw(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
-    if(!spec||(!spec.roaming&&spec.room!==n.zone)||!(spec.roaming?['read','walk','listen','talk','observe']:['read','walk','listen','talk','sit']).includes(n.activity))return false;
-    if(n.name==='Layla'&&isTouchDevice)return false;
+    if(!spec||(!spec.roaming&&spec.room!==n.zone)||!(spec.practice?['read','walk','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','walk','listen','talk','observe','sit']:spec.roaming?['read','walk','listen','talk','observe']:['read','walk','listen','talk','sit']).includes(n.activity))return false;
     const distance=pose.distance;
     if(distance>(isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
     let entry=entries.get(n.name);
@@ -246,6 +257,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     }
     const localFloor=(n.seatFloorY??(pose.y-.485))-group.position.y;
     const maya=sitting&&n.name==='Maya',pairedSeats=maya||pose.pairedMaya;
+    const practice=spec.practice&&pose.practice;
     for(const side of ['l','r']){
       const sign=side==='l'?1:-1,step=swing*sign;
       const knee=b[side+'Knee'],foot=b[side+'Foot'];
@@ -268,6 +280,10 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         aim(group,b[side+'Upper'],elbow,sign*.18,h*.58,.095);
         if(side==='r')aim(group,elbow,hand,-.067+.137*trace,pose.paperY+line*.645,pose.paperZ-line*.490);
         else aim(group,elbow,hand,.127,pose.paperY-.015,pose.paperZ-.004);
+      }else if(practice){
+        const anchor=side==='r'?practice.grip:practice.guardGrip;
+        aim(group,b[side+'Upper'],elbow,anchor[0]*1.25,h*.66,.12+practice.strike*.12);
+        aim(group,elbow,hand,...anchor);
       }else if(sitting){
         const gesture=side==='r'?(pairedSeats?Math.pow(pose.speaking||0,3):Math.pow(.5+.5*Math.sin(t*1.22),3))*h*.12:0;
         aim(group,b[side+'Upper'],elbow,sign*.185,h*.66+gesture*.45,.11);
@@ -277,6 +293,11 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         aim(group,b[side+'Upper'],elbow,sign*.155,h*.67+gesture*.25,-step*.055);
         aim(group,elbow,hand,sign*(.138+(layla?gesture*.46:0)),h*.48+gesture,-step*.12+gesture*.48);
       }
+    }
+    if(practice){
+      b.rHand.getWorldPosition(p);group.worldToLocal(p);
+      pose.staffContact?.(p.toArray());
+      entry.contact={action:'spar',grip:p.toArray()};
     }
     if(b.head&&reading){
       // Apply a visual nod around the actor’s lateral axis, not the FBX bone's arbitrary local axes.

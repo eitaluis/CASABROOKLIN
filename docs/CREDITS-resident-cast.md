@@ -1,0 +1,2 @@
+# 12 moradores de fundo (locais, não publicados)
+Visualizações próprias sobre a base [Ara v0.28.0](https://www.npmjs.com/package/ara3d/v/0.28.0) por Joshua Olatunde; fontes [Ara / MakeHuman](https://github.com/olatunde85/3d-gen), software MIT e malhas derivadas da base já adotada CC0, conforme pacote. Nenhum clipe novo está incorporado nos GLBs da proposta de jogo. Personagens de fundo existentes; não aparentam nem reivindicam identidade canônica. Jaz, Walt, Khufu e os demais modelos que já tinham visuais confirmados não mudam.

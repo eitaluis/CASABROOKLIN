@@ -1,4 +1,4 @@
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cinematic-words-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-upright-free-flight-20261217';
 import {BEDROOM_WING,bedroomWingLabel,bedroomWingProximity,buildBedroomWing} from './bedroom-wing.mjs?v=wing-route-complete-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=passages-in-sight-01';
@@ -33,9 +33,9 @@ import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=manhattan-district-20261211a';
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
-import { createSpellProps } from './spell-props.js?v=spell-props-20261211b';
+import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
-import { createCharacter } from './character.js?v=carter-ward-refino-01';
+import { createCharacter } from './character.js?v=amax-upright-free-flight-20261217';
 import { createThirdPersonController } from './third-person.js?v=public-audio-20261217b';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1042,6 +1042,13 @@ divineWords=createDivineWords({
   THREE,scene,camera,touch:isTouchDevice,readCaster:readSpellPropPlayer,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
   inventory,blocked:()=>Boolean(waltPilot?.active()||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
       controller.isAirborne||character.isHorusAvatarActive||magicSystem.isCasting||playerVitals.health<=0),
+  fireRoot:()=>roomRoots[controller.zone]??scene,fireProps:spellProps.fireTargets,
+  actorFireTargets:zone=>interactables.filter(n=>n.kind==='house-resident'&&n.zone===zone&&n.isAvailable?.()).map(n=>({
+    kind:'actor',key:n,position:n.position,hitRadius:.51,alive:()=>n.zone===zone&&n.isAvailable(),follow:()=>n.position,
+  })),
+  handOrigin:side=>character.amaxMotionStatus?character.getHandWorldPosition(side):null,
+  beginAmaxMotion:()=>character.startAmaxMotion(),stopAmaxMotion:()=>character.stopAmaxMotion(),
+  amaxBlocked:()=>Boolean(character.isProtectionPoseActive||character.activeActionId),
   canSpend:playerVitals.canSpendEnergy,spend:playerVitals.spendEnergy,toast,
   gesture:()=>character.playAction?.('point',{fade:.14,interruptOnMovement:true,interruptDelay:.22}),
   onDamage:(damage,attacker)=>{
@@ -1094,7 +1101,7 @@ for(const [idx,spell] of DIVINE_WORDS.entries()){
   wordButtons.append(card);
 }
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGrimoire=()=>({
-  ...divineWords.status(),energy:playerVitals.energy,health:playerVitals.health,zone:controller.zone
+  ...divineWords.status(),motion:character.amaxMotionStatus,energy:playerVitals.energy,health:playerVitals.health,zone:controller.zone
 });
 
 staffLeopard = createStaffLeopard({

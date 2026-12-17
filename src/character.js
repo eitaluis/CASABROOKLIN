@@ -1,3 +1,4 @@
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=amax-upright-free-flight-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -569,6 +570,7 @@ export async function createCharacter({
 
   // Sample only the approved Ara-compatible Spell Start right arm. Keep the
   // normal locomotion mixer running; no hips, root or leg tracks can get in.
+  const amaxMotion=createCarterSpellMotion({THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`])});
   const wardClip=hero.clip('carter-falcon/spell_start');
   let wardElapsed=0;
   let protectionPoseWeight=0;
@@ -897,6 +899,9 @@ export async function createCharacter({
     setSprintArmed,
     get isSprintArmed() { return sprintArmed; },
     playAction,
+    startAmaxMotion(){return !disposed&&!sitting&&!currentAction&&amaxMotion.start('ember');},
+    stopAmaxMotion(){amaxMotion.stop();},
+    get amaxMotionStatus(){return amaxMotion.status();},
     hasFalconPoses() { return CARTER_FALCON_POSES.every(id=>Boolean(hero.clip(id))); },
     get activeActionId() { return currentAction; },
     get activeActionElapsed() { return actionElapsed; },
@@ -980,6 +985,7 @@ export async function createCharacter({
     accessoryAttachment: accessories?.attachment || 'none',
     updateFallback(dt, speed) {
       if (disposed) return;
+      amaxMotion.restore();
       movementSpeed = speed;
       // Reactions and gestures have a short authored grace period, then movement
       // can cancel them so repeated incoming hits never lock the locomotion.
@@ -1006,10 +1012,12 @@ export async function createCharacter({
       updateCastingBodyPose(dt);
       if (castingHandPose) applyCastingHandPose();
       updateProtectionArm();
+      if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt);
       accessories?.update(dt, movementSpeed);
     },
     resetFallback() {
       if (disposed) return;
+      amaxMotion.stop();
       if (jumping) {
         clearJumpListener();
         jumpSequence?.stop();

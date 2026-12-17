@@ -1,7 +1,9 @@
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=cinematic-words-01";
+import {CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-upright-free-flight-20261217';
+import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker} from './amax-fire.mjs?v=amax-upright-free-flight-20261217';
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=amax-upright-free-flight-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
-  ['a-max','A’MAX','Queimar',17,8,'ember',0xff8946,'Queima faiança ou acende um braseiro de prática.'],
+  ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
   ['hah-ri','HAH-RI','Silenciar',13,8,'still',0xb9dbfd,'Imobiliza um shabti por pouco tempo.'],
   ['ha-tep','HA-TEP','Pacificar',12,7,'peace',0xffd9a0,'Desarma a intenção de atacar, sem prender as pernas.'],
   ['heqat','HEQAT','Convocar',5,0,'staff',0xffd48c,'Traz às mãos o cajado guardado.'],
@@ -17,9 +19,14 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,gesture,onDamage}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,gesture,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,beginAmaxMotion,stopAmaxMotion,amaxBlocked=()=>false}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
+  const firePick=makeFireSurfacePicker(THREE,fireRoot);
+  const fire=createAmaxTimeline({zoneOf:()=>readCaster().zone,impact:s=>fireImpact(s),
+    burn:(k,t,visible,dt)=>cinematics.fire(k,t.follow(),visible,dt),
+    endBurn:k=>cinematics.clearFire(k)});
+  let pendingAmax=null;
   const geo=new THREE.TorusGeometry(.55,.023,6,38);
   const gold=new THREE.MeshStandardMaterial({color:0x90684c,roughness:.88});
   const paper=new THREE.MeshStandardMaterial({color:0xceaa74,roughness:.9});
@@ -108,7 +115,6 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       .filter(t=>aimed(THREE,c,t.position,spec.range)&&clear(c,t.position,t.state.collider))
       .sort((a,b)=>a.position.distanceToSquared(c.position)-b.position.distanceToSquared(c.position))[0];
     if(target)return target;
-    if(spec.mode==='ember'&&z&&!z.lit&&aimed(THREE,c,z.beacon,spec.range)&&clear(c,z.beacon))return {kind:'beacon',z,position:z.beacon};
     return null;
   }
   function magicEffect(spec,c,target){
@@ -116,6 +122,46 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const end=target.kind==='self'?point(c.position,0,spec.mode==='knot'?.10:1.30,0)
       :point(target.position,0,['ember','opening'].includes(spec.mode)?.36:.78,0);
     cinematics.start(spec,{origin,end,forward:c.forward.clone(),base,zone:c.zone,targetKind:target.kind});
+  }
+  function fireOrigin(c){return handOrigin?.('Right') ?? point(c.position,0,1.27,0).addScaledVector(c.forward,.55);}
+  function shootFire(spec,c){
+    const origin=fireOrigin(c), direction=c.aim?.clone()??c.forward.clone();
+    const zone=c.zone,z=zoneStore.get(zone);
+    const targets=training.getLeopardTargets(c).map(t=>({...t,kind:'lesson',
+      key:t.state,alive:()=>t.state.active,follow:()=>point(t.position,0,.35,0)}));
+    if(z?.sentinel?.awake){
+      const s=z.sentinel;
+      targets.push({state:s,kind:'word-sentinel',position:s.model.position,key:s,alive:()=>s.awake,follow:()=>point(s.model.position,0,.35,0)});
+    }
+    if(z)targets.push({kind:'beacon',position:z.beacon,z});
+    targets.push(...(fireProps?.(zone)??[]),...actorFireTargets(zone));
+    // Controlled aim assist; its reach tapers at distance and cannot penetrate walls.
+    const sight=firePick(origin,direction,spec.range);
+    const blocker=sight?.point.distanceTo(origin)??spec.range;
+    const equipped=targets.map(t=>{
+      const end=t.aim?.()??point(t.position,0,t.kind==='beacon'?.35:1,0);
+      const vec=end.clone().sub(origin), along=vec.dot(direction);
+      return {t,end,along,error:vec.addScaledVector(direction,-along).length()};
+    }).filter(({t,along,error})=>along>.07&&along<=spec.range&&along<=blocker+(t.hitRadius??.56)&&
+      error<=(t.hitRadius??.55)+along*.035 && clear(c,t.position,t.collider??t.state?.collider))
+      .sort((a,b)=>a.along-b.along||a.error-b.error)[0];
+    const target=equipped?.t??(sight&&!sight.solid?{...sight,kind:'surface',zone}:null);
+    const end=equipped?.end??sight?.point??origin.clone().addScaledVector(direction,spec.range);
+    const duration=amaxFlight(end.distanceTo(origin));
+    fire.launch({target,zone,duration,forward:c.forward.clone(),end});
+    cinematics.start(spec,{origin,end,forward:direction,base:end.clone().setY(end.y-.55),zone,targetKind:target?.kind??(sight?.solid?'solid':'miss'),flightTime:duration});
+  }
+  function fireImpact({target:t,zone,forward,end}){
+    if(!t||t.alive?.()===false){toast('A’MAX · bola de fogo lançada.');return;}
+    if(['lesson','word-sentinel','actor'].includes(t.kind)&&t.follow().distanceTo(end)>1.48){
+      toast('A’MAX · o alvo desviou da bola de fogo.');return;
+    }
+    if(t.kind==='beacon'){t.z.lit=14;toast('A’MAX! O braseiro se acende.');return;}
+    let message=t.kind==='lesson'||t.kind==='word-sentinel'
+      ?targetImpact({mode:'ember'},t,{forward})
+      :t.onFire?.();
+    fire.ignite({...t,zone},AMAX_BURN);
+    toast('A’MAX! '+(message ?? 'O alvo fica em chamas por instantes.'));
   }
   function sentinelDamage(s,damage){
     s.health-=damage;s.hit=.5;s.windup=0;
@@ -127,7 +173,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const values={ember:2.15,still:2.6,peace:4.1,bind:3.5};
     if(target.kind==='lesson')return training.applyDivineWord(s,mode,c.forward,values[mode]);
     if(!s.awake)return null;
-    if(mode==='ember'){s.ember=values.ember;return 'A faiança ficou em brasa.';}
+    if(mode==='ember'){s.ember=values.ember;s.hit=.5;s.windup=0;return 'A faiança ficou em brasa.';}
     if(mode==='still'){s.hush=values.still;s.windup=0;return 'O shabti parou por instantes.';}
     if(mode==='peace'){s.peace=values.peace;s.windup=0;return 'O shabti abaixa a guarda.';}
     if(mode==='bind'){s.bind=values.bind;return 'Laços luminosos prenderam os pés do shabti.';}
@@ -138,7 +184,13 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const fail=message=>({ok:false,message});
     if(!spec)return fail('Feitiço não encontrado.');
     if(blocked())return fail('O Grimório não está disponível nesse movimento.');
-    if(hold>0||clock.has(id))return fail('Aguarde um instante para conjurar novamente.');
+    if(hold>0||pendingAmax||clock.has(id))return fail('Aguarde um instante para conjurar novamente.');
+    if(spec.mode==='ember'){
+      if(amaxBlocked())return fail('Aguarde a ação de Carter terminar para conjurar.');
+      if(!canSpend(spec.cost))return fail(`Energia insuficiente. ${spec.name} custa ${spec.cost}.`);
+      beginAmaxMotion?.();pendingAmax={spec,zone:c.zone,left:CARTER_SPELL_MOTIONS.ember.release};
+      return {ok:true,message:'Preparando A’MAX…'};
+    }
     const target=resolve(spec,c);
     if(!target)return fail(spec.range?'Aponte para um alvo válido, livre e dentro do alcance.':'O efeito já está ativo ou o cajado não pode ser convocado agora.');
     if(!canSpend(spec.cost))return fail(`Energia insuficiente. ${spec.name} custa ${spec.cost}.`);
@@ -158,6 +210,10 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     }else message=targetImpact(spec,target,c);
     return {ok:true,message:`${spec.name}! ${message??spec.short}`};
   }
+  function cancelAmax(){
+    if(!pendingAmax)return false;
+    pendingAmax=null;stopAmaxMotion?.();return true;
+  }
   function insideWard(c,p){
     if(!ward||ward.zone!==c.zone)return false;
     return p.distanceToSquared(ward.position)<2.55*2.55;
@@ -169,6 +225,16 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     cinematics.update(dt,c.zone);
     hold=Math.max(0,hold-dt);veil=Math.max(0,veil-dt);
     for(const [k,time] of clock){if(time<=dt)clock.delete(k);else clock.set(k,time-dt);}
+    fire.update(dt);
+    if(pendingAmax){
+      const cast=pendingAmax;
+      if(c.zone!==cast.zone||blocked()||amaxBlocked()){cancelAmax();toast('Conjuração interrompida.');}
+      else if((cast.left-=dt)<=1e-7){
+        pendingAmax=null;
+        if(spend(cast.spec.cost)){veil=0;hold=.25;clock.set(cast.spec.id,1.35);lastCast=cast.spec.id;shootFire(cast.spec,c);}
+        else{stopAmaxMotion?.();toast('Energia insuficiente para concluir A’MAX.');}
+      }
+    }
     if(ward){
       ward.until-=dt;
       if(ward.until<=0||ward.zone!==c.zone){cinematics.clearWard();ward=null;}
@@ -203,7 +269,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       s.model.rotation.z=s.hit>0?Math.sin((.5-s.hit)*6)*.23:0;
     }
   }
-  return {installZone,cast,update,breakVeil:()=>{veil=0;},veiled:()=>veil>0,
+  return {installZone,cast,update,cancelAmax,breakVeil:()=>{veil=0;},veiled:()=>veil>0,
     sanctuary:p=>insideWard(readCaster(),p),
-    status:()=>({lastCast,veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
+    status:()=>({lastCast,cast:pendingAmax?{id:pendingAmax.spec.id,left:pendingAmax.left}:null,fire:fire.status(),veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
 }

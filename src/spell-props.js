@@ -142,6 +142,20 @@ export function createSpellProps({
       mesh.rotation.set(angle.x+spin*u,angle.y+spin*.67*u,angle.z-spin*.45*u);
     }
   }
+  function fireTargets(zone){
+    return [...registry.values()].filter(p=>p.zone===zone&&intact(p)).map(p=>({
+      kind:'prop',key:p.id,position:p.anchor,collider:p.collider,hitRadius:Math.max(.21,Math.min(.8,p.size.length()*.40)),
+      aim:()=>p.center.clone().add(p.model.position).sub(p.rest),
+      alive:()=>intact(p)||p.phase==='burning',follow:()=>p.anchor.clone().add(p.model.position).sub(p.rest),
+      onFire:()=>{
+        if(!intact(p))return null;
+        if(p.phase==='levitating'){p.model.position.copy(p.rest);p.model.rotation.copy(p.rotation);collision(p,true);}
+        p.phase='burning';p.elapsed=0;
+        if(!active.includes(p))active.push(p);
+        return p.name+' pegou fogo.';
+      }
+    }));
+  }
   function applyHaDi(target) {
     const p = registry.get(target.id), player = readPlayer();
     if (!p || !intact(p) || p.version !== target.version || !clear(p,player,9,false) || !fragments(p)) return false;
@@ -183,7 +197,16 @@ export function createSpellProps({
     staged.length=0;
     for (const p of active) {
       p.elapsed+=dt;
-      if (p.phase==='shattering') {
+      if (p.phase==='burning'){
+        if(p.elapsed<3.2){staged.push(p);continue;}
+        if(!p.collider||!fragments(p)){restore(p);continue;}
+        collision(p,false);p.model.visible=false;p.pieces.root.visible=true;
+        p.phase='burn-fragments';p.elapsed=0;++p.version;poseFragments(p,0);staged.push(p);
+      }else if(p.phase==='burn-fragments'){
+        poseFragments(p,Math.min(1,p.elapsed/.38));
+        if(p.elapsed>=1.65)p.pieces.root.visible=false;
+        if(p.elapsed>=5&&!occupied(p,player)) restore(p); else staged.push(p);
+      }else if (p.phase==='shattering') {
         const t=Math.min(1,p.elapsed/.38);
         poseFragments(p,t);
         if(t<1) staged.push(p);
@@ -208,7 +231,7 @@ export function createSpellProps({
     }
     [active,staged]=[staged,active];
   }
-  return {ensure,findHaDiTarget,applyHaDi,update,status:()=>[...registry.values()].map(p=>({
+  return {ensure,findHaDiTarget,applyHaDi,fireTargets,update,status:()=>[...registry.values()].map(p=>({
     id:p.id,zone:p.zone,phase:p.phase,version:p.version,anchor:p.anchor.toArray(),
     solid:p.collider?colliders.includes(p.collider):null,lift:p.model.position.y-p.rest.y
   }))};

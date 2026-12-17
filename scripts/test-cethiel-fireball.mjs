@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';
+import {CETHIEL_FRAMES,cethielCell,cethielProjection} from '../src/cethiel-fireball.mjs';
+const all=Array.from({length:CETHIEL_FRAMES},(_,i)=>cethielCell((i+.25)/CETHIEL_FRAMES));
+assert.deepEqual(all.map(x=>x.frame),Array.from({length:28},(_,i)=>i));
+for(const r of all)assert(r.x>0&&r.y>0&&r.x+r.w<1&&r.y+r.h<1);
+assert(all[0].y>all.at(-1).y&&all[0].x<all[6].x);
+assert.equal(cethielCell(1).frame,27);
+assert.equal(cethielProjection(1,0).angle,0);
+assert.equal(cethielProjection(-1,0).angle,Math.PI);
+assert.equal(cethielProjection(.005,0,1.2).angle,1.2);
+assert(cethielProjection(.005,0).width<cethielProjection(1,0).width);
+console.log('Cethiel: 28 UV cells, mirrored camera direction and head-on sizing verified.');

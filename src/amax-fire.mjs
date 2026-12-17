@@ -1,0 +1,67 @@
+// Gameplay timing and transient fire, independent of render rate and asset loading.
+export const AMAX_RANGE = 11;
+export const AMAX_BURN = 3.2;
+export const amaxFlight = distance => Math.min(.76, Math.max(.22, distance / 15));
+export function createAmaxTimeline({impact,burn,endBurn,zoneOf}){
+  let shot=null;
+  const fires=new Map();
+  function ignite(target,duration=AMAX_BURN){
+    const id=target.key;
+    if(!id)return;
+    let f=fires.get(id);
+    if(!f){
+      if(fires.size>=8){const [old,e]=fires.entries().next().value;endBurn(old,e.target);fires.delete(old);}
+      fires.set(id,f={target,left:0});
+    }
+    f.target=target;f.left=duration;
+  }
+  function launch(data){shot={...data,left:data.duration};}
+  function update(dt){
+    const zone=zoneOf();
+    if(shot){
+      if(shot.zone!==zone)shot=null;
+      else if((shot.left-=dt)<=1e-7){const s=shot;shot=null;impact(s);}
+    }
+    for(const [key,f] of fires){
+      f.left-=dt;
+      if(f.left<=0 || !f.target.alive?.()){
+        endBurn(key,f.target);fires.delete(key);
+      }else burn(key,f.target,f.target.zone===zone,dt);
+    }
+  }
+  return {ignite,launch,update,status:()=>({inFlight:!!shot,burning:[...fires.values()].map(f=>f.target.kind)})};
+}
+// Scope the broad ray to tangible, visible scene meshes. Roof/floor/wall still
+// collide with the shot, but are never removed or left burning.
+export function makeFireSurfacePicker(T,root){
+  const ray=new T.Raycaster(),direction=new T.Vector3(),n=new T.Vector3(),size=new T.Vector3();
+  const decoration=/coluna|estante|mesa|cadeira|banco|tapete|tecido|livro|papiro|caix|vas[oo]|barril|wooden crate|urn|shelf|table|chair|book|barrel|cart|basket/i;
+  const frame=/parede|wall|porta|door|escada|stair|piso|floor|fundação|alvenaria|solo|ground|telhado|roof|ponte|bridge|grade|rail/i;
+  const skip=/grimório · efeitos|carter ara|player model|névoa|spark|particle|fire renderer|sky|atmosfera|câmera|círculos ·|occlusion collider|invisible/i;
+  const ignored=new Set();
+  return function pick(origin,forward,distance=AMAX_RANGE){
+    const scope=typeof root==='function'?root():root;
+    if(!scope)return null;
+    const meshes=[];ignored.clear();
+    scope.traverseVisible(o=>{
+      if(!o.isMesh || !o.material || o.isInstancedMesh || o.isSkinnedMesh ||
+         [].concat(o.material).every(m=>!m.visible || (m.transparent&&m.opacity<.04)))return;
+      for(let p=o;p&&p!==scope;p=p.parent)if(skip.test(p.name)){ignored.add(o);break;}
+      if(!ignored.has(o))meshes.push(o);
+    });
+    direction.copy(forward).normalize();ray.set(origin,direction);ray.near=.18;ray.far=distance;
+    const hit=ray.intersectObjects(meshes,false)[0];
+    if(!hit)return null;
+    const {point,object,face}=hit;
+    const names=[]; for(let p=object;p&&p!==scope;p=p.parent)names.push(p.name);
+    if(!object.geometry.boundingBox)object.geometry.computeBoundingBox();
+    const scale=object.getWorldScale(new T.Vector3());
+    object.geometry.boundingBox.getSize(size).multiply(scale.set(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z)));
+    const big=[size.x,size.y,size.z].filter(x=>x>6).length>=2;
+    if(face)n.copy(face.normal).transformDirection(object.matrixWorld);
+    else n.copy(direction).negate();
+    const contact=point.clone().addScaledVector(n,.085);
+    return {key:'surface:'+object.uuid,point:contact,solid:names.some(x=>frame.test(x)) || (big&&!names.some(x=>decoration.test(x))),
+      alive:()=>Boolean(object.parent)&&object.visible, follow:()=>contact};
+  };
+}

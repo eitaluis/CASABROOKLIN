@@ -109,7 +109,7 @@ function buildVisual(T){
 }
 
 export function createWaltPilot({THREE:T,root,roomRoots,controller,character,colliders,interactables,trainingStatus,
-    playerVitals,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{}}){
+    playerVitals,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{},onCombatSound=()=>{}}){
   const escort=createWaltEscort({canAdvance:(_from,to)=>
     Math.abs(to.x-corridor.toTrainingX)>2 || !colliders.some(c=>cover(to,c,.13))}), rings=WALT_RINGS;
   const visual=buildVisual(T);
@@ -255,6 +255,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         toast(e.target==='carter'?'Seu círculo se desfez. N’dah ainda protege.':'O círculo de Walt se desfez.');
       }
       if(e.type==='cast'){
+        if(e.spell!=='a-max'&&e.spell!=='walt-ember')onCombatSound('conjure',e.actor==='npc'?chest():statePos());
         if(e.spell==='walt-pulse'){pulseAge=0;pulseDuration=e.impactAfter;toast('O amuleto dourado de Walt começa a pulsar.');}
         if(e.spell==='walt-guard'){wardTell=0;guardAge=0;toast('Walt acendeu o amuleto turquesa: guarda curta.');}
         if(e.actor==='npc'&&e.spell==='walt-ember'){
@@ -279,6 +280,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
           flash.material.color.setHex(e.type==='blocked'?0xb9fff1:0xffdfa2);
         }
       }
+      if(e.spell!=='a-max'&&e.spell!=='walt-ember'&&(e.type==='push'||e.type==='blocked'))onCombatSound('impact',e.target==='npc'?chest():v(e.from??statePos()).add(new T.Vector3(0,1.05,0)));
       if(e.type==='blocked'&&e.actor==='carter'&&e.spell==='a-max')onFire('blocked',{chest});
       if(e.type==='blocked'&&e.actor==='npc'&&e.spell==='walt-ember')onFire('blocked',{chest:carterChest});
       if(e.type==='blocked')toast(e.target==='npc'?'O amuleto turquesa segurou o impacto.':'N’dah segurou o impacto.');

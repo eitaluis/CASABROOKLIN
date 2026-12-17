@@ -57,7 +57,7 @@ export function buildTrainingRoom(config) {
 export function* buildTrainingRoomSteps({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated, camera=null,
   walkableDoor = false,
-  onPlayerHit = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
+  onPlayerHit = () => {}, onCombatSound = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
   readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false,
   wordVeiled = () => false, wordSanctuary = () => false
 }) {
@@ -1644,6 +1644,7 @@ export function* buildTrainingRoomSteps({
     state.rubblePosition.copy(state.group.position).setY(floorY);
     const rubble=state.rubble={pieces:[],livePieces:0,counted:impactSource!=='HA-DI',realWarrior:true,repair:null};
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
+    onCombatSound('break',state.group.getWorldPosition(new THREE.Vector3()));
     state.group.updateWorldMatrix(true,true);
     const toUpright=scene.matrixWorld.clone().multiply(new THREE.Matrix4().compose(
       state.rubblePosition,
@@ -2077,6 +2078,8 @@ export function* buildTrainingRoomSteps({
     direction.setY(0);
     if(direction.lengthSq()<.001)direction.set(0,0,1);
     direction.normalize();
+    onCombatSound(impactKind==='fist'?'punch':impactKind==='strike'?'impact':'clay',
+      state.group.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1.0*state.fullScale,0)));
     state.health -= amount;
     if(state.health<=0){
       if(state.cracksFirst)state.cracksFirst.visible=true;
@@ -2409,7 +2412,7 @@ export function* buildTrainingRoomSteps({
                 damage:1,
                 health:fallbackHealth,
                 maxHealth:maxPlayerHealth,
-                warrior:state.index,
+                warrior:state.index,attackSound:'clay',
                 attacker:enemyPosition.clone(),
                 playerPosition:playerPosition.clone()
               });

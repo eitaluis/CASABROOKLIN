@@ -1,3 +1,4 @@
+import {createConversationAudio} from './combat-audio.mjs?v=combat-sfx-01';
 import {thothSeatAnchor} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
 import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a';
@@ -17,13 +18,14 @@ const AGES = Object.freeze({
   shabti:{scale:1.05,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
 });
 
-export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya }) {
+export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {} }) {
   const palette = {
     linen:0xd9c8a7, indigo:0x30475d, teal:0x366c68, ochre:0xb58b50,
     plum:0x704d58, olive:0x6a7253, charcoal:0x373c40, gold:0xbc975a,
     ink:0x302b24, paper:0xe6cc95, bronze:0x876b43, clay:0x387c78
   };
   const p = palette;
+  const converse=createConversationAudio(onCombatSound);
   const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
@@ -450,7 +452,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
 
     const practiceTime=practiceClock.update(time,allowed&&name==='training');
     for(const [key,r] of rooms)r.group.visible=key===name&&allowed;
-    if(!allowed){imported.begin();imported.endFrame();currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
+    if(!allowed){converse(null,[],null,time);imported.begin();imported.endFrame();currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
     if(!wasAllowed || activeName!==name || time-lastTick>=1/(isTouchDevice?12:20)){
       room.people=roster.map(n=>sample(n,time)).filter(n=>n&&n.zone===name);
       if(name==='training')for(const pair of practicePairs)pair.frame=sampleAmbientPractice(practiceTime,pair.gap,pair.delay);
@@ -465,6 +467,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
           n.activity==='sit'?n.seatFloorY:n.y,n.z+(walking?Math.cos(orbit)*.36:Math.cos(n.yaw)*approach));
         n.dialogueItem.zone=name;currentResidents.set(n.name,n);
       }
+      converse(name,room.people,player,time);
       drawRoom(room,time,player);lastTick=time;
     }
     activeName=name;wasAllowed=true;

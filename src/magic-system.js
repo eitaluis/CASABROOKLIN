@@ -11,6 +11,7 @@ export function createMagicSystem({
   trainingRoom,
   canSpendEnergy = () => true,
   spendEnergy = () => true,
+  onSpellAudio,
   spellCost = 30
 }) {
   const GOLD = 0xffd36a;
@@ -611,6 +612,7 @@ export function createMagicSystem({
     character.setCastingHandPose?.(false);
     character.playAction?.('fight_idle', { loop: true, fade: 0.18, interruptOnMovement: false });
     updateGlyphAnchor();
+    onSpellAudio?.('conjure',glyphGroup.position);
 
     return { success: true, message: 'HA-DI! A inscrição dourada se acende diante da mão de Carter.' };
   }
@@ -649,7 +651,10 @@ export function createMagicSystem({
           const impactPosition = isProp ? activeTarget.position.clone() : activeTarget.state.group.position.clone()
             .add(new THREE.Vector3(0, 1.05 * activeTarget.state.fullScale, 0));
           const destroyed = trainingRoom.applyHaDi(activeTarget);
-          if (destroyed) createImpact(impactPosition, targetFloorY);
+          if (destroyed) {
+            onSpellAudio?.('impact',impactPosition);
+            createImpact(impactPosition,targetFloorY);
+          }
         }
 
         // Point dura 1,4 s. O cast começa a transição para a locomoção quando

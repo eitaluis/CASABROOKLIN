@@ -19,3 +19,11 @@ Adaptações de originais [CC0 1.0](https://creativecommons.org/publicdomain/zer
 - `amax-release.m4a` — wjl, [Short-Fireball-Woosh.flac](https://freesound.org/people/wjl/sounds/267887/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recorte do assobio da bola de fogo, filtragem e fades.
 - `amax-impact.m4a` — qubodup, [Dull Decompression Punch Impact Explodes 96kHz](https://freesound.org/people/qubodup/sounds/71274/) e [Fire Spell](https://freesound.org/people/qubodup/sounds/442871/), ambos [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Impacto curto combinado com estalo de chama.
 - Recortes derivam dos previews públicos dos autores no Freesound; todos convertidos para AAC mono. Sem alteração de música, ambiente ou preferências de volume.
+
+## Combate e conversas por perto
+Todas as fontes abaixo são [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recortes, filtros, mixagem e AAC mono.
+- `spell-conjure.m4a`: Qvantor, [Magic Portal Open](https://freesound.org/people/Qvantor/sounds/880774/); `spell-release.m4a` e parte de `spell-impact.m4a`: Qvantor, [Sparkle Burst](https://freesound.org/people/Qvantor/sounds/880771/).
+- `melee-punch-contact.m4a` e a base de `spell-impact.m4a`: Sheyvan, [Impact: Punch 1](https://freesound.org/people/Sheyvan/sounds/548160/). O soco no jogo corresponde ao contato de KHEFA.
+- `clay-contact.m4a` e `shabti-break.m4a`: Kinoton, [Clay Pottery Drop ’n’ Break](https://freesound.org/people/Kinoton/sounds/399080/). Rachadura e estilhaçamento usam recortes diferentes.
+- `melee-kick-contact.m4a`: Kinoton, [Power Kick, Body Impact, 7x](https://freesound.org/people/Kinoton/sounds/586841/). Arquivo reservado, sem pré-carregamento; nenhuma animação de chute existente foi simulada por som.
+- `nearby-murmur.m4a`: Breviceps, [Busy Room Ambience / Small crowd / People talking in background](https://freesound.org/people/Breviceps/sounds/457043/). Dois trechos filtrados e sobrepostos, um invertido; textura de voz não verbal, sem diálogo acrescentado.

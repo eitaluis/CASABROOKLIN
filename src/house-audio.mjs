@@ -1,4 +1,4 @@
-import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=amax-sounds-01';
+import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=combat-sfx-01';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 // Give footsteps and doors more space, after the user's persistent slider.
@@ -111,7 +111,7 @@ export function createHouseAudio(){
    if(context.state!=='running')await context.resume();
    if(token!==ticket)return false;
    enabled=context.state==='running';
-   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|latch$|page$|amax-)/.test(key)).forEach(load);}
+   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|latch$|page$|amax-|spell-|clay-contact$|shabti-break$|melee-punch-contact$|nearby-murmur$)/.test(key)).forEach(load);}
    return enabled;
   }catch{return false;}
  }
@@ -120,8 +120,8 @@ export function createHouseAudio(){
   const variant=id==='step-wood'&&Math.random()<.5?'step-wood-alt':id;
   const buffer=decoded[variant]||decoded[id];if(!buffer){void load(id);return;}
   const src=context.createBufferSource(),g=context.createGain();
-  const amax=id.startsWith('amax-');
-  src.buffer=buffer;src.playbackRate.value=amax?1:.93+Math.random()*.14;
+  const amax=id.startsWith('amax-'),stableRate=amax||id.startsWith('spell-')||id==='nearby-murmur';
+  src.buffer=buffer;src.playbackRate.value=stableRate?1:.93+Math.random()*.14;
   let scale=1;
   if(listener&&p){
    const dx=p.x-listener.p.x,dy=p.y-listener.p.y,dz=p.z-listener.p.z,d=Math.hypot(dx,dy,dz);

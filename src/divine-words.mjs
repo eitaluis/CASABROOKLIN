@@ -20,7 +20,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,beginSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,beginSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const firePick=makeFireSurfacePicker(THREE,fireRoot);
@@ -191,6 +191,8 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(target.kind==='lesson')return training.applyDivineWord(s,mode,c.forward,values[mode]);
     if(!s.awake)return null;
     if(mode==='ember'){s.ember=values.ember;s.hit=.5;s.windup=0;return 'A faiança ficou em brasa.';}
+    if(mode==='fist')onSpellAudio?.('punch',target.position);
+    if(mode==='strike')onSpellAudio?.('impact',target.position);
     if(mode==='still'){s.hush=values.still;s.windup=0;return 'O shabti parou por instantes.';}
     if(mode==='peace'){s.peace=values.peace;s.windup=0;return 'O shabti abaixa a guarda.';}
     if(mode==='bind'){s.bind=values.bind;return 'Laços luminosos prenderam os pés do shabti.';}
@@ -210,6 +212,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     beginSpellMotion?.(spec.mode);
     pendingCast={spec,target,zone:c.zone,left:plan.release};
     if(spec.mode==='ember')onAmaxAudio?.('conjure',c.position);
+    else onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
   }
   function cancelAmax(){
@@ -223,13 +226,14 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     }
     if(spec.mode==='repair'){
       const result=training.applyHiNehm?.(target);
-      if(result?.ok){hold=.42;clock.set(spec.id,HI_NEHM.cooldown);lastCast=spec.id;veil=0;}
+      if(result?.ok){hold=.42;clock.set(spec.id,HI_NEHM.cooldown);lastCast=spec.id;veil=0;onSpellAudio?.('release',target.position);}
       toast(result?.message??'Não foi possível remontar esses fragmentos.');return;
     }
     if(!spend(spec.cost)){stopSpellMotion?.();toast('Energia insuficiente para concluir.');return;}
     hold=spec.mode==='ember'?.25:.42;clock.set(spec.id,spec.mode==='knot'?7:1.35);lastCast=spec.id;
     if(spec.mode!=='veil')veil=0;
     if(spec.mode==='ember'){shootFire(spec,c);return;}
+    onSpellAudio?.('release',point(c.position,0,1.13,0));
     magicEffect(spec,c,target);
     let message;
     if(target.kind==='cache'){Object.assign(target.z,{opened:true});message='O fecho cedeu. Um pergaminho está à vista.';}

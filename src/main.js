@@ -1,7 +1,7 @@
 import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-walk-20261217d';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=city-road-depth-01';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=walt-tactics-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=combat-sfx-01';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=residential-annex-doors-20261217';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=passages-in-sight-01';
@@ -14,9 +14,10 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-wing-boost-20261217';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=grimoire-chest-poses-20261217';
+import { createHousePopulation } from './house-population.js?v=combat-sfx-01';
 import { buildWorld } from './world.js?v=stairs-clearance-01';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=amax-sounds-01';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=combat-sfx-01';
+import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
@@ -27,7 +28,7 @@ import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
 import { buildGrandSalonSteps } from './grand-salon.js?v=cheapwater-brooklyn-02';
-import { buildTrainingRoomSteps } from './training-room.js?v=grimoire-class-end-20261217n';
+import { buildTrainingRoomSteps } from './training-room.js?v=combat-sfx-01';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroomSteps } from './bedroom.js?v=residential-annex-doors-20261217';
 import { createInventory } from './inventory.js?v=inventory-divine-words-01';
@@ -35,7 +36,7 @@ import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
-import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
+import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=ward-bash-20261217a';
 import { createCharacter } from './character.js?v=ward-bash-20261217a';
@@ -184,6 +185,7 @@ const world = buildWorld({
 });
 const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup } = world;
 const houseAudio=createHouseAudio();
+const combatSound=createCombatSound(houseAudio.play);
 const audioToggle=document.getElementById('houseAudioToggle');
 const showSoundState=enabled=>{
   if(!audioToggle)return;
@@ -270,7 +272,7 @@ for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
 const housePopulation = createHousePopulation({
-  THREE,roomRoots,isTouchDevice,interactables,
+  THREE,roomRoots,isTouchDevice,interactables,onCombatSound:combatSound,
   allowMobileMaya:()=>!graphicsDegraded&&(mobileResolution?.tier==='balanced'||mobileResolution?.tier==='sharp')
 });
 let revealCameraCue=()=>{};
@@ -604,7 +606,7 @@ function* buildRoomSteps(name) {
       THREE, scene:roomRoots.training, legacyScene:roomRoots.hall, portalScene:portalRoot,
       zones, groundSurfaces, colliders, interactables, animated, camera,
       walkableDoor:walkableHouseEnabled,
-      onPlayerHit: handlePlayerHit,
+      onPlayerHit: handlePlayerHit,onCombatSound:combatSound,
       onChallengeStart: retryDefeatedCarter,
       getPlayerHealth:getCarterHealth,
       readRepairCaster:()=>({position:controller.getPosition(),zone:controller.zone,
@@ -677,11 +679,13 @@ function flashPlayerDamage() {
 let protectionSystem = null;
 function handlePlayerHit(hit) {
   if (protectionSystem?.tryBlockHit(hit)) {
+    if(hit.attackSound)combatSound('impact',hit.playerPosition);
     return { blocked:true, health:playerVitals.health, maxHealth:playerVitals.maxHealth };
   }
   const damage = Math.round((playerVitals.maxHealth / (hit.maxHealth || 5)) * (hit.damage || 1));
   const wasInjured = playerVitals.injured;
   playerVitals.takeDamage(damage);
+  if(hit.attackSound)combatSound(hit.attackSound,hit.playerPosition);
   syncCarterInjury();
   const toAttacker = hit.attacker && hit.playerPosition
     ? hit.attacker.clone().sub(hit.playerPosition).setY(0).normalize()
@@ -923,6 +927,7 @@ const magicSystem = createMagicSystem({
   scene, camera, character, controller, trainingRoom:spellTargets,
   canSpendEnergy: playerVitals.canSpendEnergy,
   spendEnergy: playerVitals.spendEnergy,
+  onSpellAudio:combatSound,
   spellCost: 30
 });
 protectionSystem = createProtectionSystem({
@@ -938,6 +943,7 @@ function activateProtection() {
   if(waltPilot?.cast('protection'))return;
   if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
   const result = protectionSystem.activate();
+  if(result?.success)combatSound('conjure',controller.getPosition());
   if (result?.message) toast(result.message);
 }
 protectionButton?.addEventListener('pointerdown', event => {
@@ -1081,6 +1087,7 @@ divineWords=createDivineWords({
     onFire:()=>housePopulation.fireHit?.(n.name),
   })),
   handOrigin:side=>character.amaxMotionStatus?character.getHandWorldPosition(side):null,
+  onSpellAudio:combatSound,
   onAmaxAudio:(phase,position)=>houseAudio.play('amax-'+phase,position,{conjure:.48,release:.82,impact:.94}[phase]??.75),
   beginSpellMotion:mode=>character.startGrimoireMotion(mode),stopSpellMotion:()=>character.stopAmaxMotion(),
   amaxBlocked:()=>Boolean(character.isProtectionPoseActive||character.activeActionId),
@@ -1318,9 +1325,9 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=ward-bash-20261217a').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=combat-sfx-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }

@@ -1,6 +1,8 @@
 import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=public-audio-cinematic-20261217d';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+// Give footsteps and doors more space, after the user's persistent slider.
+const busLevel=(key,value)=>key==='music'?value*.63:value;
 export const musicFor=(zone,flight)=>flight?'flight':zone==='training'?'training':zone==='dock'?'':'house';
 export const inAir=(falcon,boat)=>['takeoff','flight','landing'].includes(falcon)||['takeoff','flight','landing'].includes(boat);
 export function surfaceFor(zone,mesh,p){
@@ -102,7 +104,7 @@ export function createHouseAudio(){
     if(!context){try{context=new C({sampleRate:32000});}catch{context=new C();}}
     master=context.createGain();master.gain.value=0;master.connect(context.destination);
     fx=context.createGain();fx.gain.value=volume.fx;fx.connect(master);
-    music=context.createGain();music.gain.value=volume.music;music.connect(master);
+    music=context.createGain();music.gain.value=busLevel('music',volume.music);music.connect(master);
     bed=context.createGain();bed.gain.value=volume.bed;bed.connect(master);
    }
    const token=++ticket;
@@ -140,7 +142,7 @@ export function createHouseAudio(){
  function setVolume(key,value){
   if(!(key in volume))return;volume[key]=clamp(value,0,1);
   try{localStorage.setItem('brooklyn.audio.'+key,volume[key]);}catch{}
-  gain({fx,music,bed}[key],volume[key]);
+  gain({fx,music,bed}[key],busLevel(key,volume[key]));
  }
  return {toggle,frame,play,setVolume,volume,get enabled(){return enabled;}};
 }

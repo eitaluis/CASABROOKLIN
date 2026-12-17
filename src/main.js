@@ -395,12 +395,18 @@ const manhattanFlight=wantsRealNYC||williamsburgQuery.get('manhattanFlight')==='
     flightBounds:wantsRealNYC?NYC_LIMITS:undefined})
   : null;
 const realCity=wantsRealNYC&&manhattanFlight?createNYCFlyover({THREE,waterfront:waterfrontEnvironment,isTouchDevice}):null;
+let cityStreetFurniture=null;
 if(realCity){
   try{
     const {installNYCStreetDepth}=await import('./nyc-street-depth.mjs?v=city-road-depth-02');
     const depth=installNYCStreetDepth({THREE,parent:realCity.root,isTouchDevice});
     realCity.root.userData.streetDepth=depth.stats();
   }catch(error){console.warn('[Brooklyn NYC] Street detail unavailable.',error);}
+  // Optional locally bundled props: keep the pilot usable when this asset is unavailable.
+  import('./nyc-street-furniture.mjs?v=nyc-furniture-02').then(({installNYCStreetFurniture})=>{
+    cityStreetFurniture=installNYCStreetFurniture({THREE,parent:realCity.root,isTouchDevice});
+    realCity.root.userData.streetFurniture=cityStreetFurniture;
+  }).catch(error=>console.warn('[Brooklyn NYC] Street furniture unavailable.',error));
 }
 const manhattanDistrict=manhattanFlight&&!realCity?createApprovedManhattanDistrict({THREE,waterfront:waterfrontEnvironment}):null;
 if(realCity||manhattanDistrict){
@@ -1783,6 +1789,7 @@ function animate() {
   if(realCity){
     if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);
     realCity.update(camera.position,waterfrontEnvironment.visible);
+    cityStreetFurniture?.update(camera.position,waterfrontEnvironment.visible);
   }
   if(activeRoomName!=='dock')scene.fog.density=groundFogDensity;
   else scene.fog.density+=(exteriorFlightFog(actualAirPosition?.y,groundFogDensity)-scene.fog.density)*(1-Math.exp(-dt*4));

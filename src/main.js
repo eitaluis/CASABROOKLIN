@@ -2,13 +2,13 @@ import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-walk-20261217d';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-oti-flyover-1';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=kinemiq-grimoire-20261217';
-import {BEDROOM_WING,bedroomWingLabel,bedroomWingProximity,buildBedroomWing} from './bedroom-wing.mjs?v=wing-route-complete-01';
+import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=residential-annex-doors-20261217';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
-import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=passages-in-sight-01';
+import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=passages-in-sight-01';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=nyc-oti-flyover-1';
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
-import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
+import { createTrainingLook } from './training-look.mjs?v=training-look-resident-20261217';
 import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-wing-boost-20261217';
@@ -27,9 +27,9 @@ import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
 import { buildGrandSalonSteps } from './grand-salon.js?v=cheapwater-brooklyn-02';
-import { buildTrainingRoomSteps } from './training-room.js?v=kinemiq-grimoire-20261217';
+import { buildTrainingRoomSteps } from './training-room.js?v=grimoire-class-end-20261217n';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
-import { buildBedroom } from './bedroom.js?v=public-audio-20261217b';
+import { buildBedroomSteps } from './bedroom.js?v=residential-annex-doors-20261217';
 import { createInventory } from './inventory.js?v=inventory-divine-words-01';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-airborne-20261211a';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
@@ -310,33 +310,44 @@ scene.traverse(node => {
 });
 let shownWalkwaySecondary=null;
 const walkwayLightState=new Map();
-function setWalkwaySecondary(room) {
-  if(room===shownWalkwaySecondary)return;
-  if(shownWalkwaySecondary)roomRoots[shownWalkwaySecondary].visible=shownWalkwaySecondary===activeRoomName;
-  for(const [light,visible] of walkwayLightState)light.visible=visible;
-  walkwayLightState.clear();
-  shownWalkwaySecondary=room;
-  if(!room)return;
-  const root=roomRoots[room];
-  root.visible=true;
-  // The adjoining room is visible through the doorway without adding another
-  // room's lights to the mobile shader. Active room remains authoritative for AI.
-  root.traverse(node=>{
-    if(!node.isLight)return;
-    walkwayLightState.set(node,node.visible);
-    node.visible=false;
-  });
+// A finished room may draw through a real opening from any visible distance.
+const sightMatrix=new THREE.Matrix4(),interiorSight=new THREE.Frustum();
+const aperture= (x0,y0,z0,x1,y1,z1) => new THREE.Box3(new THREE.Vector3(x0,y0,z0),new THREE.Vector3(x1,y1,z1));
+const trainingSight=aperture(-16.9,16.875,-1.06,-13.85,19.78,1.06);
+const annexSight=aperture(14.18,20.625,-.93,15.6,23.3,.93);
+function syncWalkableRoomVisibility(){
+  const visible=new Set([activeRoomName,shownWalkwaySecondary]);
+  if(walkableHouseEnabled&&!graphicsDegraded){
+    camera.updateMatrixWorld();
+    interiorSight.setFromProjectionMatrix(sightMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse));
+    if(activeRoomName==='hall'){
+      if(trainingRoomImpl&&interiorSight.intersectsBox(trainingSight))visible.add('training');
+      if(bedroomScene&&interiorSight.intersectsBox(annexSight))visible.add('bedroom');
+    }
+    if(grandSalon&&(activeRoomName==='training'&&interiorSight.intersectsBox(trainingSight) || activeRoomName==='bedroom'&&interiorSight.intersectsBox(annexSight)))visible.add('hall');
+  }
+  for(const [name,root] of Object.entries(roomRoots)){
+    root.visible=visible.has(name);
+    const saved=walkwayLightState.get(name);
+    const secondary=root.visible&&name!==activeRoomName;
+    if(saved&&!secondary){
+      for(const [light,wasVisible] of saved)light.visible=wasVisible;
+      walkwayLightState.delete(name);
+    }else if(secondary&&!saved){
+      // Adjoining architecture is visible without doubling local lights.
+      const states=new Map();
+      root.traverse(light=>{if(light.isLight){states.set(light,light.visible);light.visible=false;}});
+      walkwayLightState.set(name,states);
+    }
+  }
 }
 function activateRoom(name) {
-  setWalkwaySecondary(null);
-  if (name === 'training' && trainingRoomImpl) {
-    trainingLook ??= createTrainingLook({ THREE, room:roomRoots.training, hemi, sun, renderer });
-    trainingLook.setActive(true);
-  }
+  shownWalkwaySecondary=null;
   activeRoomName = name;
+  if (name === 'training' && trainingRoomImpl) trainingLook?.setActive(true);
+  syncWalkableRoomVisibility();
   if(name==='bedroom')bedroomScene?.startFurnitureModels?.();
   waterfrontEnvironment.visible = !['library','training','archive'].includes(name);
-  for (const [key, root] of Object.entries(roomRoots)) root.visible = key === name;
   if(lightHall)for(const item of hallWindowDetail) item.node.layers.mask=name==='hall'?(item.mask&~1):item.mask;
   portalRoot.visible = name === 'hall' || name === 'training';
   hallTrainingRoot.visible=walkableHouseEnabled&&portalRoot.visible;
@@ -344,9 +355,13 @@ function activateRoom(name) {
   libraryApproachRoot.visible = ['hall','archive','library'].includes(name);
   for (const {node, visible} of exteriorLights) node.visible = name === 'dock' && visible;
   renderer.shadowMap.enabled = cinematicQuality && !graphicsDegraded && name === 'dock';
-  const tierChanged = mobileResolution?.setTrainingFocus(name === 'training');
-  mobileResolution?.resetSamples();
-  if (tierChanged && !graphicsContextLost && !graphicsDegraded) applySceneResolution();
+  if(!walkableHouseEnabled)updateHouseRenderFocus(name==='training');
+}
+function updateHouseRenderFocus(focus){
+  // Keep one adaptive render profile inside the connected house. Changing
+  // the drawing buffer while walking over an interior seam can stall a frame.
+  const tierChanged=mobileResolution?.setTrainingFocus(focus);
+  if(tierChanged&&!graphicsContextLost&&!graphicsDegraded)applySceneResolution();
 }
 
 // Ambientes internos são construídos sob demanda, igualmente no desktop e no mobile.
@@ -386,17 +401,21 @@ if(realCity||manhattanDistrict){
 const realFlightSolids=realCity?[...manhattanFlight.solids,...(williamsburgFlight?.obstacles??[])]:null;
 const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
 const walkableCurves = [];
+function connectedRoomReady(name){
+  if(!walkableHouseEnabled||!roomWarmProgressive||graphicsDegraded)return true;
+  return finalizedRooms.has(name) && (name!=='hall'||previousTrainingEntry?.active||finalizedRooms.has('training'));
+}
 const zonePortals = [
-  { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
+  { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable()&&connectedRoomReady('hall'):null },
   { from:'hall', to:'dock', axis:'z', direction:'gt', threshold:12.15, maxAxis:13.52, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable():null },
-  { from:'hall', to:'training', axis:'x', direction:'lt', threshold:HALL_TRAINING_WALKWAY.toTrainingX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
-  { from:'training', to:'hall', axis:'x', direction:'gt', threshold:HALL_TRAINING_WALKWAY.toHallX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
-  { from:'hall', to:'bedroom', axis:'x', direction:'gt', threshold:bedroomWingPilot?BEDROOM_WING.entry:18.43, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
-  { from:'bedroom', to:'hall', axis:'x', direction:'lt', threshold:bedroomWingPilot?BEDROOM_WING.hallExit:18.32, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
-  { from:'hall', to:'archive', axis:'z', direction:'lt', threshold:-12.52, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
-  { from:'archive', to:'hall', axis:'z', direction:'gt', threshold:-12.24, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
-  { from:'archive', to:'library', axis:'x', direction:'lt', threshold:10.94, continuous:walkableHouseEnabled, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 },
-  { from:'library', to:'archive', axis:'x', direction:'gt', threshold:11.21, continuous:walkableHouseEnabled, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 }
+  { from:'hall', to:'training', passable:()=>connectedRoomReady('training'), axis:'x', direction:'lt', threshold:HALL_TRAINING_WALKWAY.toTrainingX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
+  { from:'training', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'x', direction:'gt', threshold:HALL_TRAINING_WALKWAY.toHallX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
+  { from:'hall', to:'bedroom', passable:()=>connectedRoomReady('bedroom'), axis:'x', direction:'gt', threshold:bedroomWingPilot?BEDROOM_WING.entry:18.43, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
+  { from:'bedroom', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'x', direction:'lt', threshold:bedroomWingPilot?BEDROOM_WING.hallExit:18.32, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
+  { from:'hall', to:'archive', passable:()=>connectedRoomReady('archive'), axis:'z', direction:'lt', threshold:-12.52, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'z', direction:'gt', threshold:-12.24, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'library', passable:()=>connectedRoomReady('library'), axis:'x', direction:'lt', threshold:10.94, continuous:walkableHouseEnabled, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 },
+  { from:'library', to:'archive', passable:()=>connectedRoomReady('archive'), axis:'x', direction:'gt', threshold:11.21, continuous:walkableHouseEnabled, rangeMin:-1.3, rangeMax:.3, minY:-7.48, maxY:-6.68 }
 ];
 zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[8.45,13.175,-14],yaw:0,bounds:[6.3,22.1,-24.1,1.4],base:13.175};
 let libraryApproachBuilt=false;
@@ -411,9 +430,9 @@ zones.training = zones.training || {
   base:16.875
 };
 if(bedroomWingPilot){
-  // Guest #2 extends west of the vestibule; solid walls delimit the rooms.
+  // The physical annex corridor reuses the house coordinate system.
   zones.bedroom.walkingBounds=[10.85,39.0,-16.6,11.52];
-  buildBedroomWing({THREE,root:bedroomWingRoot,stone,wood:woodMat,brass:gold,plaster,colliders,groundSurfaces,walkablePlatforms,
+  buildBedroomWing({THREE,root:bedroomWingRoot,stone,wood:woodMat,brass:gold,plaster,colliders,groundSurfaces,walkablePlatforms,interactables,
     plaque:(text,placement)=>addRoomPlaque(THREE,bedroomWingRoot,text,placement)});
 }
 if(walkableHouseEnabled)installHallTrainingWalkway({
@@ -440,21 +459,24 @@ function updateHallTrainingWalkway(zone,position){
   mansionRevealGroup.visible=showExterior;
   visibleRoofWalkway.visible=showExterior;
   magicalInteriorGroup.visible=zone!=='dock'||canShowHall;
-  const primary=hallTrainingProximity(zone,position,isTouchDevice,shownWalkwaySecondary);
-  const wing=bedroomWingPilot?bedroomWingProximity(zone,position,isTouchDevice,shownWalkwaySecondary):null;
-  const {prepare,secondary}=primary.prepare?primary:wing??otherHouseProximity(zone,position,isTouchDevice,shownWalkwaySecondary);
-  // Warm once on the gallery before reaching the doorway, not on its crossing
-  // frame. In graphics recovery keep the lower memory single-room profile.
-  const ready=(name)=>name==='hall'?grandSalon:name==='training'?trainingRoomImpl:
-    name==='bedroom'?bedroomScene:name==='library'?libraryScene:null;
-  if(!graphicsDegraded){
-    if(prepare&&!(prepare==='training'&&previousTrainingEntry?.active)&&!ready(prepare))requestRoomWarmup(prepare);
-    if(roomWarmProgressive&&zone==='hall'&&position.y>14.2&&position.y<18.5&&position.x<-4&&position.z>-8.5&&position.z<8
-      &&!previousTrainingEntry?.active)requestRoomWarmup('training');
-    if(roomWarmProgressive&&zone==='archive'&&position.y<11.9)requestRoomWarmup('library');
-    advanceRoomWarmup(prepare);
+  const outdoorsInFlight=zone==='dock'&&(falconSpell?.active||freakRiverPilot?.isRiding());
+  if(!graphicsDegraded&&roomWarmProgressive&&!outdoorsInFlight){
+    const first=pendingTravel?.target??(zone==='dock'?(!finalizedRooms.has('hall')?'hall':'training'):
+      zone==='hall'&&position.x>5?'bedroom':zone==='archive'||zone==='hall'&&position.z< -6?'library':'training');
+    if(zone!=='dock')for(const name of CONNECTED_INTERIORS){
+      if(name!=='training'||!previousTrainingEntry?.active||pendingTravel?.target==='training'||zone==='hall'&&position.y>14.0)requestRoomWarmup(name);
+    }
+    advanceRoomWarmup(queuedRoomBuilds.has(first)?first:pendingTravel?.target==='hall'?'training':null);
   }
-  setWalkwaySecondary(canShowHall?'hall':(!graphicsDegraded&&ready(secondary)?secondary:null));
+  const stairNeighbor=zone==='archive'?(position.y>8?'hall':'library'):null;
+  shownWalkwaySecondary=canShowHall?'hall':(!graphicsDegraded&&finalizedRooms.has(stairNeighbor)?stairNeighbor:null);
+  syncWalkableRoomVisibility();
+  updateHouseRenderFocus(zone!=='dock'||canShowHall);
+  if(zone==='hall'&&position.x>5&&position.y>18.5)bedroomScene?.startFurnitureModels?.();
+  if(pendingTravel&&connectedRoomReady(pendingTravel.target)){
+    const {target,after}=pendingTravel;pendingTravel=null;
+    if(!freakRiverPilot?.isRiding()&&controller.teleport(target))after?.();
+  }
   if(mansionRevealGroup.visible){
     const drawLegacyWings=!roomRoots.hall.visible;
     for(const part of mansionRevealGroup.children)if(part.name.startsWith('fachada frontal da mansão'))part.visible=drawLegacyWings;
@@ -469,12 +491,14 @@ let bedroomScene = null;
 let trainingRoomImpl = null;
 let trainingLook = null;
 let trainingRoom = null;
+const CONNECTED_INTERIORS=Object.freeze(['hall','training','bedroom','archive','library']);
+let pendingTravel=null;
 const queuedRoomBuilds=new Map();
 const finalizedRooms=new Set();
 const roomWarmSamples=[];
 const roomWarmProgressive=new URLSearchParams(location.search).get('roomWarmup')!=='0';
 const observeRoomWarmup=new URLSearchParams(location.search).get('roomWarmupDiagnostics')==='1';
-if(observeRoomWarmup)window.brooklynWarmupStats=()=>({samples:roomWarmSamples.slice(),ready:[...finalizedRooms],queued:[...queuedRoomBuilds.keys()]});
+if(observeRoomWarmup)window.brooklynWarmupStats=()=>({samples:roomWarmSamples.slice(),ready:[...finalizedRooms],queued:[...queuedRoomBuilds.keys()],visible:Object.entries(roomRoots).filter(([,root])=>root.visible).map(([name])=>name)});
 function requestRoomWarmup(name) {
   if(!name||name==='dock'||finalizedRooms.has(name))return;
   if(!roomWarmProgressive){ensureRoom(name);return;}
@@ -483,7 +507,7 @@ function requestRoomWarmup(name) {
 function advanceRoomWarmup(priority){
   const name=queuedRoomBuilds.has(priority)?priority:queuedRoomBuilds.keys().next().value;
   if(!name)return;
-  const budgetUntil=performance.now()+6;
+  const budgetUntil=performance.now()+5;
   for(let i=0;i<8&&performance.now()<budgetUntil;i++){
     if(!stepRoomWarmup(name,false))break;
   }
@@ -549,9 +573,13 @@ function* buildRoomSteps(name) {
     fireLight = grandSalon.fireLight;
     stairRamps.push(...(grandSalon.stairRamps || []));
     walkablePlatforms.push(...(grandSalon.walkablePlatforms || []));
+    if(bedroomWingPilot){
+      addRoomPlaque(THREE,roomRoots.hall,'ALA DOS QUARTOS  →',{x:13.42,y:22.54,z:7.05,yaw:-Math.PI/2,width:1.76});
+      addRoomPlaque(THREE,roomRoots.hall,'QUARTOS  ↑',{x:10.35,y:19.17,z:3.88,yaw:Math.PI,width:1.46});
+    }
   }
   if (name === 'bedroom' && !bedroomScene) {
-    bedroomScene = buildBedroom({
+    bedroomScene = yield* buildBedroomSteps({
       THREE, scene:roomRoots.bedroom, renderer, isTouchDevice,
       colliders, groundSurfaces, interactables, floorY:zones.bedroom.base
     });
@@ -578,6 +606,8 @@ function* buildRoomSteps(name) {
       repairLineOfSight:(a,b)=>repairLineClear(a,b,colliders),
       wordVeiled:()=>divineWords?.veiled(),wordSanctuary:p=>divineWords?.sanctuary(p)
     });
+    trainingLook ??= createTrainingLook({THREE,room:roomRoots.training,hemi,sun,renderer});
+    trainingLook.preparePrograms();
     addRoomPlaque(THREE,roomRoots.training,'GRANDE SALÃO',{x:-15.79,y:19.88,z:-.5,yaw:-Math.PI/2});
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
@@ -1402,6 +1432,19 @@ mobileMapToggle?.addEventListener('click', () => {
   document.getElementById('minimap')?.classList.toggle('portrait-open');
   document.getElementById('leftpanel')?.classList.remove('portrait-open');
 });
+function travelToRoom(target,after){
+  if(!target||!zones[target])return false;
+  pendingTravel=null;
+  if(connectedRoomReady(target)||target==='dock'){
+    if(!controller.teleport(target))return false;
+    after?.();return true;
+  }
+  pendingTravel={target,after};
+  requestRoomWarmup(target);
+  if(target==='hall')requestRoomWarmup('training');
+  toast('Preparando o ambiente. Carter continua na sala atual.');
+  return true;
+}
 document.querySelectorAll('.nav button').forEach(button => {
   button.addEventListener('click', () => {
     if (freakRiverPilot.isRiding()) {
@@ -1414,7 +1457,7 @@ document.querySelectorAll('.nav button').forEach(button => {
     if (button.dataset.place === 'freak') {
       teleportToFreak();
     } else {
-      controller.teleport(button.dataset.zone);
+      travelToRoom(button.dataset.zone);
     }
     document.getElementById('leftpanel')?.classList.remove('portrait-open');
     document.getElementById('startscreen').classList.add('hidden');
@@ -1488,7 +1531,7 @@ let wasSteeringFreak=false;
 let lastTrainingHeartbeat = -Infinity;
 let lastTrainingPhase = '';
 const renderScene = () => {
-  if (activeRoomName === 'hall') grandSalon?.prepareRender?.(camera,canvas.height);
+  if (roomRoots.hall.visible) grandSalon?.prepareRender?.(camera,canvas.height);
   renderer.render(scene, camera);
 };
 
@@ -1807,13 +1850,13 @@ try {
     tray.appendChild(dismiss);
     if (attachRoomRetry({ document, anchor:dismiss,
       record:roomEntry.previous, retry: name => {
-        if (!controller.teleport(name)) return false;
-        tray.remove();
+        return travelToRoom(name,()=>tray.remove());
       }})) {
       dismiss.addEventListener('click', () => tray.remove());
       document.getElementById('bottomMessages').appendChild(tray);
     }
   }
+  if(walkableHouseEnabled&&roomWarmProgressive&&!previousTrainingEntry?.active)for(const name of CONNECTED_INTERIORS)requestRoomWarmup(name);
   animate();
 } catch (error) {
   document.getElementById('loading').textContent = 'ERRO AO INICIAR O AMBIENTE: ' + error.message;

@@ -98,28 +98,30 @@ export function createTrainingLook({THREE,room,hemi,sun,renderer}){
       if(b.mode==='cool'){l.color.setHex(0x8dc4d2);l.intensity=1.00;}
     }
   }
+  let prepared=false;
+  function preparePrograms(){
+    if(prepared)return;
+    prepared=true;
+    for(const [m,s] of contact){
+      m.onBeforeCompile=s.patched;m.customProgramCacheKey=s.programKey;m.needsUpdate=true;
+    }
+  }
   function setActive(next) {
     next=Boolean(next);
     if(next===active)return;
     if(next){
       // Snapshot at entry so a different room's own settings stay its baseline.
       lighting={hemi:hemi.intensity,hemiColor:hemi.color.getHex(),sun:sun.intensity,exposure:renderer.toneMappingExposure};
-      for(const [m,s] of contact){
-        m.onBeforeCompile=s.patched;m.customProgramCacheKey=s.programKey;m.needsUpdate=true;
-      }
+      preparePrograms();
       apply();
     }else{
       restore();
-      // Some portal trim is intentionally visible from Hall. Return the
-      // original shader there too, not just a zeroed effect uniform.
-      for(const [m,s] of contact){
-        m.onBeforeCompile=s.old;m.customProgramCacheKey=s.key;m.needsUpdate=true;
-      }
+      // The preloaded material stays on the same program with strength=0.
       lighting=null;
     }
     active=next;
   }
-  return {setActive,isActive:()=>active,
+  return {preparePrograms,setActive,isActive:()=>active,
     budget:()=>({existingLights:lights.size,existingMaterials:mats.size,contactPrograms:contact.size,
       extraGeometry:0,extraTextures:0,extraTargets:0,extraPasses:0,extraUniformsPerContactProgram:1})};
 }

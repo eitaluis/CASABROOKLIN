@@ -10,14 +10,14 @@ export function bedroomWingLabel(p){
   if(p.x>=18.39){if(p.z>5.81)return 'QUARTO DE SADIE'; if(p.z< -6.89)return 'QUARTO DE HÓSPEDES 01';return 'QUARTO DE CARTER';}
   return p.x<16.30&&p.z<-12.68?'QUARTO DE HÓSPEDES 02':'ALA DOS QUARTOS';
 }
-export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,groundSurfaces,walkablePlatforms,plaque}){
+export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,groundSurfaces,walkablePlatforms,interactables=[],plaque}){
   const y=w.y, ceiling=3.22;
   const solidGeometry=new THREE.BoxGeometry(1,1,1);
   const batches=new Map();
-  const lid=plaster.clone();lid.color.set(0xc5b496);lid.emissive.set(0x4d381f);lid.emissiveIntensity=.39;
-  const amber=new THREE.MeshStandardMaterial({color:0xffe1a7,emissive:0xe5a653,emissiveIntensity:.47});
   const linen=new THREE.MeshStandardMaterial({color:0xeee7da,roughness:.94});
   const accents=[0x284951,0x715b70,0x746047].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
+  const lid=plaster.clone();lid.color.set(0xc5b496);lid.emissive.set(0x4d381f);lid.emissiveIntensity=.39;
+  const amber=new THREE.MeshStandardMaterial({color:0xffe1a7,emissive:0xe5a653,emissiveIntensity:.47});
   function box(n,m,x,dy,z,dx,dySize,dz,solid=false){
     const o={name:n,visible:true,x,y:y+dy,z,dx,dy:dySize,dz};
     if(!batches.has(m))batches.set(m,[]);
@@ -36,15 +36,35 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   const wallX=(x,a,b)=>box('Parede da ala',plaster,x,ceiling/2,(a+b)/2,.16,ceiling,b-a,true);
   const wallZ=(z,a,b)=>box('Parede da ala',plaster,(a+b)/2,ceiling/2,z,b-a,ceiling,.16,true);
   function light(x,z,wide=false){box('Arandela da ala',brass,x,2.22,z,wide?.38:.12,.44,wide?.12:.38);box('Vidro âmbar',amber,x+(wide?0:.073),2.22,z+(wide?.073:0),wide?.31:.04,.36,wide?.04:.31);}
-  function openBay(name,x,z,face){
-    // Both leaves rest against the jambs, leaving 1.67 m clear.
-    for(const s of [-1,1]){
-      box('Ombreira de nogueira',wood,x,1.39,z+s*.93,.24,2.78,.14);
-      box('Folha aberta de nogueira',wood,x+face*.33,1.31,z+s*.895,.68,2.58,.075);
-      box('Guarnição de bronze',brass,x+face*.35,1.25,z+s*.853,.57,.06,.028);
-    }
-    box('Verga de nogueira',wood,x,2.83,z,.25,.18,2.02);
-    plaque(name,{x:x-face*.13,y:y+2.83,z,yaw:face>0?-Math.PI/2:Math.PI/2,width:1.78});
+  function roomDoor(name,x,z,face){
+    for(const side of [-1,1])box('Ombreira de nogueira',wood,x,1.39,z+side*.93,.24,2.78,.14,true);
+    box('Verga de nogueira',wood,x,2.75,z,.24,.24,2.02,true);
+    const hinge=new THREE.Group();
+    hinge.name='Dobradiça · '+name;hinge.position.set(x,y,z-.86);root.add(hinge);
+    const leaf=new THREE.Mesh(solidGeometry,wood);
+    leaf.name='Folha de nogueira · '+name;leaf.scale.set(.125,2.62,1.72);leaf.position.set(0,1.33,.86);
+    leaf.receiveShadow=true;hinge.add(leaf);
+    const handle=new THREE.Mesh(solidGeometry,brass);
+    handle.name='Puxador de bronze · '+name;handle.scale.set(.24,.07,.11);handle.position.set(0,1.12,1.44);hinge.add(handle);
+    const barrier={minX:x-.089,maxX:x+.089,minY:y,maxY:y+2.65,minZ:z-.88,maxZ:z+.88};
+    colliders.push(barrier);
+    const openLeaf={minX:x+Math.min(0,face*1.72)-.06,maxX:x+Math.max(0,face*1.72)+.06,minY:y,maxY:y+2.65,minZ:z-.93,maxZ:z-.79};
+    let opened=false;
+    plaque(name,{x:x-face*.136,y:y+2.85,z,yaw:face>0?-Math.PI/2:Math.PI/2,width:1.70});
+    interactables.push({
+      name,kind:'door',zone:'bedroom',acousticMaterial:'wood',acousticState:()=>opened,
+      position:new THREE.Vector3(x-face*.34,y+.73,z),radius:1.85,
+      prompt:'E / INTERAGIR · '+name,isAvailable:()=>root.visible,
+      onInteract(player){
+        if(opened&&player&&Math.abs(player.x-x)<.62&&Math.abs(player.z-z)<1.15)
+          return 'Afaste-se da soleira antes de fechar a porta.';
+        opened=!opened;hinge.rotation.y=face*Math.PI/2*Number(opened);
+        const from=opened?barrier:openLeaf,to=opened?openLeaf:barrier;
+        const index=colliders.indexOf(from);if(index>=0)colliders.splice(index,1);
+        if(!colliders.includes(to))colliders.push(to);
+        return opened?'A porta abre para '+name.toLowerCase()+'.':'A porta está fechada.';
+      }
+    });
   }
   function furnish(name,x0,x1,z0,z1,accent,entryEast=false){
     const cx=(x0+x1)/2,cz=(z0+z1)/2;
@@ -63,10 +83,11 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     box('Lamparina de leitura · '+name,amber,x1-1.58,.99,deskZ,.14,.23,.14);
     light(x1-.28,cz);
   }
-  shell('entrada',stone,14.47,15.56,-.92,.92);
+  shell('entrada',stone,14.43,15.56,-.92,.92);
   shell('cruzamento',stone,15.56,18.40,-1.22,1.22);
   shell('corredor norte',stone,16.15,18.40,-16.49,-1.22);
   shell('corredor sul',stone,16.15,18.40,1.22,11.41);
+  box('Soleira nivelada de calcário · entrada do anexo',stone,14.47,-.035,0,.25,.071,1.78);
   box('Verga baixa de nogueira',wood,14.47,2.34,0,.18,.43,1.9,true);
   plaque('ALA DOS QUARTOS',{x:14.373,y:y+2.34,z:0,yaw:-Math.PI/2,width:1.73});
   plaque('GRANDE SALÃO',{x:15.17,y:y+2.65,z:0,yaw:Math.PI/2,width:1.58});
@@ -77,21 +98,24 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   wallX(18.40,-6.99,-6.70);wallX(18.40,5.67,7.36);wallX(18.40,9.14,11.42);
   wallX(18.40,-16.55,-10.33);wallX(18.40,-8.53,-6.94);
   wallX(16.15,-16.52,-15.42);wallX(16.15,-13.62,-12.70);
-  openBay('QUARTO DE SADIE',18.40,8.25,1);
-  openBay('HÓSPEDES 01',18.40,-9.43,1);
-  openBay('HÓSPEDES 02',16.15,-14.52,-1);
+  roomDoor('QUARTO DE SADIE',18.40,8.25,1);
+  roomDoor('HÓSPEDES 01',18.40,-9.43,1);
+  roomDoor('HÓSPEDES 02',16.15,-14.52,-1);
   plaque('QUARTO DE CARTER',{x:18.13,y:y+2.67,z:-.40,yaw:-Math.PI/2,width:1.65});
   shell('Sadie',wood,18.40,31.32,5.87,11.41);
   wallX(31.32,5.78,11.49);
-  // Shared north wall is Carter’s existing south wall, with the original locked interdoor.
   furnish('Sadie',18.4,31.32,5.91,11.41,accents[1]);
+  // Shared north wall is Carter’s existing south wall, with the original locked interdoor.
+
   plaque('PORTA PARA CARTER',{x:21.25,y:y+2.72,z:5.90,yaw:0,width:1.70});
   shell('hóspedes 01',wood,18.40,26.64,-16.49,-6.99);
   wallX(26.68,-16.55,-6.93);wallZ(-16.52,18.4,26.7);wallZ(-6.97,18.4,26.7);
   furnish('Hóspedes 01',18.4,26.64,-16.49,-6.99,accents[0]);
+
   shell('hóspedes 02',wood,10.94,16.15,-16.49,-12.70);
   wallX(10.90,-16.53,-12.64);wallZ(-12.67,10.9,16.15);
   furnish('Hóspedes 02',10.94,16.14,-16.49,-12.70,accents[2],true);
+
   for(const z of [-15.86,-12.13,-7.64,-4.10,3.05,6.57,10.53]) {
     const x=16.29;light(x,z);
     box('Travessa de nogueira',wood,17.275,3.09,z,2.24,.15,.13);

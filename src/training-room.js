@@ -1499,6 +1499,7 @@ export function* buildTrainingRoomSteps({
   let shabtiActive=false,shabtiRemaining=0;
   const shabtiDebris=[];
   const SHABTI_REPAIR_DURATION=1.2;
+  const CLASS_SHRINK_DURATION=1.1, POST_BREAK_REPAIR_GRACE=.33, FRAGMENT_FOLD_DURATION=.62;
   let currentTrainingTime=0, nextShabtiRepair=0, repairGlyph=null;
 
   function ensureRepairGlyph(){
@@ -1548,7 +1549,7 @@ export function* buildTrainingRoomSteps({
   function canSeeShabtiRubble(state) {
     const rubble=state.rubble;
     return !!rubble && !rubble.repair && !state.active && !targetPracticeActive
-      && state.magicRespawnTimer>0 && rubble.livePieces>=2;
+      && !rubble.classFold && state.magicRespawnTimer>0 && rubble.livePieces>=2;
   }
 
   function disposeShabtiPiece(index) {
@@ -1729,6 +1730,13 @@ export function* buildTrainingRoomSteps({
   function updateShabtiDebris(dt) {
     for (let i = shabtiDebris.length - 1; i >= 0; i--) {
       const piece = shabtiDebris[i];
+      if(piece.rubble.classFold){
+        const fold=piece.rubble.classFold;
+        const u=THREE.MathUtils.smoothstep(fold.elapsed/FRAGMENT_FOLD_DURATION,0,1);
+        piece.mesh.position.copy(piece.foldPosition).lerp(fold.centre,u);
+        piece.mesh.scale.copy(piece.foldScale).multiplyScalar(1-.92*u);
+        continue;
+      }
       if(piece.rubble.repair){
         const progress=THREE.MathUtils.clamp(piece.rubble.repair.elapsed/SHABTI_REPAIR_DURATION,0,1);
         const advance=progress*progress*(3-2*progress);
@@ -1814,7 +1822,7 @@ export function* buildTrainingRoomSteps({
     state.health = 2;
     state.spawnProgress = animate?0:1;
     state.hitAt = 0; state.breakTimer = 0;
-    state.defeatTime = 0; state.magicRespawnTimer = 0;
+    state.defeatTime = 0; state.magicRespawnTimer = 0;state.classReturn=null;
     resetShabtiCracks(state);
     state.active = true;
     state.defeated = false;
@@ -1834,7 +1842,7 @@ export function* buildTrainingRoomSteps({
   }
 
   function restoreShabtiMiniature(state,position=state.origin) {
-    state.divineWord = null;
+    state.divineWord = null;state.classReturn=null;
     state.group.visible=true; state.group.position.copy(position);
     state.group.rotation.set(0,0,0); state.group.scale.setScalar(state.miniScale);
     state.warriorForm.visible=!state.scanRoot.children.length;
@@ -1888,7 +1896,7 @@ export function* buildTrainingRoomSteps({
     shabtiActive=true; shabtiRemaining=shabtiWarriors.length;
     playerHealth=maxPlayerHealth; playerInvulnerability=0;
     for(const state of shabtiWarriors){
-      clearShabtiRubble(state);
+      clearShabtiRubble(state);state.classReturn=null;
       removeShabtiCollider(state); state.health=2; state.spawnProgress=0; state.magicRespawnTimer=0; state.aiState='approach';
       state.windup=0;state.strike=0;state.strikeResolved=false;state.attackCooldown=.7+state.index*.22;state.moveSpeed=1.18+(state.index%2)*.15;
       state.hitAt=0;state.breakTimer=0;state.defeatTime=0;state.magicRespawnTimer=0;
@@ -1901,10 +1909,65 @@ export function* buildTrainingRoomSteps({
       state.aura.visible=true;state.aura.position.copy(state.origin);state.aura.scale.setScalar(1);state.beamMat.opacity=.16;
     }
   }
+  function finishShabtiChallenge(outcome){
+    if(!shabtiActive)return false;
+    shabtiActive=false;shabtiRemaining=0;
+    for(const state of shabtiWarriors){
+      removeShabtiCollider(state);
+      state.active=false;state.windup=0;state.strike=0;state.strikeResolved=true;
+      state.stumbleTimer=0;state.defeatTime=0;state.aura.visible=false;
+      if(!state.rubble&&!state.breakTimer&&state.group.visible&&state.group.scale.x<=state.miniScale*1.01){
+        restoreShabtiMiniature(state);continue;
+      }
+      // An existing fall can finish normally. Any new fragments get a short
+      // opportunity for the original HI-NEHM interaction before automatic return.
+      if(state.rubble||state.breakTimer>0||!state.group.visible){
+        state.classReturn={phase:'fragments',grace:POST_BREAK_REPAIR_GRACE};
+      }else{
+        state.classReturn={phase:'intact',elapsed:0,startScale:state.group.scale.x,
+          arms:[state.swordArm,state.swordForearm,state.shieldArm,state.shieldForearm].map(x=>x.rotation.clone()),
+          legs:[state.leftLeg,state.rightLeg].map(x=>x.rotation.clone())};
+      }
+      state.aiState='class-return';
+    }
+    if(outcome==='loss')playerHealth=0;
+    return true;
+  }
+
+  function updateClassReturn(state,dt){
+    const job=state.classReturn;
+    if(!job||state.breakTimer>0||state.rubble?.repair)return;
+    if(job.phase==='fragments'){
+      const rubble=state.rubble;
+      if(!rubble){restoreShabtiMiniature(state);return;}
+      if(!rubble.classFold){
+        job.grace-=dt;if(job.grace>0)return;
+        rubble.classFold={elapsed:0,centre:state.rubblePosition.clone().add(new THREE.Vector3(0,.12,0))};
+        for(const piece of rubble.pieces){
+          if(!piece.removed){piece.foldPosition=piece.mesh.position.clone();piece.foldScale=piece.mesh.scale.clone();}
+        }
+      }
+      rubble.classFold.elapsed+=dt;
+      if(rubble.classFold.elapsed>=FRAGMENT_FOLD_DURATION){
+        clearShabtiRubble(state);restoreShabtiMiniature(state);
+      }
+      return;
+    }
+    job.elapsed+=dt;
+    const ease=THREE.MathUtils.smoothstep(job.elapsed/CLASS_SHRINK_DURATION,0,1);
+    state.group.scale.setScalar(THREE.MathUtils.lerp(job.startScale,state.miniScale,ease));
+    const pieces=[state.swordArm,state.swordForearm,state.shieldArm,state.shieldForearm,state.leftLeg,state.rightLeg];
+    for(let i=0;i<pieces.length;i++){
+      const r=i<4?job.arms[i]:job.legs[i-4];
+      pieces[i].rotation.set(r.x*(1-ease),r.y*(1-ease),
+        THREE.MathUtils.lerp(r.z,i===0?-.78:i===2?.78:0,ease),r.order);
+    }
+    if(job.elapsed>=CLASS_SHRINK_DURATION)restoreShabtiMiniature(state);
+  }
   function completeShabti(state,reason){
     if(!state?.active)return null;
     state.active=false;state.defeated=true;state.defeatTime=2.4;removeShabtiCollider(state);shabtiRemaining=Math.max(0,shabtiRemaining-1);
-    if(shabtiRemaining===0){shabtiActive=false;return reason+' A prova terminou: todos os quatro shabtis foram neutralizados.';}
+    if(shabtiRemaining===0){finishShabtiChallenge('win');return reason+' A prova terminou: todos os quatro shabtis foram neutralizados.';}
     return reason+' Restam '+shabtiRemaining+' guerreiros.';
   }
 
@@ -1923,7 +1986,7 @@ export function* buildTrainingRoomSteps({
     state.aiState = 'combat-break'; state.aura.visible = false;
     shabtiRemaining = Math.max(0, shabtiRemaining - 1);
     const reason = 'O shabti recebeu o golpe final; as rachaduras se espalham e a figura começa a se partir.';
-    if (shabtiRemaining === 0) { shabtiActive = false; return reason + ' A prova terminou: os quatro guerreiros foram neutralizados.'; }
+    if (shabtiRemaining === 0) { finishShabtiChallenge('win'); return reason + ' A prova terminou: os quatro guerreiros foram neutralizados.'; }
     return reason + ' Restam ' + shabtiRemaining + ' guerreiros.';
   }
 
@@ -2123,6 +2186,9 @@ export function* buildTrainingRoomSteps({
   function update(time, dt, playerPosition, forward) {
     let message = null;
     currentTrainingTime+=dt;
+    if(shabtiActive&&healthUnits(getPlayerHealth())===0){
+      finishShabtiChallenge('loss');message='Carter ficou sem vitalidade. Os shabtis voltam a ser estatuetas.';
+    }
     latestPlayerPosition.copy(playerPosition);
     latestForward.copy(forward).setY(0).normalize();
     updateMuseumQueue(dt);
@@ -2205,7 +2271,7 @@ export function* buildTrainingRoomSteps({
     for (const state of shabtiWarriors) {
       if(state.rubble?.repair){
         if(state.rubble.repair.elapsed>=SHABTI_REPAIR_DURATION)message=finishShabtiRepair(state);
-      }else if(state.magicRespawnTimer>0){
+      }else if(!state.classReturn&&state.magicRespawnTimer>0){
         state.magicRespawnTimer=Math.max(0,state.magicRespawnTimer-dt);
         if(state.magicRespawnTimer<=0) {
           clearShabtiRubble(state);
@@ -2356,9 +2422,8 @@ export function* buildTrainingRoomSteps({
                 message='O guerreiro shabti acertou Carter. Vitalidade: '+shownHealth+'/'+shownMax+'.';
               }
               if(!damageResult?.blocked&&playerHealth<=0){
-                shabtiActive=false;shabtiRemaining=0;
-                for(const warrior of shabtiWarriors){if(warrior.active){warrior.active=false;warrior.defeated=true;warrior.defeatTime=2.4;removeShabtiCollider(warrior);}}
-                playerHealth=maxPlayerHealth;message='A prova foi interrompida. Os shabtis encolheram; aproxime-se do quadro para tentar novamente.';
+                finishShabtiChallenge('loss');
+                message='A prova foi interrompida. Os shabtis voltam a ser estatuetas; aproxime-se do quadro para tentar novamente.';
               }
             }
           }
@@ -2405,6 +2470,7 @@ export function* buildTrainingRoomSteps({
           state.magicRespawnTimer=13.2; state.group.rotation.set(0,0,0);
         }
       }
+      if(state.classReturn)updateClassReturn(state,dt);
       if(state.defeatTime>0){
         state.defeatTime=Math.max(0,state.defeatTime-dt);const collapse=1-state.defeatTime/2.4,reverse=collapse*collapse*(3-2*collapse);
         state.group.scale.setScalar(THREE.MathUtils.lerp(state.fullScale,state.miniScale,reverse));

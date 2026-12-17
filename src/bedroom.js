@@ -7,7 +7,14 @@ import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
  * Tevy models are pinned CC0 GLBs; the procedural fallbacks remain available
  * whenever an upstream model or texture cannot be fetched.
  */
-export function buildBedroom({
+export function buildBedroom(config) {
+  const work=buildBedroomSteps(config);
+  let step;
+  do step=work.next(); while(!step.done);
+  return step.value;
+}
+export function* buildBedroomSteps({
+
   THREE, scene, renderer, colliders = [], groundSurfaces = [],
   interactables = [], isTouchDevice = false, floorY = 20.625
 }) {
@@ -150,6 +157,7 @@ export function buildBedroom({
     [0.055, 0.14, 0.055], mat.brass);
   const sadieDoorCollider = addCollider(21.25, floorY + 1.18, 5.7, 1.28, 2.34, 0.18);
 
+  yield 'bedroom-shell';
   // The west side remains an open passage to the residential corridor.
   addWall('parede oeste antes da passagem', 18.4, wallY, -4.35, 0.34, 4.2, 4.7);
   addWall('parede oeste depois da passagem', 18.4, wallY, 3.7, 0.34, 4.2, 4.0);
@@ -195,6 +203,7 @@ export function buildBedroom({
   let doorProgress = 0;
   const deckDoorCollider = addCollider(31.6, floorY + 1.35, -0.5, 0.24, 2.7, 4.4);
 
+  yield 'bedroom-windows';
   // Private deck extension; it is part of the same walkable zone and scene.
   const deckFloor = addBox('deck privativo de madeira sobre o East River',
     [35.0, floorY - 0.16, -0.5], [6.8, 0.32, 11.2], mat.walnut);
@@ -249,6 +258,7 @@ export function buildBedroom({
   addBox('forro contínuo de nogueira do quarto', [25, topY + 0.11, -0.5],
     [13.2, 0.22, 12.4], mat.walnut);
 
+  yield 'bedroom-ensuite';
   // Architectural finish: wood ceiling beams, recessed light and Egyptian detailing.
   for (let x = 19.2; x <= 31.0; x += 3.0) {
     addBox('viga de cedro do teto residencial', [x, topY - 0.04, -0.5],
@@ -287,6 +297,7 @@ export function buildBedroom({
   plaque.position.set(25, floorY + 3.08, -6.48);
   root.add(plaque);
 
+  yield 'bedroom-architecture';
   // Egyptian ivory headrest, sculpted as its own small object; based on the
   // historical lion-headrest type (GEM object 270), not a conventional pillow.
   function createHeadrest() {
@@ -366,6 +377,7 @@ export function buildBedroom({
   headrest.rotation.y = Math.PI / 2;
   root.add(headrest);
 
+  yield 'bedroom-headrest';
   // Local fallback furniture is shown immediately; CC0 GLBs replace it when ready.
   const fallback = {};
   fallback.bed = new THREE.Group(); fallback.bed.name = 'fallback cama king-size';
@@ -444,6 +456,7 @@ export function buildBedroom({
     [0.42, 0.72, 0.66], mat.linen, fallback.toilet);
   root.add(fallback.toilet);
 
+  yield 'bedroom-furniture';
   // A small audio system is deliberately separate from the TV.
   const speakerFallbacks = [new THREE.Group(), new THREE.Group()];
   for (const [index, x] of [25.75, 28.4].entries()) {
@@ -499,6 +512,7 @@ export function buildBedroom({
     [0.16, 0.19, 0.07], new THREE.MeshStandardMaterial({ map: candyLabel, roughness: 0.63 }));
   skittles.rotation.z = -0.08;
 
+  yield 'bedroom-tabletop';
   // Warm practical lights and a soft cool fill from the water.
   const bedsideLampBase = addCylinder('base da luminária de cabeceira',
     [24.98, floorY + 0.63, -1.4], 0.10, 0.10, 0.035, mat.brass);
@@ -657,6 +671,7 @@ export function buildBedroom({
 
   }
 
+  yield 'bedroom-light-and-screen';
   // Colliders for solid furniture, leaving the passage and deck opening clear.
   addCollider(26.2, floorY + 0.65, 0.0, 2.45, 1.3, 2.15);
   addCollider(27.1, floorY + 0.45, 5.05, 1.9, 1.0, 0.55);
@@ -753,6 +768,7 @@ export function buildBedroom({
     onInteract: () => 'O sistema de som estéreo está montado em duas caixas acústicas de madeira, uma de cada lado da televisão.'
   });
 
+  yield 'bedroom-interactables';
   // Brass and limestone detailing helps the room read as an Egyptian-modern suite.
   for (const x of [23.5, 25.5, 27.5, 29.5, 30.8]) {
     addBox('filete vertical de latão no painel sul', [x, floorY + 2.1, 5.49],

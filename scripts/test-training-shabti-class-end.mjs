@@ -1,0 +1,91 @@
+import assert from 'node:assert/strict';
+import { registerHooks } from 'node:module';
+import { pathToFileURL } from 'node:url';
+import { resolve } from 'node:path';
+
+const threeDir=process.argv[2];
+assert(threeDir,'usage: node scripts/test-training-shabti-repair.mjs /path/to/three-package');
+const lib=name=>pathToFileURL(resolve(threeDir,name)).href;
+const stub=source=>'data:text/javascript;base64,'+Buffer.from(source).toString('base64');
+const resources={
+  three:lib('build/three.module.js'),
+  'three/addons/utils/BufferGeometryUtils.js':lib('examples/jsm/utils/BufferGeometryUtils.js'),
+  'three/addons/loaders/GLTFLoader.js':stub('export class GLTFLoader{setMeshoptDecoder(){}loadAsync(){return Promise.reject(new Error("not needed in fixture"));}}'),
+  'three/addons/libs/meshopt_decoder.module.js':stub('export const MeshoptDecoder={};')
+};
+registerHooks({resolve(specifier,context,next){return resources[specifier]?{url:resources[specifier],shortCircuit:true}:next(specifier,context);}});
+const THREE=await import('three');
+const {buildTrainingRoom}=await import('../src/training-room.js');
+const noop=()=>{};
+const ctx=new Proxy({}, {get(obj,key){
+  if(key in obj)return obj[key];
+  if(/^create.+Gradient$/.test(key))return ()=>({addColorStop:noop});
+  if(key==='measureText')return str=>({width:String(str).length*12});
+  return noop;
+}});
+globalThis.document={createElement:()=>({width:1,height:1,getContext:()=>ctx}),createElementNS:()=>({addEventListener:noop,removeEventListener:noop})};
+globalThis.location={search:'?museum=off'};
+globalThis.sessionStorage={getItem:()=>null,setItem:noop,removeItem:noop};
+const scene=new THREE.Scene(), colliders=[], interactables=[];
+const floor=16.875,pos=(x,z)=>new THREE.Vector3(x,floor,z);
+const player={position:pos(-18,13),zone:'training',energy:100,health:100};
+const forward=new THREE.Vector3(0,0,1);let clock=0, spells=0, clear=true;
+let hp=100,lethal=false,hitCount=0;
+const training=buildTrainingRoom({THREE,scene,colliders,interactables,groundSurfaces:[],animated:[],
+  zones:{hall:{bounds:[-15,21,-16,16]}},getPlayerHealth:()=>({health:hp,maxHealth:100}),onChallengeStart:()=>{hp=100;},
+  onPlayerHit:()=>{hitCount++;if(lethal){hp=0;return {blocked:false,health:0,maxHealth:100};}return {blocked:true};},
+  readRepairCaster:()=>player, repairLineOfSight:()=>clear,
+  spendRepairEnergy:cost=>{if(player.energy<cost)return false;player.energy-=cost;spells++;return true;}
+});
+const board=interactables.find(x=>x.name.startsWith('Quadro da aula'));
+const warriors=scene.children.filter(x=>/^guerreiro shabti \d+$/.test(x.name));
+const rubbles=interactables.filter(x=>x.kind==='training-shabti-rubble');
+const tick=(dt,position=pos(-18,13))=>{
+  for(let i=0;i<Math.ceil(dt*60);i++){clock+=1/60;training.update(clock,1/60,position,forward);}
+};
+const target=warrior=>training.getLeopardTargets({position:player.position,zone:'training'}).find(t=>t.state.group===warrior);
+const debris=()=>scene.children.filter(x=>/^fragmento de faiança|^lasca de tronco/.test(x.name));
+
+const mini=(w)=>Math.abs(w.scale.x-.085)<1e-10;
+const clean=()=>{
+ assert(warriors.every(w=>w.visible&&mini(w)));
+ assert.equal(debris().length,0);assert(!rubbles.some(r=>r.isAvailable()));
+ assert(!warriors.some(w=>target(w)));
+ assert.equal(training.getStatus().challengeActive,false);
+ assert.equal(training.getStatus().shabtiRemaining,0);
+};
+assert.match(board.onInteract(),/Aula iniciada/);tick(1.6);
+const opened=warriors.map(w=>target(w).state);
+for(const w of warriors){
+ assert.match(training.hitLeopardTarget(target(w)),/falta um golpe/);
+ tick(.95);
+ assert.match(training.hitLeopardTarget(target(w)),/golpe final/);
+ tick(.64);
+}
+assert.equal(training.getStatus().challengeActive,false);
+assert.equal(training.getStatus().shabtiRemaining,0);
+assert(debris().length>0,'visual breakup must still be visible before it folds');
+tick(1.3);clean();assert(opened.every(s=>!s.collider));
+assert.match(board.onInteract(),/Aula iniciada/);tick(1.65);
+const actors=warriors.map(w=>target(w).state);
+assert(training.applyHaDi(target(warriors[0])),'exercise an actor in pre-existing rubble');
+assert.match(training.hitLeopardTarget(target(warriors[1])),/falta um golpe/);tick(.95);
+assert.match(training.hitLeopardTarget(target(warriors[1])),/golpe final/);
+hp=0;tick(.1);
+assert.equal(training.getStatus().challengeActive,false);
+assert.equal(training.getStatus().playerHealth,0);
+assert(actors.every(s=>!s.active&&!s.collider));
+assert(warriors[3].scale.x<.82&&warriors[3].scale.x>.085,'living actor visibly shrinks, not instant hide');
+tick(1.8);clean();tick(15);clean();
+assert.match(board.onInteract(),/Aula iniciada/);tick(1.65);
+const attacker=target(warriors[0]).state;
+attacker.aiState='strike';attacker.strike=.251;attacker.strikeResolved=false;
+const victim=attacker.group.position.clone().add(new THREE.Vector3(0,0,1.6));
+lethal=true;const before=hitCount;
+tick(.04,victim);assert.equal(hitCount,before+1);
+assert.equal(training.getStatus().challengeActive,false);
+tick(1.55,victim);clean();
+assert.equal(hitCount,before+1);
+assert.match(board.onInteract(),/Aula iniciada/);tick(1.6);
+assert.equal(training.getStatus().shabtiRemaining,4);assert.equal(debris().length,0);
+console.log('Victory, external zero HP, lethal Shabti strike, visible shrink and rubble cleanup, no after-end hits/respawn, clean restart.');

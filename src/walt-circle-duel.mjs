@@ -1,4 +1,4 @@
-import {WALT_TACTICS,shouldAttemptWaltGuard} from './walt-duel-tactics.mjs?v=walt-tactics-20261217';
+import {WALT_TACTICS,shouldAttemptWaltGuard} from './walt-duel-tactics.mjs?v=walt-jaguar-01';
 // Model-neutral Casa Brooklin duel with two supervised ring-out circles.
 // Pure staged gameplay. Real placement/push, camera, spells and UI need adapters.
 export const DUEL_SPELLS = Object.freeze({
@@ -33,13 +33,14 @@ function validRing(r) {
 }
 function validSpell(s) {
   if(!s||typeof s.id!=='string'||!finite(s.cost)||s.cost<=0||s.cost>100)return false;
+  if(s.kind==='summon')return ['recover','minRange','maxRange','minFacing'].every(k=>finite(s[k]))&&s.recover>0;
   if(s.kind==='ward')return finite(s.duration)&&s.duration>0&&finite(s.cooldown)&&s.cooldown>=0;
   return s.kind==='push'&&['impact','recover','minRange','maxRange','minFacing','push'].every(k=>finite(s[k]))
     &&s.impact>0&&s.recover>=s.impact&&s.minRange>=0&&s.maxRange>s.minRange&&s.minFacing>=-1&&s.minFacing<=1&&s.push>0&&s.push<=3;
 }
 export function createCircleDuel({
   arenaAvailable, npcEligible, ringLayoutClear, lineOfSight, sweepPush,
-  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,circleShields=false,insideArena=()=>true
+  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,npcSummonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true
 } = {}) {
   const kit=Object.freeze(Object.fromEntries(Object.values(spells).filter(validSpell).map(s=>[s.id,Object.freeze({...s})])));
   let phase='idle', t=0, deadline=Infinity, npcId=null, rings=null, actors=null, poses=null, result=null, nextNpcThink=0;
@@ -80,8 +81,8 @@ export function createCircleDuel({
   }
   function ready(ctx,formation){
     if(phase!=='staging'||!open(ctx)||!IDS.every(id=>poseValid(formation?.[id])&&within(id,formation[id].position)))return false;
-    actors=Object.fromEntries(IDS.map(id=>[id,{...cleanActor(),circleHits:circleShields?DUEL_CIRCLE_HITS:0,circleUntil:t+DUEL_CIRCLE_LIFE}]));poses=Object.fromEntries(IDS.map(id=>[id,position(formation[id])]));
-    nextNpcThink=t+.7;nextAttack=t+WALT_TACTICS.firstAction;phase='active';deadline=t+90;emit('start',{npcId});return true;
+    actors=Object.fromEntries(IDS.map(id=>[id,{...cleanActor(),summonUsed:false,circleHits:circleShields?DUEL_CIRCLE_HITS:0,circleUntil:t+DUEL_CIRCLE_LIFE}]));poses=Object.fromEntries(IDS.map(id=>[id,position(formation[id])]));
+    nextNpcThink=t+.7;nextAttack=t+WALT_TACTICS.firstAction;phase='active';deadline=t+(tactical?180:90);emit('start',{npcId});return true;
   }
   const present=(id,p)=>circleShields?insideArena(p,id):within(id,p);
   function perimeter(from,sample=poses){
@@ -103,13 +104,16 @@ export function createCircleDuel({
   function canCast(id,spell){
     const actor=actors?.[id],s=kit[spell];
     if(phase!=='active'||!IDS.includes(id)||!actor||!s||actor.energy+1e-8<s.cost||t+1e-8<actor.busyUntil)return false;
+    if(s.kind==='summon')return id==='npc'&&!actor.summonUsed&&npcSummonReady()&&aimOK(id,s);
     return s.kind==='ward'?present(id,poses[id].position)&&t+1e-8>=actor.wardReady:aimOK(id,s);
   }
   function cast(id,spell){
     if(!canCast(id,spell))return false;
     const actor=actors[id],s=kit[spell];
     actor.energy=Math.max(0,actor.energy-s.cost);actor.regenAfter=t+E_DELAY;
-    if(s.kind==='ward'){
+    if(s.kind==='summon'){
+      actor.summonUsed=true;actor.busyUntil=t+s.recover;
+    }else if(s.kind==='ward'){
       actor.wardUntil=t+s.duration;actor.wardReady=t+s.duration+s.cooldown;
     }else{
       actor.action={id:s.id,at:t+s.impact,started:t};actor.busyUntil=t+s.recover;
@@ -140,12 +144,13 @@ export function createCircleDuel({
     // No instant counters through a readable windup. Allow the already cast
     // strike to land/miss, then wait for Walt's own recovery or ward opening.
     if(danger||t<nextAttack||actors.npc.wardUntil>t+cfg.minWardTime)return;
+    if(turn===2&&cast('npc','walt-jaguar')){turn=0;nextAttack=t+4.8;return;}
     const cycle=cfg.rotations;
     for(let i=0;i<cycle.length;i++){
       const pick=cycle[(turn+i)%cycle.length],spell=kit[pick];
       if(spell&&actors.carter.wardUntil<=t+spell.impact&&cast('npc',pick)){
         turn=(turn+i+1)%cycle.length;
-        nextAttack=t+spell.recover+.40;return;
+        nextAttack=t+spell.recover+1.15;return;
       }
     }
   }
@@ -161,6 +166,14 @@ export function createCircleDuel({
     if(actors.carter.wardUntil>t+(kit[npcSpell]?.impact??0)) return;
     if(cast('npc',npcSpell))nextNpcThink=t+.73;
   }
+  function jaguarContact(from,to){
+    if(phase!=='active'||actors.carter.circleHits<=0)return null;
+    const contact=circleEntry(from,to,{...rings.carter,radius:rings.carter.radius+.32});
+    if(!contact)return null;
+    if(--actors.carter.circleHits===0){emit('circle-blocked',{actor:'npc',target:'carter',spell:'walt-jaguar',contact,hits:0});actors.carter.circleHits=1;breakCircle('carter','four-hits');}
+    else emit('circle-blocked',{actor:'npc',target:'carter',spell:'walt-jaguar',contact,hits:actors.carter.circleHits});
+    return contact;
+  }
   function resolveHit(from,s,before){
     const target=other(from), state=actors[target];
     if(!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
@@ -173,7 +186,9 @@ export function createCircleDuel({
       if(broken)breakCircle(target,'four-hits');
       return;
     }
-    if(state.wardUntil>t){emit('blocked',{actor:from,target,spell:s.id});return;}
+    if(state.wardUntil>t&&canWardBlock(target,before[target].position,before[target].forward,before[from].position)){
+      emit('blocked',{actor:from,target,spell:s.id,source:xyz(before[from].position)});return;
+    }
     const a=before[from].position,b=before[target].position,d=distance(a,b);
     const dest={x:b.x+(b.x-a.x)*s.push/d,y:b.y,z:b.z+(b.z-a.z)*s.push/d};
     // Only the host can clear contact-safe physical displacement. No blind teleport.
@@ -231,7 +246,7 @@ export function createCircleDuel({
     return snapshot();
   }
   function snapshot(){
-    return {phase,npcId,result:result&&{...result},
+    return {phase,npcId,seconds:phase==='active'?Math.max(0,deadline-t):null,result:result&&{...result},
       rings:rings&&Object.fromEntries(IDS.map(id=>[id,{center:xyz(rings[id].center),radius:rings[id].radius}])),
       actors:actors&&Object.fromEntries(IDS.map(id=>[id,{
         energy:actors[id].energy,maxEnergy:E_INIT,protected:actors[id].wardUntil>t,
@@ -243,5 +258,5 @@ export function createCircleDuel({
     if(phase!=='idle')emit('cleanup',{npcId});
     clearSession();
   }
-  return {invite,reply,ready,perimeter,canCast,cast,update,snapshot,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
+  return {invite,reply,ready,perimeter,jaguarContact,canCast,cast,update,snapshot,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
 }

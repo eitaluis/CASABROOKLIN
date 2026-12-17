@@ -1,6 +1,7 @@
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. No GLB is requested or shown in training.
 const PILOT = {
+  Jaz:{room:'library',file:'jaz-bandana.glb',height:1.53,roaming:true,nativeClips:true,assetVersion:'jaz-bandana-20261217d'},
   Yasmin:{room:'library',file:'yasmin.glb',height:1.20},
   Layla:{room:'training',file:'layla.glb',height:1.51},
   Maya:{room:'hall',file:'maya.glb',height:1.68},
@@ -70,7 +71,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           loader=new GLTFLoader();
         }
       }
-      const url=new URL('../assets/models/house-npcs/'+spec.file+(name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':name==='Maya'?'?v=maya-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
+      const url=new URL('../assets/models/house-npcs/' +spec.file+(spec.assetVersion?'?v='+spec.assetVersion:name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':name==='Maya'?'?v=maya-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
       let response;
       try { response=await load(url); }
       catch(error) { transient=true; throw error; }
@@ -78,7 +79,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         transient=response.status===408||response.status===429||response.status>=500;
         throw Error('GLB HTTP '+response.status);
       }
-      const {scene}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
+      const {scene,animations=[]}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
       if(!scene)throw Error('missing scene');
       model=scene;
       const byName=new Map(),paperBones={};
@@ -110,6 +111,13 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       // Baked FBX exports are normalized to standing on y=0 and face +Z.
       const group=new THREE.Group();group.name='NPC GLB · '+name;group.visible=false;group.add(model);
       entry.group=group;entry.bones=bones;
+      if(spec.nativeClips){
+        const idle=animations.find(clip=>clip.name.toLowerCase()==='idle');
+        const walk=animations.find(clip=>clip.name.toLowerCase()==='walk');
+        if(!idle||!walk)throw Error('missing NPC idle or walk');
+        entry.mixer=new THREE.AnimationMixer(model);
+        entry.actions={idle:entry.mixer.clipAction(idle),walk:entry.mixer.clipAction(walk)};
+      }
       entry.rest=[...new Set(Object.values(bones).filter(Boolean))].map(b=>[b,b.quaternion.clone()]);
       entry.state='ready';
     }catch(error){
@@ -194,7 +202,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   function draw(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
-    if(!spec||spec.room!==n.zone||!['read','walk','listen','talk','sit'].includes(n.activity))return false;
+    if(!spec||(!spec.roaming&&spec.room!==n.zone)||!(spec.roaming?['read','walk','listen','talk','observe']:['read','walk','listen','talk','sit']).includes(n.activity))return false;
     if(n.name==='Layla'&&isTouchDevice)return false;
     const distance=pose.distance;
     if(distance>(isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
@@ -210,6 +218,20 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
+    if(entry.mixer){
+      const name=n.activity==='walk'?'walk':'idle';
+      if(name!==entry.lastAction){
+        entry.mixer.stopAllAction();
+        entry.actions[name].reset().play();
+        entry.lastAction=name;
+      }
+      group.position.set(pose.x,pose.y,pose.z);
+      group.rotation.y=pose.yaw;
+      entry.mixer.update(entry.lastT===undefined?0:Math.max(0,Math.min(.05, t-entry.lastT)));
+      entry.lastT=t;
+      entry.contact={action:name};
+      return true;
+    }
     const walking=n.activity==='walk',reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
     const layla=n.name==='Layla'&&talk;
     const phase=t*(walking?6.5:1.6),swing=walking?Math.sin(phase):0;

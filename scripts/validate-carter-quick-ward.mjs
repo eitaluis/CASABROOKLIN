@@ -1,5 +1,6 @@
 import assert from 'node:assert/strict';
 import * as THREE from 'three';
+import {createDuelBoundaryImpact,isWithinFrontWard} from '../src/ward-field.mjs';
 import {createProtectionSystem} from '../src/protection-system.js';
 
 const scene=new THREE.Scene(),camera=new THREE.PerspectiveCamera();
@@ -18,23 +19,44 @@ const character={
 const ward=createProtectionSystem({THREE,scene,character,camera,now:()=>t,
   controller:{getPosition:()=>position,getForward:()=>forward},
   canSpendEnergy:e=>available>=e,spendEnergy(e){available-=e;return true;}});
-const mesh=scene.getObjectByName('Aro · fio de ouro');
-const arc=scene.getObjectByName('Impacto · trecho do aro');
+const mesh=scene.getObjectByName('N’Dah · setor angular frontal');
+const u=mesh.material.uniforms;
 assert(!ward.isActive);
 assert(ward.activate().success&&pose&&ward.isActive);
 assert.equal(available,18);
 assert(!ward.activate().success);
 assert.equal(available,18);
 t=200;ward.update();
-assert.equal(weight,1);assert.equal(elapsedSeen,200);assert(mesh.material.opacity>.9);
-assert(Math.abs(mesh.geometry.parameters.radius-.77)<1e-8);
-assert(ward.tryBlockHit({attacker:{x:6,z:1}}));ward.update();
-assert(arc.visible && arc.material.opacity>.8);
-t=348;ward.update();assert(!arc.visible);
-t=819;assert(ward.tryBlockHit({}));
-t=820;assert(!ward.tryBlockHit({}));assert(!pose);assert(!scene.getObjectByName('CarterQuickGoldProtection').visible);
+assert.equal(weight,1);assert.equal(elapsedSeen,200);assert(u.wardFade.value>.9);
+const front={x:2.5,z:2},side={x:4,z:4},back={x:2,z:5};
+assert(isWithinFrontWard(position,forward,front));
+assert(!isWithinFrontWard(position,forward,side)&&!isWithinFrontWard(position,forward,back));
+assert(!ward.tryBlockHit({attacker:back})&&!ward.tryBlockHit({attacker:side})&&!ward.tryBlockHit({}));
+assert(ward.tryBlockHit({attacker:front,contact:{y:14.35}}));ward.update();
+assert(u.wardImpact.value>.95 && u.wardContact.value.x<.5 && u.wardContact.value.y>.5);
+forward.set(1,0,0);ward.update();
+assert(!ward.tryBlockHit({attacker:front})&&ward.tryBlockHit({attacker:side}));
+assert(Math.abs(mesh.rotation.y-Math.PI/2)<1e-8);
+t=721;ward.update();assert.equal(u.wardImpact.value,0);
+t=819;assert(ward.tryBlockHit({attacker:side}));
+t=820;assert(!ward.tryBlockHit({attacker:side}));assert(!pose);assert(!scene.getObjectByName('CarterQuickFrontProtection').visible);
 t=1299;assert(!ward.activate().success);
 t=1300;assert(ward.activate().success);assert.equal(available,0);
 t=2600;ward.update();assert(!ward.activate().success);assert.equal(available,0);
 ward.dispose();assert.equal(scene.children.length,0);
-console.log('Unchanged 820 ms window, 480 ms cooldown and 18 energy; compact ring, directional impact and clean expiry.');
+
+const boundary=createDuelBoundaryImpact({THREE,scene});
+assert(scene.children.every(m=>!m.visible));
+const center={x:20,y:13,z:-15};
+assert(boundary.strike({center,radius:3,point:{x:23,y:14.12,z:-15}}));
+const lit=scene.children.find(m=>m.visible);assert(lit);
+lit.updateMatrixWorld(true);
+const middle=new THREE.Vector3().fromBufferAttribute(lit.geometry.attributes.position,32);lit.localToWorld(middle);
+assert(Math.abs(lit.rotation.y-Math.PI/2)<1e-6);
+assert(Math.abs(middle.x-23)<.15,'arc centered on exact contact');
+const span=lit.geometry.boundingSphere.radius;
+assert(span<1.1,'do not light the full 6 m diameter');
+boundary.update(1.61);assert(lit.visible);
+boundary.update(.02);assert(scene.children.every(m=>!m.visible));
+boundary.dispose();assert.equal(scene.children.length,0);
+console.log('Front-only guard, rotation, hit direction, unchanged 820/480 ms and energy; temporary exact-point duel panel passed.');

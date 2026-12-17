@@ -572,3 +572,9 @@ A nova canoa fica atracada perto do East River, separada do barco de chegada de 
 ## N’dah — animação Shield Bash
 
 [Shield - bash, KinemIQ](https://kinemiq.app/animations/shield-bash/) (Quaternius, Universal Animation Library, CC0 1.0; 26 quadros, 30 fps, sem deslocar a posição do personagem). A versão original liderava com a esquerda. A adaptação local espelha o mesmo clipe para a direita, onde está a varinha, e mantém a apresentação e as regras atuais de N’dah. Também vale para um lançamento aceito de Carter no duelo de Walt, sem trocar os movimentos de Walt. Nenhum VFX novo foi incluído.
+
+### N’dah — setor frontal e contato localizado na borda do duelo
+
+- Referência técnica: [Simple Energy Shield](https://godotshaders.com/shader/simple-energy-shield/) por MinusZero (o código publicado é CC0). Só o princípio Fresnel é referenciado; sem texturas, modelos, capturas, sprites ou conteúdo de terceiros no jogo. O setor curvo, o desenho da borda e o pulso localizado são procedurais do projeto. A geometria sempre deixa o centro legível.
+- O Shield Bash de Carter e o vínculo da varinha à sua mão direita foram preservados. Ângulo real de bloqueio: ±53 graus em relação ao personagem, no plano do chão. O efeito e a regra olham para a mesma direção; quem bate por trás ou pelo lado continua atingindo.
+- O painel de contato do círculo é um elemento separado e só aparece no segmento que recebe um contato real. O painel dura 1,62 s e não substitui o círculo plano nem muda o raio físico. A mesma instância do componente comporta quatro impactos simultâneos, sem alocar uma malha a cada acerto.

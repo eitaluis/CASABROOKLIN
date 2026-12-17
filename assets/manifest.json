@@ -514,6 +514,13 @@
   ],
   "localGeneratedAssets": [
     {
+      "id": "brooklyn-npc-jaz-bandana",
+      "path": "assets/models/house-npcs/jaz-bandana.glb",
+      "source": "https://ara3dgen.com/docs/characters/",
+      "license": "MakeHuman/Ara mesh and clothing CC0; walk CMU terms; original project bandana",
+      "role": "Jaz, transient NPC in former generic Amina slot; 69-bone skin, 8237 triangles, 1654152 B; native Idle/Walk; bandana attached to head; same asset desktop and mobile."
+    },
+    {
       "id": "brooklyn-house-east-river-surface",
       "path": "src/exterior.js",
       "role": "periodic procedural grayscale height map applied as animated bumpMap to the existing East River water mesh; two-axis UV drift with lower mobile anisotropy and bump intensity",

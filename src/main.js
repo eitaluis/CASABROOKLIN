@@ -14,7 +14,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-wing-boost-20261217';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=combat-sfx-01';
+import { createHousePopulation } from './house-population.js?v=jaz-bandana-20261217d';
 import { buildWorld } from './world.js?v=stairs-clearance-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=terracotta-training-20261217t';
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
@@ -38,7 +38,7 @@ import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
-import { createProtectionSystem } from './protection-system.js?v=ward-bash-20261217a';
+import { createProtectionSystem } from './protection-system.js?v=ward-field-20261217a';
 import { createCharacter } from './character.js?v=ward-bash-20261217a';
 import { createThirdPersonController } from './third-person.js?v=filipe-terrace-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
@@ -1325,7 +1325,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=combat-sfx-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=walt-jaguar-20261217u').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

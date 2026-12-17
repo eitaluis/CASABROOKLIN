@@ -5,7 +5,7 @@ import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createAmbientPracticeClock,sampleAmbientPractice} from "./ambient-practice.mjs?v=ambient-training-contact-20261211";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import { createImportedResidents } from './imported-house-residents.js?v=thoth-outward-seats-01';
+import { createImportedResidents } from './imported-house-residents.js?v=jaz-bandana-20261217d';
 
 // Ambient residents use shared instanced geometry as the fallback. The approved
 // library/hall pilot swaps four approved residents; no new combat/collider logic.
@@ -49,7 +49,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       person('Nour','teen',.5,-17.4,1.3,Math.PI,'read',0x845038,0x241b16,p.teal),
       person('Mina','child',2.35,-17.4,1.55,Math.PI,'read',0xcb926b,0x35251d,p.plum,{hairStyle:'long'}),
       person('Salim','adult',-1.5,-17.4,-2.35,0,'read',0x976349,0x29221c,p.linen),
-      person('Amina','teen',5.6,-17.4,2.8,Math.PI/2,'talk',0x73472e,0x211b17,p.olive,{hairStyle:'long'}),
+      person('Jaz','teen',5.6,-17.4,2.8,Math.PI/2,'talk',0x73472e,0x211b17,p.olive,{hairStyle:'long'}),
       person('Rami','teen',6.85,-17.4,2.8,-Math.PI/2,'listen',0xd5a17d,0x573c28,p.ochre),
       // Keep the background slot's ordering stable for the established routines.
       person('Sami','child',5.65,13.175,4.75,-.5,'walk',0xa66e4c,0x2e2119,p.teal,{path:.50,homeOverride:'hall'})
@@ -84,7 +84,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
 
   const routines={
     Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,45], Amir:[128,45,54,58],
-    ...(isTouchDevice?{}:{Omar:[190,48,35,62],Amina:[260,65,45,52]})
+    ...(isTouchDevice?{}:{Omar:[190,48,35,62],Jaz:[260,65,45,52]})
   };
   const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:36},(_,i)=>{
     const t=(i+1)/36,a=2*Math.PI*(1-t);

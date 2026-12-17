@@ -3,7 +3,7 @@ import {createCharacter} from './character.js?v=carter-ward-refino-01';
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
 export const SHARED_WALT_CLIPS=Object.freeze({walk:'walk',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
-const duelClips=Object.freeze({ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point'});
+const duelClips=Object.freeze({ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point',throw:'carter-moves/overhandthrow'});
 const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
   Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
 export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacter}){
@@ -82,7 +82,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     for(const [k,a] of Object.entries(duelActions)){
       a.setEffectiveWeight(Number(k===mode));
       if(k===mode&&k!=='ready'){
-        const sample=k==='guard'?.20+.42*T.MathUtils.smoothstep(progress,0,.5):.18+.53*T.MathUtils.smoothstep(progress,0,.8);
+        const sample=k==='throw'?.03+.43*T.MathUtils.clamp(progress,0,1):k==='guard'?.20+.42*T.MathUtils.smoothstep(progress,0,.5):.18+.53*T.MathUtils.smoothstep(progress,0,.8);
         a.time=a.getClip().duration*sample;
       }
     }
@@ -92,7 +92,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     const saved=blend;
     // Keep the procedural arena stance planted and preserve a clear fallback
     // silhouette under the real Carter arm directions.
-    blend=duelBlend*(mode==='guard'?.53:mode==='cast'?.55:.72);
+    blend=duelBlend*(mode==='guard'?.53:mode==='cast'?.55:mode==='throw'?.92:.72);
     for(const [side,i] of [['Right',0],['Left',1]]){
       const [upper,fore,hand]=sides[side].map(k=>bones[k]);
       aim(arms[i],upper,fore,down);

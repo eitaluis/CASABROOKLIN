@@ -1,6 +1,6 @@
 // Intentional readable openings, not an omniscient every-hit parry.
 export const WALT_TACTICS=Object.freeze({
-  readDelay:.18, warnLead:.16, firstAction:1.05, minWardTime:.12,
+  readDelay:.18, warnLead:.16, firstAction:2.25, minWardTime:.12,
   firstCounterGap:.36, thinkStep:.10,
   rotations:Object.freeze(['walt-pulse','walt-ember','walt-pulse'])
 });

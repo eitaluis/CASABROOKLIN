@@ -56,23 +56,47 @@ export function createNYCFlyover({THREE, waterfront, isTouchDevice=false}){
   const mat=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.88});
   // Only footprints and roof heights are municipal. This inexpensive, stylized
   // facade treatment gives windows/floor lines without asserting exact fenestration.
+  const brick={value:new THREE.Texture()},brickReady={value:0};
+  if(typeof document!=='undefined')new THREE.TextureLoader().load(new URL('../assets/textures/nyc/brick-detail-512.jpg?v=city-road-depth-01',import.meta.url).href,map=>{
+    map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=isTouchDevice?2:4;brick.value=map;brickReady.value=1;
+  },undefined,()=>{});
   mat.onBeforeCompile=shader=>{
+    shader.uniforms.nycBrick=brick;shader.uniforms.nycBrickReady=brickReady;
     shader.vertexShader='varying vec3 vNycWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nvNycWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
-    shader.fragmentShader='varying vec3 vNycWorld;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
+    shader.fragmentShader='varying vec3 vNycWorld;\nuniform sampler2D nycBrick;\nuniform float nycBrickReady;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec3 axis=normalize(cross(dFdx(vNycWorld),dFdy(vNycWorld)));
       if(abs(axis.y)<.35){
         vec2 plan=vec2(vNycWorld.x,vNycWorld.z);
         float span=dot(plan,normalize(vec2(-axis.z,axis.x)));
         float facadeDist=length(vNycWorld-cameraPosition);
         float detail=1.0-smoothstep(125.0,235.0,facadeDist);
-        vec2 uv=vec2(span/2.70,vNycWorld.y/3.38);
-        vec2 edge=abs(fract(uv)-vec2(.5));
-        float opening=(1.0-smoothstep(.26,.35,edge.x))*(1.0-smoothstep(.24,.34,edge.y));
-        float ledge=smoothstep(.438,.473,edge.y)*(1.0-smoothstep(.473,.498,edge.y));
-        float rowTone=.93+.07*sin(floor(uv.y)*4.1);
-        vec3 glass=vec3(.064,.115,.133)*rowTone;
-        diffuseColor.rgb=mix(diffuseColor.rgb*mix(1.0,.84,detail*ledge),glass,opening*detail*.66);
+        float facadeKey=step(.0,sin(dot(diffuseColor.rgb,vec3(187.0,113.0,67.0))));
+        float floorH=mix(3.11,3.52,facadeKey);float bay=mix(2.31,3.14,facadeKey);
+        vec2 uv=vec2(span/bay,vNycWorld.y/floorH);
+        vec2 coord=abs(fract(uv)-vec2(.5));
+        float opening=(1.0-smoothstep(.27,.37,coord.x))*(1.0-smoothstep(.26,.37,coord.y));
+        float core=(1.0-smoothstep(.21,.28,coord.x))*(1.0-smoothstep(.20,.28,coord.y));
+        float openings=opening-core;
+        float ledge=smoothstep(.414,.448,coord.y)*(1.0-smoothstep(.468,.492,coord.y));
+        float rowTone=.92+.08*sin(floor(uv.y)*4.1);
+        float sunPane=.09+.11*max(dot(axis,normalize(vec3(-.32,.12,1.0))),0.0);
+        float glassDivide=(1.0-smoothstep(.014,.033,coord.x))*.6;
+        vec3 glass=vec3(.066,.112,.143)*rowTone+vec3(sunPane*.24,sunPane*.30,sunPane*.34)*(1.0-coord.y);
+        glass=mix(glass,vec3(.065,.061,.052),glassDivide*.62);
+        vec3 brickB=diffuseColor.rgb;
+        if(nycBrickReady>.5){
+          float mapSample=texture2D(nycBrick,vec2(span,vNycWorld.y)/mix(2.6,4.35,facadeKey)).r;
+          float brickRange=1.0-smoothstep(35.0,155.0,facadeDist);
+          brickB*=mix(1.0,(.57+mapSample)*(.92+.08*facadeKey),brickRange*.58);
+        }
+        float isBase=1.0-smoothstep(3.58,3.96,vNycWorld.y);
+        float stoneCourse=smoothstep(.83,.97,fract(vNycWorld.y/.57));
+        brickB=mix(brickB,brickB*.73+vec3(.032,.029,.025),isBase*.75*detail);
+        brickB*=1.0-isBase*stoneCourse*.13*detail;
+        brickB=mix(brickB,brickB*1.15,ledge*.55*detail);
+        brickB=mix(brickB,brickB*.51,openings*.74*detail);
+        diffuseColor.rgb=mix(brickB,glass,core*detail*.86);
       }`);
   };
   const roofColors=[0x586467,0x6b6d64,0x79776f,0x9b8d7d,0x576568];

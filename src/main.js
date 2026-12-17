@@ -1,6 +1,6 @@
 import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-walk-20261217d';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
-import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-oti-flyover-1';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=city-road-depth-01';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=kinemiq-grimoire-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=residential-annex-doors-20261217';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
@@ -18,7 +18,7 @@ import { createHousePopulation } from './house-population.js?v=grimoire-chest-po
 import { buildWorld } from './world.js?v=stairs-clearance-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=amax-sounds-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
-import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=sky-nyc-20261217h';
+import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
@@ -393,6 +393,13 @@ const manhattanFlight=wantsRealNYC||williamsburgQuery.get('manhattanFlight')==='
     flightBounds:wantsRealNYC?NYC_LIMITS:undefined})
   : null;
 const realCity=wantsRealNYC&&manhattanFlight?createNYCFlyover({THREE,waterfront:waterfrontEnvironment,isTouchDevice}):null;
+if(realCity){
+  try{
+    const {installNYCStreetDepth}=await import('./nyc-street-depth.mjs?v=city-road-depth-02');
+    const depth=installNYCStreetDepth({THREE,parent:realCity.root,isTouchDevice});
+    realCity.root.userData.streetDepth=depth.stats();
+  }catch(error){console.warn('[Brooklyn NYC] Street detail unavailable.',error);}
+}
 const manhattanDistrict=manhattanFlight&&!realCity?createApprovedManhattanDistrict({THREE,waterfront:waterfrontEnvironment}):null;
 if(realCity||manhattanDistrict){
   const credit=document.getElementById('manhattanCredits');

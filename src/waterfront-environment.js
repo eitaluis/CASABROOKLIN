@@ -115,9 +115,9 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
   // da cidade em direção ao rio; as faixas ficam nos intervalos entre os galpões.
   for (const z of [-70, -5, 80, 205]) {
     addBox('rua transversal do Brooklyn', [-200, 0.02, z], [430, 0.14, 9], asphalt, false);
-    addBox('rua transversal de Manhattan', [845, 0.02, z], [490, 0.14, 9], asphalt, false);
+    if(!realNYC)addBox('rua transversal de Manhattan', [845, 0.02, z], [490, 0.14, 9], asphalt, false);
     for (const x of [-390, -320, -250, -180, -110, 620, 700, 780, 860, 940, 1020]) {
-      addBox('marcação de faixa da rua transversal', [x, 0.105, z], [4.6, 0.025, 0.16], roadStripe, false);
+      if(!realNYC||x<590)addBox('marcação de faixa da rua transversal', [x, 0.105, z], [4.6, 0.025, 0.16], roadStripe, false);
     }
   }
 

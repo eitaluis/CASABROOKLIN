@@ -1,7 +1,7 @@
 import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-walk-20261217d';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=city-road-depth-01';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=kinemiq-grimoire-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=walt-tactics-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=residential-annex-doors-20261217';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=passages-in-sight-01';
@@ -1318,7 +1318,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=kinemiq-grimoire-20261217').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=walt-tactics-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

@@ -243,15 +243,15 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function duelFire(phase,p){
     const spec=DIVINE_WORDS[0],c=readCaster();
-    if(phase==='conjure'){onAmaxAudio?.('conjure',c.position);return;}
+    if(phase==='conjure'){onAmaxAudio?.('conjure',p.origin?.()??c.position);return;}
     if(phase==='launch'){
-      const origin=fireOrigin(c),end=p.chest();
+      const origin=p.origin?.()??fireOrigin(c),end=p.chest();
       onAmaxAudio?.('release',origin);
       cinematics.start(spec,{origin,end,forward:end.clone().sub(origin).normalize(),base:point(end,0,-.55,0),
         zone:c.zone,targetKind:'duel',flightTime:p.duration});
     }else if(phase==='impact'){
       onAmaxAudio?.('impact',p.chest());
-      fire.ignite({key:'walt-duel-chest',kind:'actor',zone:c.zone,chest:p.chest,alive:p.alive},2.25);
+      fire.ignite({key:p.key??'walt-duel-chest',kind:'actor',zone:c.zone,chest:p.chest,alive:p.alive},2.25);
     }else if(phase==='blocked')onAmaxAudio?.('impact',p.chest());
   }
   function insideWard(c,p){

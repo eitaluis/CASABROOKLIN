@@ -3,6 +3,8 @@ import {staffChannels} from './carter-held-aim.mjs?v=staff-grip-20261217';
 // upper-body profile is reserved for unrelated controls and the separately edited veil.
 const START='carter-falcon/spell_start', THROW='carter-moves/overhandthrow';
 const CAST='carter-incantations/spell_cast', END='carter-incantations/spell_end';
+export const LMUN_WRAP_ID='carter-lmun/wrap_shabti';
+export const LMUN_WRAP_RELEASE=.76;
 const BLOCK='carter-moves/protection_block', COMBO='carter-moves/melee_combo';
 const segment=(id,from,to)=>Object.freeze({id,from,to});
 // Exact KinemIQ donor order at 30 fps. Raw Blender audit: only the LEFT
@@ -13,7 +15,7 @@ const originalAmax=Object.freeze({release:AMAX_DONOR.release,duration:AMAX_DONOR
 const profile=(release,duration)=>Object.freeze({release,duration,prepare:segment(START,.025,.98),fire:segment(CAST,.05,.55),recover:segment(END,.03,.99)});
 export const CARTER_SPELL_MOTIONS=Object.freeze({
   ember:originalAmax,still:originalAmax,peace:originalAmax,staff:profile(.23,.76),
-  veil:profile(.25,.83),opening:originalAmax,bind:originalAmax,strike:originalAmax,
+  veil:Object.freeze({release:LMUN_WRAP_RELEASE,duration:1.03,only:LMUN_WRAP_ID}),opening:originalAmax,bind:originalAmax,strike:originalAmax,
   fist:originalAmax,knot:originalAmax,repair:originalAmax,avatar:profile(.35,1)
 });
 const fallback={
@@ -58,6 +60,12 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const plan=CARTER_SPELL_MOTIONS[mode];
     if(!plan)return false;
     stop();
+    if(plan.only){
+      const donor=resolveClip(plan.only);
+      if(!donor)return false;
+      motion={mode,plan,layers:[donor],t:0,staff:false,used:[donor.id],sample:0,segment:donor.id};
+      return true;
+    }
     const source=[plan.prepare,plan.fire,plan.recover];
     const layers=plan.exact?source.map(({id})=>resolveClip(id,true)):source.map(layer);
     if(plan.exact?layers.some(l=>!l):!layers.some(Boolean))return false;
@@ -139,6 +147,19 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
   function apply(dt) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;
     if(motion.plan.exact){applyExact(motion,dt);return;}
+    if(motion.plan.only){
+      const active=motion,t=active.t+=dt,p=active.plan,donor=active.layers[0];
+      if(t>=p.duration){motion=null;return;}
+      const local=clamp((t-.11)/(p.release-.11))*donor.duration;
+      active.sample=local;
+      const w=smooth(t/.18)*(1-smooth((t-p.release-.04)/(p.duration-p.release-.04)));
+      for(const [bone,track] of donor.tracks){
+        if(donor.torso.has(bone))continue;
+        applied.push([bone,bone.quaternion.clone()]);
+        left.fromArray(track.evaluate(local));bone.quaternion.slerp(left,w);
+      }
+      return;
+    }
     const {plan,layers}=motion, t=motion.t+=dt, r=plan.release;
     if(t>=plan.duration){motion=null;return;}
     // Reach the release sample on the same beat as the simulation effect;

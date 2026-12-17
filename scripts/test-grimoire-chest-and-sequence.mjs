@@ -38,6 +38,9 @@ for(const id of ids){
      const q=bones.LeftHand.quaternion;
      assert(jointNames.every(n=>bones[n].quaternion.angleTo(q)<.001),id);
      if(t>.23&&t<p.duration-.23)assert(q.angleTo(new T.Quaternion())>.25,id);
+   }else if(p.only){
+     assert.deepEqual(stage.clips,[p.only]);
+     assert(['Spine','Spine1','Spine2','Hips','RightLeg'].every(n=>bones[n].quaternion.angleTo(new T.Quaternion())<1e-8));
    }else{
      assert(['Spine','Spine1','Spine2','Hips','RightLeg'].every(n=>bones[n].quaternion.angleTo(new T.Quaternion())<1e-8));
      if(t>=p.release-.015&&t<p.release-.005)assert(bones.RightArm.quaternion.angleTo(new T.Quaternion())>.55);

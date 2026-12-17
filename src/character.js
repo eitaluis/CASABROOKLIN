@@ -1,4 +1,4 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-lmun-wrap-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -21,6 +21,9 @@ const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-p
 const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;
 const CARTER_INJURY_WALK = 'carter-injury/limp_right';
 const CARTER_FALCON_PACK_URL = new URL('../assets/animations/carter-falcon.ara-pack.json?v=carter-falcon-poses-20261211a',import.meta.url).href;
+const LMUN_WRAP_CLIP='carter-lmun/wrap_shabti';
+const LMUN_WRAP_PACK=new URL('../assets/animations/carter-lmun.ara-pack.json?v=lmun-wrap-20261217a',import.meta.url).href;
+function loadLmunWrap(){return fetch(LMUN_WRAP_PACK,{signal:AbortSignal.timeout(4100)}).then(r=>r.ok?r.text():null).catch(()=>null);}
 const INCANTATION_CLIPS=['carter-incantations/spell_cast','carter-incantations/spell_end'];
 const INCANTATION_PACK_URL=new URL('../assets/animations/carter-incantations.ara-pack.json?v=kinemiq-grimoire-20261217',import.meta.url).href;
 function loadIncantations(){return fetch(INCANTATION_PACK_URL,{signal:AbortSignal.timeout(4100)}).then(r=>r.ok?r.text():null).catch(()=>null);}
@@ -237,8 +240,8 @@ export async function createCharacter({
   onActionChange = () => {}
 }) {
   const loading = document.getElementById('loading');
-  const [injuryPack,falconPosePack,wardBashPack,incantations] = characterSource === CARTER_SHARE_URL
-    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations()]) : [null,null,null,null];
+  const [injuryPack,falconPosePack,wardBashPack,incantations,lmunWrap] = characterSource === CARTER_SHARE_URL
+    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations(),loadLmunWrap()]) : [null,null,null,null,null];
   const isCarter = characterSource === CARTER_SHARE_URL;
   const trouserAsset=isCarter?loadCarterTrouser():null;
   const hero = await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
@@ -246,7 +249,7 @@ export async function createCharacter({
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations,...extraMotionPacks].filter(Boolean),
+    packs: [wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations,lmunWrap,...extraMotionPacks].filter(Boolean),
     animations: [...new Set([
       ...CORE_ANIMATIONS,
       ...extraMotionIds,
@@ -255,6 +258,7 @@ export async function createCharacter({
       ...(wardBashPack?[WARD_BASH_ID]:[]),
       ...(injuryPack ? [CARTER_INJURY_WALK] : []),
       ...(falconPosePack ? CARTER_FALCON_POSES : []),
+      ...(lmunWrap?[LMUN_WRAP_CLIP]:[]),
       ...(incantations?INCANTATION_CLIPS:[])
     ])],
     detail: 'medium',

@@ -1,6 +1,7 @@
 import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=resident-duel-01';
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
-import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-gold-hex-20261217';
+import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
+import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-impact-ripple-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';
 import {createCircleDuel,DUEL_SPELLS} from './walt-circle-duel.mjs?v=walt-mobile-duel-01';
@@ -118,6 +119,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     Math.abs(to.x-corridor.toTrainingX)>2 || !colliders.some(c=>cover(to,c,.13))}), rings=WALT_RINGS;
   const visual=buildVisual(T);
   const {avatar,table}=visual;
+  const presentVeil=createVeilBodyFade(avatar);
   let sharedAnimator=null, appearance=null, appearanceStatus='off';
   if(sharedMotion){
     appearanceStatus='loading';
@@ -396,6 +398,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   }
   function updateEvasion(dt,player){
     npcMoving=0;
+    const veil=stealth?.amount('walt')??0;
+    if(veil>.001&&veil<.999)return;
     const a=duel.snapshot().actors, w=a?.npc, c=a?.carter;
     if(!w||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
     const distance=flat(player,npc);
@@ -573,7 +577,10 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       flash.position.copy(flashPoint);flash.scale.setScalar(.54+flashAge*3.7);
       flash.material.opacity=(1-flashAge/.24)*.92;
     }
-    if(phase==='active'&&stealth?.isHidden('walt')){avatar.visible=false;flare.visible=false;pulse.visible=false;}
+    const veil=phase==='active'?(stealth?.amount('walt')??0):0;
+    presentVeil(veil);
+    if(veil>=.999)avatar.visible=false;
+    if(stealth?.isHidden('walt')){flare.visible=false;pulse.visible=false;}
     item.position.copy(avatar.position);
   }
   return {update,cast,castAmax,leave,inviteResident,bookingCourt:()=>!['crafting','returning','visitor-return'].includes(phase),actorPosition:()=>v(npc),actorVisual:()=>avatar,leopardStep,

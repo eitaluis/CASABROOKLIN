@@ -509,7 +509,30 @@ export function createInventory({
 
   buildStaff();
   buildKhopesh();
-  buildWaxShabti();
+  const originalWaxShabti=buildWaxShabti();
+  const ritualShabti=originalWaxShabti.clone(true);
+  ritualShabti.name='L’MUN · shabti de cera na mão';
+  ritualShabti.visible=false;
+  scene.add(ritualShabti);
+  let ritualHandItem=null;
+  const ritualPalm=new THREE.Vector3();
+  function presentLmunShabti(){
+    const pose=character.amaxMotionStatus;
+    const show=Boolean(pose?.mode==='veil'&&pose.elapsed>.13&&pose.elapsed<pose.release);
+    ritualShabti.visible=show;
+    if(show){
+      const item=items.get(activeItem);
+      if(item?.visible&&item!==ritualHandItem){ritualHandItem=item;item.visible=false;}
+      character.getCastPalmPosition('Left',ritualPalm);
+      ritualShabti.position.copy(ritualPalm);ritualShabti.position.y+=.018;
+      ritualShabti.scale.setScalar(.47);
+      const facing=character.getForward();
+      ritualShabti.rotation.set(.06,Math.atan2(facing.x,facing.z),-.075);
+    }else if(ritualHandItem){
+      if(items.get(activeItem)===ritualHandItem&&!transition)ritualHandItem.visible=true;
+      ritualHandItem=null;
+    }
+  }
   buildMagicBox();
   buildPapyrus();
   buildReedPen();
@@ -1009,6 +1032,7 @@ export function createInventory({
       // The hand bone alone carries the blade. A second socket swing made
       // the blade rotate out of the palm at the hit marker.
       if(!transition){socket.rotation.copy(restRotation);presentHeldWeapon();}
+      presentLmunShabti();
     },
     get equipped() {
       return activeItem === 'staff' || activeItem === 'khopesh' ? activeItem : null;

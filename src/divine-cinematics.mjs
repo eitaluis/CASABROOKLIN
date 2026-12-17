@@ -43,7 +43,8 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
  },undefined,()=>{ /* The pressure plume fallback remains available without the optional model. */ });
 
  const halo=new T.TorusGeometry(1,.042,touch?6:9,touch?33:54);
- const fires=new Map(),veils=new Map();let current=null,protectedCircle=null;
+ const fires=new Map(),veils=new Map();let current=null,protectedCircle=null,veilGlyph=null;
+ const veilGlyphMap=loader.load(new URL('lmun-a421.svg?v=lmun-glyph-a421-2',ROOT).href);
  function particle(parent,type,color,glow=true){
   const mat=new T.SpriteMaterial({map:textures[type],color,transparent:true,opacity:0,depthWrite:false,toneMapped:false,
     blending:glow?T.AdditiveBlending:T.NormalBlending});
@@ -69,6 +70,23 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
   v.position.copy(origin);v.renderOrder=60;parent.add(v);return v;
  }
  // One world-space cloud from the existing smoke textures. No flash, emission trail or actor follow.
+ function endVeilGlyph(){
+  if(!veilGlyph)return;
+  veilGlyph.sprite.removeFromParent();veilGlyph.sprite.material.dispose();veilGlyph=null;
+ }
+ function startVeilGlyph(p,zone){
+  endVeilGlyph();
+  const m=new T.SpriteMaterial({map:veilGlyphMap,color:0xf4dbac,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
+  const sprite=new T.Sprite(m);sprite.name='L’MUN · A421 jmn';sprite.position.copy(p);sprite.renderOrder=64;
+  sprite.scale.set(.44,.61,1);root.add(sprite);veilGlyph={sprite,zone,t:0};
+ }
+ function runVeilGlyph(dt,zone){
+  if(!veilGlyph)return;
+  const g=veilGlyph;g.t+=dt;
+  if(g.zone!==zone||g.t>=.37){endVeilGlyph();return;}
+  g.sprite.material.opacity=.95*ease(tick(g.t,0,.085))*(1-ease(tick(g.t,.205,.37)));
+  const grow=1+.08*ease(tick(g.t,0,.16));g.sprite.scale.set(.44*grow,.61*grow,1);
+ }
  function veilAt(key,p,zone){
   const prev=veils.get(key);if(prev)drop(prev.group);
   const group=new T.Group();group.name='L’MUN · nuvem violeta';root.add(group);
@@ -298,7 +316,7 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
  ctx.beginPath();ctx.moveTo(0,12);ctx.bezierCurveTo(-41,-20,-34,-61,0,-67);ctx.bezierCurveTo(34,-61,41,-20,0,12);ctx.bezierCurveTo(-58,27,-69,67,-78,53);ctx.moveTo(0,12);ctx.bezierCurveTo(58,27,69,67,78,53);ctx.moveTo(-12,22);ctx.bezierCurveTo(-31,89,31,89,12,22);ctx.stroke();
  textures.tyet=new T.CanvasTexture(cn);
  function update(dt,zone){
-  updateVeils(dt,zone);
+  runVeilGlyph(dt,zone);updateVeils(dt,zone);
   if(current||protectedCircle){root.updateMatrixWorld(true);camera?.updateMatrixWorld(true);}
   emberLight.intensity=0;
   if(current&&(current.zone!==zone||!run(current,dt))){pulseLight.intensity=0;if(current.fire){current.fire.geometry.dispose();current.fire.material.dispose();}drop(current.group);current=null;}
@@ -310,5 +328,5 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
     }
   }
  }
- return {start,update,fire,clearFire,wardAt,clearWard,veilAt,status:()=>({mode:current?.spec.mode??(veils.size?'veil':null),veils:veils.size,elapsed:current?.t??null,loaded,projectileAtlasReady,projectileFrame:current?.projectile?.visible?current.projectileFrame:null,projectileVisible:Boolean(current?.projectile?.visible),realFist:!!closedFist,ward:!!protectedCircle,fireRenderer:camera?'volumetric-hearth':'textured-fallback',layers:current?current.group.children.filter(n=>n.visible).length:0})};
+ return {start,update,fire,clearFire,wardAt,clearWard,veilAt,startVeilGlyph,endVeilGlyph,status:()=>({mode:current?.spec.mode??(veils.size?'veil':null),veils:veils.size,veilGlyph:Boolean(veilGlyph),elapsed:current?.t??null,loaded,projectileAtlasReady,projectileFrame:current?.projectile?.visible?current.projectileFrame:null,projectileVisible:Boolean(current?.projectile?.visible),realFist:!!closedFist,ward:!!protectedCircle,fireRenderer:camera?'volumetric-hearth':'textured-fallback',layers:current?current.group.children.filter(n=>n.visible).length:0})};
 }

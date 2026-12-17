@@ -1,12 +1,12 @@
 import {createExhibitionView} from './resident-exhibition-view.mjs?v=exhibition-20261217a';
 import {drawHouseRouteMap} from './house-route-map.mjs?v=house-wayfinding-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
-import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-native-20261217';
-import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-native-20261217';
+import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
+import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-amax-q7-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-lmun-wrap-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -21,7 +21,7 @@ import { renderWithOccludedBridge } from './training-view-culling.js?v=training-
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
 import { createHousePopulation } from './house-population.js?v=resident-exhibition-20261217a';
 import { buildWorld } from './world.js?v=central-skylight-01';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=khufu-field-audio-20261217';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=brooklyn-lmun-glyph-sound-20261217';
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
@@ -36,7 +36,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=central-skylight-01';
 import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-duel-veil-20261217';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=grimoire-native-20261217';
+import { createInventory } from './inventory.js?v=brooklyn-lmun-wrap-20261217';
 import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-20261217';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
@@ -44,7 +44,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=grimoire-native-20261217';
+import { createCharacter } from './character.js?v=brooklyn-lmun-wrap-20261217';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1186,6 +1186,7 @@ divineWords=createDivineWords({
   handOrigin:side=>character.getCastPalmPosition(side),
   staffMuzzle:mode=>inventory.getStaffMuzzle(mode),
   onSpellAudio:combatSound,
+  onVeilSound:position=>houseAudio.play('lmun-whoosh',position,.50),
   onAmaxAudio:(phase,position)=>houseAudio.play('amax-'+phase,position,{conjure:.48,release:.82,impact:.94}[phase]??.75),
   beginSpellMotion:mode=>character.startGrimoireMotion(mode),readSpellMotion:()=>character.amaxMotionStatus,stopSpellMotion:()=>character.stopAmaxMotion(),
   amaxBlocked:()=>Boolean(character.isProtectionPoseActive||character.activeActionId),
@@ -1447,7 +1448,7 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=resident-all-duels-20261217b').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=resident-duels-ripple-veil-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,residents:housePopulation,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -1813,7 +1814,7 @@ function animate() {
   ensureWalt(controller.zone);
   stealth.update(dt);
   waltPilot?.update(dt,movementState?.speed);
-  carterVeilGhost.update(stealth.isHidden('carter'),!graphicsDegraded&&mobileResolution?.tier!=='fallback'&&renderer.capabilities.isWebGL2);
+  carterVeilGhost.update(stealth.amount('carter'),!graphicsDegraded&&mobileResolution?.tier!=='fallback'&&renderer.capabilities.isWebGL2);
   updateDuelCircleHud();
   khufuPreview?.update(dt);
   housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()

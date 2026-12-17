@@ -1,8 +1,8 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-lmun-wrap-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-violet-puff-20261217";
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-lmun-glyph-sound-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
@@ -21,7 +21,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,stealth}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,onVeilSound,stealth}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const castingGlyph=createAmaxFireGlyph({THREE,scene});
@@ -110,7 +110,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       return rubble?{...rubble,kind:'repair'}:null;
     }
     if(spec.mode==='staff')return inventory.canWordSummon()?{kind:'self',position:c.position}:null;
-    if(spec.mode==='veil')return !veiled()?{kind:'self',position:c.position}:null;
+    if(spec.mode==='veil')return !(stealth?stealth.active('carter'):veiled())?{kind:'self',position:c.position}:null;
     if(spec.mode==='knot')return !ward?{kind:'self',position:c.position}:null;
     if(spec.mode==='opening'){
       if(z&&!z.opened&&aimed(THREE,c,z.cache,spec.range)&&clear(c,z.cache))return {kind:'cache',z,position:z.cache};
@@ -220,6 +220,11 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(mode==='bind'){s.bind=values.bind;return 'Laços luminosos prenderam os pés do shabti.';}
     return sentinelDamage(s,mode==='fist'?2:1);
   }
+  function prepareVeilCue(c){
+    const glyph=point(c.position,0,1.83,0),sign=glyph.clone().addScaledVector(c.forward,.73);
+    cinematics.startVeilGlyph(lineClear(glyph,sign,colliders)?sign:glyph.addScaledVector(c.forward,.22),c.zone);
+    onVeilSound?.(c.position);
+  }
   function targetKey(t){return t?.state??t?.rubble??t?.door??t?.z??t?.kind;}
   function cast(id){
     const spec=DIVINE_WORDS.find(s=>s.id===id),c=readCaster();
@@ -233,13 +238,15 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const plan=CARTER_SPELL_MOTIONS[spec.mode];
     const started=beginSpellMotion?.(spec.mode);
     if(plan.exact&&beginSpellMotion&&!started)return fail('Aguarde a animação de conjuração.');
-    pendingCast={spec,target,zone:c.zone,left:plan.release};
+    if(spec.mode==='veil'&&!started)return fail('L’MUN ainda está preparando o movimento do shabti.');
+    pendingCast={spec,target,zone:c.zone,left:plan.release,veilCued:false};
     if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c,AMAX_DONOR.side));
-    else onSpellAudio?.('conjure',point(c.position,0,1.1,0));
+    else if(spec.mode!=='veil')onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
   }
   function cancelAmax(){
     if(!pendingCast)return false;
+    if(pendingCast.spec.mode==='veil')cinematics.endVeilGlyph();
     pendingCast=null;stopSpellMotion?.();castingGlyph.hide();return true;
   }
   function release(cast,c){
@@ -263,7 +270,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     hold=spec.mode==='ember'?.25:.42;clock.set(spec.id,spec.mode==='knot'?7:1.35);lastCast=spec.id;
     if(['ember','strike','fist','bind','peace','still'].includes(spec.mode))breakVeil();
     if(spec.mode==='ember'){shootFire(spec,c);return;}
-    onSpellAudio?.('release',spellSource(spec,c).origin);
+    if(spec.mode!=='veil')onSpellAudio?.('release',spellSource(spec,c).origin);
     if(spec.mode!=='veil'||!stealth)magicEffect(spec,c,target);
     let message;
     if(target.kind==='cache'){Object.assign(target.z,{opened:true});message='O fecho cedeu. Um pergaminho está à vista.';}
@@ -307,7 +314,19 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
         const motion=readSpellMotion();
         if(!motion?.exact||motion.mode!==cast.spec.mode){cancelAmax();toast('Conjuração interrompida.');}
         else if(motion.elapsed>=motion.release){pendingCast=null;release(cast,c);}
-      }else if((cast.left-=dt)<=1e-7){pendingCast=null;release(cast,c);}
+      }else if(cast.spec.mode==='veil'&&readSpellMotion){
+        const pose=readSpellMotion();
+        if(pose?.mode!=='veil'){cancelAmax();toast('Conjuração interrompida.');}
+        else{
+          cast.left=Math.max(0,pose.release-pose.elapsed);
+          if(cast.left<=.22&&!cast.veilCued){cast.veilCued=true;prepareVeilCue(c);}
+          if(cast.left<=1e-7){pendingCast=null;release(cast,c);}
+        }
+      }else{
+        cast.left-=dt;
+        if(cast.spec.mode==='veil'&&cast.left<=.22&&!cast.veilCued){cast.veilCued=true;prepareVeilCue(c);}
+        if(cast.left<=1e-7){pendingCast=null;release(cast,c);}
+      }
     }
     // Both the normal Grimoire and Carter's duel cast expose this
     // same living donor pose. Walt's fire uses a different animator.

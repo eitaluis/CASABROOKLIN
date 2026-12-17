@@ -1,5 +1,6 @@
+import {createKhopeshGrip} from './carter-khopesh-grip.mjs?v=khopesh-staff-wrap-20261217';
 import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-ritual-shabti-mini-20261217';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -652,11 +653,12 @@ export async function createCharacter({
     restoreLocomotion();
   }
 
-  const meleeClips=new Map();
+  const meleeClips=new Map(),fullMeleeClips=new Map();
   const attackHips=findRigBone(['Hips','mixamorigHips']);
   const attackHipRest=attackHips?.position.clone();
-  function stationaryStrikeClip(source){
-    if(meleeClips.has(source))return meleeClips.get(source);
+  function stationaryStrikeClip(source,full=false){
+    const cache=full?fullMeleeClips:meleeClips;
+    if(cache.has(source))return cache.get(source);
     const clip=source.clone();
     // The heavy combo has authored pelvis and root translations. Strip travel
     // but keep vertical weight shifts and the licensed arm/body rotation.
@@ -667,9 +669,11 @@ export async function createCharacter({
       const x=attackHipRest?.x??0,z=attackHipRest?.z??0;
       for(let i=0;i+2<track.values.length;i+=3){track.values[i]=x;track.values[i+2]=z;}
     }
-    const first=source.name.includes('sword_heavy_combo')||source.duration>2.65;
-    const action=THREE.AnimationUtils.subclip(clip,source.name+'-anchored-first-strike',0,Math.min(Math.round(source.duration*30)+1,first?34:31),30);
-    meleeClips.set(source,action);return action;
+    const initial=source.name.includes('sword_heavy_combo')||source.duration>2.65;
+    // F with khopesh: preserve every authored attack and recovery key.
+    // Keep the existing short variants for fists and staff fallback.
+    const action=full?clip:THREE.AnimationUtils.subclip(clip,source.name+'-anchored-first-strike',0,Math.min(Math.round(source.duration*30)+1,initial?34:31),30);
+    cache.set(source,action);return action;
   }
   function playAction(id, options = {}) {
     if (disposed || jumping || (
@@ -678,7 +682,7 @@ export async function createCharacter({
     )) return false;
     const sourceClip = id===HA_DI_FALL_ID?haDiFall:hero.clip(id);
     if (!sourceClip) return false;
-    const clip=options.inPlaceFirstStrike?stationaryStrikeClip(sourceClip):sourceClip;
+    const clip=options.inPlaceFirstStrike||options.inPlaceFullStrike?stationaryStrikeClip(sourceClip,options.inPlaceFullStrike===true):sourceClip;
 
     cancelAction();
     locomotion.stop();
@@ -741,13 +745,18 @@ export async function createCharacter({
   const handGripBone=handBone('Right'),gripFore=findRigBone(['RightForeArm','mixamorigRightForeArm']);
   const gripArm=findRigBone(['RightArm','mixamorigRightArm']);
   let khopeshIdlePose=[];
+  const setKhopeshGrasp=createKhopeshGrip(THREE,handGripBone,name=>findRigBone([name,`mixamorig${name}`]));
   function clearKhopeshPose(){
     for(const [bone,q] of khopeshIdlePose)bone.quaternion.copy(q);
     khopeshIdlePose=[];
   }
   function setKhopeshIdleGrip(speed){
-    if(heldCombatItem!=='khopesh'||currentAction||jumping||sitting||protectionPoseActive||amaxMotion.active||!gripArm||!gripFore||!handGripBone)return;
-    const weight=1-THREE.MathUtils.smoothstep(speed,.35,1.85);if(weight<.02)return;
+    if(heldCombatItem!=='khopesh'||jumping||sitting||protectionPoseActive||amaxMotion.active||!gripArm||!gripFore||!handGripBone)return;
+    if(currentAction&&currentAction!==CARTER_MOVE_CLIPS.swordHeavyCombo)return;
+    const socket=root.getObjectByName('DuatRightHandSocket');
+    const save=bone=>khopeshIdlePose.push([bone,bone.quaternion.clone()]);
+    const weight=currentAction?0:1-THREE.MathUtils.smoothstep(speed,.35,1.85);
+    if(weight<.02){setKhopeshGrasp(socket,save);return;}
     const forward=new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
     const up=new THREE.Vector3(0,1,0);
     const right=forward.clone().cross(up);
@@ -755,13 +764,14 @@ export async function createCharacter({
       if(!bone.parent)return;
       const from=end.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
       if(from.lengthSq()<.9)return;
-      khopeshIdlePose.push([bone,bone.quaternion.clone()]);
+      save(bone);
       const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
       const q=parent.clone().invert().multiply(new THREE.Quaternion().setFromUnitVectors(from,target.normalize())).multiply(parent).multiply(bone.quaternion);
       bone.quaternion.slerp(q,weight);bone.updateWorldMatrix(false,true);
     };
-    aim(gripArm,gripFore,forward.clone().multiplyScalar(.31).addScaledVector(up,-.92).addScaledVector(right,.105));
-    aim(gripFore,handGripBone,forward.clone().addScaledVector(up,.36).addScaledVector(right,-.20));
+    aim(gripArm,gripFore,forward.clone().multiplyScalar(.43).addScaledVector(up,-.83).addScaledVector(right,.035));
+    aim(gripFore,handGripBone,forward.clone().addScaledVector(up,.92).addScaledVector(right,-.36));
+    setKhopeshGrasp(socket,save,forward.clone().multiplyScalar(.75).addScaledVector(up,.664).normalize(),weight);
   }
   const wardClip=hero.clip('carter-falcon/spell_start');
   let wardElapsed=0;
@@ -1070,7 +1080,8 @@ export async function createCharacter({
     if (currentAction && PACK_ACTION_ANIMATIONS.includes(currentAction)) return false;
     const id = armed ? CARTER_MOVE_CLIPS.swordHeavyCombo : CARTER_MOVE_CLIPS.meleeCombo;
     if(currentAction||amaxMotion.active||protectionPoseActive||sitting)return false;
-    return playAction(id, { fade: 0.075, interruptOnMovement: false, inPlaceFirstStrike:true });
+    const khopesh=armed&&heldCombatItem==='khopesh';
+    return playAction(id,{fade:.075,interruptOnMovement:false,inPlaceFirstStrike:!khopesh,inPlaceFullStrike:khopesh});
   }
 
   function setSprintArmed(value) {

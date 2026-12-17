@@ -30,7 +30,7 @@ const clamp=(v)=>Math.max(0,Math.min(1,v));
 const smooth=(v)=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*clamp(t);
 export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bodyOrigin,centerAmaxRelease=false,staffHeld=()=>false}) {
-  const cache=new Map();let motion=null,applied=[];
+  const cache=new Map();let motion=null,applied=[],shifted=[];
   const left=new THREE.Quaternion(),right=new THREE.Quaternion();
   function resolveClip(id,exact=false) {
     const cacheKey=exact?'exact:'+id:id;
@@ -53,6 +53,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
   }
   function restore() {
     for(const [bone,q] of applied)bone.quaternion.copy(q);
+    for(const [bone,p] of shifted)bone.position.copy(p);shifted=[];
     applied=[];
   }
   function stop() {restore();motion=null;}
@@ -63,7 +64,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     if(plan.only){
       const donor=resolveClip(plan.only);
       if(!donor)return false;
-      motion={mode,plan,layers:[donor],t:0,staff:false,used:[donor.id],sample:0,segment:donor.id};
+      motion={mode,plan,layers:[donor],crouch:resolveClip('crouch',true),t:0,staff:false,used:[donor.id],sample:0,segment:donor.id};
       return true;
     }
     const source=[plan.prepare,plan.fire,plan.recover];
@@ -168,6 +169,71 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     elbow.quaternion.slerp(local,weight*.52);
     elbow.updateWorldMatrix(false,true);
   }
+  function focusRitual(active,w){
+    const hip=findBone('Hips'),fr=findBone('RightFoot'),fl=findBone('LeftFoot'),spine=findBone('Spine1'),head=findBone('Head'),palm=findBone('LeftHandIndex1');
+    if(!hip||!hip.parent||!fr||!fl||!palm||!bodyForward||w<.01)return;
+    hip.updateWorldMatrix(true,true);
+    const average=()=>fr.getWorldPosition(new THREE.Vector3()).add(fl.getWorldPosition(new THREE.Vector3())).multiplyScalar(.5);
+    const ground=average();
+    if(active.crouch){
+      for(const [b,c] of active.crouch.tracks){
+        if(!/^(?:left|right)(?:upleg|leg|foot)$/i.test(b.name))continue;
+        applied.push([b,b.quaternion.clone()]);
+        left.fromArray(c.evaluate(active.crouch.duration*.5));b.quaternion.slerp(left,.17*w);
+      }
+      hip.updateWorldMatrix(true,true);
+      const fix=ground.sub(average()).clampLength(0,.049);
+      const spot=hip.getWorldPosition(new THREE.Vector3()).add(fix);
+      shifted.push([hip,hip.position.clone()]);hip.position.copy(hip.parent.worldToLocal(spot));
+    }
+    function turn(b,delta,mix){
+      if(!b?.parent)return;
+      applied.push([b,b.quaternion.clone()]);
+      const frame=b.parent.getWorldQuaternion(new THREE.Quaternion());
+      const local=frame.clone().invert().multiply(delta).multiply(frame).multiply(b.quaternion);
+      b.quaternion.slerp(local,mix);b.updateWorldMatrix(true,true);
+    }
+    const front=bodyForward().setY(0).normalize(), up=new THREE.Vector3(0,1,0);
+    const axis=up.clone().cross(front).normalize();
+    turn(spine,new THREE.Quaternion().setFromAxisAngle(axis,.105),w);
+    if(head){
+      const target=palm.getWorldPosition(new THREE.Vector3());target.y+=.11;
+      const direction=target.sub(head.getWorldPosition(new THREE.Vector3())).normalize();
+      if(direction.dot(front)>.30)turn(head,new THREE.Quaternion().setFromUnitVectors(front,direction),w*.54);
+    }
+  }
+  function graspRitualBase(w){
+    if(w<.01)return;
+    const wrist=findBone('LeftHand'),index=findBone('LeftHandIndex1'),pinky=findBone('LeftHandPinky1');
+    if(!wrist||!index||!pinky)return;
+    wrist.updateWorldMatrix(true,true);
+    const i=index.getWorldPosition(new THREE.Vector3()),p=pinky.getWorldPosition(new THREE.Vector3());
+    const base=wrist.getWorldPosition(new THREE.Vector3()).lerp(i,.72);
+    const radial=p.sub(i).normalize();
+    for(const [digit,offset,height,strength] of [
+      ['Thumb',-.020,.023,.76],['Index',.019,.026,.72],['Middle',.023,.017,.65],['Ring',.026,.010,.32],['Pinky',.028,.006,.16]
+    ]){
+      const f=[1,2,3].map(k=>findBone('LeftHand'+digit+k));
+      if(f.some(x=>!x))continue;
+      const target=base.clone().addScaledVector(radial,offset);target.y+=height;
+      for(const joint of [f[1],f[0],f[2]]){
+        if(!joint?.parent)continue;
+        joint.updateWorldMatrix(true,true);
+        const end=f[2].getWorldPosition(new THREE.Vector3()),mid=f[1].getWorldPosition(new THREE.Vector3());
+        end.addScaledVector(end.clone().sub(mid).normalize(),digit==='Thumb'?.014:.018);
+        const at=joint.getWorldPosition(new THREE.Vector3());
+        const from=end.sub(at).normalize(),to=target.clone().sub(at).normalize();
+        if(!from.lengthSq()||!to.lengthSq())continue;
+        const change=new THREE.Quaternion().setFromUnitVectors(from,to);
+        const angle=2*Math.acos(Math.min(1,Math.abs(change.w)));
+        if(!applied.some(([b])=>b===joint))applied.push([joint,joint.quaternion.clone()]);
+        const frame=joint.parent.getWorldQuaternion(new THREE.Quaternion());
+        const local=frame.clone().invert().multiply(change).multiply(frame).multiply(joint.quaternion);
+        joint.quaternion.slerp(local,Math.min(strength*w,.48/Math.max(angle,.001)));
+        joint.updateWorldMatrix(false,true);
+      }
+    }
+  }
   function apply(dt) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;
     if(motion.plan.exact){applyExact(motion,dt);return;}
@@ -182,7 +248,9 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
         applied.push([bone,bone.quaternion.clone()]);
         left.fromArray(track.evaluate(local));bone.quaternion.slerp(left,w);
       }
+      focusRitual(active,w);
       closeRitualWrist(w);
+      graspRitualBase(w);
       return;
     }
     const {plan,layers}=motion, t=motion.t+=dt, r=plan.release;

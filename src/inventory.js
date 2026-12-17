@@ -1,4 +1,5 @@
-import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion,bladeAimQuaternion} from './carter-held-aim.mjs?v=staff-grip-20261217';
+import {createPalmContact} from './palm-contact.mjs?v=brooklyn-ritual-real-palm-20261217';
+import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion} from './carter-held-aim.mjs?v=staff-grip-20261217';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Inventário diegético do Carter: os objetos ficam no Duat até serem retirados.
@@ -522,6 +523,7 @@ export function createInventory({
   scene.add(ritualShabti);
   let ritualHandItem=null;
   const ritualPalm=new THREE.Vector3();
+  const ritualSupport=createPalmContact(THREE,character.ara?.scene);
   function presentLmunShabti(){
     const pose=character.amaxMotionStatus;
     const show=Boolean(ritualReady&&pose?.mode==='veil'&&pose.elapsed>.13&&pose.elapsed<pose.release);
@@ -530,7 +532,9 @@ export function createInventory({
       const item=items.get(activeItem);
       if(item?.visible&&item!==ritualHandItem){ritualHandItem=item;item.visible=false;}
       character.getCastPalmPosition('Left',ritualPalm);
-      ritualShabti.position.copy(ritualPalm);ritualShabti.position.y+=.006;
+      const surface=ritualSupport(ritualPalm,ritualShabti.position);
+      if(!surface)ritualShabti.position.y+=.004;
+      ritualShabti.userData.contact=surface?'skin':'bone-fallback';
       const facing=character.getForward();
       ritualShabti.rotation.set(0,Math.atan2(facing.x,facing.z),0);
     }else if(ritualHandItem){
@@ -567,7 +571,7 @@ export function createInventory({
       pivot.position.set(0,0,0);
       pivot.scale.setScalar(.95);
       model.rotation.set(Math.PI/2,0,0);
-      model.position.set(.006,-.008,.007);
+      model.position.set(0,0,0);
       model.traverse((node) => {
         if (!node.isMesh) return;
         node.castShadow = true;
@@ -694,10 +698,13 @@ export function createInventory({
   let pendingKhopesh=null,wardPresentation=false;
   const desiredGrip=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
   const palmPosition=new THREE.Vector3();
-  let lastKhopeshGrip=null;
+  // Both the native staff and the sword now share the fixed WeaponR contact.
+  // +Y is the staff's leather grip axis; the sword's handle runs along +X.
+  const khopeshHandle=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0));
+  khopeshHandle.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.27));
   function alignItem(item,pitch,blade=false,weight=1){
     const axis=bodyAim(THREE,character.getForward(),pitch);
-    const facing=blade?bladeAimQuaternion(THREE,axis,desiredGrip):staffAimQuaternion(THREE,axis,desiredGrip);
+    const facing=staffAimQuaternion(THREE,axis,desiredGrip);
     socket.getWorldQuaternion(parentRotation).invert();
     item.quaternion.copy(item.userData.restQuaternion).slerp(facing.premultiply(parentRotation),weight);
     item.position.copy(item.userData.restPosition);
@@ -724,11 +731,9 @@ export function createInventory({
       }
     }else if(activeItem==='khopesh'){
       const item=approvedKhopeshItem;
-      if(pendingKhopesh&&lastKhopeshGrip){item.quaternion.copy(lastKhopeshGrip);return;}
-      if(!character.activeActionId&&!character.amaxMotionStatus){
-        alignItem(item,Math.PI/13,true,1);
-        lastKhopeshGrip=item.quaternion.clone();
-      }
+      item.quaternion.copy(khopeshHandle);
+      item.position.copy(item.userData.restPosition);
+      item.updateWorldMatrix(true,true);
     }
   }
   const meleeRelease=.44;

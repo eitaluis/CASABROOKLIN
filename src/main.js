@@ -6,7 +6,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-hadi-mini-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-carter-hand-contact-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -36,7 +36,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=central-skylight-01';
 import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-hadi-20261217';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=brooklyn-hadi-mini-20261217';
+import { createInventory } from './inventory.js?v=brooklyn-carter-hand-contact-20261217';
 import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-20261217';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
@@ -44,7 +44,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-
 import { createMagicSystem } from './magic-system.js?v=hadi-world-focus-02';
 import { createSpellProps } from './spell-props.js?v=brooklyn-hadi-props-20261217b';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=brooklyn-hadi-mini-20261217';
+import { createCharacter } from './character.js?v=brooklyn-carter-hand-contact-20261217';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';

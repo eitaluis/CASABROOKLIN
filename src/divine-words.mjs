@@ -1,6 +1,6 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-shabti-mini-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-lmun-glyph-sound-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
@@ -67,7 +67,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       interactables.push({kind:'word-wake',zone,position:home,radius:2.4,isAvailable:()=>readCaster().zone===zone&&!sentinel.awake,
         prompt:'E / INTERAGIR · despertar o shabti de prática',onInteract(){
           if(sentinel.awake)return;
-          Object.assign(sentinel,{health:3,awake:true,hush:0,peace:0,bind:0,hit:0,ember:0,attack:.7,windup:0});
+          Object.assign(sentinel,{health:3,awake:true,hush:0,peace:0,bind:0,hit:0,fireRecoil:false,ember:0,attack:.7,windup:0});
           model.position.copy(home);model.visible=true;return 'O shabti de prática desperta. Abra o Grimório (B).';
         }});
     }
@@ -202,8 +202,8 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     fire.ignite({...t,zone},AMAX_BURN);
     toast('A’MAX! '+(message??'O alvo fica em chamas por instantes.'));
   }
-  function sentinelDamage(s,damage){
-    s.health-=damage;s.hit=.5;s.windup=0;
+  function sentinelDamage(s,damage,react=true){
+    s.health-=damage;if(react){s.hit=.5;s.windup=0;}
     if(s.health<=0){s.awake=false;s.model.visible=false;return 'O shabti de prática desaba. Pode despertar outro no selo.';}
     return 'A faiança estala, mas o shabti segue inteiro.';
   }
@@ -212,7 +212,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const values={ember:2.15,still:2.6,peace:4.1,bind:3.5};
     if(target.kind==='lesson')return training.applyDivineWord(s,mode,c.forward,values[mode]);
     if(!s.awake)return null;
-    if(mode==='ember'){s.ember=values.ember;s.hit=.5;s.windup=0;return 'A faiança ficou em brasa.';}
+    if(mode==='ember'){s.ember=values.ember;s.hit=.5;s.fireRecoil=true;s.windup=0;return 'A faiança ficou em brasa.';}
     if(mode==='fist')onSpellAudio?.('punch',target.position);
     if(mode==='strike')onSpellAudio?.('impact',target.position);
     if(mode==='still'){s.hush=values.still;s.windup=0;return 'O shabti parou por instantes.';}
@@ -346,7 +346,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       const s=z.sentinel;
       if(!active||!s?.awake){if(s?.awake)s.windup=0;continue;}
       for(const timer of ['hush','peace','bind','hit','attack'])s[timer]=Math.max(0,s[timer]-dt);
-      if(s.ember>0){s.ember=Math.max(0,s.ember-dt);if(s.ember===0)toast(sentinelDamage(s,1));}
+      if(s.ember>0){s.ember=Math.max(0,s.ember-dt);if(s.ember===0)toast(sentinelDamage(s,1,false));}
       if(!s.awake)continue;
       const p=s.model.position;
       const to=c.position.clone().sub(p).setY(0),d=to.length(),height=Math.abs(c.position.y-p.y);
@@ -365,10 +365,13 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
         if(s.windup>=.65){onDamage?.(8,p);s.attack=1.4;s.windup=0;}
       }else s.windup=0;
       s.model.userData.arms[1].rotation.x=-s.windup*2.1-gait;
-      s.model.rotation.z=s.hit>0?Math.sin((.5-s.hit)*6)*.23:0;
+      const recoil=s.hit>0?Math.sin((.5-s.hit)*Math.PI/.5):0;
+      s.model.rotation.z=recoil*.19;
+      s.model.rotation.x=s.fireRecoil?recoil*-.24:0;
+      if(s.fireRecoil&&s.hit===0)s.fireRecoil=false;
     }
   }
   return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
     sanctuary:p=>insideWard(readCaster(),p),
-    status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
+    status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,fireRecoil:s.sentinel.fireRecoil&&s.sentinel.hit>0,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
 }

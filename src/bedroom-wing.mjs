@@ -1,5 +1,5 @@
 // One continuous third-floor wing; the hall variant keeps the existing stair flights.
-export const BEDROOM_WING=Object.freeze({y:20.625,hallExit:14.94,entry:15.10,halfGate:.64});
+export const BEDROOM_WING=Object.freeze({y:20.625,hallExit:14.94,entry:15.10,halfGate:.64, carterDoorZ:3.25, carterDoorX:18.40});
 const w=BEDROOM_WING;
 export function bedroomWingProximity(zone,p,touch,shown){
   if(zone!=='hall'||Math.abs(p.y-w.y)>.72||p.x<7.35||Math.abs(p.z)>5)return null;
@@ -70,6 +70,7 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     const cx=(x0+x1)/2,cz=(z0+z1)/2;
     const bx=entryEast?x0+1.41:x1-1.41,bz=z0+1.68,facing=entryEast?-1:1;
     box('Estrado de nogueira · '+name,wood,bx,.25,bz,2.14,.46,1.66,true);
+    for(const dx of [-.88,.88])for(const dz of [-.66,.66])box('Pé de nogueira · '+name,wood,bx+dx,.068,bz+dz,.16,.136,.16);
     box('Cabeceira · '+name,wood,bx+facing,.65,bz,.16,1.18,1.72);
     box('Colchão · '+name,linen,bx,.58,bz,2.08,.24,1.60);
     box('Colcha · '+name,accent,bx-facing*.27,.72,bz,1.46,.07,1.58);
@@ -80,6 +81,15 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     for(const c of [-.71,.71])box('Base da mesa · '+name,wood,x1-2.10+c,.35,deskZ,.11,.70,.53);
     box('Colisão da mesa · '+name,wood,x1-2.1,.15,deskZ,1.70,.30,.61,true).visible=false;
     box('Caderno · '+name,accent,x1-2.16,.84,deskZ,.50,.05,.38);
+    const chairX=entryEast?x1-2.34:x1-2.10, chairZ=deskZ-(entryEast?.49:.98);
+    box('Assento estofado · '+name,accent,chairX,.47,chairZ,.43,.092,.44);
+    for(const sideX of [-.15,.15])for(const sideZ of [-.15,.15])
+      box('Pé de cadeira · '+name,wood,chairX+sideX,.217,chairZ+sideZ,.054,.434,.054);
+    box('Encosto em linho · '+name,linen,chairX,.745,chairZ-.196,.37,.43,.08);
+    for(const dx of [-.172,.172])box('Suporte do encosto · '+name,wood,chairX+dx,.69,chairZ-.196,.045,.49,.05);
+    box('Cadeira · colisão · '+name,wood,chairX,.23,chairZ,.43,.46,.44,true).visible=false;
+    box('Cômoda · '+name,wood,x0+.63,.43,z1-.75,.94,.86,.58,true);
+    for(const h of [.23,.49,.72])box('Puxador da cômoda · '+name,brass,x0+.63,h,z1-1.056,.19,.04,.05);
     box('Lamparina de leitura · '+name,amber,x1-1.58,.99,deskZ,.14,.23,.14);
     light(x1-.28,cz);
   }
@@ -94,14 +104,22 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   for(const s of [-1,1]){wallZ(s*1.02,14.47,15.56);wallZ(s*1.22,15.56,16.15);}
   wallX(16.15,-12.70,-1.22);wallX(16.15,1.22,11.49);
   wallZ(-16.52,10.9,18.4);wallZ(11.48,16.15,31.32);
-  // West walls of Carter belong to his unchanged original suite.
-  wallX(18.40,-6.99,-6.70);wallX(18.40,5.67,7.36);wallX(18.40,9.14,11.42);
+  // The doorway ends at a genuine hall wall. Turn right or left into the
+  // long annex; the Carter suite has its own offset, closable side door.
+  wallX(w.carterDoorX,-6.99,w.carterDoorZ-.86);
+  wallX(w.carterDoorX,w.carterDoorZ+.86,7.36);wallX(18.40,9.14,11.42);
   wallX(18.40,-16.55,-10.33);wallX(18.40,-8.53,-6.94);
   wallX(16.15,-16.52,-15.42);wallX(16.15,-13.62,-12.70);
   roomDoor('QUARTO DE SADIE',18.40,8.25,1);
   roomDoor('HÓSPEDES 01',18.40,-9.43,1);
   roomDoor('HÓSPEDES 02',16.15,-14.52,-1);
-  plaque('QUARTO DE CARTER',{x:18.13,y:y+2.67,z:-.40,yaw:-Math.PI/2,width:1.65});
+  roomDoor('QUARTO DE CARTER',w.carterDoorX,w.carterDoorZ,1);
+  box('Painel de nogueira do corredor',wood,18.246,1.14,0,.065,1.78,1.96);
+  box('Faixa em bronze do corredor',brass,18.205,1.93,0,.028,.047,1.84);
+  plaque('HÓSPEDES  ←  •  QUARTOS  →',{x:18.196,y:y+2.20,z:0,yaw:-Math.PI/2,width:1.93});
+  box('Tapete corredor norte',accents[0],17.27,.012,-8.53,1.10,.025,13.2);
+  box('Tapete corredor sul',accents[0],17.27,.012,6.22,1.10,.025,9.8);
+  box('Tapete junto à entrada',accents[0],16.55,.012,0,1.9,.025,1.12);
   shell('Sadie',wood,18.40,31.32,5.87,11.41);
   wallX(31.32,5.78,11.49);
   furnish('Sadie',18.4,31.32,5.91,11.41,accents[1]);

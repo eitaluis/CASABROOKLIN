@@ -16,7 +16,7 @@ export function buildBedroom(config) {
 export function* buildBedroomSteps({
 
   THREE, scene, renderer, colliders = [], groundSurfaces = [],
-  interactables = [], isTouchDevice = false, floorY = 20.625
+  interactables = [], isTouchDevice = false, floorY = 20.625, bedroomWingPilot=false
 }) {
   const root = new THREE.Group();
   root.name = 'CartersBedroomAssetFirst';
@@ -136,7 +136,7 @@ export function* buildBedroomSteps({
 
   // Continuous floor and open-plan bedroom shell.
   const floor = addBox('piso de nogueira do quarto de Carter',
-    [25, floorY - 0.16, -0.5], [13.2, 0.32, 12.4], mat.walnutLight);
+    [bedroomWingPilot?25.015:25, floorY - 0.16, -0.5], [bedroomWingPilot?13.23:13.2, 0.32, 12.4], mat.walnutLight);
   groundSurfaces.push(floor);
 
   addWall('parede norte em reboco mineral', 25, wallY, -6.7, 13.2, 4.2, 0.34);
@@ -158,7 +158,8 @@ export function* buildBedroomSteps({
   const sadieDoorCollider = addCollider(21.25, floorY + 1.18, 5.7, 1.28, 2.34, 0.18);
 
   yield 'bedroom-shell';
-  // The west side remains an open passage to the residential corridor.
+  // Legacy preview retains its wide opening; the real wing owns the fitted side doorway.
+  if(!bedroomWingPilot){
   addWall('parede oeste antes da passagem', 18.4, wallY, -4.35, 0.34, 4.2, 4.7);
   addWall('parede oeste depois da passagem', 18.4, wallY, 3.7, 0.34, 4.2, 4.0);
   addBox('verga de calcário da entrada', [18.4, floorY + 3.55, -0.5],
@@ -169,6 +170,7 @@ export function* buildBedroomSteps({
       [0.38, 2.9, 0.22], mat.brass);
   }
 
+  }
   // Open sightline across the room: no central partition.
   // East side uses a full-height glazed opening towards the East River.
   const frameY = floorY + 1.38;
@@ -381,7 +383,7 @@ export function* buildBedroomSteps({
   // Local fallback furniture is shown immediately; CC0 GLBs replace it when ready.
   const fallback = {};
   fallback.bed = new THREE.Group(); fallback.bed.name = 'fallback cama king-size';
-  addBox('estrutura estofada da cama', [26.2, floorY + 0.28, 0.0],
+  addBox('estrutura estofada da cama', [26.2, floorY + 0.26, 0.0],
     [2.28, 0.52, 2.02], mat.leather, fallback.bed);
   addBox('colchão king-size', [26.2, floorY + 0.62, 0.0],
     [2.2, 0.25, 1.96], mat.linen, fallback.bed);
@@ -394,7 +396,7 @@ export function* buildBedroomSteps({
   root.add(fallback.bed);
 
   fallback.nightstand = new THREE.Group();
-  addBox('criado-mudo de nogueira', [25.05, floorY + 0.28, -1.4],
+  addBox('criado-mudo de nogueira', [25.05, floorY + 0.26, -1.4],
     [0.48, 0.56, 0.42], mat.walnut, fallback.nightstand);
   addBox('frente da gaveta do criado-mudo', [24.80, floorY + 0.36, -1.4],
     [0.025, 0.24, 0.34], mat.walnutLight, fallback.nightstand);

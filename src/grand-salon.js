@@ -353,7 +353,7 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
     for(let i=first;i<Math.min(first+6,count);i++) {
       const top=baseY+(i+1)*rise,z=startZ+direction*(i+.5)*depth;
       step[i%2].push([centerX,top-thick/2,z]);
-      riser.push([centerX,top-rise/2,z+direction*depth*.47]);
+      riser.push([centerX,top-rise/2,z-direction*depth*.47]);
       nosing.push([centerX,top-.03,z-direction*depth*.44]);
       const xL=centerX-width*.5-.035,xR=centerX+width*.5+.035,railY=top+.96;
       left.push([xL,railY,z]);right.push([xR,railY,z]);
@@ -374,6 +374,13 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   const run=count*depth,riseTotal=topY-baseY;
   const slopeLength=Math.hypot(run,riseTotal),slopeAngle=Math.atan2(riseTotal,run);
   const slopeRotation=-direction*slopeAngle;
+  // Stone spine and closed risers form one flight. The spine is entirely
+  // below the authored treads so traversable ramp elevation never changes.
+  const spine=new THREE.Mesh(new THREE.BoxGeometry(width-.04,.42,slopeLength+.11),stone);
+  spine.name='Intradorso contínuo da escadaria';spine.position.set(centerX,(baseY+topY)*.5-.275,(startZ+endZ)*.5);
+  spine.rotation.x=slopeRotation;spine.receiveShadow=true;scene.add(spine);
+  const foot=new THREE.Mesh(new THREE.BoxGeometry(width+.10,.27,.26),stone);
+  foot.name='Soleira maciça na base da escadaria';foot.position.set(centerX,baseY-.135,startZ);foot.receiveShadow=true;scene.add(foot);
   // Full limestone cheek walls support the stair instead of leaving floating treads.
   for(const side of [-1,1]) {
     const cheek=new THREE.Mesh(hallRounded(scene,.34,.62,slopeLength+.36,10,.055),stone);
@@ -421,6 +428,8 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   landing.name='patamar amplo de calcário da escadaria monumental';
   landing.position.set(centerX,topY-.125,landingZ);
   landing.castShadow=true;landing.receiveShadow=true;scene.add(landing);
+  const seam=new THREE.Mesh(new THREE.BoxGeometry(width+.06,.157,.20),stone);
+  seam.name='Junta fechada do patamar superior';seam.position.set(centerX,topY-.081,endZ);seam.receiveShadow=true;scene.add(seam);
 
   const postGeo=new THREE.LatheGeometry([
     new THREE.Vector2(.13,0),new THREE.Vector2(.17,.16),new THREE.Vector2(.12,.36),

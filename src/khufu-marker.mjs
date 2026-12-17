@@ -1,3 +1,4 @@
+import {createKhufuMotion} from './khufu-movement.mjs?v=khufu-moves-20261217a';
 // Private route preview; approved Mint baboon mesh or approved diagnostic marker.
 import {WALT_ROUTE} from './walt-escort.mjs?v=walt-circle-draw-20261217';
 import {BEDROOM_WING} from './bedroom-wing.mjs?v=wing-route-complete-01';
@@ -95,7 +96,7 @@ export function khufuBallShot(a,b,t,flight=1.34){
  return P(a.x+(b.x-a.x)*f,a.y+((b.y-a.y)/flight+.5*9.81*flight)*s-.5*9.81*s*s,a.z+(b.z-a.z)*f);
 }
 
-export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,readSolids,courtFree,roomVisible,loadModel,diagnostic=false,available}){
+export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,readSolids,courtFree,roomVisible,loadModel,diagnostic=false,available,onSound=()=>{}}){
  const root=new THREE.Group();root.name='Khufu · marcador temporário, sem modelo';scene.add(root);
  const geom=new THREE.SphereGeometry(.105,12,8);
  const material=new THREE.MeshBasicMaterial({color:0xead8ff,transparent:true,opacity:.62,depthWrite:false});
@@ -114,7 +115,9 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
   c.textAlign='center';c.font='700 37px system-ui';c.fillStyle='#f9efff';c.fillText('Khufu · prévia',256,46);
   c.font='28px system-ui';c.fillStyle='#e4d5eb';c.fillText(line,256,87,486);tex.needsUpdate=true;
  }
- let view=null, loadStatus=loadModel?'not-requested':'marker';
+ const motion=createKhufuMotion({onSound});
+ let reaction=null;
+ let view=null,loadStatus=loadModel?'not-requested':'marker';
  const beginModel=()=>{
   if(!loadModel || loadStatus!=='not-requested')return;
   loadStatus='loading';
@@ -127,7 +130,7 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
  const route=createKhufuRoute({
   paths:()=>{const flow=readCurves();return {archive:flow.find(x=>x.followCenterline)?.points??[],library:flow.find(x=>x.points?.length>60)?.points??[]};},
   courtFree,available,obstaclePatience:4,
-  pace:()=>view?.pace??1.65,
+  pace:()=>view?(reaction?.pace??view.pace):1.65,
   safeStep:(_a,p,edge)=>{
    const player=readPlayer();
    if(player&&Math.abs(player.y-p.y)<.95&&Math.hypot(player.x-p.x,player.z-p.z)<.48)return 'Dá passagem ao jogador';
@@ -137,8 +140,12 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
    }
    return '';
   },
-  onCue:({event,station,timer})=>{
+  onCue:({event,station,timer,point})=>{
    current=event;
+   if(event==='Chama o Filipe'&&view&&root.visible){
+    const p=readPlayer();
+    if(p&&dist(p,point)<10)onSound('khufu-call',point,.52);
+   }
    if(station==='training'&&event==='Arremessa para a cesta de Rá')fired=timer;
    if(station==='training'&&event==='Guarda a bola')fired=-1;
   }
@@ -149,7 +156,12 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
   root.position.set(s.point.x,s.point.y,s.point.z);
   root.visible=roomVisible(s.zone,s.point);
   if(root.visible)beginModel();
-  if(view&&root.visible)view.update(dt,s,before?dist(before.point,s.point):0);
+  if(view){
+   const p=s.point;
+   const clear=root.visible&&!s.moving&&!readSolids().some(x=>p.x+.36>x.minX&&p.x-.36<x.maxX&&p.z+.36>x.minZ&&p.z-.36<x.maxZ&&p.y+.96>x.minY&&p.y+.14<x.maxY);
+   reaction=motion.update(dt,s,{player:readPlayer(),visible:root.visible,clear,quiet:s.zone==='training'&&!courtFree()});
+   if(root.visible)view.update(dt,s,before?dist(before.point,s.point):0,reaction);
+  }
   dot.position.y=.63+Math.sin(s.step*.20)*(s.moving?.035:.015);
   const line=s.waiting || (s.moving?'Circulando pela Casa':current);
   repaint(line);
@@ -160,5 +172,5 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
   }else if(s.station!=='training'||s.moving||s.timer-fired>1.30)fired=-1;
  }
  repaint(current);root.visible=false;
- return {update,request:route.request,snapshot:()=>({...route.get(),visible:root.visible,marker:root.name,asset:loadStatus,action:current,ball:ball.visible})};
+ return {update,request:route.request,snapshot:()=>({...route.get(),visible:root.visible,marker:root.name,asset:loadStatus,action:current,locomotion:reaction?.mode??null,pace:reaction?.pace??null,ball:ball.visible})};
 }

@@ -37,7 +37,11 @@ export function installHallTrainingWalkway({THREE,root,stone,wood,bronze,collide
     return mesh;
   };
   const y=spec.floorY;
-  const floor=make('Corredor contínuo de calcário · Grande Salão e Treino',-13.78,y-.10,0,2.80,.205,1.84,stone);
+  // Main threshold sits on a single flush plane. Overlap the floor in
+  // plan only; keep the old grey apron and the shared wall planes outside
+  // of the visible walkway and never layer two coincident top faces.
+  const floor=make('Corredor contínuo de calcário · Grande Salão e Treino',-13.78,y-.115,0,2.82,.227,1.84,stone);
+  make('Soleira baixa de bronze · piso do treino',-15.14,y-.021,0,.085,.047,1.66,bronze);
   groundSurfaces.push(floor);
   // Continue over the underlying training floor without overlapping visual slabs.
   walkablePlatforms.push({minX:-16.65,maxX:spec.innerX,minZ:-.92,maxZ:.92,height:y});
@@ -52,7 +56,7 @@ export function installHallTrainingWalkway({THREE,root,stone,wood,bronze,collide
   }
   make('Forro baixo do corredor do treino',-15.28,y+2.86,0,2.52,.24,2.21,stone,true);
   make('Verga da porta aberta do treino',-16.50,y+2.82,0,.39,.30,2.22,stone,true);
-  make('Verga de entrada desde a galeria',-14.10,y+2.84,0,.30,.26,2.20,stone,true);
+  make('Verga de entrada desde a galeria',-14.10,y+2.90,0,.30,.22,2.20,wood,true);
   return root;
 }
 

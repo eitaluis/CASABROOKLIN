@@ -533,9 +533,12 @@ export function createInventory({
       const model = gltf.scene;
       model.name = 'VinishKhopeshGLB';
       // A página do autor usa o nó Sword como pivô no meio da empunhadura.
-      // Escala anisotrópica: comprimento ~42 cm, lâmina mais estreita e fina.
+      // Preserve the published blade profile and bend, at Carter’s own grip pivot.
       const pivot = model.getObjectByName('Sword') || model;
-      pivot.scale.set(0.70, 0.40, 0.22);
+      pivot.position.set(0,0,0);
+      pivot.scale.setScalar(.95);
+      model.rotation.set(Math.PI/2,0,0);
+      model.position.set(.006,-.008,.007);
       model.traverse((node) => {
         if (!node.isMesh) return;
         node.castShadow = true;
@@ -547,7 +550,13 @@ export function createInventory({
     },
     undefined,
     (error) => {
-      approvedKhopeshItem.userData.assetState = 'fallback';
+      approvedKhopeshItem.userData.assetState = 'fallback-curved';
+      const shape=new THREE.Shape();
+      shape.moveTo(-.071,-.014);shape.lineTo(.059,-.014);shape.lineTo(.129,-.025);
+      shape.quadraticCurveTo(.40,-.035,.50,.095);shape.quadraticCurveTo(.522,.118,.48,.134);
+      shape.quadraticCurveTo(.407,.056,.29,.025);shape.lineTo(.059,.014);shape.lineTo(-.071,.014);shape.closePath();
+      const backup=new THREE.Mesh(new THREE.ExtrudeGeometry(shape,{depth:.013,bevelEnabled:true,bevelSegments:2,bevelSize:.005,bevelThickness:.003}),[bladeMat,darkGrip]);
+      backup.name='KhopeshFallbackCurved';backup.rotation.x=Math.PI/2;backup.castShadow=true;approvedKhopeshItem.add(backup);
       console.warn('CASABROOKLIN: não foi possível carregar o GLB aprovado da khopesh Vinish.dev.', error);
     }
   );
@@ -650,9 +659,9 @@ export function createInventory({
   let pendingStaffThrow = null;
   const staffThrowAction = 'carter-moves/overhandthrow';
   // Source clip: the lead elbow extends sharply in frame 12, at 30 fps.
-  const staffReleaseAt = 12 / 30;
-  let attackRemaining = 0;
-  let attackDuration = 0.44;
+  const staffReleaseAt = 10 / 30;
+  let pendingKhopesh=null,wardPresentation=false;
+  const meleeRelease=.44;
   const restRotation = socket.rotation.clone();
   const panel = document.getElementById('inventoryPanel');
   const status = document.getElementById('inventoryStatus');
@@ -714,7 +723,7 @@ export function createInventory({
   };
 
   function beginDuatReach() {
-    attackRemaining = 0;
+    pendingKhopesh = null;
     socket.rotation.copy(restRotation);
     // The interaction is locked for the full body clip on desktop and mobile.
     setControlsLocked(true);
@@ -745,7 +754,7 @@ export function createInventory({
   }
 
   const equip = (name) => {
-    if (!items.has(name)) return;
+    if (!items.has(name)||wardPresentation||pendingKhopesh||pendingStaffThrow) return;
     if (name === 'staff') {
       if (staffWorldDropped) return;
       if (approvedStaffItem.userData.assetState !== 'loaded') {
@@ -770,15 +779,16 @@ export function createInventory({
   };
 
   const unequip = () => {
+    if(wardPresentation||pendingKhopesh||pendingStaffThrow)return;
     queuedItem = null;
     beginStore();
   };
 
   const use = () => {
-    if (transition || pendingStaffThrow) return;
+    if (transition || pendingStaffThrow || pendingKhopesh || wardPresentation) return;
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     if (!armed) {
-      character.attack?.(false);
+      if(canUse(null))character.attack?.(false);
       return;
     }
     // Bloqueia o uso antes do gesto corporal, evitando arremessos em ambientes internos.
@@ -801,10 +811,9 @@ export function createInventory({
       return;
     }
     const animationStarted = character.attack?.(true);
-    if (!animationStarted) console.warn('CASABROOKLIN: o clip de combate do Carter ainda não está disponível.');
-    attackDuration = 0.4;
-    attackRemaining = attackDuration;
-    onUse(activeItem);
+    if (!animationStarted) return;
+    pendingKhopesh={action:character.activeActionId,hit:false};
+    setControlsLocked(true,{haltMomentum:true});
   };
 
   document.getElementById('inventoryToggle')?.addEventListener('click', () => toggle());
@@ -827,6 +836,8 @@ export function createInventory({
 
   return {
     toggle, equip, unequip, use,
+    setWardPresentation(on){wardPresentation=Boolean(on);socket.visible=!wardPresentation;},
+    get committedAttack(){return Boolean(pendingKhopesh||pendingStaffThrow);},
     canWordSummon:()=>!staffWorldDropped&&!transition&&activeItem!=='staff'&&approvedStaffItem.userData.assetState==='loaded',
     releaseStaff() {
       if (activeItem !== 'staff' || transition || staffWorldDropped) return null;
@@ -854,6 +865,13 @@ export function createInventory({
       return true;
     },
     update(dt) {
+      if(pendingKhopesh){
+        if(character.activeActionId!==pendingKhopesh.action||activeItem!=='khopesh'||wardPresentation){
+          pendingKhopesh=null;if(!transition)setControlsLocked(false);
+        }else if(!pendingKhopesh.hit&&character.activeActionElapsed>=meleeRelease){
+          pendingKhopesh.hit=true;if(canUse('khopesh'))onUse('khopesh');
+        }
+      }
       if (pendingStaffThrow) {
         if (transition || activeItem !== 'staff' || staffWorldDropped
             || staffSpellContext() !== pendingStaffThrow.castContext
@@ -933,18 +951,9 @@ export function createInventory({
         }
       }
 
-      if (attackRemaining > 0 && !transition) {
-        attackRemaining = Math.max(0, attackRemaining - dt);
-        const progress = 1 - attackRemaining / attackDuration;
-        const swing = Math.sin(progress * Math.PI);
-        if (activeItem === 'khopesh') {
-          socket.rotation.set(restRotation.x + 0.05 * swing, restRotation.y, restRotation.z + 1.08 * swing);
-        } else if (activeItem === 'staff') {
-          socket.rotation.set(restRotation.x + 0.48 * swing, restRotation.y, restRotation.z + 0.24 * swing);
-        }
-      } else if (socket.rotation.x !== restRotation.x || socket.rotation.y !== restRotation.y || socket.rotation.z !== restRotation.z) {
-        socket.rotation.copy(restRotation);
-      }
+      // The hand bone alone carries the blade. A second socket swing made
+      // the blade rotate out of the palm at the hit marker.
+      if(!transition)socket.rotation.copy(restRotation);
     },
     get equipped() {
       return activeItem === 'staff' || activeItem === 'khopesh' ? activeItem : null;

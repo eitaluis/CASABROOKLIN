@@ -23,7 +23,7 @@ const at={x:0,y:0,z:0},away={x:6,y:0,z:0};
 audio.play(ids[0],at,.48);audio.play(ids[1],at,.82);audio.play(ids[2],away,.94);
 assert.deepEqual(sources.map(x=>x.buffer.id),ids);assert(sources.every(x=>x.playbackRate.value===1));
 const [conjure,launch,impact]=sources.map(x=>x.to.to);assert(conjure.to===gain[1]&&launch.to===gain[1]&&impact.to===gain[1]);
-assert.equal(gain[2].gain.value,.32*.63);assert.equal(gain[3].gain.value,.53);assert.equal(gain[1].gain.value,.65);
+assert.equal(gain[2].gain.value,.32*.74);assert.equal(gain[3].gain.value,.53);assert.equal(gain[1].gain.value,.65);
 assert.equal(conjure.gain.value,.48);assert.equal(launch.gain.value,.82);assert(impact.gain.value>0&&impact.gain.value<launch.gain.value);
 assert.equal(pan[2].pan.value,.88);
 await audio.toggle(false);audio.play(ids[2],away,.94);assert.equal(sources.length,3);

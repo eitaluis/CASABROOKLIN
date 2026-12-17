@@ -1,8 +1,8 @@
-import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=combat-sfx-01';
+import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=brooklyn-score-ember-khufu-20261217x';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
-// Give footsteps and doors more space, after the user's persistent slider.
-const busLevel=(key,value)=>key==='music'?value*.63:value;
+// Keep the score below the user's persistent slider without touching its balance across zones.
+const busLevel=(key,value)=>key==='music'?value*.74:value;
 export const musicFor=(zone,flight)=>flight?'flight':zone==='training'?'training':zone==='dock'?'':'house';
 export const inAir=(falcon,boat)=>['takeoff','flight','landing'].includes(falcon)||['takeoff','flight','landing'].includes(boat);
 export function surfaceFor(zone,mesh,p){
@@ -111,7 +111,7 @@ export function createHouseAudio(){
    if(context.state!=='running')await context.resume();
    if(token!==ticket)return false;
    enabled=context.state==='running';
-   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|latch$|page$|amax-|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
+   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|khufu-|latch$|page$|amax-|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
    return enabled;
   }catch{return false;}
  }

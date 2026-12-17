@@ -65,14 +65,27 @@ for(const isTouchDevice of [false,true]){
   safeLanding:(p,z)=>z==='dock'&&p.x<28&&p.x>=-26&&p.y===0&&p.z>=20&&p.z<=55});
  assert(f.toggle({grounded:true,position:{x:0,y:0,z:42},zone:'dock',yaw:-Math.PI/2,volume:NYC_FALCON_LIMITS}));
  stepUntil({},s=>s.phase==='flight',200,f);
- const fwd={forward:1,cameraYaw:-Math.PI/2,cameraPitch:.78};
- stepUntil(fwd,s=>s.position.y>=height+.2,8000,f);
- stepUntil({...fwd,cameraPitch:0},s=>s.position.x>950,20000,f);
+ const fwd={forward:1,boost:true,cameraYaw:Math.PI/2,cameraPitch:-.78};
+ stepUntil({vertical:1,cameraPitch:-.78},s=>s.position.y>=height+.2,8000,f);
+ stepUntil(fwd,s=>s.position.x>950,20000,f);
  assert(!f.toggle({landingPoint:{x:950,y:0,z:42}}));
- const back={forward:1,cameraYaw:Math.PI/2};
- stepUntil(back,s=>s.position.x<24,20000,f);
- const down=stepUntil({...back,cameraPitch:-.78},s=>s.position.y<2,4000,f).position;
- assert(f.toggle({landingPoint:{x:Math.max(-26,down.x),y:0,z:down.z}}));
- stepUntil({},s=>s.phase==='human',1000,f);
+ // Steer along mapped streets outside the old narrow air channel; a river
+ // turn outside that channel must still be rejected on either bank.
+ const a={x:930,y:102,z:42}, b={x:930,y:102,z:-44};
+ assert(clearNYCFalcon(a,b,sector.solids));
+ assert(!clearNYCFalcon(b,{...b,x:394},sector.solids));
+ // A controlled return stays in the East River path: back up without
+ // using the mouse to change direction, retaining the original air lane.
+ const returning=createCarterFalconFlight({isReady:()=>true,sweptClear:(s,t)=>clearNYCFalcon(s,t,sector.solids),
+  safeLanding:(q,z)=>z==='dock'&&q.x<28&&q.x>=-26&&q.y===0&&q.z>=20&&q.z<=55});
+ assert(returning.toggle({grounded:true,position:{x:0,y:0,z:42},zone:'dock',yaw:-Math.PI/2,volume:NYC_FALCON_LIMITS}));
+ stepUntil({},s=>s.phase==='flight',200,returning);
+ stepUntil({vertical:1},s=>s.position.y>=103,1000,returning);
+ stepUntil(fwd,s=>s.position.x>700,4000,returning);
+ const back={forward:-1,cameraYaw:-Math.PI/2};
+ stepUntil(back,s=>s.position.x<22,14000,returning);
+ const down=stepUntil({vertical:-1,cameraPitch:.78},s=>s.position.y<2,4000,returning).position;
+ assert(returning.toggle({landingPoint:{x:Math.max(-26,down.x),y:0,z:down.z}}));
+ stepUntil({},s=>s.phase==='human',1000,returning);
  console.log('Falcon: takeoff, manual NYC crossing and return, dry quay landing passed');
 }

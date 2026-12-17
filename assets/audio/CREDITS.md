@@ -15,7 +15,7 @@ Adaptações de originais [CC0 1.0](https://creativecommons.org/publicdomain/zer
 - `page.m4a` — OwlStorm, [Page Turn 1](https://freesound.org/people/OwlStorm/sounds/151220/).
 
 ## A’MAX: três sons sincronizados
-- `amax-conjure.m4a` — Qvantor, [Magic Shimmer Swell](https://freesound.org/people/Qvantor/sounds/880769/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recorte do crescendo, filtragem e fades.
+- `amax-conjure.m4a` — preparação original da Casa Brooklin: sopro curto de brasa feito por síntese de ruído filtrado, sem amostra externa. Sem alterar o assobio de lançamento ou o impacto/incêndio.
 - `amax-release.m4a` — wjl, [Short-Fireball-Woosh.flac](https://freesound.org/people/wjl/sounds/267887/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recorte do assobio da bola de fogo, filtragem e fades.
 - `amax-impact.m4a` — qubodup, [Dull Decompression Punch Impact Explodes 96kHz](https://freesound.org/people/qubodup/sounds/71274/) e [Fire Spell](https://freesound.org/people/qubodup/sounds/442871/), ambos [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Impacto curto combinado com estalo de chama.
 - Recortes derivam dos previews públicos dos autores no Freesound; todos convertidos para AAC mono. Sem alteração de música, ambiente ou preferências de volume.
@@ -27,3 +27,5 @@ Todas as fontes abaixo são [CC0 1.0](https://creativecommons.org/publicdomain/z
 - `clay-contact.m4a` e `shabti-break.m4a`: Kinoton, [Clay Pottery Drop ’n’ Break](https://freesound.org/people/Kinoton/sounds/399080/). Rachadura e estilhaçamento usam recortes diferentes.
 - `melee-kick-contact.m4a`: Kinoton, [Power Kick, Body Impact, 7x](https://freesound.org/people/Kinoton/sounds/586841/). Arquivo reservado, sem pré-carregamento; nenhuma animação de chute existente foi simulada por som.
 - `nearby-murmur.m4a`: Breviceps, [Busy Room Ambience / Small crowd / People talking in background](https://freesound.org/people/Breviceps/sounds/457043/). Dois trechos filtrados e sobrepostos, um invertido; textura de voz não verbal, sem diálogo acrescentado.
+
+- `khufu-greet.m4a`, `khufu-call.m4a`, `khufu-land.m4a`: efeitos originais sintetizados para a Casa Brooklin, dedicados a CC0 1.0. Sons curtos, sem gravação de animais, vozes, material de terceiros ou custo. Referência geral de vocalização: [Olive baboon, Wisconsin National Primate Research Center](https://primate.wisc.edu/primate-info-net/pin-factsheets/pin-factsheet-olive-baboon/); não é uma amostra científica. Usam o volume de efeitos e atenuação do jogo.

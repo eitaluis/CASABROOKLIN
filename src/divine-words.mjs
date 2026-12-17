@@ -1,6 +1,6 @@
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=kinemiq-grimoire-20261217';
-import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest} from './amax-fire.mjs?v=kinemiq-grimoire-20261217';
+import {CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=carter-forward-20261217b';
+import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=amax-upright-free-flight-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
@@ -125,14 +125,14 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     return null;
   }
   function magicEffect(spec,c,target){
-    const base=target.position.clone(),origin=point(c.position,0,1.27,0).addScaledVector(c.forward,.55);
+    const base=target.position.clone(),origin=fireOrigin(c);
     const end=target.kind==='self'?point(c.position,0,spec.mode==='knot'?.10:1.30,0)
       :point(target.position,0,['ember','opening'].includes(spec.mode)?.36:.78,0);
     cinematics.start(spec,{origin,end,forward:c.forward.clone(),base,zone:c.zone,targetKind:target.kind});
   }
-  function fireOrigin(c){return handOrigin?.('Right') ?? point(c.position,0,1.27,0).addScaledVector(c.forward,.55);}
+  function fireOrigin(c){return handOrigin?.('Right') ?? point(c.position,0,1.32,0).addScaledVector(c.forward,.54);}
   function shootFire(spec,c){
-    const origin=fireOrigin(c), direction=(c.aim?.clone()??c.forward.clone()).normalize();
+    const origin=fireOrigin(c), direction=c.forward.clone().setY(0).normalize();
     const zone=c.zone,z=zoneStore.get(zone);
     const actorTargets=training.getLeopardTargets(c).map(t=>({...t,kind:'lesson',
       key:t.state,alive:()=>t.state.active,chest:()=>point(t.state.group?.position??t.position,0,1.18*(t.state.fullScale??1),0)}));
@@ -141,24 +141,28 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       actorTargets.push({state:s,kind:'word-sentinel',position:s.model.position,key:s,alive:()=>s.awake,chest:()=>point(s.model.position,0,1.08,0)});
     }
     actorTargets.push(...actorFireTargets(zone));
+    const sight=firePick(origin,direction,spec.range);
+    const blocker=sight?.point.distanceTo(origin)??spec.range;
     const snap=chooseAmaxChest({origin,direction,range:spec.range,targets:actorTargets,
       clear:(t,chest,distance)=>{
+        const {along,error}=amaxLane(origin,direction,chest);
+        if(along<=.12||error>(t.hitRadius??.52)||sight?.solid&&along>blocker+.06)return false;
         if(!clear(c,t.position,t.collider??t.state?.collider))return false;
         const probe=firePick(origin,chest.clone().sub(origin).normalize(),distance);
         return !probe||(!probe.solid&&probe.point.distanceTo(chest)<.57);
       }});
-    const sight=firePick(origin,direction,spec.range);
-    const blocker=sight?.point.distanceTo(origin)??spec.range;
     const props=[...(fireProps?.(zone)??[]),...(z?[{kind:'beacon',position:z.beacon,z}]:[])];
     const equipped=!snap?props.map(t=>{
       const end=t.aim?.()??point(t.position,0,.35,0);
       const vec=end.clone().sub(origin),along=vec.dot(direction);
       return {t,end,along,error:vec.addScaledVector(direction,-along).length()};
-    }).filter(({t,along,error})=>along>.07&&along<=spec.range&&along<=blocker+(t.hitRadius??.56)&&
+    }).filter(({t,along,error})=>along>.07&&along<=spec.range&&along<=blocker+(sight?.solid?.05:(t.hitRadius??.56))&&
       error<=(t.hitRadius??.55)+along*.035&&clear(c,t.position,t.collider))
       .sort((a,b)=>a.along-b.along||a.error-b.error)[0]:null;
     const target=snap?.target??equipped?.t??(sight&&!sight.solid?{...sight,kind:'surface',zone}:null);
-    const end=snap?.chest??equipped?.end??sight?.point??origin.clone().addScaledVector(direction,spec.range);
+    const contact=snap?.chest??equipped?.end??sight?.point;
+    const travel=contact?Math.max(.16,contact.clone().sub(origin).dot(direction)):spec.range;
+    const end=origin.clone().addScaledVector(direction,Math.min(travel,spec.range));
     const duration=amaxFlight(end.distanceTo(origin));
     fire.launch({target,zone,duration,forward:c.forward.clone(),end,origin,actorContactOnly:!!snap,solidHit:!target&&Boolean(sight?.solid)});
     onAmaxAudio?.('release',origin);
@@ -211,7 +215,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const plan=CARTER_SPELL_MOTIONS[spec.mode];
     beginSpellMotion?.(spec.mode);
     pendingCast={spec,target,zone:c.zone,left:plan.release};
-    if(spec.mode==='ember')onAmaxAudio?.('conjure',c.position);
+    if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c));
     else onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
   }
@@ -233,7 +237,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     hold=spec.mode==='ember'?.25:.42;clock.set(spec.id,spec.mode==='knot'?7:1.35);lastCast=spec.id;
     if(spec.mode!=='veil')veil=0;
     if(spec.mode==='ember'){shootFire(spec,c);return;}
-    onSpellAudio?.('release',point(c.position,0,1.13,0));
+    onSpellAudio?.('release',fireOrigin(c));
     magicEffect(spec,c,target);
     let message;
     if(target.kind==='cache'){Object.assign(target.z,{opened:true});message='O fecho cedeu. Um pergaminho está à vista.';}

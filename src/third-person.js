@@ -684,9 +684,10 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     return { position: p, speed: character.human ? character.human.speed : fallbackSpeed, zone: zoneName };
   }
 
-  function setLocked(locked) {
+  function setLocked(locked,{haltMomentum=false}={}) {
     controlsLocked = Boolean(locked);
     if (controlsLocked) {
+      if(haltMomentum){smoothVelocity.set(0,0,0);fallbackSpeed=0;}
       keys.clear();
       touch.moveX = 0;
       touch.moveY = 0;

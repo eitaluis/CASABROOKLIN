@@ -11,7 +11,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
   const {avatar,body,arms,legs,held,feet}=visual;
   const first=new T.Vector3(),v=new T.Vector3(),tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
   const q=new T.Quaternion(),inv=new T.Quaternion();
-  let actor,bones,mixer,actions,duelActions,blend=0,duelBlend=0;
+  let actor,bones,mixer,actions,duelActions,blend=0,duelBlend=0,pelvis=0;
   const data={status:'waiting',mode:null,clipName:null,weights:{},error:null,
     tested:Object.fromEntries(Object.keys(SHARED_WALT_CLIPS).map(id=>[id,{frames:0,minimumFoot:null,maximumFoot:null,maxGrip:0}]))};
   async function setup(){
@@ -101,23 +101,24 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     blend=saved;
     data.mode=mode;data.clipName=duelClips[mode];
   }
-  function update(dt,{moving,pace,carrying,speed,track,duelMode,duelProgress=0}={}){
+  function update(dt,{moving,pace,carrying,speed,track,grade=0,duelMode,duelProgress=0}={}){
     if((track||duelMode)&&data.status==='waiting')void setup();
     data.mode=data.clipName=null;
     if(data.status==='ready'&&duelMode){animateDuel(dt,duelMode,duelProgress);return;}
     duelBlend=0;
     if(duelActions)for(const action of Object.values(duelActions))action.setEffectiveWeight(0);
     if(data.status!=='ready'||!track||!moving||!['walk','run'].includes(pace)){
-      blend=Math.max(0,blend-dt*8);return;
+      blend=Math.max(0,blend-dt*8);pelvis*=Math.exp(-13*dt);return;
     }
-    const mode=pace==='walk'?'walk':carrying?'carry':'run';
+    const uphill=Math.abs(grade)>.12;
+    const mode=pace==='walk'||uphill?'walk':carrying?'carry':'run';
     blend=Math.min(.96,blend+dt*9);
     actor.model.position.copy(avatar.position);
     // Walt faces local +Z; the source Ara root faces -Z.
     actor.model.rotation.y=avatar.rotation.y+Math.PI;
     for(const [name,a] of Object.entries(actions)){
       a.setEffectiveWeight(T.MathUtils.lerp(a.getEffectiveWeight(),Number(name===mode),Math.min(dt*14,1)));
-      a.setEffectiveTimeScale(T.MathUtils.clamp(speed/(mode==='walk'?1.6:3.65),.66,1.22));
+      a.setEffectiveTimeScale(T.MathUtils.clamp((speed||1.64)/(mode==='walk'?1.64:3.65),.56,1.28));
       data.weights[name]=+a.getEffectiveWeight().toFixed(4);
     }
     mixer.update(dt);actor.model.updateWorldMatrix(true,true);
@@ -136,15 +137,18 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
       held.quaternion.slerp(inv.multiply(q),blend);
     }
     // Preserve the visible shoe's own scale rather than donor limbs/root motion.
-    const low=()=>Math.min(...feet.map(f=>f.localToWorld(new T.Vector3(0,-.077,.085)).y))-avatar.position.y;
+    const floorBias=foot=>grade*((foot.x-avatar.position.x)*Math.sin(avatar.rotation.y)+(foot.z-avatar.position.z)*Math.cos(avatar.rotation.y));
+    const low=()=>Math.min(...feet.map(f=>{
+      const shoe=f.localToWorld(new T.Vector3(0,-.077,.085));return shoe.y-avatar.position.y-floorBias(shoe);
+    }));
     avatar.updateWorldMatrix(true,true);
     let clearance=low();
     const highestSupport=mode==='walk'?.041:.126;
-    const target=T.MathUtils.clamp(clearance,.012,highestSupport);
-    if(target!==clearance){
-      body.position.y+=T.MathUtils.clamp(target-clearance,-.16,.24);
-      avatar.updateWorldMatrix(true,true);clearance=low();
-    }
+    const target=T.MathUtils.clamp(clearance,.016,highestSupport);
+    const needed=T.MathUtils.clamp(target-clearance,-.16,.24);
+    pelvis+=(needed-pelvis)*(1-Math.exp(-19*dt));
+    body.position.y+=Math.max(pelvis,needed>0?needed-.010:-.16);
+    avatar.updateWorldMatrix(true,true);clearance=low();
     const stats=data.tested[mode];
     if(data.weights[mode]>.8){
       stats.frames++;
@@ -155,7 +159,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
         stats.maxGrip=+Math.max(stats.maxGrip,held.getWorldPosition(first).distanceTo(point)).toFixed(4);
       }
     }
-    data.mode=mode;data.clipName=SHARED_WALT_CLIPS[mode];
+    data.mode=mode;data.clipName=SHARED_WALT_CLIPS[mode];data.terrain=uphill?'stairs':'level';
   }
-  return {setup,update,snapshot:()=>structuredClone(data)};
+  return {setup,update,ready:()=>data.status==='ready',snapshot:()=>structuredClone(data)};
 }

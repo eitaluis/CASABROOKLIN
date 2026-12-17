@@ -1,4 +1,4 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=kinemiq-grimoire-20261217';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=carter-forward-combat-01';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -522,13 +522,33 @@ export async function createCharacter({
     restoreLocomotion();
   }
 
+  const meleeClips=new Map();
+  const attackHips=findRigBone(['Hips','mixamorigHips']);
+  const attackHipRest=attackHips?.position.clone();
+  function stationaryStrikeClip(source){
+    if(meleeClips.has(source))return meleeClips.get(source);
+    const clip=source.clone();
+    // The heavy combo has authored pelvis and root translations. Strip travel
+    // but keep vertical weight shifts and the licensed arm/body rotation.
+    clip.tracks=clip.tracks.filter(track=>!/(?:^|[.\[/])(?:root|armature)(?:\]|)\.(?:position|quaternion)$/i.test(track.name));
+    for(const track of clip.tracks)if(/hips(?:\]|)\.position$/i.test(track.name)){
+      // The imported clip's *first* Hips key itself is offset from Carter by
+      // more than two metres, so freezing to that key would still visibly warp.
+      const x=attackHipRest?.x??0,z=attackHipRest?.z??0;
+      for(let i=0;i+2<track.values.length;i+=3){track.values[i]=x;track.values[i+2]=z;}
+    }
+    const first=source.name.includes('sword_heavy_combo')||source.duration>2.65;
+    const action=THREE.AnimationUtils.subclip(clip,source.name+'-anchored-first-strike',0,Math.min(Math.round(source.duration*30)+1,first?34:31),30);
+    meleeClips.set(source,action);return action;
+  }
   function playAction(id, options = {}) {
     if (disposed || jumping || (
       !AVAILABLE_ACTION_ANIMATIONS.includes(id) &&
       !PACK_ACTION_ANIMATIONS.includes(id)
     )) return false;
-    const clip = hero.clip(id);
-    if (!clip) return false;
+    const sourceClip = hero.clip(id);
+    if (!sourceClip) return false;
+    const clip=options.inPlaceFirstStrike?stationaryStrikeClip(sourceClip):sourceClip;
 
     cancelAction();
     locomotion.stop();
@@ -586,7 +606,7 @@ export async function createCharacter({
 
   // Sample only the approved Ara-compatible Spell Start right arm. Keep the
   // normal locomotion mixer running; no hips, root or leg tracks can get in.
-  const amaxMotion=createCarterSpellMotion({THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`])});
+  const amaxMotion=createCarterSpellMotion({THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
   const wardClip=hero.clip('carter-falcon/spell_start');
   let wardElapsed=0;
   let protectionPoseWeight=0;
@@ -893,7 +913,8 @@ export async function createCharacter({
     // personalizada ainda está tocando.
     if (currentAction && PACK_ACTION_ANIMATIONS.includes(currentAction)) return false;
     const id = armed ? CARTER_MOVE_CLIPS.swordHeavyCombo : CARTER_MOVE_CLIPS.meleeCombo;
-    return playAction(id, { fade: 0.12, interruptOnMovement: false });
+    if(currentAction||amaxMotion.active||protectionPoseActive||sitting)return false;
+    return playAction(id, { fade: 0.075, interruptOnMovement: false, inPlaceFirstStrike:true });
   }
 
   function setSprintArmed(value) {
@@ -974,6 +995,13 @@ export async function createCharacter({
       hero.scene.updateMatrixWorld(true);
       if (hand) return hand.getWorldPosition(target);
       return root.localToWorld(target.set(side === 'Right' ? 0.34 : -0.34, 1.34, 0.22));
+    },
+    getCastPalmPosition(side = 'Right', target = new THREE.Vector3()){
+      const hand=handBone(side),knuckle=findRigBone([`${side}HandIndex1`,`mixamorig${side}HandIndex1`]);
+      if(!hand)return this.getHandWorldPosition(side,target);
+      hand.getWorldPosition(target);
+      if(knuckle)target.lerp(knuckle.getWorldPosition(new THREE.Vector3()),.72);
+      return target;
     },
     getHandWorldQuaternion(side = 'Right', target = new THREE.Quaternion()) {
       const hand = handBone(side);

@@ -1,6 +1,6 @@
 // Approved B2 Training-room light and material treatment. Existing lights,
 // geometry, textures and passes only. Activates exclusively inside Training.
-export function createTrainingLook({THREE,room,hemi,sun,renderer}){
+export function createTrainingLook({THREE,room,hemi,sun,renderer,roomLocal=false}){
   const strength={value:0}, mats=new Map(), lights=new Map();
   let lighting=null, active=false;
   const contact=new Map();
@@ -72,7 +72,7 @@ export function createTrainingLook({THREE,room,hemi,sun,renderer}){
   }
   function restore(){
     strength.value=0;
-    hemi.intensity=lighting.hemi;hemi.color.setHex(lighting.hemiColor);sun.intensity=lighting.sun;renderer.toneMappingExposure=lighting.exposure;
+    if(!roomLocal){hemi.intensity=lighting.hemi;hemi.color.setHex(lighting.hemiColor);sun.intensity=lighting.sun;renderer.toneMappingExposure=lighting.exposure;}
     for(const [m,b] of mats){
       m.color.setHex(b.color); if(m.emissive&&b.emissive!=null)m.emissive.setHex(b.emissive);
       if(b.emissiveIntensity!=null)m.emissiveIntensity=b.emissiveIntensity;if(b.roughness!=null)m.roughness=b.roughness;if(b.bump!=null)m.bumpScale=b.bump;
@@ -82,8 +82,8 @@ export function createTrainingLook({THREE,room,hemi,sun,renderer}){
   function apply(){
     strength.value=1;
     // Lower flat fill; base exposure and gameplay lights elsewhere untouched.
-    hemi.intensity=lighting.hemi*.80;hemi.color.setHex(0xa4c2ce);sun.intensity=lighting.sun*.67;
-    renderer.toneMappingExposure=lighting.exposure*.985;
+    if(!roomLocal){hemi.intensity=lighting.hemi*.80;hemi.color.setHex(0xa4c2ce);sun.intensity=lighting.sun*.67;
+      renderer.toneMappingExposure=lighting.exposure*.985;}
     const bronze=new THREE.Color(0xbb8651), wall=new THREE.Color(0xf2ca96);
     for(const [m,b] of mats){
       if(b.type==='stone'){m.color.lerp(wall,.60);if(m.bumpMap)m.bumpScale*=1.12;}

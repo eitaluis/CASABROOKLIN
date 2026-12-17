@@ -1,7 +1,7 @@
 import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=falcon-wing-boost-20261217';
-import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
+import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-wing-boost-20261217';
+import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-body-flight-20261217w';
 
 const key = name => name.toLowerCase().replace(/[^a-z]/g,'');
 const finite = v => Number.isFinite(v) ? v : 0;
@@ -94,7 +94,7 @@ export function createCarterFalconSpell({
   let actor=null,mixer=null,actions=null,running=null,verticalPose=null;
   const verticalMotion=createPeregrineVerticalEnvelope();
   let verticalWeights={climb:0,dive:0,recovery:0,clock:0};
-  let busy=null,loadState='unloaded',disposed=false,owned=false;
+  let busy=null,loadState='unloaded',disposed=false,owned=false,pendingTakeoff=false;
   let phaseName='human', phaseTime=0, home=null, savedVisibility=true, wasCameraFlying=false;
   const shell=new THREE.Group();
   shell.name='Carter · peregrino em voo';
@@ -223,13 +223,17 @@ export function createCarterFalconSpell({
     let state=flight.snapshot();
     if(state.phase==='human') {
       if(!isAllowed())return false;
-      const ctx=getGroundedContext?.();
+      let ctx=getGroundedContext?.();
       if(!ctx?.grounded){onMessage('Use a transformação com Carter no chão da doca.');return false;}
       if(loadState!=='ready') {
-        if(loadState==='loading')return false;
+        if(pendingTakeoff)return false;
+        pendingTakeoff=true;
         onMessage('Carregando o falcão…');
-        if(await ensureBird())onMessage('Falcão pronto. Toque de novo para transformar.');
-        return false;
+        try{
+          if(!await ensureBird()||disposed||!isAllowed()||flight.snapshot().phase!=='human')return false;
+          ctx=getGroundedContext?.();
+          if(!ctx?.grounded){onMessage('Use a transformação com Carter no chão da doca.');return false;}
+        }finally{pendingTakeoff=false;}
       }
       if(!flight.toggle(ctx)) {onMessage('Afaste-se da parede para abrir espaço para a transformação.');return false;}
       if(claimControls()!==true){flight.reset();return false;}
@@ -280,7 +284,7 @@ export function createCarterFalconSpell({
         playBird(state.phase==='landing'?'land':state.wingMotion==='glide'?'glide':'fly');
       }
       verticalPose?.restore();
-      if(running)running.setEffectiveTimeScale(state.phase==='flight'&&running===actions?.fly?1+state.boost*.34:1);
+      if(running)running.setEffectiveTimeScale(state.phase==='flight'&&running===actions?.fly?1+state.boost*.52:1);
       mixer?.update(dt);
       if(state.phase==='flight')verticalPose?.apply({...verticalWeights,boost:state.boost,beatClock:state.beatClock});
       const viewYaw=Number.isFinite(input.cameraYaw)?input.cameraYaw:state.yaw;

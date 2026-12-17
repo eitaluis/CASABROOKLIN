@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker} from '../src/amax-fire.mjs';
+import {AMAX_RANGE,AMAX_BURN,amaxFlight,amaxLane,createAmaxTimeline,makeFireSurfacePicker} from '../src/amax-fire.mjs';
 import {createSpellProps} from '../src/spell-props.js';
 import {createCircleDuel,DUEL_SPELLS} from '../src/walt-circle-duel.mjs';
 const T=await import(pathToFileURL(resolve(process.argv[2])).href);
@@ -69,3 +69,10 @@ assert(duel.cast('carter','a-max'));
 for(let i=0;i<56;i++)duel.update(1/60,ctx,formation);
 assert(duel.drainEvents().some(e=>e.type==='push'&&e.spell==='a-max'),'unwarded rival receives the A’MAX hit');
 console.log('A’MAX: flight, cleanup, aiming and wall occlusion, crates and safe respawn, competitive ward and unwarded hit verified.');
+
+const p0=new T.Vector3(.22,1.42,-.45),forward=new T.Vector3(0,0,-1);
+const centre=p0.clone().addScaledVector(forward,8);
+assert(Math.abs(amaxLane(p0,forward,centre).along-8)<1e-9 && amaxLane(p0,forward,centre).error<1e-9);
+assert(amaxLane(p0,forward,centre.clone().add(new T.Vector3(1.0,0,0))).error>.52);
+assert(amaxLane(p0,forward,centre.clone().setY(.14)).error>1.1);
+assert(amaxLane(p0,forward,p0.clone().add(new T.Vector3(0,0,1))).along<0);

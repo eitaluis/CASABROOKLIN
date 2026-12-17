@@ -24,10 +24,10 @@
       "license": "CC0 1.0",
       "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
       "runtimeImported": true,
-      "version": "19,674 tris; 2,608,128 B; 29 joints; 3 clips; 3 embedded maps",
+      "version": "19,674 tris; 2,635,564 B; 29 joints; 4 clips; 3 embedded maps",
       "role": "Modelo do Khufu, carregado sob demanda ao avistá-lo dentro da casa. A malha e texturas Mint foram mantidas, esqueleto e ciclos adaptados no Blender.",
       "dimensions": "0.87 m de altura de repouso no jogo; +Z frontal; Y-up",
-      "sha256": "f80342bdb31bfee03473024e7bde0d1d424c90cda81120c7a0ced8f637706df8"
+      "sha256": "35151d976125170ac754121b32883d51f12a9c5bc7a99400b3761acf5a1a46e6"
     },
     {
       "id": "vinish-manhattan-brick-building-with-water-tower",

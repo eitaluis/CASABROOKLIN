@@ -2180,16 +2180,15 @@ export function* buildTrainingRoomSteps({
   function onWeaponUse({ weapon: weaponName, position, forward, zone }) {
     if (zone !== 'training') return null;
     if (shabtiActive) {
-      const nearest = shabtiWarriors
-        .filter(state => state.active)
-        .map(state => ({ state, distance: position.distanceTo(state.group.position) }))
-        .sort((a, b) => a.distance - b.distance)[0];
-      if (nearest && nearest.distance < 3.9) {
-        const direction = nearest.state.group.position.clone().sub(position).setY(0).normalize();
-        const aim = forward.clone().setY(0).normalize();
-        if (direction.dot(aim) > -0.18) return hitShabti(nearest.state, weaponName, direction, 'khopesh');
-        return 'Vire-se na direção do guerreiro para acertá-lo.';
-      }
+      const sword=weaponName==='khopesh', reach=sword?1.75:3.9;
+      const aim=forward.clone().setY(0).normalize();
+      const inReach=shabtiWarriors.filter(state=>state.active).map(state=>{
+        const offset=state.group.position.clone().sub(position),distance=offset.length();
+        return {state,distance,direction:offset.setY(0).normalize()};
+      }).filter(t=>t.distance<reach);
+      const hit=inReach.filter(t=>t.direction.dot(aim)>(sword?.48:-.18)).sort((a,b)=>a.distance-b.distance)[0];
+      if(hit)return hitShabti(hit.state,weaponName,hit.direction,'khopesh');
+      if(inReach.length)return 'Vire-se na direção do guerreiro para acertá-lo.';
     }
     if (targetPracticeActive && weaponName === 'staff') {
       firePracticeOrb(position, forward);

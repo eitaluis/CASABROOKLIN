@@ -1,4 +1,4 @@
-import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
+import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
 // Model-neutral staging module. No renderer, asset, DOM, or pre-existing character imports.
 // Game axes: y up, yaw 0 -> -Z, positive yaw -> -X, as in third-person.js.
 // Host must supply approved-rig readiness, a swept volume query and a dynamic safe-landing query.
@@ -96,20 +96,19 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
       vy=height*step/(d*dt);bank=lerp(bank,0,ease(9,dt));pitch=lerp(pitch,-.13,ease(7,dt));return;
     }
     if(phase!=='flight')return;
-    const target=getFalconMovement(input,yaw);
-    const twist=angle(target.yaw-yaw);
+    const target=getFalconMovement(input,yaw,dt);
     // Boost is forward intent, not a second control axis or a launch from idle.
     const pushForward=input.boost===true&&finite(input.forward)>.17&&target.speed>1.3;
     boost=lerp(boost,Number(pushForward),ease(pushForward?4.7:8.5,dt));
-    if(boost>=.003)beatClock=(beatClock+dt*lerp(1.8,2.65,boost))%1;
+    if(boost>=.003)beatClock=(beatClock+dt*lerp(1.8,2.95,boost))%1;
     else boost=beatClock=0;
-    const drive=clamp((Math.cos(twist)-.18)/.82,0,1);
+    const drive=1-.24*clamp(Math.abs(target.turn)/1.72,0,1);
     // The strongest thrust spans the center of the same downstroke seen on the
     // real wing rig. It is velocity, not position, so every pulse is swept.
     const downstroke=beatClock>=.35&&beatClock<=.63?Math.sin((beatClock-.35)*Math.PI/.28)**2:0;
-    beatPush=.97*boost*downstroke*drive;
-    const targetSpeed=target.speed*(1+.91*boost*drive)+beatPush*clamp(target.speed/5,0,1);
-    yaw=angle(yaw+twist*ease(8,dt));
+    beatPush=2.60*boost*downstroke*drive;
+    const targetSpeed=target.speed*(1+1.42*boost*drive)+beatPush*clamp(target.speed/5,0,1);
+    yaw=target.yaw;
     vx=lerp(vx,-Math.sin(target.yaw)*targetSpeed,ease(5.6,dt));
     vz=lerp(vz,-Math.cos(target.yaw)*targetSpeed,ease(5.6,dt));
     vy=lerp(vy,target.lift,ease(5.6,dt));
@@ -124,8 +123,8 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
       q=clear(p,h)?h:clear(p,v)?v:p;
     }
     vx=(q.x-p.x)/dt;vy=(q.y-p.y)/dt;vz=(q.z-p.z)/dt;p=q;
-    bank=lerp(bank,clamp(-twist*.66,-.52,.52),ease(12,dt));
-    pitch=lerp(pitch,clamp(vy/11,-.34,.34),ease(5,dt));
+    bank=lerp(bank,clamp(-target.turn*.36,-.65,.65),ease(12,dt));
+    pitch=lerp(pitch,clamp(vy/16,-.54,.64),ease(5,dt));
   }
   function update(dt,input={}) {
     let remaining=clamp(finite(dt),0,.12);

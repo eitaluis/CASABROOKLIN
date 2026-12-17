@@ -7,9 +7,9 @@ const BLOCK='carter-moves/protection_block', COMBO='carter-moves/melee_combo';
 const segment=(id,from,to)=>Object.freeze({id,from,to});
 const profile=(release,duration)=>Object.freeze({release,duration,prepare:segment(START,.025,.98),fire:segment(CAST,.05,.55),recover:segment(END,.03,.99)});
 export const CARTER_SPELL_MOTIONS=Object.freeze({
-  ember:profile(.35,.91),still:profile(.29,.78),peace:profile(.41,.99),staff:profile(.28,.76),
-  veil:profile(.33,.94),opening:profile(.24,.70),bind:profile(.37,1.03),strike:profile(.26,.78),
-  fist:profile(.32,.87),knot:profile(.43,1.08),repair:profile(.35,1.04),avatar:profile(.35,1)
+  ember:profile(.23,.79),still:profile(.24,.78),peace:profile(.28,.90),staff:profile(.23,.76),
+  veil:profile(.25,.83),opening:profile(.20,.70),bind:profile(.29,.94),strike:profile(.21,.74),
+  fist:profile(.24,.81),knot:profile(.31,.94),repair:profile(.27,.92),avatar:profile(.35,1)
 });
 const fallback={
   [START]:['fight_idle','use_press'], [CAST]:[START,THROW,'point'], [END]:[START,'fight_idle'], [THROW]:['throw_grenade','point'],
@@ -22,7 +22,7 @@ const upperTrack=/(?:\.bones\[([^\]]+)\]|([^./\[\]]+))\.quaternion$/;
 const clamp=(v)=>Math.max(0,Math.min(1,v));
 const smooth=(v)=>{v=clamp(v);return v*v*(3-2*v);};
 const mix=(a,b,t)=>a+(b-a)*clamp(t);
-export function createCarterSpellMotion({THREE,findBone,findClip}) {
+export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward}) {
   const cache=new Map();let motion=null,applied=[];
   const left=new THREE.Quaternion(),right=new THREE.Quaternion();
   function resolveClip(id) {
@@ -57,6 +57,32 @@ export function createCarterSpellMotion({THREE,findBone,findClip}) {
     motion={mode,plan,layers,t:0,used:layers.map(l=>l?.id??null)};
     return true;
   }
+  // Retain the licensed three clip gestures. Correct only their release-point drift on
+  // Carter's own bind pose, keeping head, chest, hips and feet untouched.
+  function alignRelease(weight){
+    if(!bodyForward||weight<=0)return;
+    const arm=findBone('RightArm'),fore=findBone('RightForeArm'),hand=findBone('RightHand'),knuckle=findBone('RightHandIndex1');
+    if(!arm||!fore||!hand)return;
+    const forward=bodyForward().setY(0).normalize();if(forward.lengthSq()<.9)return;
+    const down=new THREE.Vector3(0,-1,0);
+    const side=forward.clone().cross(new THREE.Vector3(0,1,0)).normalize();
+    // Bend gently at the elbow. As elbow offsets cancel one another, the palm
+    // reaches directly out from the shoulder, without folding the torso.
+    const upper=forward.clone().addScaledVector(down,.13).addScaledVector(side,.083).normalize();
+    const lower=forward.clone().addScaledVector(down,-.17).addScaledVector(side,-.105).normalize();
+    const aim=(bone,end,direction)=>{
+      if(!bone?.parent||!end)return;
+      const from=end.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
+      if(from.lengthSq()<.9)return;
+      if(!applied.some(([b])=>b===bone))applied.push([bone,bone.quaternion.clone()]);
+      const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+      const delta=new THREE.Quaternion().setFromUnitVectors(from,direction);
+      const local=parent.clone().invert().multiply(delta).multiply(parent).multiply(bone.quaternion);
+      bone.quaternion.slerp(local,weight);
+      bone.updateWorldMatrix(false,true);
+    };
+    aim(arm,fore,upper);aim(fore,hand,lower);aim(hand,knuckle,forward);
+  }
   function apply(dt) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;
     const {plan,layers}=motion, t=motion.t+=dt, r=plan.release;
@@ -83,6 +109,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip}) {
       left.slerp(right,blend);
       bone.quaternion.slerp(left,weight);
     }
+    if(motion.mode!=='avatar')alignRelease(smooth((t-r*.46)/(r*.48))*(1-smooth((t-r-.065)/.15)));
   }
   return {start:startMotion,stop,restore,apply,get active(){return Boolean(motion);},status:()=>motion?
     {mode:motion.mode,elapsed:motion.t,phase:motion.t<motion.plan.release?'preparation':'recovery',release:motion.plan.release,clips:motion.used}:null};

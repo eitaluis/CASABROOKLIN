@@ -26,15 +26,16 @@ function sample(s,sign=1){
     const d=lengths[i];if(t>d&&i<lengths.length-1){t-=d;continue;}
     const a=WALT_ROUTE[i],b=WALT_ROUTE[i+1],f=Math.min(1,t/d);
     const point=xyz(a.map((v,j)=>v+(b[j]-v)*f));
-    return {point,yaw:Math.atan2((b[0]-a[0])*sign,(b[2]-a[2])*sign),segment:i,zone:point.x<corridor.toTrainingX?'training':'hall'};
+    const horizontal=Math.hypot(b[0]-a[0],b[2]-a[2]);
+    return {point,grade:(b[1]-a[1])*sign/horizontal,yaw:Math.atan2((b[0]-a[0])*sign,(b[2]-a[2])*sign),segment:i,zone:point.x<corridor.toTrainingX?'training':'hall'};
   }
 }
 export function createWaltEscort({canAdvance=()=>true}={}){
-  let phase='crafting', progress=0, waiting=false, outside=0, obstacle=null;
+  let phase='crafting', progress=0, gaitSpeed=0, waiting=false, outside=0, obstacle=null;
   let view={...sample(0),phase,waiting,moving:false,progress,obstacle};
   function state(){return {...view,point:{...view.point}};}
   function stamp(moving=false,pace='idle'){
-    view={...sample(progress,phase==='returning'?-1:1),phase,waiting,moving,pace,progress,obstacle};
+    view={...sample(progress,phase==='returning'?-1:1),phase,waiting,moving,pace,gaitSpeed:moving?gaitSpeed:0,progress,obstacle};
     if(phase==='crafting')view.yaw=.63;
     return state();
   }
@@ -42,20 +43,22 @@ export function createWaltEscort({canAdvance=()=>true}={}){
     if(phase!=='crafting'||zone!=='hall'||!(near(p,view.point)<=2.35))return false;
     phase='escorting'; outside=0; stamp(); return true;
   }
-  function reset(){phase='crafting';progress=0;outside=0;waiting=false;obstacle=null;return stamp();}
+  function reset(){phase='crafting';progress=0;gaitSpeed=0;outside=0;waiting=false;obstacle=null;return stamp();}
   function returnHome(){if(phase==='crafting')return;phase='returning';waiting=false;outside=0;obstacle=null;stamp();}
   function update(dt,{zone,position,speed=0}={}){
     dt=Number.isFinite(dt)?Math.max(0,Math.min(.12,dt)):0;
     if(phase==='crafting'||phase==='arrived')return stamp();
     if(phase==='returning'){
-      const next=Math.max(0,progress-dt*1.65);
-      if(!canAdvance(view.point,sample(next).point)){waiting=true;obstacle='door';return stamp();}
+      const goal=Math.abs(view.grade)>.12?1.38:1.65;
+      gaitSpeed+=(goal-gaitSpeed)*(1-Math.exp(-8*dt));
+      const next=Math.max(0,progress-dt*gaitSpeed);
+      if(!canAdvance(view.point,sample(next).point)){waiting=true;gaitSpeed=0;obstacle='door';return stamp();}
       waiting=false;obstacle=null;progress=next;
       if(progress<=.001)return reset();
       return stamp(true,'walk');
     }
     if(!['hall','training'].includes(zone)){
-      waiting=true;obstacle=null;outside+=dt;
+      waiting=true;gaitSpeed=0;obstacle=null;outside+=dt;
       if(outside>=8)returnHome();
       return stamp();
     }
@@ -64,14 +67,17 @@ export function createWaltEscort({canAdvance=()=>true}={}){
     const onSharedPortal=Math.abs(view.point.x-corridor.toTrainingX)<=4.6 && Math.abs((position?.x??99)-corridor.toTrainingX)<=5;
     const nearCorrectFloor=zone===view.zone||onSharedPortal;
     if(!Number.isFinite(d)||!nearCorrectFloor||d>(waiting?3.85:5.5)){
-      waiting=true;obstacle=null;return stamp();
+      waiting=true;gaitSpeed=0;obstacle=null;return stamp();
     }
     const sprint=Number.isFinite(speed)&&speed>2.65&&d<3.25&&[0,4,6,10,11,12].includes(view.segment);
-    const next=Math.min(total,progress+dt*(sprint?2.65:1.6));
-    if(!canAdvance(view.point,sample(next).point)){waiting=true;obstacle='door';return stamp();}
+    const slope=Math.abs(view.grade)>.12;
+    const wanted=slope?1.38:sprint?3.15:1.64;
+    gaitSpeed+=(wanted-gaitSpeed)*(1-Math.exp(-8*dt));
+    const next=Math.min(total,progress+dt*gaitSpeed);
+    if(!canAdvance(view.point,sample(next).point)){waiting=true;gaitSpeed=0;obstacle='door';return stamp();}
     waiting=false;obstacle=null;progress=next;
     if(progress>=total-.0001){phase='arrived';return stamp();}
-    return stamp(true,sprint?'run':'walk');
+    return stamp(true,!slope&&gaitSpeed>2.45?'run':'walk');
   }
   return {request,update,returnHome,reset,state};
 }

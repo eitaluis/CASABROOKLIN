@@ -68,6 +68,12 @@ export function makeFireSurfacePicker(T,root){
 
 // Actor auto-aim should be forgiving in front, never find something through a
 // floor or wall. Measured chest distance decides ties, not registry insertion.
+// Return only physical contacts in the fixed hand-origin ray. No homing when
+// a person is off-axis, and no hidden camera vector changes the strike.
+export function amaxLane(origin,direction,point){
+  const offset=point.clone().sub(origin),along=offset.dot(direction);
+  return {along,error:offset.addScaledVector(direction,-along).length()};
+}
 export function chooseAmaxChest({origin,direction,range,targets,clear}){
   let best=null;
   for(const target of targets){

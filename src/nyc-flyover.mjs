@@ -12,8 +12,8 @@ export const NYC_LIMITS=freeze({
   manhattan:true,realNYC:true,eastCruiseReference:1030
 });
 export const NYC_FALCON_LIMITS=freeze({
-  minX:-27,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:EXTERIOR_FLIGHT.carriageManhattan,
-  minZ:NYC_LIMITS.z[0],maxZ:NYC_LIMITS.z[1]
+  minX:-27,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:142,
+  minZ:NYC_DISTRICT.minZ+2,maxZ:NYC_DISTRICT.maxZ-2
 });
 const padding=.25;
 const boundsFor=([id,roof,rings])=>{
@@ -40,6 +40,10 @@ const intersects=(a,b)=>a.minX<b.maxX&&a.maxX>b.minX&&a.minY<b.maxY&&a.maxY>b.mi
 export function clearNYCFalcon(a,b,existing=[],r=.43){
   const v=NYC_FALCON_LIMITS;
   if(b.x<v.minX||b.x>v.maxX||b.z<v.minZ||b.z>v.maxZ||b.y<v.minY||b.y>v.maxY)return false;
+  // Over the open river use the existing bridge-safe channel. Once in the
+  // mapped city the falcon can leave the corridor and turn along full blocks.
+  const channelMin=NYC_LIMITS.z[0],channelMax=NYC_LIMITS.z[1];
+  if(b.x<NYC_DISTRICT.minX&&(b.z<channelMin||b.z>channelMax))return false;
   const sweep={minX:Math.min(a.x,b.x)-r,maxX:Math.max(a.x,b.x)+r,minY:Math.min(a.y,b.y)+.12,
     maxY:Math.max(a.y,b.y)+.64,minZ:Math.min(a.z,b.z)-r,maxZ:Math.max(a.z,b.z)+r};
   if(sweep.maxX>30.05&&sweep.minY<2.75)return false;

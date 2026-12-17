@@ -34,6 +34,8 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
  const treadCount=24;
  const treads=new THREE.InstancedMesh(new THREE.BoxGeometry(WIDTH,.15,Math.abs(Z0-Z1)/treadCount+.035),steel,treadCount*3);
  treads.name='Degraus aparentes de aço do galpão';
+ const risers=new THREE.InstancedMesh(new THREE.BoxGeometry(WIDTH,.22,.045),steel,treadCount*3);
+ risers.name='Espelhos fechando a base dos degraus de aço';
  const mat=new THREE.Matrix4();
  for(let i=0;i<3;i++){
    const x=i===1?B:A,ascendingNorth=i!==1,startZ=ascendingNorth?Z0:Z1,endZ=ascendingNorth?Z1:Z0;
@@ -43,6 +45,8 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
      const t=(j+.5)/treadCount;
      mat.makeTranslation(x,y0+(y1-y0)*t-.075,startZ+(endZ-startZ)*t);
      treads.setMatrixAt(i*treadCount+j,mat);
+     mat.makeTranslation(x,y0+(y1-y0)*t-.105,startZ+(endZ-startZ)*j/treadCount);
+     risers.setMatrixAt(i*treadCount+j,mat);
    }
    for(const sign of [-1,1]){
      const edge=x+sign*1.02;
@@ -62,8 +66,8 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
      }
    }
  }
- root.add(treads);treads.instanceMatrix.needsUpdate=true;
- slab('Patamar iluminado da entrada da escada',22.5,24.77,18.55,20.1,HEIGHTS[0]);
+ root.add(treads,risers);treads.instanceMatrix.needsUpdate=true;risers.instanceMatrix.needsUpdate=true;
+ slab('Patamar iluminado da entrada da escada',22.5,24.77,18.45,20.1,HEIGHTS[0]);
  slab('Patamar da volta norte',22.5,28.42,5.61,7.26,HEIGHTS[1]);
  slab('Patamar da volta sul',22.5,28.42,18.48,20.15,HEIGHTS[2]);
  slab('Patamar superior aberto',20.48,24.77,5.61,7.26,HEIGHTS[3]);

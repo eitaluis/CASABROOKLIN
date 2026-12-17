@@ -13,7 +13,7 @@ const view=await loadKhufuVisual(T,root,{loadAsync:async()=>{
  imported=await loader.parseAsync(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength),'');
  return imported;
 }});
-assert.equal(view.pace,KHUFU_PACE);assert.equal(imported.animations.length,3);
+assert.equal(view.pace,KHUFU_PACE);assert.equal(imported.animations.length,4);
 const ankle=root.getObjectByName('FootL')??root.getObjectByName('Foot.L');
 assert(ankle);
 const world=()=>{root.updateMatrixWorld(true);return ankle.getWorldPosition(new T.Vector3());};

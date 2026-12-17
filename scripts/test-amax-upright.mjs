@@ -10,13 +10,13 @@ const make=(angle)=>new T.AnimationClip('clip',1,names.map(name=>{
  return new T.QuaternionKeyframeTrack(name+'.quaternion',[0,1],[...q,...q]);
 }));
 const test=createCarterSpellMotion({THREE:T,findBone:n=>bones[n],findClip:id=>make(id.includes('spell_cast')?.82:.45)});
-assert.equal(CARTER_SPELL_MOTIONS.ember.release,.35);
+assert.equal(CARTER_SPELL_MOTIONS.ember.release,.23);
 assert(test.start('ember'));
 const origin=new T.Quaternion();
 for(let i=0;i<90;i++){
  test.restore();test.apply(.01);
  for(const name of ['Spine','Spine1','Spine2','Hips','RightLeg'])assert(bones[name].quaternion.angleTo(origin)<1e-8,name);
- if(i===34){
+ if(i===22){
   assert(bones.RightArm.quaternion.angleTo(origin)>.75);
   assert.deepEqual(test.status().clips,['carter-falcon/spell_start','carter-incantations/spell_cast','carter-incantations/spell_end']);
  }
@@ -24,4 +24,4 @@ for(let i=0;i<90;i++){
 test.stop();assert(bones.RightForeArm.quaternion.angleTo(origin)<1e-8);
 assert(test.start('strike'));test.apply(.30);
 assert(bones.Spine.quaternion.angleTo(origin)<1e-8,'Other grimoire spells also stay upright');
-console.log('A’MAX retains both approved arm clips and .35 release; torso/legs untouched. Other grimoire spells upright too.');
+console.log('A’MAX retains both approved arm clips and .23 release; torso/legs untouched. Other grimoire spells upright too.');

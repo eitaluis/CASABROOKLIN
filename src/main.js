@@ -1,3 +1,4 @@
+import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-walk-20261217d';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-oti-flyover-1';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-upright-free-flight-20261217';
@@ -1478,6 +1479,19 @@ const renderScene = () => {
   renderer.render(scene, camera);
 };
 
+const khufuMode=new URLSearchParams(location.search).get('khufuPrototype');
+const khufuDiagnostic=khufuMode==='1'||khufuMode==='model';
+const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
+  THREE,scene,diagnostic:khufuDiagnostic,readRoom:()=>controller.zone,
+  loadModel:khufuMode!=='1'?(...args)=>import('./khufu-visual.mjs?v=khufu-walk-20261217d').then(m=>m.loadKhufuVisual(...args)):undefined,
+  readPlayer:()=>controller.getPosition(),readCurves:()=>walkableCurves,readSolids:()=>colliders,
+  courtFree:()=>!waltPilot?.usingCourt()&&!trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive,
+  available:station=>station==='terrace'?!!grandSalon?.terraceGlazing?.status().passable
+   : station==='hall'||((station==='training'||khufuDiagnostic)&&finalizedRooms.has(station)),
+  roomVisible:zone=>zone==='archive' ? libraryApproachRoot.visible : !!roomRoots[zone]?.visible
+}) : null;
+if(khufuPreview&&khufuDiagnostic)window.brooklynKhufuPreview={status:khufuPreview.snapshot,request:khufuPreview.request};
+
 function animate() {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
@@ -1581,6 +1595,7 @@ function animate() {
   const trainingStatus = trainingRoom.getStatus();
   ensureWalt(controller.zone);
   waltPilot?.update(dt,movementState?.speed);
+  khufuPreview?.update(dt);
   housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()
     ? {...trainingStatus,challengeActive:true} : trainingStatus);
   let nearbyTrainingItem=null, nearbyTrainingDistance=Infinity;

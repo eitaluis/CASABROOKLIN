@@ -3,6 +3,20 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "mint-olive-baboon-khufu",
+      "source": "https://mint.gg/free-3d-models/olive-baboon",
+      "author": "Mint",
+      "localPath": "assets/models/khufu/khufu-private-v2.glb",
+      "format": "GLB 2",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtimeImported": true,
+      "version": "19,674 tris; 2,608,128 B; 29 joints; 3 clips; 3 embedded maps",
+      "role": "Modelo do Khufu, carregado sob demanda ao avistá-lo dentro da casa. A malha e texturas Mint foram mantidas, esqueleto e ciclos adaptados no Blender.",
+      "dimensions": "0.87 m de altura de repouso no jogo; +Z frontal; Y-up",
+      "sha256": "f80342bdb31bfee03473024e7bde0d1d424c90cda81120c7a0ced8f637706df8"
+    },
+    {
       "id": "vinish-manhattan-brick-building-with-water-tower",
       "source": "https://vinish.dev/free-3d-models/usa-cities/new-york-midtown#brick-building-with-water-tower",
       "directDownload": "https://locations.vinish.dev/new-york-midtown/brick-building-with-water-tower.glb",

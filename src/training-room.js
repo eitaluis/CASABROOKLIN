@@ -1,3 +1,4 @@
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=shabti-terracotta-03';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
@@ -1493,9 +1494,17 @@ export function* buildTrainingRoomSteps({
       scan.name = 'scan original do Shabti de Ramose';
       state.scanRoot.add(scan);
       state.scanRoot.visible = !state.active;
-      state.warriorForm.visible = state.active;
+      state.warriorForm.visible = state.active && !state.model?.root.visible;
     }
   }).catch(error => console.warn('[training shabti scan]', error));
+  let modelLoad=null;
+  function warmShabtiSkin(){
+    if(modelLoad)return modelLoad;
+    modelLoad=loadShabtiWarriorSource().then(source=>{
+      for(const state of shabtiWarriors) state.model=installShabtiWarrior(THREE,state,source);
+    }).catch(error=>{console.warn('[training shabti terracotta fallback]',error);modelLoad=null;});
+    return modelLoad;
+  }
   let shabtiActive=false,shabtiRemaining=0;
   const shabtiDebris=[];
   const SHABTI_REPAIR_DURATION=1.2;
@@ -1662,6 +1671,8 @@ export function* buildTrainingRoomSteps({
       rubble.livePieces++;
       shabtiDebris.push(piece);
     }
+    // Preserve gameplay rubble pieces on the hidden procedural shell.
+    const oldWarriorVisibility=state.warriorForm.visible;state.warriorForm.visible=true;
     state.warriorForm.traverseVisible(object => {
       // Never break the hidden museum scan, hidden crack stages, or merged render proxies into extra meshes.
       if (!object.isMesh || object.userData?.miniatureOnly || object.userData?.shabtiDrawBatch ||
@@ -1696,6 +1707,7 @@ export function* buildTrainingRoomSteps({
         fading: false
       });
     });
+    state.warriorForm.visible=oldWarriorVisibility;
 
     // O tronco contínuo se parte em lascas menores: evitamos que reste um único bloco de cerâmica.
     for (let i = 0; i < 28; i++) {
@@ -1893,6 +1905,7 @@ export function* buildTrainingRoomSteps({
   }
 
   function startShabtiChallenge() {
+    warmShabtiSkin();
     onChallengeStart();
     shabtiActive=true; shabtiRemaining=shabtiWarriors.length;
     playerHealth=maxPlayerHealth; playerInvulnerability=0;
@@ -2295,6 +2308,11 @@ export function* buildTrainingRoomSteps({
           if(t>=1){setMiniatureOnlyVisibility(state,false);state.aura.visible=false;}
         }
         const enemyPosition=state.group.position;
+        state.modelMoving=false;
+        const rigged=state.model && state.spawnProgress>=.88;
+        if(rigged&&!state.modelAttack)state.modelAttack=shabtiAttack(state.index,state.modelSerial||0);
+        const attackReach=rigged?shabtiAttackReach(state.modelAttack):2.25;
+        const startReach=rigged?attackReach-.08:2.25;
         const word=state.divineWord;
         if(word){
           for(const key of ['hush','peace','bind'])if(word[key]>0)word[key]=Math.max(0,word[key]-dt);
@@ -2362,13 +2380,13 @@ export function* buildTrainingRoomSteps({
         } else if((peace||sanctuary)&&(state.aiState==='windup'||state.aiState==='strike')){
           state.aiState='approach';state.attackCooldown=.32;
         } else if(state.aiState==='approach'){
-          if(distance>2.25&&state.spawnProgress>=1&&!(word?.bind>0)){
-            const step=Math.min(distance-1.95,state.moveSpeed*dt);
+          if(distance>startReach&&state.spawnProgress>=1&&!(word?.bind>0)){
+            const step=Math.min(distance-(rigged?startReach-.02:1.95),state.moveSpeed*dt);
             if(distance>.001){
               const nextX=enemyPosition.x+(dx/distance)*step,nextZ=enemyPosition.z+(dz/distance)*step;
               let blocked=false;
               for(const other of shabtiWarriors){if(other===state||!other.active)continue;if(Math.hypot(nextX-other.group.position.x,nextZ-other.group.position.z)<1.0){blocked=true;break;}}
-              if(!blocked){enemyPosition.x=THREE.MathUtils.clamp(nextX,combatBounds.minX,combatBounds.maxX);enemyPosition.z=THREE.MathUtils.clamp(nextZ,combatBounds.minZ,combatBounds.maxZ);}
+              if(!blocked){state.modelMoving=true;enemyPosition.x=THREE.MathUtils.clamp(nextX,combatBounds.minX,combatBounds.maxX);enemyPosition.z=THREE.MathUtils.clamp(nextZ,combatBounds.minZ,combatBounds.maxZ);}
             }
             const gaitPhase=time*9+state.index*1.7;
             const stride=Math.sin(gaitPhase)*.42;
@@ -2380,7 +2398,7 @@ export function* buildTrainingRoomSteps({
             state.shieldForearm.rotation.set(.18+Math.cos(gaitPhase)*.08,0,0);
             state.group.rotation.x=Math.sin(gaitPhase*2)*.018;
             state.group.position.y=floorY+Math.abs(Math.sin(gaitPhase))*.035;
-          } else if(distance<=2.25&&state.attackCooldown<=0&&state.spawnProgress>=1&&!peace&&!sanctuary){state.aiState='windup';state.windup=.72;state.strikeResolved=false;}
+          } else if(distance<=startReach&&state.attackCooldown<=0&&state.spawnProgress>=1&&!peace&&!sanctuary){state.aiState='windup';state.windup=.72;state.strikeResolved=false;}
           else state.attackCooldown=Math.max(0,state.attackCooldown-dt);
         } else if(state.aiState==='windup'){
           state.windup=Math.max(0,state.windup-dt);
@@ -2405,14 +2423,15 @@ export function* buildTrainingRoomSteps({
           state.group.rotation.y=faceYaw+pose.torsoYaw;
           if(!state.strikeResolved&&state.strike<.25){
             state.strikeResolved=true;
-            if(distance<2.8&&playerInvulnerability<=0){
+            if(distance<(rigged?attackReach:2.8)&&playerInvulnerability<=0){
               const fallbackHealth=Math.max(0,playerHealth-1);
               playerInvulnerability=1.35;
+              const strikeCue=rigged?(state.modelAttack==='kick'?'kick':state.modelAttack==='fist'?'punch':'clay'):'clay';
               const damageResult=onPlayerHit({
                 damage:1,
                 health:fallbackHealth,
                 maxHealth:maxPlayerHealth,
-                warrior:state.index,attackSound:'clay',
+                warrior:state.index,attackSound:strikeCue,
                 attacker:enemyPosition.clone(),
                 playerPosition:playerPosition.clone()
               });
@@ -2439,7 +2458,9 @@ export function* buildTrainingRoomSteps({
           state.shieldArm.rotation.set(...pose.guard);
           state.shieldForearm.rotation.set(...pose.guardElbow);
           state.group.rotation.x=pose.torsoPitch;
-          if(state.attackCooldown<=0)state.aiState='approach';
+          if(state.attackCooldown<=0){
+            state.aiState='approach';state.modelSerial=(state.modelSerial||0)+1;state.modelAttack=null;
+          }
         }
         if(state.collider){
           const halfX=.46*state.fullScale,halfZ=.42*state.fullScale;
@@ -2484,6 +2505,16 @@ export function* buildTrainingRoomSteps({
           state.leftLeg.visible=false;state.rightLeg.visible=false;state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
           setMiniatureOnlyVisibility(state, true);
         }
+      }
+      if(state.model){
+        const live=state.group.visible&&(state.active&&state.spawnProgress>=.88||state.defeatTime>0||state.breakTimer>0||state.classReturn?.phase==='intact');
+        state.model.root.visible=live;
+        if(live){
+          state.warriorForm.visible=false;
+          // Retargeted spine already performs the recoil/wind-up. Do not add the old tilt twice.
+          if(state.breakTimer<=0&&!state.classReturn){state.group.rotation.x=0;state.group.rotation.z=0; state.group.position.y=floorY;}
+          state.model.step(state,dt);
+        } else if(state.active) state.warriorForm.visible=true;
       }
     }
     updateRepairGlyph();

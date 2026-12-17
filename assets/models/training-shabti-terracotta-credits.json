@@ -1,0 +1,94 @@
+{
+  "characterModel": "Original Shabti design modeled with Tripo; adapted for the game",
+  "runtimeBytes": 3769456,
+  "runtimeSha256": "dc052f7d3280ae33a3be3286f53093ae47668bec5f17c305d76ada4071216553",
+  "originalTriangles": 193438,
+  "runtimeTriangles": 34744,
+  "joints": 23,
+  "resampledMaps": 1024,
+  "motions": [
+    {
+      "id": "kick",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/kick/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/kick.glb",
+      "sha256": "3939578c4029acbd529fd433689858b542b438d01be8783f30686b01d509c262",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "sword_idle",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/idle-with-a-sword/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sword_idle.glb",
+      "sha256": "91ad50be0ebd5eff82c5bd3df9578c838972e9888392c157db1a722aadb1436d",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "hit_chest",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/hit-to-the-chest/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/hit_chest.glb",
+      "sha256": "6dede573d944fa6c21525e777d706a0939ae7a763811df4e44a652e1c87ea92b",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "hit_knockback",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/hit-knockback/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/hit_knockback.glb",
+      "sha256": "9a36bbf81525cb40daeb6288238aa76b7f5a33f34627ec966d935acc6bfa3d7c",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "walk_formal_loop",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/walk-formal/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/walk_formal_loop.glb",
+      "sha256": "b1c798f6589d6d142f8501f304a05496203618ff73e00fc0a47c437204a72711",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "sword_block",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/block-with-the-sword/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sword_block.glb",
+      "sha256": "599ebc1271da1e3054edaa30d296de2fa66c99bdf143fb4a50f016f91be8c026",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "sword_heavy_combo",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/sword-heavy-combo/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sword_heavy_combo.glb",
+      "sha256": "2e89696b90b7d1ea8160cc2884fc42069960e28b91b17073a9b2990d883ebdb3",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    },
+    {
+      "id": "punch_jab",
+      "publisher": "Quaternius, distributed by KinemIQ",
+      "license": "CC0-1.0",
+      "page": "https://kinemiq.app/animations/punch-jab-left-2/",
+      "glb": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/punch_jab.glb",
+      "sha256": "abd799b317f1ebeff1e95ae7c0ed1bb3bbc49e0cf34bc7cdf379543a596b2f6f",
+      "adaptation": "Retargeted onto 23-joint custom Shabti, horizontal root travel removed"
+    }
+  ],
+  "qa": {
+    "method": "Heat diffusion after welding UV seams, all 17360 game mesh vertices weighted; evaluated sampled poses",
+    "highestP99EdgeStretch": 1.699,
+    "lowestGroundPenetrationOverUnitHeight": 0.014
+  },
+  "characterProvenance": {
+    "source": "Tripo 3D output provided by the game owner",
+    "original2DPrompt": "Original concept prompt authored for this game",
+    "terms": "https://www.tripo3d.ai/terms",
+    "modifications": "Welded original mesh, simplified for browser, resampled original color/normal/PBR maps and rigged for animation in-house. No donor meshes included."
+  }
+}

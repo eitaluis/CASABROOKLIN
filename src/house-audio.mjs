@@ -111,7 +111,7 @@ export function createHouseAudio(){
    if(context.state!=='running')await context.resume();
    if(token!==ticket)return false;
    enabled=context.state==='running';
-   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|latch$|page$|amax-|spell-|clay-contact$|shabti-break$|melee-punch-contact$|nearby-murmur$)/.test(key)).forEach(load);}
+   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|latch$|page$|amax-|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
    return enabled;
   }catch{return false;}
  }

@@ -150,6 +150,24 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     }
     if(active.mode==='ember')centerLeftRelease(sample);
   }
+  function closeRitualWrist(weight){
+    const support=findBone('LeftHandIndex1'),wrist=findBone('RightHand'),elbow=findBone('RightForeArm');
+    if(!support||!wrist||!elbow?.parent||weight<.01)return;
+    elbow.updateWorldMatrix(true,true);support.updateWorldMatrix(true,false);
+    const pivot=elbow.getWorldPosition(new THREE.Vector3());
+    const orig=wrist.getWorldPosition(new THREE.Vector3());
+    const rest=support.getWorldPosition(new THREE.Vector3());rest.y+=.088;
+    // Keep the source wrist arc; a small elbow trim brings it closer to the rigid
+    // statue without replacing the donor or moving the supporting hand.
+    const current=orig.clone().sub(pivot).normalize();
+    const desired=orig.clone().lerp(rest,.38).sub(pivot).normalize();
+    if(current.lengthSq()<.9||desired.lengthSq()<.9)return;
+    const parent=elbow.parent.getWorldQuaternion(new THREE.Quaternion());
+    const delta=new THREE.Quaternion().setFromUnitVectors(current,desired);
+    const local=parent.clone().invert().multiply(delta).multiply(parent).multiply(elbow.quaternion);
+    elbow.quaternion.slerp(local,weight*.52);
+    elbow.updateWorldMatrix(false,true);
+  }
   function apply(dt) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;
     if(motion.plan.exact){applyExact(motion,dt);return;}
@@ -164,6 +182,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
         applied.push([bone,bone.quaternion.clone()]);
         left.fromArray(track.evaluate(local));bone.quaternion.slerp(left,w);
       }
+      closeRitualWrist(w);
       return;
     }
     const {plan,layers}=motion, t=motion.t+=dt, r=plan.release;

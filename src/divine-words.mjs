@@ -1,6 +1,6 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-amax-hold-lmun-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-shabti-mini-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-lmun-glyph-sound-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.

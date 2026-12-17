@@ -509,25 +509,30 @@ export function createInventory({
 
   buildStaff();
   buildKhopesh();
-  const originalWaxShabti=buildWaxShabti();
-  const ritualShabti=originalWaxShabti.clone(true);
-  ritualShabti.name='L’MUN · shabti de cera na mão';
+  buildWaxShabti();
+  const ritualShabti=new THREE.Group();
+  ritualShabti.name='L’MUN · miniatura do shabti de combate';
+  let ritualReady=false;
+  const ritualAsset=new URL('../assets/models/ritual-shabti-terracotta-mini.glb?v=ritual-shabti-closed-01',import.meta.url);
+  void new GLTFLoader().loadAsync(ritualAsset.href).then(({scene:mini})=>{
+    mini.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
+    ritualShabti.add(mini);ritualReady=true;
+  }).catch(error=>console.warn('Miniatura de L’MUN não carregada:',error));
   ritualShabti.visible=false;
   scene.add(ritualShabti);
   let ritualHandItem=null;
   const ritualPalm=new THREE.Vector3();
   function presentLmunShabti(){
     const pose=character.amaxMotionStatus;
-    const show=Boolean(pose?.mode==='veil'&&pose.elapsed>.13&&pose.elapsed<pose.release);
+    const show=Boolean(ritualReady&&pose?.mode==='veil'&&pose.elapsed>.13&&pose.elapsed<pose.release);
     ritualShabti.visible=show;
     if(show){
       const item=items.get(activeItem);
       if(item?.visible&&item!==ritualHandItem){ritualHandItem=item;item.visible=false;}
       character.getCastPalmPosition('Left',ritualPalm);
-      ritualShabti.position.copy(ritualPalm);ritualShabti.position.y+=.018;
-      ritualShabti.scale.setScalar(.47);
+      ritualShabti.position.copy(ritualPalm);ritualShabti.position.y+=.006;
       const facing=character.getForward();
-      ritualShabti.rotation.set(.06,Math.atan2(facing.x,facing.z),-.075);
+      ritualShabti.rotation.set(0,Math.atan2(facing.x,facing.z),0);
     }else if(ritualHandItem){
       if(items.get(activeItem)===ritualHandItem&&!transition)ritualHandItem.visible=true;
       ritualHandItem=null;

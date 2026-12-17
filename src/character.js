@@ -1,4 +1,5 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-amax-hold-lmun-20261217';
+import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-ritual-shabti-mini-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -227,7 +228,7 @@ const AVAILABLE_CINEMATIC_ANIMATIONS = CINEMATIC_ANIMATIONS.filter((id) => ARA_A
 const REACTION_ANIMATIONS = ['hit_front', 'hit_back', 'hit_left', 'hit_right'];
 const AVAILABLE_ACTION_ANIMATIONS = [...AVAILABLE_CINEMATIC_ANIMATIONS, ...REACTION_ANIMATIONS]
   .filter((id) => ARA_ANIMATION_IDS.has(id));
-const PACK_ACTION_ANIMATIONS = [WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
+const PACK_ACTION_ANIMATIONS = [HA_DI_FALL_ID,WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
 
 export async function createCharacter({
   scene,
@@ -271,6 +272,7 @@ export async function createCharacter({
     }
   });
 
+  const haDiFall = await buildHaDiFall(THREE,hero.scene);
   if (isCarter) {
     const fittedTrouser=await trouserAsset;
     applyCarterTrouser(hero,fittedTrouser);
@@ -674,7 +676,7 @@ export async function createCharacter({
       !AVAILABLE_ACTION_ANIMATIONS.includes(id) &&
       !PACK_ACTION_ANIMATIONS.includes(id)
     )) return false;
-    const sourceClip = hero.clip(id);
+    const sourceClip = id===HA_DI_FALL_ID?haDiFall:hero.clip(id);
     if (!sourceClip) return false;
     const clip=options.inPlaceFirstStrike?stationaryStrikeClip(sourceClip):sourceClip;
 
@@ -1118,6 +1120,9 @@ export async function createCharacter({
       if (actionSequence) cancelAction();
       return restoreLocomotion();
     },
+    haDiFallClip:haDiFall,
+    get isHaDiDown(){return currentAction===HA_DI_FALL_ID;},
+    playHaDiFall(){return currentAction===HA_DI_FALL_ID||playAction(HA_DI_FALL_ID,{fade:.11,interruptOnMovement:false});},
     playReaction(direction = 'front') {
       // Do not restart a reaction that is already playing: hits can arrive at
       // shorter intervals than a full reaction clip and otherwise starve gait.

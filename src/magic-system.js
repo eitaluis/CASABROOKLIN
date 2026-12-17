@@ -1,3 +1,4 @@
+import {HA_DI,makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs';
 import * as THREE from 'three';
 
 // HA-DI — primeira habilidade jogável da Casa Brooklyn.
@@ -9,6 +10,8 @@ export function createMagicSystem({
   character,
   controller,
   trainingRoom,
+  readGroundFocus=()=>null,
+  canUseWorldCast=()=>true,
   canSpendEnergy = () => true,
   spendEnergy = () => true,
   onSpellAudio,
@@ -301,7 +304,7 @@ export function createMagicSystem({
 
   const impactRayCount = 18;
   const impactSparkCount = 46;
-  const impactSmokeCount = 9;
+  const impactSmokeCount = 18;
   const rayInstances = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.008, 0.032, 1, 5, 1),
     new THREE.MeshBasicMaterial({
@@ -327,7 +330,7 @@ export function createMagicSystem({
   impactGroup.add(sparkInstances);
 
   const smokeMaterial = new THREE.MeshBasicMaterial({
-    color: 0xc7a36a, transparent: true, opacity: 0.28,
+    color: 0xc5af91, transparent: true, opacity: 0.40,
     blending: THREE.NormalBlending, depthWrite: false,
     side: THREE.DoubleSide, toneMapped: false
   });
@@ -415,18 +418,13 @@ export function createMagicSystem({
       spark.velocity.multiplyScalar(2.8 + Math.random() * 4.8);
       spark.spin = Math.random() * Math.PI * 2;
     }
-    for (const puff of impactSmokeStates) {
-      puff.position.set(
-        (Math.random() - 0.5) * 0.5,
-        (Math.random() - 0.5) * 0.42,
-        (Math.random() - 0.5) * 0.5
-      );
-      puff.velocity.set(
-        (Math.random() - 0.5) * 0.65,
-        0.18 + Math.random() * 0.48,
-        (Math.random() - 0.5) * 0.65
-      );
-      puff.phase = Math.random() * Math.PI * 2;
+    for (const [i,puff] of impactSmokeStates.entries()) {
+      const theta=(i/impactSmokeStates.length)*(Math.PI*2)+Math.random()*.15;
+      const radial=.20+Math.random()*.27;
+      puff.position.set(Math.cos(theta)*radial,floorHeight-position.y+.075+Math.random()*.14,Math.sin(theta)*radial);
+      const speed=1.38+Math.random()*.65;
+      puff.velocity.set(Math.cos(theta)*speed,.10+Math.random()*.15,Math.sin(theta)*speed);
+      puff.phase=Math.random()*Math.PI*2;
     }
   }
 
@@ -481,12 +479,13 @@ export function createMagicSystem({
     }
     sparkInstances.instanceMatrix.needsUpdate = true;
 
-    smokeMaterial.opacity = 0.28 * fade;
+    smokeMaterial.opacity = .44 * THREE.MathUtils.smoothstep(impactAge,0,.13) * fade;
     for (let i = 0; i < impactSmokeCount; i++) {
       const puff = impactSmokeStates[i];
       puff.position.addScaledVector(puff.velocity, dt);
+      puff.velocity.x*=Math.exp(-dt*.9);puff.velocity.z*=Math.exp(-dt*.9);
       puff.position.y += Math.sin(impactAge * 3.2 + puff.phase) * dt * 0.08;
-      const size = puff.baseSize * (0.8 + t * 1.65);
+      const size = puff.baseSize * (.92 + t * 1.95);
       instanceSpin.setFromAxisAngle(instanceZ, impactAge * 0.35 + puff.phase);
       instanceDummy.position.copy(puff.position);
       instanceDummy.quaternion.copy(instanceCameraSpin).multiply(instanceSpin);
@@ -530,27 +529,16 @@ export function createMagicSystem({
     }
   }
 
-  function handTransform() {
-    const position = character.getHandWorldPosition
-      ? character.getHandWorldPosition('Right', new THREE.Vector3())
-      : controller.getPosition().clone().add(new THREE.Vector3(0.36, 1.35, 0.22));
-    const quaternion = character.getHandWorldQuaternion
-      ? character.getHandWorldQuaternion('Right', new THREE.Quaternion())
-      : character.model.getWorldQuaternion(new THREE.Quaternion());
-    const direction = new THREE.Vector3(0, 1, 0).applyQuaternion(quaternion).normalize();
-    if (direction.lengthSq() < 0.01) direction.set(0, 0, 1);
-    return { position, direction };
-  }
-
-  function updateGlyphAnchor() {
-    const hand = handTransform();
-    glyphGroup.position.copy(hand.position)
-      .addScaledVector(hand.direction, 0.19)
-      .add(new THREE.Vector3(0, 0.045, 0));
-    // Billboard espacial: continua preso à mão no mundo, mas legível pela câmera de terceira pessoa.
+  let fixedMark=null,duelMarkLife=0;
+  function positionGlyph(point,progress,opacity=1){
+    glyphGroup.position.set(point.x,point.y,point.z);
     glyphGroup.quaternion.copy(camera.quaternion);
+    glyphGroup.visible=true;glyphGroup.scale.setScalar(.32+.48*progress);glyphMaterial.opacity=opacity;
   }
-
+  function duelHaDi(phase,point,duration){
+    if(phase==='mark'){duelMarkLife=Math.max(.16,duration??.32);positionGlyph(point,.3);}
+    else if(phase==='impact'){duelMarkLife=0;glyphGroup.visible=false;createImpact(point,point.y-.94);}
+  }
   function finishCast() {
     glyphGroup.visible = false;
     glyphMaterial.opacity = 0;
@@ -561,18 +549,23 @@ export function createMagicSystem({
     character.lookAt?.(null);
     controller.setLocked(false);
     casting = false;
-    activeTarget = null;
+    activeTarget = null;fixedMark=null;
     castZone = null;
     impactApplied = false;
   }
 
+  function targetPosition(target){
+    if(!target)return null;
+    if(target.kind==='ground-focus')return target.position;
+    return target.kind==='spell-prop'?target.position:target.state?.group?.position.clone()
+      .add(new THREE.Vector3(0,1.05*target.state.fullScale,0));
+  }
   function canCastHaDi() {
-    if (casting || !canSpendEnergy(spellCost)) return false;
-    return Boolean(trainingRoom.findHaDiTarget({
-      position: controller.getPosition(),
-      forward: controller.getForward(),
-      zone: controller.zone
-    }));
+    return !casting && canUseWorldCast() && canSpendEnergy(spellCost);
+  }
+  function findWorldTarget(){
+    const context={position:controller.getPosition(),forward:controller.getForward(),zone:controller.zone};
+    return trainingRoom.findHaDiTarget(context) ?? readGroundFocus(context);
   }
 
   function castHaDi() {
@@ -580,15 +573,12 @@ export function createMagicSystem({
     if (!canSpendEnergy(spellCost)) {
       return { success: false, message: 'Energia insuficiente para conjurar HA-DI. Aguarde a recarga.' };
     }
-    const target = trainingRoom.findHaDiTarget({
-      position: controller.getPosition(),
-      forward: controller.getForward(),
-      zone: controller.zone
-    });
+    if(!canUseWorldCast())return {success:false,message:'Volte ao chão antes de conjurar HA-DI.'};
+    const target = findWorldTarget();
     if (!target) {
       return {
         success: false,
-        message: 'Aponte para um objeto inteiro ou para um Shabti desperto durante a aula.'
+        message: 'Não há ponto livre à frente para marcar HA-DI.'
       };
     }
 
@@ -601,7 +591,7 @@ export function createMagicSystem({
     castElapsed = 0;
     pointStarted = false;
     impactApplied = false;
-    glyphGroup.visible = true;
+    glyphGroup.visible = false;fixedMark=null;
     glyphGroup.scale.setScalar(0.12);
     glyphMaterial.opacity = 1;
     controller.setLocked(true);
@@ -611,10 +601,9 @@ export function createMagicSystem({
     character.setCastingBodyPose?.(false);
     character.setCastingHandPose?.(false);
     character.playAction?.('fight_idle', { loop: true, fade: 0.18, interruptOnMovement: false });
-    updateGlyphAnchor();
-    onSpellAudio?.('conjure',glyphGroup.position);
+    onSpellAudio?.('conjure',controller.getPosition());
 
-    return { success: true, message: 'HA-DI! A inscrição dourada se acende diante da mão de Carter.' };
+    return { success: true, message: 'HA-DI! O impacto será marcado perto do alvo.' };
   }
 
   function update(dt) {
@@ -623,10 +612,14 @@ export function createMagicSystem({
       if (controller.zone !== castZone) {
         finishCast();
       } else {
-        updateGlyphAnchor();
-        const reveal = THREE.MathUtils.clamp(castElapsed / 0.2, 0, 1);
-        glyphGroup.scale.setScalar((0.12 + reveal * 0.68) * (1 + Math.sin(castElapsed * 23) * 0.035));
-
+        if(!fixedMark&&castElapsed>=HA_DI.release&&castElapsed<HA_DI.release+dt*1.1){
+          const current=targetPosition(activeTarget);
+          if(current)fixedMark=activeTarget.kind==='ground-focus'?current:makeHaDiMark(controller.getPosition(),current);
+        }
+        if(fixedMark&&castElapsed<HA_DI.impact){
+          const u=THREE.MathUtils.clamp((castElapsed-HA_DI.release)/(HA_DI.impact-HA_DI.release),0,1);
+          positionGlyph(fixedMark,u);
+        }
         // Primeiro: base de combate do Ara. Depois: transição para o Point,
         // preservando a guarda esquerda capturada do próprio fight_idle.
         if (!pointStarted && castElapsed >= 0.26) {
@@ -637,36 +630,32 @@ export function createMagicSystem({
           character.setCastingHandPose?.(true);
         }
 
-        // O hieróglifo acompanha a mão até o apontamento se completar.
-        glyphMaterial.opacity = castElapsed < 1.08
-          ? 1
-          : THREE.MathUtils.clamp(1 - (castElapsed - 1.08) / 0.36, 0, 1);
-
-        // O poder não é arremessado: o impacto acontece diretamente no Shabti
-        // no instante em que o gesto Point alcança a extensão máxima.
-        if (castElapsed >= 0.82 && !impactApplied && activeTarget) {
-          impactApplied = true;
-          const isProp = activeTarget.kind === 'spell-prop';
-          const targetFloorY = isProp ? activeTarget.impactFloor : activeTarget.state.group.position.y;
-          const impactPosition = isProp ? activeTarget.position.clone() : activeTarget.state.group.position.clone()
-            .add(new THREE.Vector3(0, 1.05 * activeTarget.state.fullScale, 0));
-          const destroyed = trainingRoom.applyHaDi(activeTarget);
-          if (destroyed) {
-            onSpellAudio?.('impact',impactPosition);
-            createImpact(impactPosition,targetFloorY);
+        if(castElapsed>=HA_DI.impact&&!impactApplied){
+          impactApplied=true;glyphGroup.visible=false;
+          const current=targetPosition(activeTarget);
+          if(current&&haDiTargetInMark(current,fixedMark)
+            &&(activeTarget.kind==='ground-focus'||trainingRoom.applyHaDi(activeTarget))){
+            const point=new THREE.Vector3(fixedMark.x,fixedMark.y,fixedMark.z);
+            const floor=activeTarget.kind==='spell-prop'||activeTarget.kind==='ground-focus'?activeTarget.impactFloor:activeTarget.state.group.position.y;
+            onSpellAudio?.('impact',point);createImpact(point,floor);
           }
         }
-
         // Point dura 1,4 s. O cast começa a transição para a locomoção quando
         // a ação conclui, evitando que Carter fique preso em posição de ataque.
         if (castElapsed >= 1.68) finishCast();
       }
     }
+    if(!casting&&duelMarkLife>0){
+      duelMarkLife-=dt;
+      glyphGroup.visible=duelMarkLife>0;
+      glyphGroup.scale.multiplyScalar(1+dt*.85);
+      glyphMaterial.opacity=THREE.MathUtils.clamp(duelMarkLife/.18,0,1);
+    }
     updateImpact(dt);
   }
 
   return {
-    castHaDi,
+    castHaDi,duelHaDi,
     canCastHaDi,
     cloneHiNehmGoldSpark() {
       const mat = sparkMaterial.clone();

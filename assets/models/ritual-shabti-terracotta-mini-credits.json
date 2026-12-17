@@ -1,0 +1,13 @@
+{
+  "sourceLocalPath": "assets/models/training-shabti-terracotta.glb",
+  "sourceSha256": "dc052f7d3280ae33a3be3286f53093ae47668bec5f17c305d76ada4071216553",
+  "adaptedSha256": "4cc93cb6e752a773864c516e3c1c338c736f447f6400aebf9ab2016ad801ac32",
+  "runtimeBytes": 297272,
+  "triangles": 7296,
+  "heightMetres": 0.1752,
+  "maps": "original BC/normal/RM at 512 px",
+  "bones": 0,
+  "animations": 0,
+  "sourceRole": "same approved combat Shabti sculpt only; no combat assets modified",
+  "pose": "static upright; arms close to body and symmetrical paired feet; no prop added to sculpt"
+}

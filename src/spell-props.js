@@ -7,7 +7,7 @@ const REPAIR_TIME = 1.1;
 const reach = 3.2;
 
 export function createSpellProps({
-  THREE, roomRoots, zones, colliders, interactables, crateModels, readPlayer,
+  THREE, roomRoots, outdoors, zones, colliders, interactables, crateModels, readPlayer,
   lineClear, spendEnergy, canSpendEnergy, blocked, onMessage
 }) {
   const built = new Set();
@@ -37,7 +37,7 @@ export function createSpellProps({
     // Self-collision must not block the spell ray. Other furniture still occludes.
     return lineClear(player.position, p.anchor, p.collider ? colliders.filter(c => c !== p.collider) : colliders);
   }
-  function add(zone, id, name, model, solid = false) {
+  function add(zone, id, name, model, solid = false, fragmentParent=roomRoots[zone]) {
     if (!model || registry.has(id)) return;
     model.updateWorldMatrix(true,true);
     const bounds = new THREE.Box3().setFromObject(model);
@@ -46,7 +46,7 @@ export function createSpellProps({
     const anchor = new THREE.Vector3(center.x, bounds.min.y, center.z);
     const size = bounds.getSize(new THREE.Vector3());
     const p = {
-      id, zone, name, model, anchor, size, center, rest: model.position.clone(),
+      id, zone, name, model, anchor, size, center, fragmentParent, rest: model.position.clone(),
       rotation: model.rotation.clone(), phase:'intact', elapsed:0, pieces:null, version:0,
       collider: solid ? {minX:bounds.min.x,maxX:bounds.max.x,minY:bounds.min.y,
         maxY:bounds.max.y,minZ:bounds.min.z,maxZ:bounds.max.z} : null
@@ -83,16 +83,31 @@ export function createSpellProps({
     add(zone,id,'Caixote de suprimentos',root,true);
   }
   function ensure(zone) {
-    if (!roomRoots[zone] || built.has(zone)) return;
+    if (!(zone==='dock'?outdoors:roomRoots[zone]) || built.has(zone)) return;
     built.add(zone);
-    if (zone === 'hall') {
+    if (zone === 'dock') {
+      const loose=[...outdoors.children];
+      const families=[
+        {name:'Caixote do cais',key:'dock-crate',body:'caixote industrial de madeira',matches:m=>m.name==='travessa do caixote',z:(a,b)=>b.position.z>a.position.z&&b.position.z-a.position.z<.84},
+        {name:'Tambor solto do cais',key:'dock-barrel',body:'corpo de tambor industrial',matches:m=>/^aro .* do tambor$/.test(m.name),z:(a,b)=>Math.abs(a.position.z-b.position.z)<.015}
+      ];
+      for(const family of families)loose.filter(n=>n.name===family.body).forEach((body,i)=>{
+        const group=new THREE.Group();group.name=family.name;outdoors.add(group);
+        [body,...loose.filter(n=>family.matches(n)&&n.parent===outdoors&&Math.abs(n.position.x-body.position.x)<.015&&family.z(body,n))].forEach(n=>group.attach(n));
+        add(zone,family.key+'-'+i,family.name,group,false,outdoors);
+      });
+    } else if (zone === 'hall') {
       crate(zone,'hall-supply-crate-east',3.45,6.85);
       crate(zone,'hall-supply-crate-west',-4.86,8.55,.6);
     } else if (zone === 'library') {
       add(zone,'library-study-papyrus','Papiro de trabalho',roomRoots.library.getObjectByName('papiro aberto de trabalho'));
+      add(zone,'library-work-rolls','Rolos de papiro',roomRoots.library.getObjectByName('rolos de papiro sobre a mesa'));
+      add(zone,'library-work-ink','Recipiente de tinta',roomRoots.library.getObjectByName('pequeno recipiente de tinta'));
       crate(zone,'library-supply-crate',5.1,1.8,.6);
     } else if (zone === 'bedroom') {
       add(zone,'bedroom-ginger-ale','Lata da bancada',roomRoots.bedroom.getObjectByName('lata de ginger ale de Carter'));
+      add(zone,'bedroom-chocolate','Embalagem de chocolate',roomRoots.bedroom.getObjectByName('embalagem de chocolate Twix'));
+      add(zone,'bedroom-candy','Pacote de doces',roomRoots.bedroom.getObjectByName('pacote de Skittles'));
     } else if (zone === 'training') {
       crate(zone,'training-supply-crate',-20.45,6.2,.64);
     }
@@ -100,7 +115,7 @@ export function createSpellProps({
   function findHaDiTarget(player) {
     let best = null, bestDistance = Infinity;
     for (const p of registry.values()) {
-      if (!intact(p) || !clear(p,player,9,true)) continue;
+      if (!intact(p) || !clear(p,player,5.6,true)) continue;
       const d = player.position.distanceToSquared(p.center);
       if (d < bestDistance) {best = p;bestDistance = d;}
     }
@@ -117,7 +132,7 @@ export function createSpellProps({
     const root = new THREE.Group();
     root.name = p.id + ' · fragmentos';
     root.position.copy(p.anchor);
-    roomRoots[p.zone].add(root);
+    p.fragmentParent.add(root);
     const sx=Math.max(.10,p.size.x), sy=Math.max(.05,p.size.y), sz=Math.max(.10,p.size.z);
     const chips = Array.from({length:4},(_,i)=>{
       // Same materials/meshes as the game object; compact pieces with no shadows,
@@ -158,7 +173,7 @@ export function createSpellProps({
   }
   function applyHaDi(target) {
     const p = registry.get(target.id), player = readPlayer();
-    if (!p || !intact(p) || p.version !== target.version || !clear(p,player,9,false) || !fragments(p)) return false;
+    if (!p || !intact(p) || p.version !== target.version || !clear(p,player,5.6,false) || !fragments(p)) return false;
     collision(p,false);
     p.model.visible = false;
     p.model.position.copy(p.rest);
@@ -175,7 +190,8 @@ export function createSpellProps({
     if (p.phase === 'broken') {
       if (!canSpendEnergy(REPAIR_COST)) return 'HI-NEHM precisa de 16 pontos de energia.';
       if (occupied(p,player)) return 'Afaste-se um passo para deixar espaço para o reparo.';
-      p.phase='repairing';p.elapsed=0;active.push(p);
+      p.pieces.root.visible=true;p.phase='repairing';p.elapsed=0;
+      if(!active.includes(p))active.push(p);
       return 'HI-NEHM! Os pedaços voltam a se juntar.';
     }
     if (p.phase !== 'intact') return 'O objeto já está sob o efeito de um feitiço.';
@@ -209,17 +225,17 @@ export function createSpellProps({
       }else if (p.phase==='shattering') {
         const t=Math.min(1,p.elapsed/.38);
         poseFragments(p,t);
-        if(t<1) staged.push(p);
-        else p.phase='broken';
+        if(p.elapsed<2.2)staged.push(p);
+        else{p.pieces.root.visible=false;p.phase='broken';}
       } else if (p.phase==='repairing') {
         if (!clear(p,player,reach,false) || !canSpendEnergy(REPAIR_COST) || occupied(p,player)) {
-          poseFragments(p,1);p.phase='broken'; continue;
+          poseFragments(p,1);p.pieces.root.visible=false;p.phase='broken'; continue;
         }
         const t=Math.min(1,p.elapsed/REPAIR_TIME);
         poseFragments(p,t,true);
         if(t<1) staged.push(p);
         else if(spendEnergy(REPAIR_COST)){restore(p);onMessage(p.name+' em perfeito estado!');}
-        else{poseFragments(p,1);p.phase='broken';}
+        else{poseFragments(p,1);p.pieces.root.visible=false;p.phase='broken';}
       } else if (p.phase==='levitating') {
         if(player.zone!==p.zone || (p.elapsed>=LIFT_TIME && !occupied(p,player))) {restore(p);continue;}
         const t=p.elapsed;

@@ -58,6 +58,11 @@ export async function attachWaltAppearance(T, visual){
         rig[name].quaternion.slerp(local,motion.weight);directCount++;
       }
       const donorHips=motion.rig.get('Hips'),hipBind=motion.rest.get('Hips');
+      if(motion.fall){
+        if(donorHips&&hipBind)rig.Hips.position.y+=(donorHips.position.y-hipBind.position.y)*hipsRest.y/Math.max(.3,hipBind.position.y);
+        pelvis=0;scene.updateWorldMatrix(true,true);amulet.visible=held.visible;held.layers.disableAll();
+        return;
+      }
       if(donorHips&&hipBind)rig.Hips.position.y+=T.MathUtils.clamp(donorHips.position.y-hipBind.position.y,-.11,.13)*motion.weight;
       scene.updateWorldMatrix(true,true);
       const sole=['Right','Left'].map(side=>{

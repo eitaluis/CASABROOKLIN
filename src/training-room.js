@@ -1883,7 +1883,7 @@ export function* buildTrainingRoomSteps({
         const alignment = direction.lengthSq() > 0.001 ? direction.normalize().dot(aim) : -1;
         return { state, position: targetPosition, distance, alignment };
       })
-      .filter(target => target.distance >= 3.5 && target.distance <= 12.5 && target.alignment >= 0.78)
+      .filter(target => target.distance >= .75 && target.distance <= 5.60 && target.alignment >= .83)
       .sort((a, b) => a.distance - b.distance)[0] || null;
   }
 

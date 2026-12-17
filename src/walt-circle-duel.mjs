@@ -1,3 +1,5 @@
+import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
+import {makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs';
 import {WALT_TACTICS,shouldAttemptWaltGuard} from './walt-duel-tactics.mjs?v=walt-jaguar-01';
 // Model-neutral Casa Brooklin duel with two supervised ring-out circles.
 // Pure staged gameplay. Real placement/push, camera, spells and UI need adapters.
@@ -119,7 +121,7 @@ export function createCircleDuel({
     }else if(s.kind==='ward'){
       actor.wardUntil=t+s.duration;actor.wardReady=t+s.duration+s.cooldown;
     }else{
-      actor.action={id:s.id,at:t+s.impact,started:t};actor.busyUntil=t+s.recover;
+      actor.action={id:s.id,at:t+s.impact,started:t,release:s.fixedImpact?t+s.release:null,marked:false,mark:null,source:null};actor.busyUntil=t+s.recover;
     }
     emit('cast',{actor:id,spell,impactAfter:s.impact??null,duration:s.duration??null});return true;
   }
@@ -165,6 +167,7 @@ export function createCircleDuel({
       const veilGap=distance(poses.npc.position,poses.carter.position);
       if(veilGap>=2.2&&veilGap<=9.8&&actors.npc.energy<22)return;
     }
+    if(turn!==2&&cast('npc','walt-hadi')){turn=(turn+1)%3;nextAttack=t+2.65;return;}
     if(turn===2&&cast('npc','walt-jaguar')){turn=0;nextAttack=t+4.8;return;}
     const cycle=cfg.rotations;
     for(let i=0;i<cycle.length;i++){
@@ -223,10 +226,10 @@ export function createCircleDuel({
     }
     return true;
   }
-  function resolveHit(from,s,before){
+  function resolveHit(from,s,before,action){
     const target=other(from), state=actors[target];
-    if(!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
-    const contact=circleShields?perimeter(from,before):null;
+    if(s.fixedImpact?(!action?.source||hidden(target)||!haDiTargetInMark(before[target].position,action.mark)||lineOfSight?.(action.source,action.mark,from,target)!==true):!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
+    const contact=circleShields?(s.fixedImpact&&state.circleHits>0?circleEntry(action.source,before[target].position,rings[target]):perimeter(from,before)):null;
     if(contact){
       const broken=state.circleHits===1;
       if(!broken)state.circleHits--;
@@ -235,10 +238,10 @@ export function createCircleDuel({
       if(broken)breakCircle(target,'four-hits');
       return;
     }
-    if(state.wardUntil>t&&canWardBlock(target,before[target].position,before[target].forward,before[from].position)){
+    if(state.wardUntil>t&&canWardBlock(target,before[target].position,before[target].forward,action?.source??before[from].position)){
       emit('blocked',{actor:from,target,spell:s.id,source:xyz(before[from].position)});return;
     }
-    const a=before[from].position,b=before[target].position,d=distance(a,b);
+    const a=action?.source??before[from].position,b=before[target].position,d=Math.max(.05,distance(a,b));
     const dest={x:b.x+(b.x-a.x)*s.push/d,y:b.y,z:b.z+(b.z-a.z)*s.push/d};
     // Only the host can clear contact-safe physical displacement. No blind teleport.
     const final=sweepPush?.(target,xyz(b),dest,{rings:snapshot().rings,from,spell:s.id});
@@ -249,7 +252,8 @@ export function createCircleDuel({
     if(progressed<.025){emit('obstructed',{actor:from,target,spell:s.id});return;}
     poses[target].position=xyz(final);
     if(tactical&&target==='npc')nextAttack=Math.max(nextAttack,t+.37);
-    emit('push',{actor:from,target,spell:s.id,from:xyz(b),to:xyz(final)});
+    if(s.fixedImpact){state.busyUntil=Math.max(state.busyUntil,t+HA_DI_FALL_SECONDS);state.action=null;}
+    emit('push',{actor:from,target,spell:s.id,from:xyz(b),to:xyz(final),knockdown:Boolean(s.fixedImpact),mark:action?.mark});
   }
   function finishRingOut(){
     const out=IDS.filter(id=>!present(id,poses[id].position));
@@ -268,8 +272,17 @@ export function createCircleDuel({
       chooseNPC();
       const before=Object.fromEntries(IDS.map(k=>[k,position(poses[k])]));
       for(const id of IDS){
-        const a=actors[id];if(!a.action||a.action.at>t+1e-8)continue;
-        const s=kit[a.action.id];a.action=null;resolveHit(id,s,before);
+        const a=actors[id],action=a.action;if(!action)continue;
+        const s=kit[action.id];
+        if(s.fixedImpact&&!action.marked&&t>=action.release){
+          action.marked=true;
+          if(aimOK(id,s,before)){
+            action.source=xyz(before[id].position);action.mark=makeHaDiMark(action.source,before[other(id)].position);
+            if(action.mark)emit('hadi-mark',{actor:id,spell:s.id,mark:action.mark,seconds:Math.max(0,action.at-t)});
+          }
+        }
+        if(action.at>t+1e-8)continue;
+        a.action=null;resolveHit(id,s,before,action);
       }
       finishRingOut();
     }

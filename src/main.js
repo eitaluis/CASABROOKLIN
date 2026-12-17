@@ -6,7 +6,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-amax-hold-lmun-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-hadi-mini-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -33,18 +33,18 @@ import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=joinery-01';
 import { buildGrandSalonSteps } from './grand-salon.js?v=central-skylight-01';
-import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-duel-veil-20261217';
+import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-hadi-20261217';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=brooklyn-lmun-wrap-20261217';
+import { createInventory } from './inventory.js?v=brooklyn-hadi-mini-20261217';
 import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-20261217';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
-import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
-import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
+import { createMagicSystem } from './magic-system.js?v=hadi-world-focus-02';
+import { createSpellProps } from './spell-props.js?v=brooklyn-hadi-props-20261217b';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=brooklyn-amax-hold-lmun-20261217';
+import { createCharacter } from './character.js?v=brooklyn-hadi-mini-20261217';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1005,7 +1005,7 @@ const referenceCrateModels = referenceCrate ? [referenceCrate, ...scene.children
   n.name === 'travessa do caixote' && Math.abs(n.position.x-referenceCrate.position.x)<.01
     && Math.abs(n.position.z-referenceCrate.position.z)<1)] : [];
 const spellProps = createSpellProps({
-  THREE, roomRoots, zones, colliders, interactables, crateModels:referenceCrateModels,
+  THREE, roomRoots, outdoors:scene, zones, colliders, interactables, crateModels:referenceCrateModels,
   readPlayer:readSpellPropPlayer, lineClear:repairLineClear, spendEnergy:playerVitals.spendEnergy,
   canSpendEnergy:playerVitals.canSpendEnergy,
   blocked:() => {
@@ -1015,12 +1015,37 @@ const spellProps = createSpellProps({
   },
   onMessage:toast
 });
+spellProps.ensure('dock');
+const haDiFloorRay=new THREE.Raycaster(undefined,undefined,.03,2.25),haDiDown=new THREE.Vector3(0,-1,0);
+const canUseGroundHaDi=()=>controller.hasGroundContact&&!activeSeat&&!character.isHaDiDown
+  &&!freakRiverPilot?.isRiding()&&!falconSpell?.active;
+function findHaDiGroundFocus({position,forward,zone}){
+  if(!forward.lengthSq())return null;
+  const origin=new THREE.Vector3();
+  for(const d of [4.8,3.8,2.8,1.8,1,.62]){
+    origin.copy(position).addScaledVector(forward,d);origin.y=position.y+1.32;
+    haDiFloorRay.set(origin,haDiDown);
+    const hit=haDiFloorRay.intersectObjects(groundSurfaces,false).find(h=>{
+      if(Math.abs(h.point.y-position.y)>.8)return false;
+      for(let b=h.object;b;b=b.parent)if(!b.visible)return false;
+      return true;
+    });
+    if(!hit)continue;
+    const point=hit.point.clone().add(new THREE.Vector3(0,.27,0));
+    if(repairLineClear(position,point,colliders))return {kind:'ground-focus',zone,position:point,impactFloor:hit.point.y};
+  }
+  // In narrow or furnished space the dust can still land just ahead of the
+  // caster at foot level (no target, geometry edits, or damage on this path).
+  const point=position.clone().addScaledVector(forward,.30);point.y+=.09;
+  return repairLineClear(position,point,colliders)?{kind:'ground-focus',zone,position:point,impactFloor:position.y}:null;
+}
 const spellTargets = {
   findHaDiTarget: context => trainingRoom.findHaDiTarget(context) ?? spellProps.findHaDiTarget(context),
   applyHaDi: target => target.kind==='spell-prop' ? spellProps.applyHaDi(target) : trainingRoom.applyHaDi(target)
 };
 const magicSystem = createMagicSystem({
   scene, camera, character, controller, trainingRoom:spellTargets,
+  readGroundFocus:findHaDiGroundFocus, canUseWorldCast:canUseGroundHaDi,
   canSpendEnergy: playerVitals.canSpendEnergy,
   spendEnergy: playerVitals.spendEnergy,
   onSpellAudio:combatSound,
@@ -1062,12 +1087,17 @@ document.addEventListener('keydown', event => {
 }, true);
 
 const haDiButton = document.getElementById('haDiButton');
-function castHaDi() {
-  if(waltPilot?.cast('ha-di'))return;
-  if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
+function castHaDi({quiet=false}={}) {
+  if(freakRiverPilot?.isRiding()||falconSpell?.active)return {success:false,message:'Volte ao chão antes de conjurar HA-DI.'};
+  if(waltPilot?.active()){
+    const result=waltPilot.castHaDi();
+    if(!quiet&&result.message)toast(result.message);
+    return result;
+  }
   const result = magicSystem.castHaDi();
   if(result?.success)divineWords?.breakVeil();
-  if (result?.message) toast(result.message);
+  if(!quiet&&result?.message)toast(result.message);
+  return result;
 }
 haDiButton?.addEventListener('click', event => {
   event.preventDefault();
@@ -1212,8 +1242,13 @@ function openGrimoire(){
 grimoire.addEventListener('close',()=>wordToggle.focus({preventScroll:true}));
 wordToggle.addEventListener('click',openGrimoire);
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
+const GRIMOIRE_WORDS=DIVINE_WORDS.map(spell=>spell.id==='ha-wi'?{
+  id:'ha-di',name:'HA-DI (Rádi)',short:'Repelir',cost:30,color:0xffd36a,
+  blurb:'Marca um ponto próximo para repelir o alvo. Desvie da marca ou use N’dah. Atalho alternativo G.'
+}:spell);
 function castWord(spell){
-  const result=spell.id==='a-max'&&waltPilot?.active()?waltPilot.castAmax():divineWords.cast(spell.id);
+  const raw=spell.id==='ha-di'?castHaDi({quiet:true}):null;
+  const result=spell.id==='ha-di'?{ok:raw?.success,message:raw?.message??'HA-DI indisponível.'}:spell.id==='a-max'&&waltPilot?.active()?waltPilot.castAmax():divineWords.cast(spell.id);
   wordsFeedback.textContent=result.message;
   if(result.ok&&grimoire.open)grimoire.close();
   toast(result.message);
@@ -1225,10 +1260,10 @@ document.addEventListener('keydown',event=>{
   if(event.code==='KeyB'){event.preventDefault();openGrimoire();return;}
   const key=/^(?:Digit|Numpad)([0-9])$/.exec(event.code)?.[1];
   if(key===undefined||!document.getElementById('startscreen').classList.contains('hidden'))return;
-  const spell=DIVINE_WORDS[(Number(key)+9)%10];
+  const spell=GRIMOIRE_WORDS[(Number(key)+9)%10];
   event.preventDefault();event.stopPropagation();castWord(spell);
 },true);
-for(const [idx,spell] of DIVINE_WORDS.entries()){
+for(const [idx,spell] of GRIMOIRE_WORDS.entries()){
   const card=document.createElement('button');
   card.type='button';card.dataset.divineWord=spell.id;card.style.setProperty('--word-color','#'+spell.color.toString(16));
   const heading=document.createElement('strong');heading.textContent=spell.name+' · '+spell.short;
@@ -1448,9 +1483,9 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=brooklyn-amax-hold-lmun-20261217').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=brooklyn-hadi-amax-c6-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,residents:housePopulation,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,residents:housePopulation,sharedMotion:true,onCombatSound:combatSound,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
@@ -1556,7 +1591,7 @@ window.addEventListener('keydown', event => {
     interactWithNearby();
   }
   if (event.code === 'KeyG' && !event.repeat && document.getElementById('startscreen').classList.contains('hidden')) {
-    if (controller.zone === 'training' || spellProps.findHaDiTarget(readSpellPropPlayer())) castHaDi();
+    castHaDi();
   }
 });
 
@@ -1728,7 +1763,7 @@ function animate() {
     if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
     for(const button of [falconAirBoost,falconClimbButton,falconDiveButton])if(button)button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
-  controller.setCastBraced(inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
+  controller.setCastBraced(character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){
@@ -1900,12 +1935,12 @@ function animate() {
   if (haDiButton) {
     const waltDueling=Boolean(waltPilot?.active());
     const propTarget = waltDueling?null:spellProps.findHaDiTarget(readSpellPropPlayer());
-    const showHaDi = waltDueling || (controller.zone === 'training' && trainingStatus.challengeActive) || Boolean(propTarget);
+    const showHaDi = waltDueling || canUseGroundHaDi();
     haDiButton.hidden = !showHaDi;
-    haDiButton.setAttribute('aria-label',waltDueling ? 'Conjurar HA-DI no duelo com Walt' : propTarget ? 'Conjurar HA-DI no objeto' : 'Conjurar HA-DI no Shabti');
+    haDiButton.setAttribute('aria-label',waltDueling ? 'Conjurar HA-DI no duelo com Walt' : propTarget ? 'Conjurar HA-DI no objeto' : 'Conjurar HA-DI no ponto à frente');
     haDiButton.disabled = !showHaDi || !(waltDueling?waltPilot.canCast('ha-di'):magicSystem.canCastHaDi());
     haDiButton.title = waltDueling ? 'HA-DI no círculo de Walt · mire em Walt' : haDiButton.disabled
-      ? (playerVitals.energy < 30 ? 'Energia insuficiente: HA-DI custa 30 pontos.' : 'Aponte para um objeto inteiro ou um shabti desperto.')
+      ? (playerVitals.energy < 30 ? 'Energia insuficiente: HA-DI custa 30 pontos.' : 'Aguarde a conjuração ou volte ao chão.')
       : 'Conjurar HA-DI · custo 30 de energia';
   }
   if (horusAvatarButton) {

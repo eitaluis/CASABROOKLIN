@@ -1,7 +1,7 @@
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
 import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-original-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-duel-veil-20261217";
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-violet-puff-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],

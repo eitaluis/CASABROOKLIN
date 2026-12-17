@@ -38,3 +38,7 @@ Dois pontos de luz compartilhados, uma camada principal transitória, contagens 
 
 ### L’MUN · véu compartilhado
 No guia de sobrevivência o comando aparece na lista de palavras de **ocultar**; em *O Trono de Fogo* Carter descreve um véu de sombras por onde se enxerga de dentro para fora. A duração de jogo (10 segundos), a fumaça lilás herdada do efeito que já existia e o Carter translúcido para quem joga são decisões de legibilidade, não afirmações sobre a cor ou duração no livro. O véu desvia atenção e mira, não torna o corpo invulnerável nem teletransporta o personagem. O leopardo mantém os alvos de treino existentes; alvos com papel oculto são inelegíveis para busca e bote.
+
+A nuvem violeta do L’MUN (1,12 s) reaproveita os sprites de fumaça e névoa já presentes. O [Teleport Smoke Puff](https://www.particlefx.studio/effects/teleport-smoke-puff) é só referência visual: seu download requer cadastro, nenhum arquivo do ParticleFX é incorporado. A versão própria usa dissipação sem flashes, mantém o foco no ponto da conjuração e não sinaliza a posição posterior de Carter ou Walt.
+
+A refração de Carter usa apenas o [MeshPhysicalMaterial nativo do Three.js](https://threejs.org/examples/webgl_materials_physical_transmission.html), com transmissão, espessura e desvio baixos: sem efeito de ondas, brilho forte ou texturas de rosto. A cena continua visível através de Carter. No perfil de gráficos reduzidos, mantém-se só uma silhueta translúcida leve e dispensa-se o passe de transmissão; Walt continua completamente oculto no duelo.

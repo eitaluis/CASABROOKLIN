@@ -1,10 +1,11 @@
 import {drawHouseRouteMap} from './house-route-map.mjs?v=house-wayfinding-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
-import {createVeilStealth,setVeilGhost} from './veil-stealth.mjs?v=brooklyn-duel-veil-20261217';
+import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-native-20261217';
+import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-native-20261217';
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-original-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-violet-puff-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -887,7 +888,7 @@ const character = await createCharacter({
   }
 });
 character.model.position.set(...zones.dock.pos);
-const carterVeilGhost=setVeilGhost(character.model);
+const carterVeilGhost=createVeilRefraction(THREE,character.model);
 const stealth=createVeilStealth({
  smoke(actor){
   if(actor==='carter'){
@@ -1770,7 +1771,7 @@ function animate() {
   ensureWalt(controller.zone);
   stealth.update(dt);
   waltPilot?.update(dt,movementState?.speed);
-  carterVeilGhost.update(stealth.isHidden('carter'));
+  carterVeilGhost.update(stealth.isHidden('carter'),!graphicsDegraded&&mobileResolution?.tier!=='fallback'&&renderer.capabilities.isWebGL2);
   updateDuelCircleHud();
   khufuPreview?.update(dt);
   housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()

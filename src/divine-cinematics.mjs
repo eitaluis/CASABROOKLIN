@@ -68,19 +68,28 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
   ]);
   v.position.copy(origin);v.renderOrder=60;parent.add(v);return v;
  }
+ // One world-space cloud from the existing smoke textures. No flash, emission trail or actor follow.
  function veilAt(key,p,zone){
   const prev=veils.get(key);if(prev)drop(prev.group);
-  const group=new T.Group();group.name='L’MUN · fumaça roxa';root.add(group);
-  const wisps=Array.from({length:touch?5:8},(_,i)=>particle(group,i%2?'mist':'smoke',i%2?0x9978d0:0x62448f,false));
+  const group=new T.Group();group.name='L’MUN · nuvem violeta';root.add(group);
+  const wisps=Array.from({length:touch?6:9},(_,i)=>{
+   const core=i<3, color=core?[0x7752ae,0xa37ad3,0x8c63c1][i]:i%2?0x9976c9:0x7152a2;
+   return {sprite:particle(group,core?'smoke':'mist',color,false),core,a:i*2.39996,delay:i*.025,drift:seed(i+16)};
+  });
   veils.set(key,{group,wisps,p:p.clone(),zone,t:0});
  }
  function updateVeils(dt,zone){
   for(const [key,v] of veils){
-   v.t+=dt;const u=v.t/1.25;
-   if(u>=1||zone!==v.zone){drop(v.group);veils.delete(key);continue;}
-   const flash=tick(u,0,.16)*(1-tick(u,.20,1));
-   v.wisps.forEach((s,i)=>{const a=i*2.39+u*.8,r=.13+u*(.32+seed(i)*.46);
-    put(s,add(v.p,Math.cos(a)*r,.60+i/v.wisps.length*.65+u*.52,Math.sin(a)*r),.63+u*1.03,1.02+u*.92,flash*(i%2?.62:.82),a);
+   v.t+=dt;
+   if(v.t>=1.12||zone!==v.zone){drop(v.group);veils.delete(key);continue;}
+   v.wisps.forEach(({sprite,core,a,delay,drift},i)=>{
+    const u=cap((v.t-delay)/(1.12-delay)), spread=ease(tick(u,0,.67));
+    const rise=u*.62+.12*Math.sin(u*Math.PI), angle=a+(.35+drift*.36)*u;
+    const fade=ease(tick(u,0,core?.26:.34))*(1-ease(tick(u,core?.24:.35,1)));
+    const r=(core?.09:.20)+spread*(core?.49:.91)*( .72+drift*.32);
+    put(sprite,add(v.p,Math.cos(angle)*r,(core?.66+i*.19:.51+drift*.97)+rise,Math.sin(angle)*r),
+     (core?1.04:.81)+spread*(core?1.19:1.02),(core?1.27:.92)+spread*(core?1.11:1.00),
+     fade*(core?.88:.60),(i%2?1:-1)*(.5+a*.16+u*.95));
    });
   }
  }

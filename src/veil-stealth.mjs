@@ -14,10 +14,12 @@ export function createVeilStealth({onChange=()=>{},smoke=()=>{}}={}) {
  return {hide,reveal,isHidden,update,left:actor=>time.get(actor)??0};
 }
 // Do not mutate Ara materials shared with the independent avatar/rig or their textures.
-export function setVeilGhost(root){
+export function setVeilGhost(root,{createMaterial}={}){
  const meshes=new Map(),materials=new Map();
  function material(src){
-  if(!materials.has(src)){const ghost=src.clone();ghost.transparent=true;ghost.opacity*=.35;
+  if(!materials.has(src)){
+   if(createMaterial){const ghost=createMaterial(src);materials.set(src,ghost);return ghost;}
+   const ghost=src.clone();ghost.transparent=true;ghost.opacity*=.35;
    ghost.depthWrite=false;if(ghost.color)ghost.color.lerp(ghost.color.clone().setHex(0xb5a1e0),.19);
    materials.set(src,ghost);}
   return materials.get(src);

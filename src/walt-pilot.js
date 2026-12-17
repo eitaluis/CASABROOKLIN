@@ -109,7 +109,7 @@ function buildVisual(T){
 }
 
 export function createWaltPilot({THREE:T,root,roomRoots,controller,character,colliders,interactables,trainingStatus,
-    playerVitals,sharedMotion=false,available=()=>true,toast=()=>{}}){
+    playerVitals,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{}}){
   const escort=createWaltEscort({canAdvance:(_from,to)=>
     Math.abs(to.x-corridor.toTrainingX)>2 || !colliders.some(c=>cover(to,c,.13))}), rings=WALT_RINGS;
   const visual=buildVisual(T);
@@ -188,6 +188,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     spells:{
       ...DUEL_SPELLS,
       protection:{...DUEL_SPELLS.protection,cost:QUICK_WARD.energyCost,duration:QUICK_WARD.windowMs/1000,cooldown:QUICK_WARD.cooldownMs/1000},
+      'a-max':{...DUEL_SPELLS['ha-di'],id:'a-max',cost:17,impact:.87,recover:1.40,minRange:1.2,maxRange:11,minFacing:.79,push:.64},
       'walt-pulse':{...DUEL_SPELLS['ha-di'],id:'walt-pulse',cost:28,impact:1.12,recover:1.83,push:1.07},
       'walt-guard':{...DUEL_SPELLS.protection,id:'walt-guard',cost:20,duration:.94,cooldown:.65}
     }
@@ -210,13 +211,19 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       return 'Walt: Vamos treinar. Me segue pela escada. Eu espero se você ficar pra trás.';
     }
   };
+  const chest=()=>v(npc).add(new T.Vector3(0,1.12,0));
+  item.chest=()=>item.position.clone().add(new T.Vector3(0,1.12,0));
+  let fireDelay=null;
   interactables.push(item);
-  function goHome(){phase='returning';stage.visible=false;flare.visible=false;pulse.visible=false;pulseAge=Infinity;startDelay=0;fx.carter=0;escort.returnHome();}
+  function goHome(){fireDelay=null;phase='returning';stage.visible=false;flare.visible=false;pulse.visible=false;pulseAge=Infinity;startDelay=0;fx.carter=0;escort.returnHome();}
   function events(){
     for(const e of duel.drainEvents()){
       if(e.type==='cast'){
         if(e.spell==='walt-pulse'){pulseAge=0;pulseDuration=e.impactAfter;toast('O amuleto dourado de Walt começa a pulsar.');}
         if(e.spell==='walt-guard'){guardAge=0;toast('Walt acendeu o amuleto turquesa: guarda curta.');}
+        if(e.actor==='carter'&&e.spell==='a-max'){
+          character.startGrimoireMotion?.('ember');fireDelay={left:.35,flight:e.impactAfter-.35};onFire('conjure',{});
+        }
         if(e.actor==='carter'&&e.spell==='ha-di'){
           fx.carter=.82;character.playAction?.('point',{fade:.14,interruptOnMovement:true});
         }
@@ -231,9 +238,13 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
           flash.material.color.setHex(e.type==='blocked'?0xb9fff1:0xffdfa2);
         }
       }
+      if(e.type==='blocked'&&e.actor==='carter'&&e.spell==='a-max')onFire('blocked',{chest});
       if(e.type==='blocked')toast(e.target==='npc'?'O amuleto turquesa segurou o impacto.':'N’dah segurou o impacto.');
       if(e.type==='push'){
-        if(e.target==='npc')npc={...e.to};
+        if(e.target==='npc'){
+          npc={...e.to};
+          if(e.spell==='a-max')onFire('impact',{chest,alive:()=>phase==='active'});
+        }
         // Only hit displacement moves Carter, after the arena's swept collision check.
         else if(controller.zone==='training'&&canStand(e.to)){
           character.model.position.copy(v(e.to));controller.triggerHit();
@@ -252,7 +263,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(duel.snapshot().phase==='idle'&&(!duel.invite(ID,rings,ctx())||!duel.reply(ID,true,ctx())))return false;
     if(!duel.ready(ctx(),pose()))return false;
     phase='active';events();
-    toast('Walt: Cada um no seu círculo. Você sai, a rodada acaba. HA-DI e N’dah valem.');
+    toast('Walt: Cada um no seu círculo. Você sai, a rodada acaba. HA-DI, A’MAX e N’dah valem.');
     return true;
   }
   function cast(spell){
@@ -262,6 +273,12 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       toast(spell==='ha-di'?'Olhe pra Walt e espere o próximo feitiço.':'N’dah está recarregando.');
     }
     events();return true;
+  }
+  function castAmax(){
+    if(phase!=='active')return {ok:false,message:'O duelo não está ativo.'};
+    duel.update(0,ctx(),pose());events();
+    if(!duel.cast('carter','a-max'))return {ok:false,message:'Olhe para Walt, sem obstáculos, e espere o próximo feitiço.'};
+    events();return {ok:true,message:'Preparando A’MAX contra Walt…'};
   }
   function leave(){
     if(!['active','arrived','escorting'].includes(phase))return false;
@@ -298,6 +315,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     }
     if(phase==='active'){
       fx.carter=Math.max(0,fx.carter-dt);pulseAge+=dt;
+      if(fireDelay&&(fireDelay.left-=dt)<=0){onFire('launch',{chest,duration:fireDelay.flight});fireDelay=null;}
       duel.update(dt,ctx(),pose());events();
     }
     stage.visible=['arrived','active'].includes(phase)&&zone==='training';
@@ -357,7 +375,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     }
     item.position.copy(avatar.position);
   }
-  return {update,cast,leave,active:()=>phase==='active',usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,escort:escort.state(),duel:duel.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
+  return {update,cast,castAmax,leave,active:()=>phase==='active',usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,escort:escort.state(),duel:duel.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
     prompt:()=>{
       if(phase==='arrived'&&controller.zone==='training')return label.arrive;
       if(phase==='active'){const a=duel.snapshot().actors;return a?label.active+' · energia '+Math.floor(a.carter.energy)+' / Walt '+Math.floor(a.npc.energy):label.active;}

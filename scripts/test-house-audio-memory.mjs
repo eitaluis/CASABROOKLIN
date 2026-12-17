@@ -27,7 +27,7 @@ const frame=(zone,flying=false)=>a.frame(zone,flying,p,r);
 const finish=async id=>{assert.ok(musicDecode.get(id),id);musicDecode.get(id)();musicDecode.delete(id);await tick();};
 assert.equal(a.enabled,false);
 assert.equal(await a.toggle(true),true);await tick();
-assert.equal(fetches.length,9,'start only downloads the 9 short effects');
+assert.equal(fetches.length,12,'start downloads only the 12 short effects, including three A’MAX sounds');
 assert.ok(!decoded.some(id=>id.startsWith('music-')||id.startsWith('bed-')));
 frame('dock');await tick();
 assert.ok(started.includes('bed-dock')&&!started.some(id=>id.startsWith('music-')));

@@ -1,4 +1,4 @@
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=amax-upright-free-flight-20261217';
+import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=kinemiq-grimoire-20261217';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -10,6 +10,9 @@ const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-p
 const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;
 const CARTER_INJURY_WALK = 'carter-injury/limp_right';
 const CARTER_FALCON_PACK_URL = new URL('../assets/animations/carter-falcon.ara-pack.json?v=carter-falcon-poses-20261211a',import.meta.url).href;
+const INCANTATION_CLIPS=['carter-incantations/spell_cast','carter-incantations/spell_end'];
+const INCANTATION_PACK_URL=new URL('../assets/animations/carter-incantations.ara-pack.json?v=kinemiq-grimoire-20261217',import.meta.url).href;
+function loadIncantations(){return fetch(INCANTATION_PACK_URL,{signal:AbortSignal.timeout(4100)}).then(r=>r.ok?r.text():null).catch(()=>null);}
 const CARTER_FALCON_POSES = ['carter-falcon/spell_start','carter-falcon/jump_takeoff','carter-moves/jump_land'];
 
 async function loadFalconPosePack() {
@@ -113,20 +116,21 @@ export async function createCharacter({
   onActionChange = () => {}
 }) {
   const loading = document.getElementById('loading');
-  const [injuryPack,falconPosePack] = characterSource === CARTER_SHARE_URL
-    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack()]) : [null,null];
+  const [injuryPack,falconPosePack,incantations] = characterSource === CARTER_SHARE_URL
+    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadIncantations()]) : [null,null,null];
   const hero = await createAraCharacter(characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [CARTER_MOVE_PACK_URL, injuryPack, falconPosePack].filter(Boolean),
+    packs: [CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations].filter(Boolean),
     animations: [...new Set([
       ...CORE_ANIMATIONS,
       ...AVAILABLE_CINEMATIC_ANIMATIONS,
       ...Object.values(CARTER_MOVE_CLIPS),
       ...(injuryPack ? [CARTER_INJURY_WALK] : []),
-      ...(falconPosePack ? CARTER_FALCON_POSES : [])
+      ...(falconPosePack ? CARTER_FALCON_POSES : []),
+      ...(incantations?INCANTATION_CLIPS:[])
     ])],
     detail: 'medium',
     onProgress: (label, fraction) => {
@@ -900,6 +904,7 @@ export async function createCharacter({
     get isSprintArmed() { return sprintArmed; },
     playAction,
     startAmaxMotion(){return !disposed&&!sitting&&!currentAction&&amaxMotion.start('ember');},
+    startGrimoireMotion(mode){return !disposed&&!sitting&&!currentAction&&amaxMotion.start(mode);},
     stopAmaxMotion(){amaxMotion.stop();},
     get amaxMotionStatus(){return amaxMotion.status();},
     hasFalconPoses() { return CARTER_FALCON_POSES.every(id=>Boolean(hero.clip(id))); },

@@ -13,3 +13,9 @@ Adaptações de originais [CC0 1.0](https://creativecommons.org/publicdomain/zer
 - `bed-house.m4a` e `bed-training.m4a` — Breviceps, [People Talking — Adults & Children](https://freesound.org/people/Breviceps/sounds/473586/). Murmúrio filtrado, sem falas atribuídas aos personagens.
 - `bed-flight.m4a` e `bed-library.m4a` — SketchMan3, [wind whoosh loop](https://opengameart.org/content/wind-whoosh-loop), a partir de [Loopable Dungeon Ambience](https://opengameart.org/content/loopable-dungeon-ambience) de JaggedStone.
 - `page.m4a` — OwlStorm, [Page Turn 1](https://freesound.org/people/OwlStorm/sounds/151220/).
+
+## A’MAX: três sons sincronizados
+- `amax-conjure.m4a` — Qvantor, [Magic Shimmer Swell](https://freesound.org/people/Qvantor/sounds/880769/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recorte do crescendo, filtragem e fades.
+- `amax-release.m4a` — wjl, [Short-Fireball-Woosh.flac](https://freesound.org/people/wjl/sounds/267887/), [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Recorte do assobio da bola de fogo, filtragem e fades.
+- `amax-impact.m4a` — qubodup, [Dull Decompression Punch Impact Explodes 96kHz](https://freesound.org/people/qubodup/sounds/71274/) e [Fire Spell](https://freesound.org/people/qubodup/sounds/442871/), ambos [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Impacto curto combinado com estalo de chama.
+- Recortes derivam dos previews públicos dos autores no Freesound; todos convertidos para AAC mono. Sem alteração de música, ambiente ou preferências de volume.

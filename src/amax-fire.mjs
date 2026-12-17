@@ -65,3 +65,18 @@ export function makeFireSurfacePicker(T,root){
       alive:()=>Boolean(object.parent)&&object.visible, follow:()=>contact};
   };
 }
+
+// Actor auto-aim should be forgiving in front, never find something through a
+// floor or wall. Measured chest distance decides ties, not registry insertion.
+export function chooseAmaxChest({origin,direction,range,targets,clear}){
+  let best=null;
+  for(const target of targets){
+    const chest=target.chest?.();
+    if(!chest||target.alive?.()===false)continue;
+    const d=chest.clone().sub(origin),distance=d.length();
+    const facing=d.x*direction.x+d.z*direction.z, horizontal=Math.hypot(d.x,d.z)*Math.hypot(direction.x,direction.z);
+    if(distance<=.12||distance>range||horizontal<1e-6||facing/horizontal<.79||Math.abs(d.y)>2.75||!clear(target,chest,distance))continue;
+    if(!best||distance<best.distance)best={target,chest,distance};
+  }
+  return best;
+}

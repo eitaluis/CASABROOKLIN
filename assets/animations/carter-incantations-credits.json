@@ -1,0 +1,20 @@
+[
+  {
+    "id": "spell_cast",
+    "author": "Quaternius Universal Animation Library via KinemIQ",
+    "license": "CC0-1.0",
+    "sourcePage": "https://kinemiq.app/animations/spell-cast/",
+    "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/spell_simple_shoot.glb",
+    "bytes": 106240,
+    "sha256": "e168850e465b1e653eeaebbe5825b28a0cd2a12e69f6ee02295d3e3687bdfd26"
+  },
+  {
+    "id": "spell_end",
+    "author": "Quaternius Universal Animation Library via KinemIQ",
+    "license": "CC0-1.0",
+    "sourcePage": "https://kinemiq.app/animations/spell-end/",
+    "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/spell_simple_exit.glb",
+    "bytes": 100964,
+    "sha256": "19b7d710039751b324abb6dd553938ade4c44c76f056904047c8aec4d96839ca"
+  }
+]

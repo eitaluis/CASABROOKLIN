@@ -184,6 +184,12 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       prompt:'E / INTERAGIR · Conversar com '+npc.name,
       position:new THREE.Vector3(npc.x,npc.y,npc.z),radius:1.3,
       isAvailable:()=>currentResidents.has(npc.name),
+      chest:()=>{
+        const pose=currentResidents.get(npc.name)??npc;
+        const body=AGES[pose.age]??AGES.adult, seated=pose.activity==='sit';
+        const hip=seated?.11:body.leg;
+        return new THREE.Vector3(item.position.x,pose.y+(hip+body.torso*.76)*body.scale,item.position.z);
+      },
       onInteract:()=>{
         const activity=currentResidents.get(npc.name)?.activity;
         if(npc.name==='Layla'&&activity==='talk'){

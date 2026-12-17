@@ -1,7 +1,7 @@
 import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-walk-20261217d';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-oti-flyover-1';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-upright-free-flight-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=kinemiq-grimoire-20261217';
 import {BEDROOM_WING,bedroomWingLabel,bedroomWingProximity,buildBedroomWing} from './bedroom-wing.mjs?v=wing-route-complete-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stairs-clearance-01';
 import { HALL_TRAINING_WALKWAY, hallTrainingProximity, installHallTrainingWalkway, otherHouseProximity } from './hall-training-walkway.mjs?v=passages-in-sight-01';
@@ -9,14 +9,14 @@ import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhatta
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
 import { createTrainingLook } from './training-look.mjs?v=training-look-b2-20261211a';
-import { createHiNehmDemo, repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
+import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-wing-boost-20261217';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=thoth-outward-seats-01';
+import { createHousePopulation } from './house-population.js?v=grimoire-chest-poses-20261217';
 import { buildWorld } from './world.js?v=stairs-clearance-01';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=public-audio-balanced-20261217e';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=amax-sounds-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=sky-nyc-20261217h';
 import { FALCON_BASE, clearWaterfrontFalcon, installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';
@@ -27,7 +27,7 @@ import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=interior-stair-clearance-01';
 import { buildGrandSalonSteps } from './grand-salon.js?v=cheapwater-brooklyn-02';
-import { buildTrainingRoomSteps } from './training-room.js?v=carter-shabti-slow-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=kinemiq-grimoire-20261217';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroom } from './bedroom.js?v=public-audio-20261217b';
 import { createInventory } from './inventory.js?v=inventory-divine-words-01';
@@ -38,7 +38,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-
 import { createMagicSystem } from './magic-system.js?v=spell-props-20261211a';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=carter-ward-refino-01';
-import { createCharacter } from './character.js?v=amax-upright-free-flight-20261217';
+import { createCharacter } from './character.js?v=kinemiq-grimoire-20261217';
 import { createThirdPersonController } from './third-person.js?v=filipe-terrace-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -468,7 +468,6 @@ let fireLight = null;
 let bedroomScene = null;
 let trainingRoomImpl = null;
 let trainingLook = null;
-let hiNehmDemo = null;
 let trainingRoom = null;
 const queuedRoomBuilds=new Map();
 const finalizedRooms=new Set();
@@ -581,23 +580,6 @@ function* buildRoomSteps(name) {
     });
     addRoomPlaque(THREE,roomRoots.training,'GRANDE SALÃO',{x:-15.79,y:19.88,z:-.5,yaw:-Math.PI/2});
     walkablePlatforms.push(...(trainingRoomImpl.walkablePlatforms || []));
-    // Separate inert demonstration: no registration in class warriors, target
-    // lists, AI, colliders, shabti count or score. Duel is not installed in
-    // this base; if merged alongside any duel, replace idle with its real phase.
-    hiNehmDemo = createHiNehmDemo({
-      THREE, room:roomRoots.training, sourceTemplate:trainingRoomImpl.getHiNehmTemplate?.(),
-      position:new THREE.Vector3(-22.1,zones.training.base,1.9), interactables, camera,
-      readCaster:()=>({position:controller.getPosition(),zone:controller.zone,energy:playerVitals.energy}),
-      readActivity:()=>{
-        const mode=trainingRoom.getStatus();
-        return {classActive:mode.challengeActive, challengeActive:mode.challengeActive,
-          targetPracticeActive:mode.targetPracticeActive, duelPhase:'idle'};
-      },
-      lineOfSight:(a,b)=>repairLineClear(a,b,colliders),
-      spendEnergy:playerVitals.spendEnergy,
-      cloneGoldSpark:()=>magicSystem.cloneHiNehmGoldSpark(),
-      onMessage:toast,
-    });
     // Os portais são declarados antecipadamente para permitir a entrada física na sala.
   }
   spellProps.ensure(name);
@@ -618,6 +600,8 @@ trainingRoom = {
   // applyHaDi when the spell lands; expose both on the lazy room facade.
   findHaDiTarget: (...args) => trainingRoomImpl?.findHaDiTarget?.(...args) ?? null,
   applyHaDi: (...args) => trainingRoomImpl?.applyHaDi?.(...args) ?? false,
+  getHiNehmTargets: (...args)=>trainingRoomImpl?.getHiNehmTargets?.(...args)??[],
+  applyHiNehm: (...args)=>trainingRoomImpl?.applyHiNehm?.(...args)??{ok:false,message:'Não há fragmentos disponíveis.'},
   applyDivineWord: (...args) => trainingRoomImpl?.applyDivineWord?.(...args) ?? null,
   // O companheiro também pode ser invocado fora do treinamento: sem sala ou Shabtis, não há alvos.
   getLeopardTargets: (...args) => trainingRoomImpl?.getLeopardTargets?.(...args) || [],
@@ -1055,13 +1039,15 @@ divineWords=createDivineWords({
       controller.isAirborne||character.isHorusAvatarActive||magicSystem.isCasting||playerVitals.health<=0),
   fireRoot:()=>roomRoots[controller.zone]??scene,fireProps:spellProps.fireTargets,
   actorFireTargets:zone=>interactables.filter(n=>n.kind==='house-resident'&&n.zone===zone&&n.isAvailable?.()).map(n=>({
-    kind:'actor',key:n,position:n.position,hitRadius:.51,alive:()=>n.zone===zone&&n.isAvailable(),follow:()=>n.position,
+    kind:'actor',key:n,position:n.position,hitRadius:.51,alive:()=>n.zone===zone&&n.isAvailable(),
+    chest:()=>n.chest?.()??n.position.clone().add(new THREE.Vector3(0,n.chestHeight??1.08,0)),
+    onFire:()=>housePopulation.fireHit?.(n.name),
   })),
   handOrigin:side=>character.amaxMotionStatus?character.getHandWorldPosition(side):null,
-  beginAmaxMotion:()=>character.startAmaxMotion(),stopAmaxMotion:()=>character.stopAmaxMotion(),
+  onAmaxAudio:(phase,position)=>houseAudio.play('amax-'+phase,position,{conjure:.48,release:.82,impact:.94}[phase]??.75),
+  beginSpellMotion:mode=>character.startGrimoireMotion(mode),stopSpellMotion:()=>character.stopAmaxMotion(),
   amaxBlocked:()=>Boolean(character.isProtectionPoseActive||character.activeActionId),
   canSpend:playerVitals.canSpendEnergy,spend:playerVitals.spendEnergy,toast,
-  gesture:()=>character.playAction?.('point',{fade:.14,interruptOnMovement:true,interruptDelay:.22}),
   onDamage:(damage,attacker)=>{
     const trainingDamage=Math.min(damage,playerVitals.health-1);
     if(trainingDamage>=1)handlePlayerHit({damage:trainingDamage,maxHealth:100,attacker:attacker.clone(),playerPosition:controller.getPosition().clone()});
@@ -1084,7 +1070,7 @@ grimoire.addEventListener('close',()=>wordToggle.focus({preventScroll:true}));
 wordToggle.addEventListener('click',openGrimoire);
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
 function castWord(spell){
-  const result=divineWords.cast(spell.id);
+  const result=spell.id==='a-max'&&waltPilot?.active()?waltPilot.castAmax():divineWords.cast(spell.id);
   wordsFeedback.textContent=result.message;
   if(result.ok&&grimoire.open)grimoire.close();
   toast(result.message);
@@ -1295,9 +1281,9 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=walt-duel-telegraph-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=kinemiq-grimoire-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,
+      trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
@@ -1618,7 +1604,6 @@ function animate() {
   magicSystem.update(dt);
   divineWords?.update(dt);
   spellProps.update(Math.min(frameDelta,.14));
-  hiNehmDemo?.update(dt);
   protectionSystem.update(dt);
   updateVitalsHud(dt);
   const trainingStatus = trainingRoom.getStatus();

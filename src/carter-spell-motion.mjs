@@ -1,32 +1,18 @@
 // Existing Ara-compatible Carter assets. Use upper-body quaternion tracks only;
 // sampled poses are blended over locomotion instead of taking over his feet.
-// A’MAX borrows the approved arm movement, not the staff throw’s torso hinge.
+// All spell overlays leave the torso and legs to upright locomotion.
 const START='carter-falcon/spell_start', THROW='carter-moves/overhandthrow';
+const CAST='carter-incantations/spell_cast', END='carter-incantations/spell_end';
 const BLOCK='carter-moves/protection_block', COMBO='carter-moves/melee_combo';
 const segment=(id,from,to)=>Object.freeze({id,from,to});
-const profile=(release,duration,prepare,fire,recover)=>Object.freeze({release,duration,prepare,fire,recover});
-const start=segment(START,0,.49);
-// The approved overhand toss emits at frame 12/40 (~0.40 s); HA-DI's
-// established Point release is ~0.56 s into its 1.4 s take.
-const throwRelease=.30, pointRelease=.40;
-const point=segment('point',.12,pointRelease);
-const returnPoint=segment('point',pointRelease,.96);
+const profile=(release,duration)=>Object.freeze({release,duration,prepare:segment(START,.025,.98),fire:segment(CAST,.05,.55),recover:segment(END,.03,.99)});
 export const CARTER_SPELL_MOTIONS=Object.freeze({
-  ember: profile(.35,.91,start,segment(THROW,.08,throwRelease),segment(THROW,throwRelease,.98)),
-  still: profile(.29,.78,segment(BLOCK,.06,.26),point,returnPoint),
-  peace: profile(.41,.99,start,segment('bow',.12,.48),segment('bow',.48,.94)),
-  staff: profile(.28,.76,segment(START,.11,.36),segment('use_press',.12,.50),segment('use_press',.50,.97)),
-  veil: profile(.33,.94,segment(START,.04,.36),segment(BLOCK,.16,.50),segment(BLOCK,.50,.98)),
-  opening: profile(.24,.70,segment('use_press',.02,.23),segment('use_press',.23,.49),segment('use_press',.49,.98)),
-  bind: profile(.37,1.03,segment(START,.12,.53),segment('point',.16,pointRelease),segment(BLOCK,.38,.96)),
-  strike: profile(.26,.78,segment('fight_idle',.04,.29),segment(THROW,.16,throwRelease),segment(THROW,throwRelease,.97)),
-  fist: profile(.32,.87,segment('fight_idle',.06,.24),segment(COMBO,.01,.19),segment(COMBO,.19,.28)),
-  knot: profile(.43,1.08,segment(START,.04,.49),segment('bow',.14,.56),segment('bow',.56,.98)),
-  repair: profile(.35,1.26,start,point,returnPoint),
-  avatar: profile(.35,1.00,start,segment(BLOCK,.13,.52),segment(BLOCK,.52,.99)),
+  ember:profile(.35,.91),still:profile(.29,.78),peace:profile(.41,.99),staff:profile(.28,.76),
+  veil:profile(.33,.94),opening:profile(.24,.70),bind:profile(.37,1.03),strike:profile(.26,.78),
+  fist:profile(.32,.87),knot:profile(.43,1.08),repair:profile(.35,1.04),avatar:profile(.35,1)
 });
 const fallback={
-  [START]:['fight_idle','use_press'], [THROW]:['throw_grenade','point'],
+  [START]:['fight_idle','use_press'], [CAST]:[START,THROW,'point'], [END]:[START,'fight_idle'], [THROW]:['throw_grenade','point'],
   [BLOCK]:['fight_idle','bow'], [COMBO]:['point','use_press'],
   point:['use_press'], bow:['use_press','point'], use_press:['point'], fight_idle:['point']
 };
@@ -89,7 +75,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip}) {
     }
     const weight=smooth(t/.105)*(1-smooth((t-plan.duration+.19)/.19));
     for(const bone of new Set([...(a?.tracks.keys()??[]),...(b?.tracks.keys()??[])])){
-      if(motion.mode==='ember'&&(a?.torso.has(bone)||b?.torso.has(bone)))continue;
+      if(a?.torso.has(bone)||b?.torso.has(bone))continue;
       const from=a?.tracks.get(bone),to=b?.tracks.get(bone);
       const base=bone.quaternion.clone();applied.push([bone,base]);
       if(from)left.fromArray(from.evaluate(ta*a.duration));else left.copy(base);

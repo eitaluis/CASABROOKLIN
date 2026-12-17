@@ -1226,7 +1226,7 @@ export function* buildTrainingRoomSteps({
   shabtiWarriorForm.name = 'shabti-warrior-form';
   for (const child of [...shabtiTemplate.children]) shabtiWarriorForm.add(child);
   shabtiTemplate.add(shabtiWarriorForm);
-  const inertHiNehmTemplate = shabtiWarriorForm.clone(true);
+
   shabtiWarriorForm.visible = false;
   batchShabtiRenderParts(shabtiWarriorForm, THREE);
   const shabtiMuseumScanRoot = new THREE.Group();
@@ -1598,8 +1598,10 @@ export function* buildTrainingRoomSteps({
   function finishShabtiRepair(state) {
     const rubble=state.rubble;
     clearShabtiRubble(state);
-    if(shabtiActive){
-      if(rubble.counted)shabtiRemaining=Math.min(shabtiWarriors.length,shabtiRemaining+1);
+    if(shabtiActive||rubble.realWarrior){
+      const reopened=!shabtiActive;
+      if(reopened){shabtiActive=true;shabtiRemaining=0;}
+      if(rubble.counted||reopened)shabtiRemaining=Math.min(shabtiWarriors.length,shabtiRemaining+1);
       resetShabtiAt(state,state.rubblePosition,{animate:false,updateOrigin:false});
       return 'Shabti restaurado. O guerreiro voltou à aula!';
     }
@@ -1639,7 +1641,7 @@ export function* buildTrainingRoomSteps({
   function createShabtiDebris(state, impactDirection = null, impactSource = 'HA-DI') {
     clearShabtiRubble(state);
     state.rubblePosition.copy(state.group.position).setY(floorY);
-    const rubble=state.rubble={pieces:[],livePieces:0,counted:impactSource!=='HA-DI',repair:null};
+    const rubble=state.rubble={pieces:[],livePieces:0,counted:impactSource!=='HA-DI',realWarrior:true,repair:null};
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
     state.group.updateWorldMatrix(true,true);
     const toUpright=scene.matrixWorld.clone().multiply(new THREE.Matrix4().compose(
@@ -2450,7 +2452,16 @@ export function* buildTrainingRoomSteps({
   });
 
   return {
-    getHiNehmTemplate: () => inertHiNehmTemplate,
+    getHiNehmTargets({zone}={}) {
+      if(zone!=='training'||targetPracticeActive)return [];
+      return shabtiWarriors.filter(canSeeShabtiRubble).map(state=>({state,rubble:state.rubble,position:state.rubblePosition}));
+    },
+    applyHiNehm(target) {
+      const state=target?.state;
+      if(!shabtiWarriors.includes(state)||target.rubble!==state.rubble||!canSeeShabtiRubble(state))return {ok:false,message:'Os fragmentos já não estão disponíveis.'};
+      const message=repairShabti(state);
+      return {ok:Boolean(state.rubble?.repair),message};
+    },
     canCullExteriorBridge,
     walkablePlatforms,
     zonePortals,

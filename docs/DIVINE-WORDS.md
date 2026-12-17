@@ -35,3 +35,6 @@ As teclas **1–0** conjuram, em ordem: A’MAX, HAH-RI, HA-TEP, HEQAT, L’MUN,
 | TYET | Nó luminoso, névoa baixa e partículas marcam o alcance de proteção. |
 
 Dois pontos de luz compartilhados, uma camada principal transitória, contagens de partículas reduzidas no toque, geometrias e texturas reaproveitadas. Custos, regras de alvo, tempos, shabtis, portas, posição do jogador e movimentação não foram redesenhados. A arte usada no novo passe está identificada em [licenças](../licenses/GRIMOIRE-CINEMATIC-ASSETS.md). Não altera a lareira original, usada como referência visual.
+
+### L’MUN · véu compartilhado
+No guia de sobrevivência o comando aparece na lista de palavras de **ocultar**; em *O Trono de Fogo* Carter descreve um véu de sombras por onde se enxerga de dentro para fora. A duração de jogo (10 segundos), a fumaça lilás herdada do efeito que já existia e o Carter translúcido para quem joga são decisões de legibilidade, não afirmações sobre a cor ou duração no livro. O véu desvia atenção e mira, não torna o corpo invulnerável nem teletransporta o personagem. O leopardo mantém os alvos de treino existentes; alvos com papel oculto são inelegíveis para busca e bote.

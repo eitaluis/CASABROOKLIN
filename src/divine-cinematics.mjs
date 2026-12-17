@@ -43,7 +43,7 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
  },undefined,()=>{ /* The pressure plume fallback remains available without the optional model. */ });
 
  const halo=new T.TorusGeometry(1,.042,touch?6:9,touch?33:54);
- const fires=new Map();let current=null,protectedCircle=null;
+ const fires=new Map(),veils=new Map();let current=null,protectedCircle=null;
  function particle(parent,type,color,glow=true){
   const mat=new T.SpriteMaterial({map:textures[type],color,transparent:true,opacity:0,depthWrite:false,toneMapped:false,
     blending:glow?T.AdditiveBlending:T.NormalBlending});
@@ -67,6 +67,22 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
    {pos:new T.Vector3(.035*size,.50*size,0),scale:new T.Vector3(.12*size,1,.08*size),rot:Q},
   ]);
   v.position.copy(origin);v.renderOrder=60;parent.add(v);return v;
+ }
+ function veilAt(key,p,zone){
+  const prev=veils.get(key);if(prev)drop(prev.group);
+  const group=new T.Group();group.name='L’MUN · fumaça roxa';root.add(group);
+  const wisps=Array.from({length:touch?5:8},(_,i)=>particle(group,i%2?'mist':'smoke',i%2?0x9978d0:0x62448f,false));
+  veils.set(key,{group,wisps,p:p.clone(),zone,t:0});
+ }
+ function updateVeils(dt,zone){
+  for(const [key,v] of veils){
+   v.t+=dt;const u=v.t/1.25;
+   if(u>=1||zone!==v.zone){drop(v.group);veils.delete(key);continue;}
+   const flash=tick(u,0,.16)*(1-tick(u,.20,1));
+   v.wisps.forEach((s,i)=>{const a=i*2.39+u*.8,r=.13+u*(.32+seed(i)*.46);
+    put(s,add(v.p,Math.cos(a)*r,.60+i/v.wisps.length*.65+u*.52,Math.sin(a)*r),.63+u*1.03,1.02+u*.92,flash*(i%2?.62:.82),a);
+   });
+  }
  }
  function fireRecord(key,p){
   let f=fires.get(key);if(f)return f;
@@ -273,6 +289,7 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
  ctx.beginPath();ctx.moveTo(0,12);ctx.bezierCurveTo(-41,-20,-34,-61,0,-67);ctx.bezierCurveTo(34,-61,41,-20,0,12);ctx.bezierCurveTo(-58,27,-69,67,-78,53);ctx.moveTo(0,12);ctx.bezierCurveTo(58,27,69,67,78,53);ctx.moveTo(-12,22);ctx.bezierCurveTo(-31,89,31,89,12,22);ctx.stroke();
  textures.tyet=new T.CanvasTexture(cn);
  function update(dt,zone){
+  updateVeils(dt,zone);
   if(current||protectedCircle){root.updateMatrixWorld(true);camera?.updateMatrixWorld(true);}
   emberLight.intensity=0;
   if(current&&(current.zone!==zone||!run(current,dt))){pulseLight.intensity=0;if(current.fire){current.fire.geometry.dispose();current.fire.material.dispose();}drop(current.group);current=null;}
@@ -284,5 +301,5 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
     }
   }
  }
- return {start,update,fire,clearFire,wardAt,clearWard,status:()=>({mode:current?.spec.mode??null,elapsed:current?.t??null,loaded,projectileAtlasReady,projectileFrame:current?.projectile?.visible?current.projectileFrame:null,projectileVisible:Boolean(current?.projectile?.visible),realFist:!!closedFist,ward:!!protectedCircle,fireRenderer:camera?'volumetric-hearth':'textured-fallback',layers:current?current.group.children.filter(n=>n.visible).length:0})};
+ return {start,update,fire,clearFire,wardAt,clearWard,veilAt,status:()=>({mode:current?.spec.mode??(veils.size?'veil':null),veils:veils.size,elapsed:current?.t??null,loaded,projectileAtlasReady,projectileFrame:current?.projectile?.visible?current.projectileFrame:null,projectileVisible:Boolean(current?.projectile?.visible),realFist:!!closedFist,ward:!!protectedCircle,fireRenderer:camera?'volumetric-hearth':'textured-fallback',layers:current?current.group.children.filter(n=>n.visible).length:0})};
 }

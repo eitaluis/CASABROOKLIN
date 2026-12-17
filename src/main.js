@@ -1,9 +1,10 @@
 import {drawHouseRouteMap} from './house-route-map.mjs?v=house-wayfinding-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
-import {mountKhufuMarker} from './khufu-marker.mjs?v=khufu-moves-20261217a';
+import {createVeilStealth,setVeilGhost} from './veil-stealth.mjs?v=brooklyn-duel-veil-20261217';
+import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=staff-grip-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-original-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -16,7 +17,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-body-flight-20261217x';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=resident-cast-20261217a';
+import { createHousePopulation } from './house-population.js?v=brooklyn-duel-veil-20261217';
 import { buildWorld } from './world.js?v=central-skylight-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=khufu-field-audio-20261217';
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
@@ -30,18 +31,18 @@ import { buildLibrarySteps } from './library.js?v=progressive-warm-library-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=joinery-01';
 import { buildGrandSalonSteps } from './grand-salon.js?v=central-skylight-01';
-import { buildTrainingRoomSteps } from './training-room.js?v=carter-training-20261217x';
+import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-duel-veil-20261217';
 import { createPlayerVitals } from './player-vitals.js?v=vitals-recovery-20261211a';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=staff-grip-20261217';
-import { createStaffLeopard } from './staff-leopard.js?v=staff-grip-20261217';
+import { createInventory } from './inventory.js?v=amax-original-20261217';
+import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-20261217';
 import { createFreakCompanion } from './freak-bot.js?v=freak-manhattan-20261211c';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-manhattan-20261211c';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=nyc-oti-flyover-1';
 import { createMagicSystem } from './magic-system.js?v=combat-sfx-01';
 import { createSpellProps } from './spell-props.js?v=amax-upright-free-flight-20261217';
 import { createProtectionSystem } from './protection-system.js?v=ward-field-20261217a';
-import { createCharacter } from './character.js?v=brooke-donor-clothes-combat-20261217y';
+import { createCharacter } from './character.js?v=amax-original-20261217';
 import { createThirdPersonController } from './third-person.js?v=staff-grip-20261217';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -712,6 +713,7 @@ function handlePlayerHit(hit) {
   const damage = Math.round((playerVitals.maxHealth / (hit.maxHealth || 5)) * (hit.damage || 1));
   const wasInjured = playerVitals.injured;
   playerVitals.takeDamage(damage);
+  if(damage>0)stealth.reveal('carter');
   if(hit.attackSound)combatSound(hit.attackSound,hit.playerPosition);
   syncCarterInjury();
   const toAttacker = hit.attacker && hit.playerPosition
@@ -885,6 +887,20 @@ const character = await createCharacter({
   }
 });
 character.model.position.set(...zones.dock.pos);
+const carterVeilGhost=setVeilGhost(character.model);
+const stealth=createVeilStealth({
+ smoke(actor){
+  if(actor==='carter'){
+   const p=controller.getPosition();divineWords?.veilEffect(actor,p,controller.zone);khufuPreview?.noticeVeil(p);
+  }else{
+   const p=waltPilot?.actorPosition?.();
+   if(p){divineWords?.veilEffect(actor,p,controller.zone);khufuPreview?.noticeVeil(p);}
+  }
+ },
+ onChange(actor,hidden){
+  if(actor==='carter')document.documentElement.toggleAttribute('data-carter-veiled',hidden);
+ }
+});
 syncCarterInjury();
 if (character.human) character.human.reset();
 
@@ -1073,10 +1089,10 @@ const inventory = createInventory({
   staffSpellContext: () => {
     const practice = trainingRoom.getStatus();
     if (controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) return null;
-    return controller.zone;
+    return waltPilot?.active()?'walt-duel':controller.zone;
   },
   canUse: weapon => {
-    if(waltPilot?.active()||protectionSystem.isActive||character.isProtectionPoseActive||character.amaxMotionStatus||controller.isAirborne)return false;
+    if((waltPilot?.active()&&(weapon!=='staff'||!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded'))||protectionSystem.isActive||character.isProtectionPoseActive||character.amaxMotionStatus||controller.isAirborne)return false;
     if (freakRiverPilot?.isRiding()||falconSpell?.active) return false;
     if (weapon !== 'staff') return true;
     return Boolean(zones[controller.zone]);
@@ -1100,6 +1116,10 @@ const inventory = createInventory({
       return;
     }
     if (weapon === 'staff') {
+      const inDuel=Boolean(waltPilot?.active());
+      if(inDuel&&(!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded')){
+        toast('O cajado precisa estar pronto e Carter precisa de energia para invocar.');return;
+      }
       const staffObject = inventory.releaseStaff();
       if (!staffObject) return;
       const launched = staffLeopard?.summon({
@@ -1108,8 +1128,9 @@ const inventory = createInventory({
         forward: readBodyCaster().forward,
         zone: controller.zone,
         floor: controller.isAirborne ? zones[controller.zone].base : controller.getPosition().y,
-        bounds: zones[controller.zone].bounds
+        bounds: zones[controller.zone].bounds,duel:inDuel
       });
+      if(launched&&inDuel)waltPilot.payLeopard();
       if (!launched) {
         inventory.reclaimStaff();
         toast('Não foi possível lançar o cajado agora.');
@@ -1123,7 +1144,7 @@ const inventory = createInventory({
 
 divineWords=createDivineWords({
   THREE,scene,camera,touch:isTouchDevice,readCaster:readBodyCaster,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
-  inventory,blocked:()=>Boolean(waltPilot?.active()||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
+  inventory,stealth,blocked:id=>Boolean((waltPilot?.active()&&id!=='l-mun')||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
       controller.isAirborne||character.isHorusAvatarActive||magicSystem.isCasting||playerVitals.health<=0),
   fireRoot:()=>roomRoots[controller.zone]??scene,fireProps:spellProps.fireTargets,
   actorFireTargets:zone=>interactables.filter(n=>n.kind==='house-resident'&&n.zone===zone&&n.isAvailable?.()).map(n=>({
@@ -1135,7 +1156,7 @@ divineWords=createDivineWords({
   staffMuzzle:mode=>inventory.getStaffMuzzle(mode),
   onSpellAudio:combatSound,
   onAmaxAudio:(phase,position)=>houseAudio.play('amax-'+phase,position,{conjure:.48,release:.82,impact:.94}[phase]??.75),
-  beginSpellMotion:mode=>character.startGrimoireMotion(mode),stopSpellMotion:()=>character.stopAmaxMotion(),
+  beginSpellMotion:mode=>character.startGrimoireMotion(mode),readSpellMotion:()=>character.amaxMotionStatus,stopSpellMotion:()=>character.stopAmaxMotion(),
   amaxBlocked:()=>Boolean(character.isProtectionPoseActive||character.activeActionId),
   canSpend:playerVitals.canSpendEnergy,spend:playerVitals.spendEnergy,toast,
   onDamage:(damage,attacker)=>{
@@ -1200,8 +1221,11 @@ staffLeopard = createStaffLeopard({
     const index = interactables.indexOf(item);
     if (index >= 0) interactables.splice(index, 1);
   },
-  getTargets: ({ position, zone }) => trainingRoom.getLeopardTargets({ position, zone }),
-  attackTarget: (target, direction) => trainingRoom.hitLeopardTarget(target, direction),
+  getTargets: ({ position, zone, duelSummon }) => duelSummon?[waltPilot?.leopardTarget()].filter(Boolean):
+    waltPilot?.active()?[]:trainingRoom.getLeopardTargets({ position, zone }),
+  onDuelMotion:(a,b,options)=>waltPilot?.leopardStep(a,b,options)??null,
+  attackTarget: (target, direction, origin) => target.waltDuel?waltPilot?.leopardStrike(origin):trainingRoom.hitLeopardTarget(target, direction),
+  targetVisible:target=>!stealth.isHidden(target.actorId??target.state?.actorId??(target.waltDuel?'walt':undefined)),
   onPickup: () => inventory.reclaimStaff(),
   onMessage: message => toast(message)
 });
@@ -1392,9 +1416,9 @@ let waltLoading=false;
 function ensureWalt(zone){
   if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=walt-kinemiq-walk-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=brooklyn-duel-veil-20261217').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,playerVitals,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
@@ -1464,6 +1488,7 @@ function interactWithNearby() {
     return;
   }
 
+  if(nearest.kind==='house-resident')stealth.reveal('carter');
   // The same Ara rig plays a short contextual gesture while looking at Thoth.
   character.lookAt?.(nearest.position, { amount: 0.82, smoothing: 0.42 });
   lookingAtInspectedObject = true;
@@ -1630,7 +1655,7 @@ const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
   THREE,scene,diagnostic:khufuDiagnostic,readRoom:()=>controller.zone,
   loadModel:khufuMode!=='1'?(...args)=>import('./khufu-visual.mjs?v=khufu-moves-20261217a').then(m=>m.loadKhufuVisual(...args)):undefined,
   onSound:(id,position,strength)=>houseAudio.play(id,position,strength),
-  readPlayer:()=>controller.getPosition(),readCurves:()=>walkableCurves,readSolids:()=>colliders,
+  readPlayer:()=>controller.getPosition(),playerHidden:()=>stealth.isHidden('carter'),readCurves:()=>walkableCurves,readSolids:()=>colliders,
   courtFree:()=>!waltPilot?.usingCourt()&&!trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive,
   available:station=>station==='terrace'?!!grandSalon?.terraceGlazing?.status().passable
    : station==='hall'||((station==='training'||khufuDiagnostic)&&finalizedRooms.has(station)),
@@ -1659,7 +1684,7 @@ function animate() {
     if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
     for(const button of [falconAirBoost,falconClimbButton,falconDiveButton])if(button)button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
-  controller.setCastBraced(inventory.isStaffBraced);
+  controller.setCastBraced(inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){
@@ -1743,11 +1768,13 @@ function animate() {
   updateVitalsHud(dt);
   const trainingStatus = trainingRoom.getStatus();
   ensureWalt(controller.zone);
+  stealth.update(dt);
   waltPilot?.update(dt,movementState?.speed);
+  carterVeilGhost.update(stealth.isHidden('carter'));
   updateDuelCircleHud();
   khufuPreview?.update(dt);
   housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()
-    ? {...trainingStatus,challengeActive:true} : trainingStatus);
+    ? {...trainingStatus,challengeActive:true} : trainingStatus,stealth.isHidden('carter'));
   let nearbyTrainingItem=null, nearbyTrainingDistance=Infinity;
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();

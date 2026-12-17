@@ -1,14 +1,14 @@
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=staff-grip-clearance-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-original-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=amax-upright-free-flight-20261217";
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-duel-veil-20261217";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
   ['hah-ri','HAH-RI','Silenciar',13,8,'still',0xb9dbfd,'Imobiliza um shabti por pouco tempo.'],
   ['ha-tep','HA-TEP','Pacificar',12,7,'peace',0xffd9a0,'Desarma a intenção de atacar, sem prender as pernas.'],
   ['hi-nehm','HI-NEHM','Recompor',HI_NEHM.cost,HI_NEHM.range,'repair',0xffd48c,'Reúne os fragmentos de um shabti destruído na aula.'],
-  ['l-mun','L’MUN','Ocultar',14,0,'veil',0xa68be4,'Quebra a perseguição por instantes; atacar desfaz o véu.'],
+  ['l-mun','L’MUN','Ocultar',14,0,'veil',0xa68be4,'Oculta Carter por até 10 segundos; atacar desfaz o véu.'],
   ['w-peh','W’PEH','Abrir',8,7,'opening',0x8ae8df,'Abre fechaduras encantadas e as portas de vidro do terraço.'],
   ['tas','TAS','Atar',16,9,'bind',0xffcb69,'Laços prendem os pés de um shabti; ainda pode golpear ao alcance.'],
   ['ha-wi','HA-WI','Golpear',19,10,'strike',0x83caff,'Um golpe à distância abre a guarda e causa dano.'],
@@ -20,7 +20,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,stealth}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const firePick=makeFireSurfacePicker(THREE,fireRoot);
@@ -31,7 +31,10 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   const geo=new THREE.TorusGeometry(.55,.023,6,38);
   const gold=new THREE.MeshStandardMaterial({color:0x90684c,roughness:.88});
   const paper=new THREE.MeshStandardMaterial({color:0xceaa74,roughness:.9});
-  let veil=0, hold=0, ward=null, lastCast=null;
+  let veil=0;
+  const veiled=()=>stealth?stealth.isHidden('carter'):veil>0;
+  const breakVeil=()=>stealth?stealth.reveal('carter'):(veil=0);
+  let hold=0, ward=null, lastCast=null;
   const emissive=(color,opacity=.92)=>new THREE.MeshBasicMaterial({color,transparent:true,opacity,depthWrite:false});
   function point(p,x,y,z){return p.clone().add(new THREE.Vector3(x,y,z));}
   function installZone(zone,root,positions){
@@ -105,7 +108,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       return rubble?{...rubble,kind:'repair'}:null;
     }
     if(spec.mode==='staff')return inventory.canWordSummon()?{kind:'self',position:c.position}:null;
-    if(spec.mode==='veil')return veil<=0?{kind:'self',position:c.position}:null;
+    if(spec.mode==='veil')return !veiled()?{kind:'self',position:c.position}:null;
     if(spec.mode==='knot')return !ward?{kind:'self',position:c.position}:null;
     if(spec.mode==='opening'){
       if(z&&!z.opened&&aimed(THREE,c,z.cache,spec.range)&&clear(c,z.cache))return {kind:'cache',z,position:z.cache};
@@ -137,9 +140,10 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       :point(target.position,0,['ember','opening'].includes(spec.mode)?.36:.78,0);
     cinematics.start(spec,{origin,end,forward:source.staff?source.direction:c.forward.clone(),base,zone:c.zone,targetKind:target.kind});
   }
-  function fireOrigin(c){return handOrigin?.('Right') ?? point(c.position,0,1.32,0).addScaledVector(c.forward,.54);}
+  function fireOrigin(c,side='Right'){return handOrigin?.(side) ?? point(c.position,0,1.32,0).addScaledVector(c.forward,.54);}
   function spellSource(spec,c){
     // No equipment source silently replaces the original bare right palm.
+    if(spec?.mode==='ember')return {origin:fireOrigin(c,AMAX_DONOR.side),direction:c.forward.clone().setY(0).normalize()};
     return staffMuzzle?.(spec?.mode)??{origin:fireOrigin(c),direction:c.forward.clone().setY(0).normalize()};
   }
   function shootFire(spec,c){
@@ -218,15 +222,16 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const spec=DIVINE_WORDS.find(s=>s.id===id),c=readCaster();
     const fail=message=>({ok:false,message});
     if(!spec)return fail('Feitiço não encontrado.');
-    if(blocked()||amaxBlocked())return fail('O Grimório não está disponível nesse movimento.');
+    if(blocked(id)||amaxBlocked())return fail('O Grimório não está disponível nesse movimento.');
     if(hold>0||pendingCast||clock.has(id))return fail('Aguarde um instante para conjurar novamente.');
     const target=resolve(spec,c);
     if(!target)return fail(spec.mode==='repair'?'Mire nos fragmentos de um shabti da aula, de perto e sem obstáculos.':spec.range?'Aponte para um alvo válido, livre e dentro do alcance.':'O efeito já está ativo.');
     if(!canSpend(spec.cost))return fail(`Energia insuficiente. ${spec.name} custa ${spec.cost}.`);
     const plan=CARTER_SPELL_MOTIONS[spec.mode];
-    beginSpellMotion?.(spec.mode);
+    const started=beginSpellMotion?.(spec.mode);
+    if(spec.mode==='ember'&&!started)return fail('A’MAX ainda está preparando a animação.');
     pendingCast={spec,target,zone:c.zone,left:plan.release};
-    if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c));
+    if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c,AMAX_DONOR.side));
     else onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
   }
@@ -241,7 +246,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     }
     if(spec.mode==='repair'){
       const result=training.applyHiNehm?.(target);
-      if(result?.ok){hold=.42;clock.set(spec.id,HI_NEHM.cooldown);lastCast=spec.id;veil=0;onSpellAudio?.('release',target.position);}
+      if(result?.ok){hold=.42;clock.set(spec.id,HI_NEHM.cooldown);lastCast=spec.id;onSpellAudio?.('release',target.position);}
       toast(result?.message??'Não foi possível remontar esses fragmentos.');return;
     }
     const muzzle=spellSource(spec,c);
@@ -253,14 +258,14 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     }
     if(!spend(spec.cost)){stopSpellMotion?.();toast('Energia insuficiente para concluir.');return;}
     hold=spec.mode==='ember'?.25:.42;clock.set(spec.id,spec.mode==='knot'?7:1.35);lastCast=spec.id;
-    if(spec.mode!=='veil')veil=0;
+    if(['ember','strike','fist','bind','peace','still'].includes(spec.mode))breakVeil();
     if(spec.mode==='ember'){shootFire(spec,c);return;}
     onSpellAudio?.('release',spellSource(spec,c).origin);
-    magicEffect(spec,c,target);
+    if(spec.mode!=='veil'||!stealth)magicEffect(spec,c,target);
     let message;
     if(target.kind==='cache'){Object.assign(target.z,{opened:true});message='O fecho cedeu. Um pergaminho está à vista.';}
     else if(target.kind==='door')message=target.door.onInteract(c.position);
-    else if(spec.mode==='veil'){veil=4;message='Os shabtis perdem Carter de vista por alguns segundos.';}
+    else if(spec.mode==='veil'){if(stealth)stealth.hide('carter');else veil=10;message='Carter fica oculto por até 10 segundos.';}
     else if(spec.mode==='knot'){
       cinematics.wardAt(c.position,c.zone);
       ward={until:5,zone:c.zone,position:c.position.clone()};message='O Nó de Ísis protege o círculo por cinco segundos.';
@@ -269,7 +274,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function duelFire(phase,p){
     const spec=DIVINE_WORDS[0],c=readCaster();
-    if(phase==='conjure'){onAmaxAudio?.('conjure',p.origin?.()??c.position);return;}
+    if(phase==='conjure'){onAmaxAudio?.('conjure',p.origin?.()??fireOrigin(c,AMAX_DONOR.side));return;}
     if(phase==='launch'){
       const origin=p.origin?.()??spellSource(spec,c).origin,end=p.chest();
       onAmaxAudio?.('release',origin);
@@ -294,8 +299,12 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     fire.update(dt);
     if(pendingCast){
       const cast=pendingCast;
-      if(c.zone!==cast.zone||blocked()||amaxBlocked()){cancelAmax();toast('Conjuração interrompida.');}
-      else if((cast.left-=dt)<=1e-7){pendingCast=null;release(cast,c);}
+      if(c.zone!==cast.zone||blocked(cast.spec.id)||amaxBlocked()){cancelAmax();toast('Conjuração interrompida.');}
+      else if(cast.spec.mode==='ember'&&readSpellMotion){
+        const motion=readSpellMotion();
+        if(!motion?.exact){cancelAmax();toast('Conjuração interrompida.');}
+        else if(motion.elapsed>=motion.release){pendingCast=null;release(cast,c);}
+      }else if((cast.left-=dt)<=1e-7){pendingCast=null;release(cast,c);}
     }
     if(ward){
       ward.until-=dt;
@@ -313,7 +322,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       if(!s.awake)continue;
       const p=s.model.position;
       const to=c.position.clone().sub(p).setY(0),d=to.length(),height=Math.abs(c.position.y-p.y);
-      const armed=d<11&&height<1.7&&veil<=0&&!insideWard(c,p)&&clear(c,p);
+      const armed=d<11&&height<1.7&&!veiled()&&!insideWard(c,p)&&clear(c,p);
       const steps=armed&&d>1.45&&s.hush===0&&s.bind===0&&s.hit===0 && d>1e-4;
       if(steps){
         const next=p.clone().addScaledVector(to.normalize(),Math.min(dt*1.25,d-1.42));
@@ -331,7 +340,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       s.model.rotation.z=s.hit>0?Math.sin((.5-s.hit)*6)*.23:0;
     }
   }
-  return {installZone,cast,update,cancelAmax,duelFire,breakVeil:()=>{veil=0;},veiled:()=>veil>0,
+  return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
     sanctuary:p=>insideWard(readCaster(),p),
-    status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
+    status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
 }

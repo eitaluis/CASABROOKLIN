@@ -683,7 +683,7 @@ export function createInventory({
     if(transition||wardPresentation||staffWorldDropped)return;
     if(activeItem==='staff'){
       const casting=character.amaxMotionStatus;
-      if(casting&&usesStaff(casting.mode)){
+      if(casting?.staff&&usesStaff(casting.mode)){
         const t=casting.elapsed,r=casting.release;
         const weight=THREE.MathUtils.smoothstep(t,r*.23,r*.72)*(1-THREE.MathUtils.smoothstep(t,r+.16,r+.37));
         alignItem(approvedStaffItem,STAFF_PITCH,false,weight);
@@ -879,7 +879,7 @@ export function createInventory({
 
   return {
     toggle, equip, unequip, use,
-    get isStaffBraced(){const pose=character.amaxMotionStatus;return Boolean(pose&&usesStaff(pose.mode)&&pose.elapsed<pose.release+.18);},
+    get isStaffBraced(){const pose=character.amaxMotionStatus;return Boolean(pose?.staff&&usesStaff(pose.mode)&&pose.elapsed<pose.release+.18);},
     usesStaffChannel:usesStaff,
     getStaffMuzzle(mode){
       if(!usesStaff(mode)||!character.amaxMotionStatus)return null;

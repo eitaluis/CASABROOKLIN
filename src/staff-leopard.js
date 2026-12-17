@@ -15,7 +15,9 @@ export function createStaffLeopard({
   addInteractable = () => {},
   removeInteractable = () => {},
   getTargets = () => [],
+  targetVisible = () => true,
   attackTarget = () => null,
+  onDuelMotion = () => null,
   onPickup = () => false,
   onMessage = () => {}
 }) {
@@ -40,7 +42,7 @@ export function createStaffLeopard({
   let attackCooldown = 0;
   let floorY = 0;
   let lastDirection = new THREE.Vector3(0, 0, 1);
-  let summonZone = null;
+  let summonZone = null, duelSummon=false;
   let summonBounds = null;
   let loadAttemptIndex = 0;
   let disposed = false;
@@ -305,10 +307,11 @@ export function createStaffLeopard({
   }
 
   function nearestTarget(position, zone) {
-    const candidates = getTargets({ position: position.clone(), zone }) || [];
+    const candidates = getTargets({ position: position.clone(), zone, duelSummon }) || [];
     let nearest = null;
     let best = zone === 'training' ? 45 : 24;
     for (const candidate of candidates) {
+      if(!targetVisible(candidate))continue;
       const point = candidate.position || candidate.state?.group?.position;
       if (!point) continue;
       const distance = Math.hypot(point.x - position.x, point.z - position.z);
@@ -380,7 +383,7 @@ export function createStaffLeopard({
     });
   }
 
-  function summon({ staff: staffObject, position, forward, zone, floor, bounds }) {
+  function summon({ staff: staffObject, position, forward, zone, floor, bounds, duel=false }) {
     if (state !== 'idle' || !staffObject || !zone) return false;
     if (loadState === 'error') {
       loadAttemptIndex = 0;
@@ -390,7 +393,7 @@ export function createStaffLeopard({
     staff = staffObject;
     staffReveal.value = 1;
     reveal.value = 1;
-    summonZone = zone;
+    summonZone = zone;duelSummon=duel;
     floorY = Number.isFinite(floor) ? floor : position.y;
     summonBounds = bounds || null;
     setDirection(forward);
@@ -446,6 +449,7 @@ export function createStaffLeopard({
 
   function update(dt, playerPosition, forward, zone) {
     if (disposed || state === 'idle') return;
+    if(target&&!targetVisible(target)&&(state==='hunting'||state==='pouncing'))beginSniffing();
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
     // Hold the skeletal pose while the leopard dissolves back into the staff.
@@ -464,7 +468,7 @@ export function createStaffLeopard({
       for (let i = 1; i <= steps; i++) {
         const point = previous.clone().lerp(flight.position, i / steps);
         point.y = floorY;
-        if (isBlocked(point)) { blocked = true; break; }
+        if (isBlocked(point)||(duelSummon&&onDuelMotion(previous,point,{probe:true}))) { blocked = true; break; }
         flight.lastSafe.copy(point);
       }
       if (blocked) {
@@ -524,6 +528,9 @@ export function createStaffLeopard({
       return;
     }
 
+    if(duelSummon&&leopard&&['hunting','pouncing','sniffing','lying'].includes(state)&&onDuelMotion(leopard.position,leopard.position,{probe:true})==='return'){
+      leopardCastsShadow(false);state='transforming-back';stateTime=0;
+    }
     if (state === 'hunting' || state === 'sniffing' || state === 'lying') {
       const nextTarget = nearestTarget(leopard?.position || playerPosition, summonZone || zone);
       if (nextTarget) {
@@ -535,6 +542,9 @@ export function createStaffLeopard({
     }
 
     if (state === 'hunting' && leopard && target) {
+      if(duelSummon&&onDuelMotion(leopard.position,leopard.position)==='return'){
+        leopardCastsShadow(false);state='transforming-back';stateTime=0;return;
+      }
       const destination = target.position.clone();
       destination.y = floorY;
       const toTarget = destination.sub(leopard.position);
@@ -549,13 +559,15 @@ export function createStaffLeopard({
         const step = Math.min(distance - 1.15, 4.2 * dt);
         if (step > 0) {
           const candidate = leopard.position.clone().addScaledVector(direction, step);
-          if (!isBlocked(candidate)) {
+          const court=duelSummon?onDuelMotion(leopard.position,candidate):null;
+          if(court==='return'){leopardCastsShadow(false);state='transforming-back';stateTime=0;return;}
+          if (!isBlocked(candidate)&&court!=='wall') {
             leopard.position.copy(candidate);
           } else {
             const side = new THREE.Vector3(-direction.z, 0, direction.x);
             const alternatives = [side, side.clone().negate()]
               .map(offset => leopard.position.clone().addScaledVector(direction, step * 0.35).addScaledVector(offset, step * 0.94))
-              .filter(point => !isBlocked(point))
+              .filter(point => !isBlocked(point)&&(!duelSummon||onDuelMotion(leopard.position,point,{probe:true})==null))
               .sort((a, b) => a.distanceToSquared(target.position) - b.distanceToSquared(target.position));
             if (alternatives.length) leopard.position.copy(alternatives[0]);
           }
@@ -573,14 +585,16 @@ export function createStaffLeopard({
       const lunge = Math.sin(phase * Math.PI);
       const lungePosition = leopard.position.clone().addScaledVector(lastDirection, dt * (phase < 0.55 ? 2.8 : -1.4));
       lungePosition.y = floorY;
-      if (!isBlocked(lungePosition)) leopard.position.copy(lungePosition);
+      const court=duelSummon?onDuelMotion(leopard.position,lungePosition):null;
+      if(court==='return'){leopardCastsShadow(false);state='transforming-back';stateTime=0;return;}
+      if (!isBlocked(lungePosition)&&court!=='wall') leopard.position.copy(lungePosition);
       leopard.position.y = floorY + lunge * 0.28;
       if (!attackResolved && attackTime >= 0.22) {
         attackResolved = true;
         const livePosition = target.state?.group?.position || target.position;
         const inReach = Math.hypot(livePosition.x - leopard.position.x, livePosition.z - leopard.position.z) <= 1.85;
         if (inReach) {
-          const message = attackTarget(target.state || target, lastDirection.clone());
+          const message = attackTarget(target.state || target, lastDirection.clone(),leopard.position.clone());
           if (message) onMessage(message);
         }
         attackCooldown = 0.9;

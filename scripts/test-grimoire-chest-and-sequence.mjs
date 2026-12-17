@@ -19,7 +19,7 @@ assert.equal(shot(()=>true,[actor('outside',0,1.0,11.3)]),null);
 const pack=JSON.parse(readFileSync(new URL('../assets/animations/carter-incantations.ara-pack.json',import.meta.url)));
 assert.equal(pack.license,'CC0-1.0');
 assert.deepEqual(pack.animations.map(a=>[a.id,a.motion.bones.length,a.motion.loop]),[['spell_cast',50,false],['spell_end',50,false]]);
-const ids=['ember','still','peace','repair','veil','opening','bind','strike','fist','knot'];
+const ids=['still','peace','repair','veil','opening','bind','strike','fist','knot'];
 const jointNames=['Spine','Spine1','Spine2','RightArm','RightForeArm','LeftHand','Hips','RightLeg'];
 const bones=Object.fromEntries(jointNames.map(n=>[n,new T.Bone()]));
 const clip=(id)=>{
@@ -37,4 +37,4 @@ for(const id of ids){
  }
  pose.stop();
 }
-console.log('10 upright sequences, exact free KinemIQ clip identifiers, nearest clear chest + wall/void checks passed.');
+console.log('9 existing upright sequences, exact free KinemIQ clip identifiers, nearest clear chest + wall/void checks passed.');

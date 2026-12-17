@@ -40,11 +40,11 @@ function validSpell(s) {
 }
 export function createCircleDuel({
   arenaAvailable, npcEligible, ringLayoutClear, lineOfSight, sweepPush,
-  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,npcSummonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true
+  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true
 } = {}) {
   const kit=Object.freeze(Object.fromEntries(Object.values(spells).filter(validSpell).map(s=>[s.id,Object.freeze({...s})])));
   let phase='idle', t=0, deadline=Infinity, npcId=null, rings=null, actors=null, poses=null, result=null, nextNpcThink=0;
-  let reaction=null,seenDanger=null,attacksSeen=0,nextAttack=0,turn=0;
+  let reaction=null,seenDanger=null,attacksSeen=0,nextAttack=0,turn=0,veilReady=0;
   const events=[];
   function emit(type,data={}){events.push({type,...data});}
   function open(ctx){
@@ -52,7 +52,7 @@ export function createCircleDuel({
       && arenaAvailable?.(ctx)===true;
   }
   function clearSession() {
-    phase='idle';deadline=Infinity;npcId=rings=actors=poses=result=null;nextNpcThink=0;reaction=seenDanger=null;attacksSeen=turn=nextAttack=0;
+    phase='idle';deadline=Infinity;npcId=rings=actors=poses=result=null;nextNpcThink=0;reaction=seenDanger=null;attacksSeen=turn=nextAttack=veilReady=0;
   }
   function finish(reason,winner=null){
     if(phase==='idle'||phase==='resolved')return;
@@ -96,6 +96,7 @@ export function createCircleDuel({
   }
   function aimOK(caster,s,sample=poses) {
     const from=sample?.[caster],to=sample?.[other(caster)];
+    if(hidden(other(caster)))return false;
     if(!poseValid(from)||!poseValid(to)||!from.forward||!present(caster,from.position)||!present(other(caster),to.position))return false;
     const a=from.position,b=to.position,d=distance(a,b),m=Math.hypot(from.forward.x,from.forward.z);
     const facing=m>1e-5&&d>1e-5?((b.x-a.x)*from.forward.x+(b.z-a.z)*from.forward.z)/(d*m):-1;
@@ -104,6 +105,8 @@ export function createCircleDuel({
   function canCast(id,spell){
     const actor=actors?.[id],s=kit[spell];
     if(phase!=='active'||!IDS.includes(id)||!actor||!s||actor.energy+1e-8<s.cost||t+1e-8<actor.busyUntil)return false;
+    if(s.kind==='summon'&&spell==='walt-veil')return id==='npc'&&t>=veilReady&&!hidden('npc');
+    if(s.kind==='summon'&&spell==='carter-leopard')return id==='carter';
     if(s.kind==='summon')return id==='npc'&&!actor.summonUsed&&npcSummonReady()&&aimOK(id,s);
     return s.kind==='ward'?present(id,poses[id].position)&&t+1e-8>=actor.wardReady:aimOK(id,s);
   }
@@ -112,7 +115,7 @@ export function createCircleDuel({
     const actor=actors[id],s=kit[spell];
     actor.energy=Math.max(0,actor.energy-s.cost);actor.regenAfter=t+E_DELAY;
     if(s.kind==='summon'){
-      actor.summonUsed=true;actor.busyUntil=t+s.recover;
+      if(spell==='walt-jaguar')actor.summonUsed=true;actor.busyUntil=t+s.recover;
     }else if(s.kind==='ward'){
       actor.wardUntil=t+s.duration;actor.wardReady=t+s.duration+s.cooldown;
     }else{
@@ -120,10 +123,22 @@ export function createCircleDuel({
     }
     emit('cast',{actor:id,spell,impactAfter:s.impact??null,duration:s.duration??null});return true;
   }
+  function tryVeil(){
+    const npc=actors.npc;
+    if(!kit['walt-veil']||npc.circleHits>0||npc.energy<22||npc.busyUntil>t||veilReady>t||hidden('npc')||hidden('carter'))return false;
+    const gap=distance(poses.npc.position,poses.carter.position);
+    if(gap<2.2||gap>9.8)return false;
+    if(!cast('npc','walt-veil'))return false;
+    veilReady=t+28;nextAttack=t+2.45;return true;
+  }
   function chooseTacticalNPC(){
     const cfg=WALT_TACTICS, danger=actors.carter.action;
     if(reaction){
-      if(danger!==reaction.danger||danger.at<=t){reaction=null;}
+      if(reaction.animal){
+        if(t<reaction.at)return;
+        if(distance(reaction.origin,poses.npc.position)<=2.9&&cast('npc',npcWard))nextAttack=Math.max(nextAttack,t+.55);
+        reaction=null;
+      }else if(!danger||danger!==reaction.danger||danger.at<=t){reaction=null;}
       else if(t+1e-8>=reaction.at){
         if(aimOK('carter',kit[danger.id])&&cast('npc',npcWard))nextAttack=Math.max(nextAttack,t+cfg.firstCounterGap);
         reaction=null;
@@ -143,7 +158,13 @@ export function createCircleDuel({
     }
     // No instant counters through a readable windup. Allow the already cast
     // strike to land/miss, then wait for Walt's own recovery or ward opening.
-    if(danger||t<nextAttack||actors.npc.wardUntil>t+cfg.minWardTime)return;
+    if(danger||t<nextAttack||actors.npc.wardUntil>t+cfg.minWardTime||hidden('carter'))return;
+    if(kit['walt-veil']&&actors.npc.circleHits===0&&t>=veilReady&&!hidden('npc')){
+      if(tryVeil())return;
+      // At low energy, one defensive pause buys L’MUN instead of endless low-cost fire.
+      const veilGap=distance(poses.npc.position,poses.carter.position);
+      if(veilGap>=2.2&&veilGap<=9.8&&actors.npc.energy<22)return;
+    }
     if(turn===2&&cast('npc','walt-jaguar')){turn=0;nextAttack=t+4.8;return;}
     const cycle=cfg.rotations;
     for(let i=0;i<cycle.length;i++){
@@ -166,13 +187,41 @@ export function createCircleDuel({
     if(actors.carter.wardUntil>t+(kit[npcSpell]?.impact??0)) return;
     if(cast('npc',npcSpell))nextNpcThink=t+.73;
   }
-  function jaguarContact(from,to){
-    if(phase!=='active'||actors.carter.circleHits<=0)return null;
-    const contact=circleEntry(from,to,{...rings.carter,radius:rings.carter.radius+.32});
+  function animalContact(owner,from,to){
+    if(phase!=='active'||!IDS.includes(owner))return null;
+    const target=other(owner),a=actors[target],spell=owner==='npc'?'walt-jaguar':'carter-leopard';
+    if(a.circleHits<=0)return null;
+    const contact=circleEntry(from,to,{...rings[target],radius:rings[target].radius+.32});
     if(!contact)return null;
-    if(--actors.carter.circleHits===0){emit('circle-blocked',{actor:'npc',target:'carter',spell:'walt-jaguar',contact,hits:0});actors.carter.circleHits=1;breakCircle('carter','four-hits');}
-    else emit('circle-blocked',{actor:'npc',target:'carter',spell:'walt-jaguar',contact,hits:actors.carter.circleHits});
+    const broken=a.circleHits<=1;
+    if(!broken)a.circleHits--;
+    emit('circle-blocked',{actor:owner,target,spell,contact,hits:broken?0:a.circleHits});
+    if(broken)breakCircle(target,'four-hits');
     return contact;
+  }
+  const jaguarContact=(from,to)=>animalContact('npc',from,to);
+  function leopardApproach(origin){
+    if(phase!=='active'||actors.npc.circleHits>0||hidden('npc')||actors.npc.wardUntil>t||
+      distance(origin,poses.npc.position)>2.6||actors.npc.energy<20||actors.npc.busyUntil>t||!canCast('npc',npcWard))return false;
+    if((reaction?.animal??false))return true;
+    // This is a telegraphed, period-limited defensive choice, not always-on armor.
+    if(Math.floor(t/3)%2===0)return false;
+    reaction={at:t+WALT_TACTICS.warnLead,animal:true,origin:xyz(origin)};
+    emit('ward-tell',{actor:'npc',spell:npcWard,incoming:'carter-leopard',seconds:WALT_TACTICS.warnLead});return true;
+  }
+  function leopardHit(origin){
+    if(phase!=='active'||hidden('npc')||actors.npc.circleHits>0||distance(origin,poses.npc.position)>2.2)return false;
+    if(actors.npc.wardUntil>t&&canWardBlock('npc',poses.npc.position,poses.npc.forward,origin)){
+      emit('blocked',{actor:'carter',target:'npc',spell:'carter-leopard',source:xyz(origin)});return true;
+    }
+    const pos=poses.npc.position,d=distance(origin,pos);
+    if(d<.10)return false;
+    const dest={x:pos.x+(pos.x-origin.x)/d*.44,y:pos.y,z:pos.z+(pos.z-origin.z)/d*.44};
+    const final=sweepPush?.('npc',xyz(pos),dest,{rings:snapshot().rings,from:'carter',spell:'carter-leopard'});
+    if(point(final)&&distance(pos,final)>.03&&distance(pos,final)<.45) {
+      poses.npc.position=xyz(final);emit('push',{actor:'carter',target:'npc',spell:'carter-leopard',from:xyz(pos),to:xyz(final)});
+    }
+    return true;
   }
   function resolveHit(from,s,before){
     const target=other(from), state=actors[target];
@@ -250,7 +299,7 @@ export function createCircleDuel({
       rings:rings&&Object.fromEntries(IDS.map(id=>[id,{center:xyz(rings[id].center),radius:rings[id].radius}])),
       actors:actors&&Object.fromEntries(IDS.map(id=>[id,{
         energy:actors[id].energy,maxEnergy:E_INIT,protected:actors[id].wardUntil>t,
-        casting:actors[id].action?.id??null,position:xyz(poses[id].position),
+        casting:actors[id].action?.id??null,castingIn:actors[id].action?Math.max(0,actors[id].action.at-t):null,position:xyz(poses[id].position),
         circle:circleShields?{hits:actors[id].circleHits,maxHits:DUEL_CIRCLE_HITS,seconds:actors[id].circleHits>0?Math.max(0,actors[id].circleUntil-t):0}:null,
       }]))};
   }
@@ -258,5 +307,5 @@ export function createCircleDuel({
     if(phase!=='idle')emit('cleanup',{npcId});
     clearSession();
   }
-  return {invite,reply,ready,perimeter,jaguarContact,canCast,cast,update,snapshot,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
+  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,canCast,cast,update,snapshot,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
 }

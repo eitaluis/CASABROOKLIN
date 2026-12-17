@@ -96,7 +96,7 @@ export function khufuBallShot(a,b,t,flight=1.34){
  return P(a.x+(b.x-a.x)*f,a.y+((b.y-a.y)/flight+.5*9.81*flight)*s-.5*9.81*s*s,a.z+(b.z-a.z)*f);
 }
 
-export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,readSolids,courtFree,roomVisible,loadModel,diagnostic=false,available,onSound=()=>{}}){
+export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,readSolids,courtFree,roomVisible,loadModel,diagnostic=false,available,playerHidden=()=>false,onSound=()=>{}}){
  const root=new THREE.Group();root.name='Khufu · marcador temporário, sem modelo';scene.add(root);
  const geom=new THREE.SphereGeometry(.105,12,8);
  const material=new THREE.MeshBasicMaterial({color:0xead8ff,transparent:true,opacity:.62,depthWrite:false});
@@ -116,7 +116,7 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
   c.font='28px system-ui';c.fillStyle='#e4d5eb';c.fillText(line,256,87,486);tex.needsUpdate=true;
  }
  const motion=createKhufuMotion({onSound});
- let reaction=null;
+ let reaction=null,smokeNotice=null;
  let view=null,loadStatus=loadModel?'not-requested':'marker';
  const beginModel=()=>{
   if(!loadModel || loadStatus!=='not-requested')return;
@@ -158,8 +158,13 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
   if(root.visible)beginModel();
   if(view){
    const p=s.point;
+   if(smokeNotice&&(smokeNotice.left-=dt)<=0)smokeNotice=null;
    const clear=root.visible&&!s.moving&&!readSolids().some(x=>p.x+.36>x.minX&&p.x-.36<x.maxX&&p.z+.36>x.minZ&&p.z-.36<x.maxZ&&p.y+.96>x.minY&&p.y+.14<x.maxY);
-   reaction=motion.update(dt,s,{player:readPlayer(),visible:root.visible,clear,quiet:s.zone==='training'&&!courtFree()});
+   reaction=motion.update(dt,s,{player:playerHidden()?null:readPlayer(),visible:root.visible,clear,quiet:s.zone==='training'&&!courtFree()});
+   if(smokeNotice&&root.visible&&!s.moving){
+    const yaw=Math.atan2(smokeNotice.p.x-p.x,smokeNotice.p.z-p.z)-s.heading;
+    reaction={...reaction,look:.80,lookYaw:Math.max(-.74,Math.min(.74,Math.atan2(Math.sin(yaw),Math.cos(yaw)))),mode:'notice'};
+   }
    if(root.visible)view.update(dt,s,before?dist(before.point,s.point):0,reaction);
   }
   dot.position.y=.63+Math.sin(s.step*.20)*(s.moving?.035:.015);
@@ -172,5 +177,5 @@ export function mountKhufuMarker({THREE,scene,readRoom,readPlayer,readCurves,rea
   }else if(s.station!=='training'||s.moving||s.timer-fired>1.30)fired=-1;
  }
  repaint(current);root.visible=false;
- return {update,request:route.request,snapshot:()=>({...route.get(),visible:root.visible,marker:root.name,asset:loadStatus,action:current,locomotion:reaction?.mode??null,pace:reaction?.pace??null,ball:ball.visible})};
+ return {update,noticeVeil(p){if(root.visible&&lastVertex&&dist(p,lastVertex.point)<4.1)smokeNotice={p:p.clone(),left:1.18};},request:route.request,snapshot:()=>({...route.get(),visible:root.visible,marker:root.name,asset:loadStatus,action:current,locomotion:reaction?.mode??null,pace:reaction?.pace??null,ball:ball.visible})};
 }

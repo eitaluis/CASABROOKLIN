@@ -446,7 +446,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       mesh.instanceMatrix.needsUpdate=true;if(mesh.instanceColor)mesh.instanceColor.needsUpdate=true;
     }
   }
-  function update(name,time,player,trainingStatus){
+  function update(name,time,player,trainingStatus,hidden=false){
     roomTime=time;
     if(name!=='hall') pairedReply=null;
     const room=rooms.get(name);
@@ -457,8 +457,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
     const allowed=!!room && !(name==='training' && (trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive));
     const mina=residentIndex.get('Mina'), minaActive=allowed&&name==='library';
-    const minaDistance=minaActive&&player?Math.hypot(player.x-mina.x,player.z-mina.z):Infinity;
-    const toCarter=minaActive&&player?Math.atan2(player.x-mina.x,player.z-mina.z)-mina.yaw:0;
+    const minaDistance=minaActive&&player&&!hidden?Math.hypot(player.x-mina.x,player.z-mina.z):Infinity;
+    const toCarter=minaActive&&player&&!hidden?Math.atan2(player.x-mina.x,player.z-mina.z)-mina.yaw:0;
     minaCue=minaStudy.update(time,{active:minaActive,distance:minaDistance,look:Math.atan2(Math.sin(toCarter),Math.cos(toCarter))});
 
     const practiceTime=practiceClock.update(time,allowed&&name==='training');

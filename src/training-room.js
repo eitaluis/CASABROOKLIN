@@ -2326,7 +2326,7 @@ export function* buildTrainingRoomSteps({
         const sanctuary=wordSanctuary(playerPosition);
         const dx=playerPosition.x-enemyPosition.x, dz=playerPosition.z-enemyPosition.z;
         const distance=Math.hypot(dx,dz), faceYaw=Math.atan2(dx,dz);
-        state.group.rotation.y=faceYaw;
+        if(!conceal)state.group.rotation.y=faceYaw;
         const warriorPose=THREE.MathUtils.smoothstep(state.spawnProgress,.22,.9);
         state.swordArm.rotation.set(0,0,THREE.MathUtils.lerp(-.78,-.18,warriorPose));
         state.shieldArm.rotation.set(0,0,THREE.MathUtils.lerp(.78,.18,warriorPose));
@@ -2373,7 +2373,7 @@ export function* buildTrainingRoomSteps({
             message=completeShabti(state,'O shabti errou o golpe, bateu de cabeça na parede e se desfez em fragmentos de faiança.');
           }
           if(state.stumbleTimer<=0&&state.active)message=completeShabti(state,'O shabti perdeu o equilíbrio e se despedaçou ao atingir a parede.');
-        } else if(word?.hush>0||conceal){
+        } else if(word?.hush>0||(conceal&&state.aiState!=='strike')){
           if(state.aiState!=='stumble')state.aiState='approach';
           state.attackCooldown=Math.max(state.attackCooldown,.35);
         } else if((peace||sanctuary)&&(state.aiState==='windup'||state.aiState==='strike')){
@@ -2409,7 +2409,7 @@ export function* buildTrainingRoomSteps({
           state.swordForearm.rotation.set(-.25-.72*pullback,0,.06);
           state.shieldArm.rotation.set(.2+.55*pullback,0,.12);
           state.shieldForearm.rotation.set(.22+.24*pullback,0,0);
-          if(state.windup<=0){state.aiState='strike';state.strike=SHABTI_STRIKE_SECONDS;state.strikeResolved=false;}
+          if(state.windup<=0){state.aiState='strike';state.strike=SHABTI_STRIKE_SECONDS;state.strikeResolved=false;state.strikeHeading=faceYaw;}
         } else if(state.aiState==='strike'){
           state.strike=Math.max(0,state.strike-dt);
           const phase=1-state.strike/SHABTI_STRIKE_SECONDS;
@@ -2419,10 +2419,11 @@ export function* buildTrainingRoomSteps({
           state.shieldArm.rotation.set(...pose.guard);
           state.shieldForearm.rotation.set(...pose.guardElbow);
           state.group.rotation.x=pose.torsoPitch;
-          state.group.rotation.y=faceYaw+pose.torsoYaw;
+          const strikeHeading=conceal?(state.strikeHeading??state.group.rotation.y):faceYaw;
+          state.group.rotation.y=strikeHeading+pose.torsoYaw;
           if(!state.strikeResolved&&state.strike<.25){
             state.strikeResolved=true;
-            if(distance<(rigged?attackReach:2.8)&&playerInvulnerability<=0){
+            if(distance<(rigged?attackReach:2.8)&&playerInvulnerability<=0&&(!conceal||Math.cos(faceYaw-strikeHeading)>.54)){
               const fallbackHealth=Math.max(0,playerHealth-1);
               playerInvulnerability=1.35;
               const strikeCue=rigged?(state.modelAttack==='kick'?'kick':state.modelAttack==='fist'?'punch':'clay'):'clay';

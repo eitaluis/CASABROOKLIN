@@ -1,0 +1,24 @@
+import {clone} from 'three/addons/utils/SkeletonUtils.js';
+export const RESIDENT_DUEL_NAMES=Object.freeze(['Nadia','Amir','Leila','Ibrahim','Omar','Hana','Salim','Rami','Tariq','Zara','Farid','Nabil','Jaz','Yasmin','Layla','Maya','Mina','Sami','Nour','Samir']);
+const boneKey=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
+const aliases={head:'Head',neck:'Neck',hips:'Hips',pelvis:'Hips',spine:'Spine',spineone:'Spine1',spinetwo:'Spine2'};
+for(const [pre,long] of [['l','Left'],['r','Right']])for(const [suffix,target] of Object.entries({upperarm:'Arm',forearm:'ForeArm',hand:'Hand',thigh:'UpLeg',calf:'Leg',foot:'Foot',toe:'ToeBase',clavicle:'Shoulder'})){aliases[pre+suffix]=long+target;aliases[(long+suffix).toLowerCase()]=long+target;aliases[(long+target).toLowerCase()]=long+target;}
+export function attachResidentDuelLook(THREE,avatar,source,name){
+ if(!source?.isGroup||!RESIDENT_DUEL_NAMES.includes(name))return null;
+ const model=clone(source);model.name='Duelista · '+name;model.position.set(0,0,0);model.rotation.set(0,0,0);model.visible=true;
+ const joints=[];
+ model.traverse(n=>{if(n.isSkinnedMesh){n.skeleton.pose();n.frustumCulled=false;}});
+ model.traverse(n=>{if(n.isBone)joints.push({n,base:n.quaternion.clone(),id:aliases[boneKey(n.name)]??n.name});});
+ if(!joints.length)return null;
+ const palm=joints.find(x=>x.id==='RightHand')?.n;
+ const q=new THREE.Quaternion();
+ avatar.add(model);
+ return {active:true,show(on){model.visible=on;},sync(motion,dt,gesture){
+  for(const {n,base,id} of joints){
+   const bone=motion?.rig.get(id),origin=motion?.rest.get(id);
+   if(!bone||!origin){n.quaternion.copy(base);continue;}
+   n.quaternion.copy(q.copy(base).multiply(origin.inv).multiply(bone.quaternion)).normalize();
+  }
+  model.updateWorldMatrix(true,true);
+ },getSpellSocket(out){return palm?palm.getWorldPosition(out):avatar.localToWorld(out.set(.25,1.05,.12));},dispose(){avatar.remove(model);}};
+}

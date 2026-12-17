@@ -1,3 +1,4 @@
+import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=resident-duel-01';
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
 import {createDuelBoundaryImpact,createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-gold-hex-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
@@ -112,7 +113,7 @@ function buildVisual(T){
 }
 
 export function createWaltPilot({THREE:T,root,roomRoots,controller,character,colliders,interactables,trainingStatus,
-    playerVitals,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{},onCombatSound=()=>{},stealth=null}){
+    playerVitals,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{},onCombatSound=()=>{},stealth=null,residents=null}){
   const escort=createWaltEscort({canAdvance:(_from,to)=>
     Math.abs(to.x-corridor.toTrainingX)>2 || !colliders.some(c=>cover(to,c,.13))}), rings=WALT_RINGS;
   const visual=buildVisual(T);
@@ -120,9 +121,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   let sharedAnimator=null, appearance=null, appearanceStatus='off';
   if(sharedMotion){
     appearanceStatus='loading';
-    void import('./walt-appearance.js?v=walt-direct-carter-01').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
+    void import('./walt-appearance.js?v=resident-duel-01').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';if(visitorLook)appearance?.show?.(false);}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-direct-carter-01').then(({createWaltSharedMotion})=>{
+  if(sharedMotion)void import('./walt-shared-motion.js?v=resident-duel-01').then(({createWaltSharedMotion})=>{
     sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual});
   }).catch(e=>console.warn('[Locomoção do Walt]',e));
   const v=(p)=>new T.Vector3(p.x,p.y,p.z);
@@ -206,7 +207,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const arenaAvailable=()=>available()&&controller.zone==='training';
   const jaguar=createWaltJaguar({THREE:T,root:roomRoots.training,canStand,hand:()=>sourceWalt(),contact:(a,b)=>duel.jaguarContact(a,b)});
   const duel=createCircleDuel({
-    arenaAvailable,npcEligible:(id)=>id===ID,ringLayoutClear:ringOK,lineOfSight,sweepPush:sweep,
+    arenaAvailable,npcEligible:(id)=>id===opponent,ringLayoutClear:ringOK,lineOfSight,sweepPush:sweep,
     npcSpell:'walt-pulse',npcWard:'walt-guard',hidden:id=>Boolean(stealth?.isHidden(id==='npc'?'walt':'carter')),tactical:true,npcSummonReady:()=>jaguar.ready(),circleShields:true,
     canWardBlock:(target,pos,forward,source)=>target!=='carter'||isWithinFrontWard(pos,character.getForward?.()??forward,source),
     insideArena:p=>insideCourt(p,.14)&&Math.abs(p.y-rings.carter.center.y)<1.1,
@@ -229,6 +230,35 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const p=statePos(),observed=canSeeCarter()?p:carterLastSeen;
     return {carter:{position:p,forward:controller.getForward()},npc:{position:npc,forward:v(observed).sub(v(npc)).setY(0).normalize()}};
   }
+  let opponent=ID,visitorLook=null,visitorWait=0,visitorLimit=100,visitorPath=[],visitorOriginal=[],visitorWalk=null,visitorZone=null,visitorGrade=0;
+  const opponentName=()=>opponent===ID?'Walt':opponent;
+  const waltLook=()=>appearance;
+  const liveLook=()=>visitorLook??waltLook();
+  function restoreVisitor(){
+    if(!visitorLook)return;
+    visitorLook.dispose();visitorLook=null;visitorPath=[];visitorOriginal=[];visitorWalk=null;visitorZone=null;visiting(false);
+    residents?.reserveResident(null);opponent=ID;
+  }
+  function visiting(active){appearance?.show?.(!active);table.visible=!active&&appearanceStatus==='ready';}
+  function inviteResident(name){
+    if(phase!=='crafting'||!RESIDENT_DUEL_NAMES.includes(name)||!available()||!residents?.loadedActor)return false;
+    const source=residents.loadedActor(name);
+    if(!source)return 'Espere o modelo de '+name+' aparecer por inteiro e convide de novo.';
+    const look=attachResidentDuelLook(T,avatar,source,name);
+    if(!look)return 'O modelo de '+name+' não está pronto para o duelo.';
+    const point=source.getWorldPosition(new T.Vector3());
+    const startingPose=residents.getResidentPose?.(name)??{zone:controller.zone,x:point.x,y:point.y,z:point.z,yaw:source.rotation.y};
+    const route=residents.getResidentRoute?.(startingPose,1);
+    if(Array.isArray(route)&&route.length>1)visitorPath=route.map(q=>({zone:q.zone??controller.zone,point:v(q.point??q)}));
+    else {look.dispose();return 'Ainda não há um caminho livre até o círculo. Abra a passagem ou tente de novo na sala de treinamento.';}
+    visitorOriginal=visitorPath.map(n=>({zone:n.zone,point:n.point.clone()}));
+    const distance=visitorPath.slice(1).reduce((sum,n,i)=>sum+n.point.distanceTo(visitorPath[i].point),0);
+    visitorLimit=T.MathUtils.clamp(distance/1.64+40,100,260);
+    if(!residents.reserveResident?.(name)){look.dispose();return name+' está em outra atividade agora.';}
+    visitorLook=look;opponent=name;visitorWait=0;visiting(true);
+    const first=visitorPath.shift();npc={...first.point};visitorZone=first.zone;visitorWalk=v(npc);phase='visitor-walk';
+    return name+': Vamos ao círculo da sala de treinamento.';
+  }
   const item={kind:'house-resident',name:ID,position:v(latestEscort.point),radius:2.35,
     isAvailable:()=>avatar.visible&&(phase==='crafting'||phase==='escorting'),
     prompt:()=>phase==='escorting'?label.escort:(talked?label.ask:label.craft),
@@ -246,7 +276,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const chest=()=>v(npc).add(new T.Vector3(0,1.12,0));
   item.chest=()=>item.position.clone().add(new T.Vector3(0,1.12,0));
   const carterChest=()=>v(statePos()).add(new T.Vector3(0,1.14,0));
-  const sourceWalt=()=>appearance?.getSpellSocket(new T.Vector3())??chest();
+  const sourceWalt=()=>liveLook()?.getSpellSocket(new T.Vector3())??chest();
   const endpoint=(from)=>()=>{
     if(from==='npc'&&!canSeeCarter())return v(carterLastSeen).add(new T.Vector3(0,1.14,0));
     if(from==='carter'&&!canSeeWalt())return v(waltLastSeen).add(new T.Vector3(0,1.12,0));
@@ -255,7 +285,10 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   };
   let fireDelay=null,waltFireDelay=null;
   interactables.push(item);
-  function goHome(){jaguar.reset();stealth?.reveal('walt');evadeUntil=-1;npcMoving=0;fireDelay=waltFireDelay=null;wardTell=emberCue=0;phase='returning';stage.visible=false;flare.visible=false;pulse.visible=false;pulseAge=Infinity;startDelay=0;fx.carter=0;escort.returnHome();}
+  function goHome(){jaguar.reset();stealth?.reveal('walt');if(visitorLook){
+      visitorWalk=v(npc);visitorZone=controller.zone;visitorPath=visitorOriginal.slice().reverse();visitorWait=0;phase='visitor-return';
+      stage.visible=false;npcMoving=0;fireDelay=waltFireDelay=null;flare.visible=pulse.visible=false;return;
+    }evadeUntil=-1;npcMoving=0;fireDelay=waltFireDelay=null;wardTell=emberCue=0;phase='returning';stage.visible=false;flare.visible=false;pulse.visible=false;pulseAge=Infinity;startDelay=0;fx.carter=0;escort.returnHome();}
   function events(){
     for(const e of duel.drainEvents()){
       if(e.type==='ward-tell'){wardTell=.18;toast('Walt leva a mão ao amuleto turquesa.');}
@@ -269,18 +302,18 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       }
       if(e.type==='circle-broken'){
         circleFx[e.target].ended=clock;
-        toast(e.target==='carter'?'Seu círculo se desfez. N’dah ainda protege.':'O círculo de Walt se desfez.');
+        toast(e.target==='carter'?'Seu círculo se desfez. N’dah ainda protege.':'O círculo de '+opponentName()+' se desfez.');
       }
       if(e.type==='cast'){
-        if(e.spell==='walt-veil'){stealth?.hide('walt');toast('Walt se escondeu com L’MUN.');}
+        if(e.spell==='walt-veil'){stealth?.hide('walt');toast(opponentName()+' se escondeu com L’MUN.');}
         else if(!['walt-guard','protection'].includes(e.spell))stealth?.reveal(e.actor==='npc'?'walt':'carter');
         if(e.spell!=='a-max'&&e.spell!=='walt-ember')onCombatSound('conjure',e.actor==='npc'?chest():statePos());
-        if(e.spell==='walt-jaguar'&&jaguar.summon())toast('Walt ergue o cajado: vem uma onça-pintada.');
-        if(e.spell==='walt-pulse'){pulseAge=0;pulseDuration=e.impactAfter;toast('O amuleto dourado de Walt começa a pulsar.');}
-        if(e.spell==='walt-guard'){wardTell=0;guardAge=0;toast('Walt acendeu o amuleto turquesa: guarda curta.');}
+        if(e.spell==='walt-jaguar'&&jaguar.summon())toast(opponentName()+' ergue o cajado: vem uma onça-pintada.');
+        if(e.spell==='walt-pulse'){pulseAge=0;pulseDuration=e.impactAfter;toast('O amuleto dourado de '+opponentName()+' começa a pulsar.');}
+        if(e.spell==='walt-guard'){wardTell=0;guardAge=0;toast(opponentName()+' acendeu o amuleto turquesa: guarda curta.');}
         if(e.actor==='npc'&&e.spell==='walt-ember'){
           emberCue=.43;waltFireDelay={left:.46,flight:e.impactAfter-.46};onFire('conjure',{origin:sourceWalt});
-          toast('A chama se reúne na mão de Walt. Prepare N’dah.');
+          toast('A chama se reúne na mão de '+opponentName()+'. Prepare N’dah.');
         }
         if(e.actor==='carter'&&e.spell==='a-max'){
           character.startGrimoireMotion?.('ember');fireDelay={left:AMAX_DONOR.release,flight:e.impactAfter-AMAX_DONOR.release};onFire('conjure',{});
@@ -323,9 +356,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         }
       }
       if(e.type==='result'){
-        toast(e.winner==='carter'?'Walt: Boa! Me tirou do círculo sem desperdiçar energia.':
-          e.winner==='npc'?'Walt: Você saiu do círculo. Na próxima, espera o brilho dourado e ergue N’dah.':
-          e.reason==='double-ring-out'?'Walt: Empate. Os dois saíram dos círculos.':'Walt: A gente tenta de novo quando quiser.');
+        toast(e.winner==='carter'?''+opponentName()+': Boa! Me tirou do círculo sem desperdiçar energia.':
+          e.winner==='npc'?''+opponentName()+': Você saiu do círculo. Na próxima, espera o brilho dourado e ergue N’dah.':
+          e.reason==='double-ring-out'?''+opponentName()+': Empate. Os dois saíram dos círculos.':''+opponentName()+': A gente tenta de novo quando quiser.');
         goHome();
       }
     }
@@ -333,30 +366,30 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   function begin(){
     void jaguar.prepare();
     if(duel.snapshot().phase==='resolved')duel.reset();
-    if(duel.snapshot().phase==='idle'&&(!duel.invite(ID,rings,ctx())||!duel.reply(ID,true,ctx())))return false;
+    if(duel.snapshot().phase==='idle'&&(!duel.invite(opponent,rings,ctx())||!duel.reply(opponent,true,ctx())))return false;
     if(!duel.ready(ctx(),pose()))return false;
     phase='active';
     for(const c of Object.values(circleFx)){c.ended=-Infinity;c.hit=.30;}
     events();
-    toast('Walt: Cada círculo segura quatro impactos ou 34 segundos. HA-DI, A’MAX e N’dah valem; fique na quadra.');
+    toast(opponentName()+': Cada círculo segura quatro impactos ou 34 segundos. HA-DI, A’MAX e N’dah valem; fique na quadra.');
     return true;
   }
   function cast(spell){
     if(phase!=='active')return false;
     duel.update(0,ctx(),pose());events();
     if(!duel.cast('carter',spell)&&phase==='active'){
-      toast(spell==='ha-di'?'Olhe pra Walt e espere o próximo feitiço.':'N’dah está recarregando.');
+      toast(spell==='ha-di'?'Olhe para '+opponentName()+' e espere o próximo feitiço.':'N’dah está recarregando.');
     }
     events();return true;
   }
   function castAmax(){
     if(phase!=='active')return {ok:false,message:'O duelo não está ativo.'};
     duel.update(0,ctx(),pose());events();
-    if(!duel.cast('carter','a-max'))return {ok:false,message:'Olhe para Walt, sem obstáculos, e espere o próximo feitiço.'};
-    events();return {ok:true,message:'Preparando A’MAX contra Walt…'};
+    if(!duel.cast('carter','a-max'))return {ok:false,message:'Olhe para '+opponentName()+', sem obstáculos, e espere o próximo feitiço.'};
+    events();return {ok:true,message:'Preparando A’MAX contra '+opponentName()+'…'};
   }
   function leave(){
-    if(!['active','arrived','escorting'].includes(phase))return false;
+    if(!['active','arrived','escorting','visitor-walk'].includes(phase))return false;
     if(phase==='active'){duel.cancel();events();}
     else {toast('Walt voltou para a bancada.');goHome();}
     return true;
@@ -410,6 +443,24 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         npc={...rings.npc.center};phase='arrived';
         toast('Walt: Fica no círculo turquesa. Eu vou para o dourado.');
       }else if(latestEscort.phase==='returning'||latestEscort.phase==='crafting')phase=latestEscort.phase;
+    }
+    if(['visitor-walk','visitor-return'].includes(phase)){
+      const returning=phase==='visitor-return';
+      visitorWait+=dt;const node=visitorPath[0],aim=node?.point;visitorGrade=0;
+      if(visitorWait>visitorLimit||playerVitals.health<=0){if(returning){restoreVisitor();phase='crafting';}else goHome();}
+      else if(!aim&&returning){restoreVisitor();phase='crafting';}
+      else if(!aim){npc={...rings.npc.center};phase='arrived';toast(opponentName()+': Entre no seu círculo para começar.');}
+      else {
+        if(!returning&&zone!==visitorZone&&zone!==node.zone){npcMoving=0;}else{
+        const delta=aim.clone().sub(visitorWalk),len=delta.length();visitorGrade=delta.y/Math.max(.01,Math.hypot(delta.x,delta.z));
+        const step=Math.min(len,Math.min(.065,dt)*1.64);
+        if(len<.04){visitorWalk.copy(aim);visitorZone=node.zone;visitorPath.shift();}
+        else {
+          const next=visitorWalk.clone().addScaledVector(delta,step/len);
+          if(!colliders.some(b=>cover(next,b,.15))){visitorWalk.copy(next);npc={...visitorWalk};npcMoving=step/Math.max(dt,.001);evadeHeading=Math.atan2(delta.x,delta.z);}else npcMoving=0;
+        }
+        }
+      }
     }
     if(phase==='arrived'){
       if(zone!=='training'||ctx().classActive||ctx().targetPractice){
@@ -467,11 +518,11 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const casting=phase==='active'&&view.actors?.npc?.casting==='walt-pulse';
     const fireCasting=phase==='active'&&view.actors?.npc?.casting==='walt-ember';
     const warding=phase==='active'&&Boolean(view.actors?.npc?.protected||wardTell>0);
-    const viewNpc=['arrived','active'].includes(phase), point=viewNpc?npc:latestEscort.point;
+    const viewNpc=['arrived','active','visitor-walk','visitor-return'].includes(phase), point=viewNpc?npc:latestEscort.point;
     const onSharedPortal=Math.abs(point.x-corridor.toTrainingX)<3.2&&Math.abs(p.x-corridor.toTrainingX)<5.2;
-    avatar.visible=(viewNpc?'training':latestEscort.zone)===zone||(['hall','training'].includes(zone)&&onSharedPortal);
-    avatar.visible=avatar.visible&&appearanceStatus==='ready';
-    table.visible=appearanceStatus==='ready';
+    avatar.visible=(viewNpc?(['visitor-walk','visitor-return'].includes(phase)?visitorZone:'training'):latestEscort.zone)===zone||(['hall','training'].includes(zone)&&onSharedPortal);
+    avatar.visible=avatar.visible&&(visitorLook?true:appearanceStatus==='ready');
+    table.visible=!visitorLook&&appearanceStatus==='ready';
     avatar.position.copy(v(point));
     const observed=phase==='active'&&!canSeeCarter()?carterLastSeen:p;
     const near=flat(observed,point)<3.3&&Math.abs(observed.y-point.y)<1.75;
@@ -483,7 +534,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const carrying=phase==='escorting'&&(!sharedMotion||latestEscort.zone==='hall');
     const moving=(latestEscort.moving&&!viewNpc)||npcMoving>.1;
     const evade=npcMoving>.1;
-    const track=avatar.visible&&(['escorting','returning'].includes(phase)||evade);
+    const track=avatar.visible&&(['escorting','returning'].includes(phase)||evade||Boolean(visitorLook));
     const gaitTracked=track&&sharedAnimator?.ready();
     visual.animate(clock,dt,{crafting:phase==='crafting',moving:moving&&!gaitTracked,pace:latestEscort.pace,
       carrying:sharedMotion?carrying:phase==='escorting'||phase==='returning',noticing:near,casting:(casting||fireCasting||jaguarTell)&&!warding,
@@ -491,14 +542,14 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(sharedAnimator&&avatar.visible&&phase==='crafting'&&near)void sharedAnimator.setup();
     const duelMode=avatar.visible&&phase==='active'&&!evade?(warding?'guard':jaguarTell?'throw':(casting||fireCasting)?'cast':'ready'):null;
     const progress=jaguarTell?Math.min(jaguar.snapshot().age/JAGUAR_RULES.windup,1):casting&&pulseDuration>0?T.MathUtils.clamp(pulseAge/pulseDuration,0,1):0;
-    const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?'walk':latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:evade?0:latestEscort.grade,track,
+    const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?'walk':latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:visitorLook?visitorGrade:evade?0:latestEscort.grade,track,
       duelMode,duelProgress:warding?Math.min(guardAge/.94,1):progress});
-    if(avatar.visible)appearance?.sync(skeletalPose,dt);
+    if(avatar.visible)liveLook()?.sync(!visitorLook&&duelMode?null:skeletalPose,dt);
     if(phase==='active'){avatar.updateMatrixWorld(true);jaguar.update(dt,npc,observed);}
     const lives=avatar.visible&&casting&&Number.isFinite(pulseAge);
     flare.visible=lives&&progress<.78;pulse.visible=lives&&progress>=.72;
     if(lives){
-      if(appearance)appearance.getSpellSocket(palm);
+      if(liveLook())liveLook().getSpellSocket(palm);
       else visual.arms[0].userData.lower.localToWorld(palm.set(0,-.233,.06));
       target.copy(v((canSeeCarter()?duel.perimeter('npc'):null)??observed));target.y+=1.09;toward.subVectors(target,palm).normalize();
       flare.position.copy(palm);flare.quaternion.setFromUnitVectors(forwardAxis,toward);
@@ -525,15 +576,16 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(phase==='active'&&stealth?.isHidden('walt')){avatar.visible=false;flare.visible=false;pulse.visible=false;}
     item.position.copy(avatar.position);
   }
-  return {update,cast,castAmax,leave,actorPosition:()=>v(npc),actorVisual:()=>avatar,leopardStep,
+  return {update,cast,castAmax,leave,inviteResident,bookingCourt:()=>!['crafting','returning','visitor-return'].includes(phase),actorPosition:()=>v(npc),actorVisual:()=>avatar,leopardStep,
     canLaunchLeopard:()=>phase==='active'&&duel.canCast('carter','carter-leopard'),
     payLeopard:()=>{if(phase!=='active')return false;const result=duel.cast('carter','carter-leopard');events();return result;},
     leopardTarget:()=>phase==='active'&&!stealth?.isHidden('walt')?{position:v(npc),waltDuel:true}:null,
-    leopardStrike:origin=>{const hit=duel.leopardHit(origin);events();return hit?'O leopardo encontrou Walt.':null;},
-    active:()=>phase==='active',carterCircle:()=>phase==='active'?duel.snapshot().actors?.carter?.circle:null,usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,escort:escort.state(),duel:duel.snapshot(),jaguar:jaguar.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
+    leopardStrike:origin=>{const hit=duel.leopardHit(origin);events();return hit?'O leopardo encontrou '+opponentName()+'.':null;},
+    active:()=>phase==='active',carterCircle:()=>phase==='active'?duel.snapshot().actors?.carter?.circle:null,usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,opponent,visitor:visitorLook?{position:{...npc},zone:visitorZone,grade:visitorGrade,remaining:visitorPath.length}:null,escort:escort.state(),duel:duel.snapshot(),jaguar:jaguar.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
     prompt:()=>{
+      if(phase==='visitor-walk')return 'DUELO COM '+opponentName().toUpperCase()+' · Encontre o círculo na sala de treinamento';
       if(phase==='arrived'&&controller.zone==='training')return label.arrive;
-      if(phase==='active'){const d=duel.snapshot(),a=d.actors;return a?label.active+' · '+Math.floor(d.seconds/60)+':'+String(Math.floor(d.seconds)%60).padStart(2,'0')+' · ESCUDO '+a.carter.circle.hits+'/'+a.npc.circle.hits+' · '+Math.ceil(Math.max(a.carter.circle.seconds,a.npc.circle.seconds))+'s · ENERGIA '+Math.floor(a.carter.energy)+' / '+Math.floor(a.npc.energy):label.active;}
+      if(phase==='active'){const d=duel.snapshot(),a=d.actors;return a?label.active.replace('WALT',opponentName().toUpperCase())+' · '+Math.floor(d.seconds/60)+':'+String(Math.floor(d.seconds)%60).padStart(2,'0')+' · ESCUDO '+a.carter.circle.hits+'/'+a.npc.circle.hits+' · '+Math.ceil(Math.max(a.carter.circle.seconds,a.npc.circle.seconds))+'s · ENERGIA '+Math.floor(a.carter.energy)+' / '+Math.floor(a.npc.energy):label.active;}
       return '';
     }};
 }

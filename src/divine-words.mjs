@@ -1,3 +1,4 @@
+import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
 import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=grimoire-native-20261217';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
@@ -23,6 +24,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
 export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,stealth}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
+  const castingGlyph=createAmaxFireGlyph({THREE,scene});
   const firePick=makeFireSurfacePicker(THREE,fireRoot);
   const fire=createAmaxTimeline({zoneOf:()=>readCaster().zone,impact:s=>fireImpact(s),
     burn:(k,t,visible,dt)=>cinematics.fire(k,t.chest?point(t.chest(),0,-.68,0):t.follow(),visible,dt),
@@ -238,7 +240,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function cancelAmax(){
     if(!pendingCast)return false;
-    pendingCast=null;stopSpellMotion?.();return true;
+    pendingCast=null;stopSpellMotion?.();castingGlyph.hide();return true;
   }
   function release(cast,c){
     const {spec}=cast,target=resolve(spec,c);
@@ -307,6 +309,12 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
         else if(motion.elapsed>=motion.release){pendingCast=null;release(cast,c);}
       }else if((cast.left-=dt)<=1e-7){pendingCast=null;release(cast,c);}
     }
+    // Both the normal Grimoire and Carter's duel cast expose this
+    // same living donor pose. Walt's fire uses a different animator.
+    const pose=readSpellMotion?.();
+    if(pose?.exact&&pose.mode==='ember'&&pose.elapsed<pose.release)
+      castingGlyph.present(pose,fireOrigin(c,AMAX_DONOR.side),c.forward.clone().setY(0).normalize());
+    else castingGlyph.hide();
     if(ward){
       ward.until-=dt;
       if(ward.until<=0||ward.zone!==c.zone){cinematics.clearWard();ward=null;}

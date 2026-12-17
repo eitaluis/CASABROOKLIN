@@ -82,5 +82,5 @@ export async function attachWaltAppearance(T, visual){
     // hard-coded NPC position or the invisible motion donor's hand.
     return carry.getWorldPosition(out);
   }
-  return {sync,getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,source:'Ara The Basketball Player, 16 years'})};
+  return {sync,show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,source:'Ara The Basketball Player, 16 years'})};
 }

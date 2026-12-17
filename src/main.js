@@ -1,3 +1,4 @@
+import {createExhibitionView} from './resident-exhibition-view.mjs?v=exhibition-20261217a';
 import {drawHouseRouteMap} from './house-route-map.mjs?v=house-wayfinding-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-native-20261217';
@@ -5,7 +6,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-native
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=falcon-open-water-20261217';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-grimoire-native-20261217';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=brooklyn-amax-q7-20261217';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=joinery-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway } from './hall-training-walkway.mjs?v=joinery-01';
@@ -18,7 +19,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=falcon-body-flight-20261217x';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=brooklyn-duel-veil-20261217';
+import { createHousePopulation } from './house-population.js?v=resident-exhibition-20261217a';
 import { buildWorld } from './world.js?v=central-skylight-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=khufu-field-audio-20261217';
 import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
@@ -275,8 +276,37 @@ magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot, libraryApproac
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
+const exhibitionView=createExhibitionView({THREE,root:roomRoots.training});
+function residentRouteClear(a,b){
+  const margin=.245,broadX0=Math.min(a.x,b.x)-margin,broadX1=Math.max(a.x,b.x)+margin;
+  const broadZ0=Math.min(a.z,b.z)-margin,broadZ1=Math.max(a.z,b.z)+margin;
+  const potential=colliders.filter(c=>c.minX<broadX1&&c.maxX>broadX0&&c.minZ<broadZ1&&c.maxZ>broadZ0&&
+    c.maxY>Math.min(a.y,b.y)+.10&&c.minY<Math.max(a.y,b.y)+1.72);
+  // Continuous slab intersection against a resident-sized body. Testing just
+  // discrete samples can miss a narrow furniture corner on a diagonal.
+  for(const c of potential){
+    let enter=0,leave=1,possible=true;
+    for(const [axis,lo,hi] of [
+      ['x',c.minX-margin,c.maxX+margin],['z',c.minZ-margin,c.maxZ+margin],['y',c.minY-1.72,c.maxY-.115]
+    ]){
+      const d=b[axis]-a[axis];
+      if(Math.abs(d)<1e-9){if(a[axis]<=lo||a[axis]>=hi){possible=false;break;}continue;}
+      const s=(lo-a[axis])/d,t=(hi-a[axis])/d;
+      enter=Math.max(enter,Math.min(s,t));leave=Math.min(leave,Math.max(s,t));
+      if(enter>=leave-1e-8){possible=false;break;}
+    }
+    if(possible)return false;
+  }
+  return true;
+}
 const housePopulation = createHousePopulation({
   THREE,roomRoots,isTouchDevice,interactables,onCombatSound:combatSound,
+  transitRoot:libraryApproachRoot,readCurves:()=>walkableCurves,routeClear:residentRouteClear,
+  onExhibitionCue:(type,names,p)=>{
+    if(type==='invite'&&p&&Math.abs(p.y-controller.getPosition().y)<2&&controller.getPosition().distanceTo(p)<8)
+      toast(names[0]+': '+names[1]+', vamos treinar no pátio?');
+    else if(type==='round'&&controller.zone==='training')toast(names.join(' e ')+' iniciaram um duelo de prática.');
+  },
   allowMobileMaya:()=>!graphicsDegraded&&(mobileResolution?.tier==='balanced'||mobileResolution?.tier==='sharp')
 });
 let revealCameraCue=()=>{};
@@ -1415,14 +1445,15 @@ freakPapyrusBoat.interactable.onInteract = freakRiverPilot.interact;
 // the Great Hall on the normal continuous route. A load error must not stop play.
 let waltLoading=false;
 function ensureWalt(zone){
-  if(!walkableHouseEnabled||zone!=='hall'||waltPilot||waltLoading)return;
+  if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=brooklyn-grimoire-native-20261217').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=resident-all-duels-20261217b').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      trainingStatus:trainingRoom.getStatus,playerVitals,stealth,toast,residents:housePopulation,sharedMotion:true,onCombatSound:combatSound,onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
+let lastResidentOffer=null;
 function interactWithNearby() {
   if(waltPilot?.active()){waltPilot.leave();return;}
   if (freakRiverPilot.isRiding()) return toast(freakRiverPilot.interact());
@@ -1489,7 +1520,18 @@ function interactWithNearby() {
     return;
   }
 
-  if(nearest.kind==='house-resident')stealth.reveal('carter');
+  if(nearest.kind==='house-resident'){
+    stealth.reveal('carter');
+    if(nearest.name!=='Walt Stone'){
+      const now=performance.now();
+      if(lastResidentOffer?.name===nearest.name&&now-lastResidentOffer.at<8500){
+        const invite=waltPilot?.inviteResident(nearest.name);
+        if(invite){lastResidentOffer=null;return toast(invite);}
+      }
+      lastResidentOffer={name:nearest.name,at:now};
+      return toast((nearest.onInteract?.()??nearest.name)+' · Interaja novamente para convidar para um duelo.');
+    }
+  }
   // The same Ara rig plays a short contextual gesture while looking at Thoth.
   character.lookAt?.(nearest.position, { amount: 0.82, smoothing: 0.42 });
   lookingAtInspectedObject = true;
@@ -1657,7 +1699,7 @@ const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
   loadModel:khufuMode!=='1'?(...args)=>import('./khufu-visual.mjs?v=khufu-moves-20261217a').then(m=>m.loadKhufuVisual(...args)):undefined,
   onSound:(id,position,strength)=>houseAudio.play(id,position,strength),
   readPlayer:()=>controller.getPosition(),playerHidden:()=>stealth.isHidden('carter'),readCurves:()=>walkableCurves,readSolids:()=>colliders,
-  courtFree:()=>!waltPilot?.usingCourt()&&!trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive,
+  courtFree:()=>!waltPilot?.usingCourt()&&!['travelling','exhibition'].includes(housePopulation.exhibitionState().phase)&&!trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive,
   available:station=>station==='terrace'?!!grandSalon?.terraceGlazing?.status().passable
    : station==='hall'||((station==='training'||khufuDiagnostic)&&finalizedRooms.has(station)),
   roomVisible:zone=>zone==='archive' ? libraryApproachRoot.visible : !!roomRoots[zone]?.visible
@@ -1775,7 +1817,11 @@ function animate() {
   updateDuelCircleHud();
   khufuPreview?.update(dt);
   housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()
-    ? {...trainingStatus,challengeActive:true} : trainingStatus,stealth.isHidden('carter'));
+    ? {...trainingStatus,challengeActive:true} : trainingStatus,stealth.isHidden('carter'),{
+      dt,blocked:!!(waltPilot?.usingCourt()||waltPilot?.bookingCourt?.()),
+      ready:walkableHouseEnabled&&finalizedRooms.has('training')&&finalizedRooms.has('hall')
+    });
+  exhibitionView.update(housePopulation.exhibitionState(),activeRoomName==='training'&&!graphicsDegraded);
   let nearbyTrainingItem=null, nearbyTrainingDistance=Infinity;
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();

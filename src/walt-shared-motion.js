@@ -105,7 +105,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
   function update(dt,{moving,pace,carrying,speed,track,grade=0,duelMode,duelProgress=0}={}){
     if((track||duelMode)&&data.status==='waiting')void setup();
     data.mode=data.clipName=null;data.directPose=false;
-    if(data.status==='ready'&&duelMode){gaitWeight=0;animateDuel(dt,duelMode,duelProgress);return null;}
+    if(data.status==='ready'&&duelMode){gaitWeight=0;animateDuel(dt,duelMode,duelProgress);return {rig:rigPose,rest:bindPose,weight:1,stair:false,grade:0};}
     duelBlend=0;
     if(duelActions)for(const action of Object.values(duelActions))action.setEffectiveWeight(0);
     if(data.status!=='ready'||!track){

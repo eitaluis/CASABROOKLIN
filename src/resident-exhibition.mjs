@@ -1,0 +1,103 @@
+const dx=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
+const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
+const point=p=>({x:p.x,y:p.y,z:p.z,zone:p.zone});
+const level=(a,b)=>Math.abs(a.y-b.y)<.12;
+const angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
+const namesOf=actors=>actors.map(p=>p.source.name);
+export const eligibleExhibitionResident=p=>Boolean(p&&p.age!=='child'&&p.age!=='shabti'&&p.age!==undefined);
+export function createResidentExhibition({
+ plan,list=()=>[],clear=()=>true,hold=()=>{},release=()=>{},onInvite=()=>{},
+ onRound=()=>{},onFinish=()=>{},secondsBeforeInvite=14,cooldown=42
+}={}){
+ let now=0,next=secondsBeforeInvite,phase='idle',seconds=0,actors=[],pairHistory=new Map(),lastPair='',exchange=-1;
+ const occupants=new Map();
+ function publish(a,activity='observe',bout=null,speed=0,grade=0){
+   occupants.set(a.source.name,{...a.source,...a.point,yaw:a.yaw,activity,travel:true,exhibition:true,bout,speed,grade});
+ }
+ function setPhase(value){phase=value;seconds=0;}
+ function start(player,onlyNames){
+  if(phase!=='idle'||!['hall','training','library','bedroom','archive'].includes(player?.zone))return false;
+  const candidates=list().filter(p=>eligibleExhibitionResident(p)&&(!onlyNames||onlyNames.includes(p.name)));
+  const rank=p=>(pairHistory.get(p.name)??0)*50+(p.zone===player.zone?0:8)+Math.min(10,dx(p,player)*.3);
+  candidates.sort((a,b)=>rank(a)-rank(b)||a.name.localeCompare(b.name));
+  const withRoutes=candidates.slice(0,8).map(p=>({p,r:[plan(p,0),plan(p,1)]})).filter(q=>q.r.some(Boolean));
+  let selection;
+  for(const a of withRoutes)for(const b of withRoutes){
+    if(selection||a===b||!a.r[0]||!b.r[1]||[a.p.name,b.p.name].sort().join('|')===lastPair)continue;
+    if(!onlyNames&&a.p.zone!==player.zone&&b.p.zone!==player.zone)continue;
+    selection=[[a.p,a.r[0]],[b.p,b.r[1]]];
+  }
+  if(!selection)return false;
+  actors=selection.map(([source,route])=>({source,route,point:point(route[0]),index:1,yaw:source.yaw??0,speed:0,arrived:false,stuck:0}));
+  lastPair=namesOf(actors).sort().join('|');
+  for(const a of actors){hold(a.source.name);pairHistory.set(a.source.name,(pairHistory.get(a.source.name)??0)+1);publish(a,'talk');}
+  setPhase('inviting');onInvite(namesOf(actors),actors[0].point);return true;
+ }
+ function returnHome(){
+  if(phase==='idle'||phase==='returning')return;
+  for(const a of actors){
+    a.route=[point(a.point),...a.route.slice(0,Math.min(a.route.length,a.index)).reverse()];
+    a.index=1;a.arrived=false;a.speed=0;a.stuck=0;publish(a,'observe');
+  }
+  exchange=-1;setPhase('returning');onFinish(namesOf(actors));
+ }
+ function advance(a,dt,player){
+  if(a.arrived)return;
+  let goal=a.route[a.index];if(!goal){a.arrived=true;publish(a);return;}
+  let d=distance(a.point,goal);
+  if(d<.022){a.point=point(goal);a.index++;return;}
+  const slope=(goal.y-a.point.y)/Math.max(.07,dx(a.point,goal));
+  const comfort=player&&Math.abs(player.y-a.point.y)<.9&&dx(a.point,player)<2.3;
+  const running=phase==='travelling'&&level(a.point,goal)&&d>1.9&&!comfort;
+  const speed=running?3.0:Math.abs(slope)>.10?1.25:1.60;
+  const step=Math.min(d,dt*speed),f=step/d;
+  const q={x:a.point.x+(goal.x-a.point.x)*f,y:a.point.y+(goal.y-a.point.y)*f,z:a.point.z+(goal.z-a.point.z)*f,zone:f>=.99?goal.zone:a.point.zone};
+  const other=actors.find(x=>x!==a);
+  if(!clear(a.point,q)||player&&Math.abs(q.y-player.y)<.90&&dx(q,player)<.64&&dx(q,player)<dx(a.point,player)
+      ||other&&Math.abs(q.y-other.point.y)<.90&&dx(q,other.point)<.62&&dx(q,other.point)<dx(a.point,other.point)){
+    a.stuck+=dt;publish(a,'observe');return;
+  }
+  a.stuck=0;a.yaw=angle(a.point,goal);a.point=q;
+  if(step>=d-.001){a.point=point(goal);a.index++;if(!a.route[a.index])a.arrived=true;}
+  publish(a,a.arrived?'observe':running?'run':'walk',null,a.arrived?0:speed,slope);
+ }
+ function update(dt,{player,blocked=false,ready=true}={}){
+  dt=Math.min(.12,Math.max(0,Number(dt)||0));now+=dt;seconds+=dt;
+  if(phase==='idle'){
+    if(now>=next&&ready&&!blocked){next=now+9;start(player);}
+    return;
+  }
+  if(blocked&&phase!=='returning')returnHome();
+  if(phase==='inviting'&&seconds>=1.8)setPhase('travelling');
+  if(phase==='travelling'||phase==='returning'){
+    const leading=actors[0];
+    // The follower waits in its original ring until the leader has cleared the
+    // shared stair throat. This avoids opposing final turns blocking in a lane.
+    const turnClear=leading?.arrived||(['archive','library','bedroom'].includes(leading?.point.zone)
+      && leading.index>3);
+    for(const [i,a] of actors.entries())if(i===0||(phase==='returning'?turnClear:seconds>.42))advance(a,dt,player);
+    if(actors.every(a=>a.arrived)){
+      if(phase==='travelling'){setPhase('exhibition');exchange=-1;onRound(namesOf(actors));}
+      else{
+       for(const a of actors){occupants.delete(a.source.name);release(a.source.name);}
+       next=now+cooldown;actors=[];setPhase('idle');
+      }
+    }else if(phase==='travelling'&&(actors.some(a=>a.stuck>7)||seconds>210))returnHome();
+  }
+  if(phase==='exhibition'){
+    const round=Math.floor(seconds/3.2),clock=seconds-round*3.2;
+    for(const [i,a] of actors.entries()){
+      const b=actors[1-i],cast=(round%2===i);
+      const pulse=cast?clamp((clock-.47)/.52)*(1-clamp((clock-1.2)/.88)):0;
+      a.yaw=angle(a.point,b.point);
+      publish(a,'spar',{state:'exhibition',strike:pulse,counter:cast?.08:clamp((clock-.72)/.5)*(1-clamp((clock-2)/.42)),
+        studentAdvance:0,shabtiAdvance:0,tipDepth:.65,t:seconds,caster:cast,clock,round});
+    }
+    exchange=round;
+    if(seconds>18.8)returnHome();
+  }
+ }
+ const clamp=(v)=>Math.min(1,Math.max(0,v));
+ return {update,start,returnHome,occupants,state:()=>({phase,seconds,names:namesOf(actors),exchange,
+  positions:actors.map(a=>({...a.point,name:a.source.name,index:a.index,stuck:a.stuck}))})};
+}

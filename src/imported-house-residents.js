@@ -1,3 +1,4 @@
+import { createResidentMotionBank } from './resident-locomotion.js?v=resident-shared-gait-20261217a';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. Training residents use the existing drill timings.
 const PILOT = {
@@ -34,9 +35,10 @@ const RIG = {
 };
 const keyOf=name=>name.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 
-export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true} = {}){
+export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData} = {}){
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
+  const movement=createResidentMotionBank(THREE,movementData?{getData:movementData}:{});
   let inFlight=false, loader=null;
   const now=()=>performance.now();
   const retryDelays=[3000,10000];
@@ -123,6 +125,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       // Baked FBX exports are normalized to standing on y=0 and face +Z.
       const group=new THREE.Group();group.name='NPC GLB · '+name;group.visible=false;group.add(model);
       entry.group=group;entry.bones=bones;
+      entry.gait=movement.attach(group);
       if(spec.nativeClips){
         const idle=animations.find(clip=>clip.name.toLowerCase()==='idle');
         const walk=animations.find(clip=>clip.name.toLowerCase()==='walk');
@@ -214,7 +217,9 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   function draw(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
-    if(!spec||(!spec.roaming&&spec.room!==n.zone)||!(spec.practice?['read','walk','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','walk','listen','talk','observe','sit']:spec.roaming?['read','walk','listen','talk','observe']:['read','walk','listen','talk','sit']).includes(n.activity))return false;
+    const moving=['walk','run'].includes(n.activity);
+    const sharedTravel=moving&&(n.travel||n.activity==='run');
+    if(!spec||(!spec.roaming&&spec.room!==n.zone&&!sharedTravel)||!(moving||(spec.practice?['read','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','listen','talk','observe','sit']:spec.roaming?['read','listen','talk','observe']:['read','listen','talk','sit']).includes(n.activity)))return false;
     const distance=pose.distance;
     if(distance>(isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
     let entry=entries.get(n.name);
@@ -229,8 +234,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
+    if(moving&&entry.gait&&movement.ready()&&entry.lastAction){entry.mixer?.stopAllAction();entry.lastAction=null;}
+    const gait=entry.gait?.draw(n.activity,{...pose,speed:pose.speed??n.speed,grade:pose.grade??n.grade},h);
+    if(gait){
+      entry.lastT=t;entry.contact=gait;
+      return true;
+    }
     if(entry.mixer){
-      const name=n.activity==='walk'?'walk':'idle';
+      const name=moving?'walk':'idle';
       if(name!==entry.lastAction){
         entry.mixer.stopAllAction();
         entry.actions[name].reset().play();
@@ -243,7 +254,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry.contact={action:name};
       return true;
     }
-    const walking=n.activity==='walk',reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
+    const walking=moving,reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
     const layla=n.name==='Layla'&&talk;
     const phase=t*(walking?6.5:1.6),swing=walking?Math.sin(phase):0;
     group.position.set(pose.x,pose.y+(walking?Math.abs(swing)*.028:Math.sin(phase)*.004),pose.z);
@@ -330,10 +341,11 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     for(const entry of entries.values())if(entry.group&&!entry.seen)entry.group.visible=false;
   }
   function status(){
-    return {loaded:[...entries].filter(([,e])=>e.state==='ready').map(([n])=>n),
+    return {motion:movement.snapshot(),loaded:[...entries].filter(([,e])=>e.state==='ready').map(([n])=>n),
       active:[...entries].filter(([,e])=>e.group?.visible&&e.seen).map(([n])=>n),
       contact:Object.fromEntries([...entries].filter(([,e])=>e.seen&&e.contact).map(([n,e])=>[n,{...e.contact}])),
       fallback:[...entries].filter(([,e])=>e.state==='fallback').map(([n])=>n)};
   }
-  return {draw,begin,endFrame,status};
+  function loadedActor(name){const entry=entries.get(name);return entry?.state==='ready'?entry.group:null;}
+  return {draw,begin,endFrame,status,loadedActor};
 }

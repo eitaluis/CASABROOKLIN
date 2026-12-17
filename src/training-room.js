@@ -1,3 +1,4 @@
+import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -2320,18 +2321,17 @@ export function* buildTrainingRoomSteps({
           state.swordForearm.rotation.set(-.25-.72*pullback,0,.06);
           state.shieldArm.rotation.set(.2+.55*pullback,0,.12);
           state.shieldForearm.rotation.set(.22+.24*pullback,0,0);
-          if(state.windup<=0){state.aiState='strike';state.strike=.42;state.strikeResolved=false;}
+          if(state.windup<=0){state.aiState='strike';state.strike=SHABTI_STRIKE_SECONDS;state.strikeResolved=false;}
         } else if(state.aiState==='strike'){
           state.strike=Math.max(0,state.strike-dt);
-          const phase=1-state.strike/.42;
-          const swing=THREE.MathUtils.smoothstep(phase,0.02,.76);
-          const recoil=THREE.MathUtils.smoothstep(phase,.76,1);
-          state.swordArm.rotation.set(-1.4+2.15*swing-.16*recoil,.18*Math.sin(phase*Math.PI),-.28+.42*Math.sin(phase*Math.PI));
-          state.swordForearm.rotation.set(-.92+.52*swing+.18*recoil,0,.12*Math.sin(phase*Math.PI));
-          state.shieldArm.rotation.set(.74-.3*swing,0,.14);
-          state.shieldForearm.rotation.set(.42-.16*swing,0,0);
-          state.group.rotation.x=-.16+.11*Math.sin(phase*Math.PI);
-          state.group.rotation.y=faceYaw+Math.sin(phase*Math.PI)*.12;
+          const phase=1-state.strike/SHABTI_STRIKE_SECONDS;
+          const pose=shabtiCarterStrike(phase);
+          state.swordArm.rotation.set(...pose.shoulder);
+          state.swordForearm.rotation.set(...pose.elbow);
+          state.shieldArm.rotation.set(...pose.guard);
+          state.shieldForearm.rotation.set(...pose.guardElbow);
+          state.group.rotation.x=pose.torsoPitch;
+          state.group.rotation.y=faceYaw+pose.torsoYaw;
           if(!state.strikeResolved&&state.strike<.25){
             state.strikeResolved=true;
             if(distance<2.8&&playerInvulnerability<=0){
@@ -2360,15 +2360,15 @@ export function* buildTrainingRoomSteps({
               }
             }
           }
-          if(state.strike<=0){state.aiState='recover';state.attackCooldown=1.15;state.group.rotation.x=0;state.group.rotation.z=0;}
+          if(state.strike<=0){state.aiState='recover';state.attackCooldown=1.15;state.group.rotation.z=0;}
         } else if(state.aiState==='recover'){
           state.attackCooldown=Math.max(0,state.attackCooldown-dt);
-          const recovery=THREE.MathUtils.clamp(state.attackCooldown/1.15,0,1);
-          state.swordArm.rotation.set(-.18-.18*recovery,0,-.08*recovery);
-          state.swordForearm.rotation.set(-.22*recovery,0,0);
-          state.shieldArm.rotation.set(.2+.12*recovery,0,.05*recovery);
-          state.shieldForearm.rotation.set(.16*recovery,0,0);
-          state.group.rotation.x*=.82;
+          const pose=shabtiCarterRecover(1-state.attackCooldown/1.15);
+          state.swordArm.rotation.set(...pose.shoulder);
+          state.swordForearm.rotation.set(...pose.elbow);
+          state.shieldArm.rotation.set(...pose.guard);
+          state.shieldForearm.rotation.set(...pose.guardElbow);
+          state.group.rotation.x=pose.torsoPitch;
           if(state.attackCooldown<=0)state.aiState='approach';
         }
         if(state.collider){

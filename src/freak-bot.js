@@ -1,4 +1,4 @@
-import {createFreakNativeView} from './freak-native-view.mjs?v=freak-native-pigeon-smilodon-fullbody-02';
+import {createFreakNativeView} from './freak-native-view.mjs?v=freak-fast-wings-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.

@@ -17,6 +17,62 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
  let model=null,mixer=null,active=null,selected=null,loading=null,disposed=false;
  let runCopies=[],runIndex=0;
  const actions=new Map();
+ const eased=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
+ const faster=effort=>6.30+.34*T.MathUtils.clamp(effort,0,1);
+ const reduce=()=>Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
+ let wingTracks=[],trails=[],flapDuration=.433333,phaseSample=0,clock=0,idleAge=0,idleGesture=null;
+ const n=7, life=.045, inv=new T.Matrix4(),tip=new T.Vector3(),bend=new T.Vector3(),offset=new T.Vector3(),turn=new T.Quaternion();
+ function newTrail(side){
+   const arm=model.getObjectByName('Wing_Arm_'+side),fore=model.getObjectByName('Wing_Fore_'+side),hand=model.getObjectByName('Wing_Hand_'+side);
+   if(!arm||!fore||!hand)return null;
+   const geo=new T.BufferGeometry(),position=new T.BufferAttribute(new Float32Array(n*6),3),alpha=new T.BufferAttribute(new Float32Array(n*2),1);
+   const ids=[];for(let i=0;i<n-1;i++){const k=i*2;ids.push(k,k+1,k+2,k+1,k+3,k+2);}
+   geo.setAttribute('position',position.setUsage(T.DynamicDrawUsage));geo.setAttribute('trailAlpha',alpha.setUsage(T.DynamicDrawUsage));geo.setIndex(ids);
+   const material=new T.ShaderMaterial({transparent:true,depthWrite:false,side:T.DoubleSide,toneMapped:false,
+    vertexShader:'attribute float trailAlpha; varying float vA; void main(){vA=trailAlpha;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+    fragmentShader:'varying float vA; void main(){gl_FragColor=vec4(.91,.85,.71,vA);}'});
+   const mesh=new T.Mesh(geo,material);mesh.name='Freak · rastro local da asa '+side;mesh.visible=false;mesh.frustumCulled=false;model.add(mesh);
+   return {arm,fore,hand,geo,position,alpha,mesh,size:0,pts:Array.from({length:n},()=>new T.Vector3()),ages:new Float32Array(n)};
+ }
+ function hideTrails(){for(const row of trails){row.size=0;row.mesh.visible=false;}}
+ function trailFrame(dt,enabled,t,rate,weight){
+   if(!enabled){hideTrails();return;}
+   if(dt<=0||!trails.length)return;
+   clock+=dt;model.updateWorldMatrix(true,true);inv.copy(model.matrixWorld).invert();
+   for(const row of wingTracks)row.saved.copy(row.bone.quaternion);
+   for(let j=1;j<=3;j++){
+     const lag=Math.min(life,dt)*(1-j/3), time=((t-lag*rate)%flapDuration+flapDuration)%flapDuration;
+     for(const {bone,saved,curve} of wingTracks){
+       bone.quaternion.copy(saved);
+       if(j<3){turn.fromArray(curve.evaluate(time));bone.quaternion.slerp(turn,weight);}
+     }
+     for(const row of trails){
+       row.arm.updateWorldMatrix(false,true);
+       tip.setFromMatrixPosition(row.hand.matrixWorld).applyMatrix4(inv);
+       bend.setFromMatrixPosition(row.fore.matrixWorld).applyMatrix4(inv);
+       tip.addScaledVector(offset.subVectors(tip,bend),.61);
+       if(row.size===0||tip.distanceToSquared(row.pts[0])>.000025){
+         for(let i=n-1;i>0;i--){row.pts[i].copy(row.pts[i-1]);row.ages[i]=row.ages[i-1];}
+         row.pts[0].copy(tip);row.ages[0]=clock-lag;row.size=Math.min(n,row.size+1);
+       }
+     }
+   }
+   for(const row of trails){
+     while(row.size&&clock-row.ages[row.size-1]>life)row.size--;
+     row.mesh.visible=row.size>1;
+     if(!row.mesh.visible)continue;
+     for(let i=0;i<row.size;i++){
+       const p=row.pts[i],a=row.pts[Math.max(0,i-1)],b=row.pts[Math.min(row.size-1,i+1)];
+       offset.subVectors(a,b);offset.set(offset.y,-offset.x,.09).normalize();
+       const fade=1-T.MathUtils.clamp((clock-row.ages[i])/life,0,1),w=.015+.033*fade;
+       offset.multiplyScalar(w);row.position.setXYZ(i*2,p.x-offset.x,p.y-offset.y,p.z-offset.z);
+       row.position.setXYZ(i*2+1,p.x+offset.x,p.y+offset.y,p.z+offset.z);
+       const a0=i===row.size-1?0:fade*.33*weight;
+       row.alpha.setX(i*2,a0*.48);row.alpha.setX(i*2+1,a0);
+     }
+     row.geo.setDrawRange(0,(row.size-1)*6);row.position.needsUpdate=row.alpha.needsUpdate=true;
+   }
+ }
  const retiring=new Map();
  const info={requested:false,ready:false,error:null,mode:null,runSeamFades:0};
  const url=new URL('../assets/models/'+FREAK_NATIVE_FILE+'?v=freak-native-pigeon-smilodon-fullbody-02',import.meta.url).href;
@@ -43,6 +99,15 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
          if(n.isSkinnedMesh)n.frustumCulled=false;
       });
       mixer=new T.AnimationMixer(model);
+      const flap=clips.get('Pigeon_Flapping');flapDuration=flap.duration;
+      wingTracks=flap.tracks.filter(t=>/^Wing_(Arm|Fore|Hand)_[LR]\.quaternion$/.test(t.name)).flatMap(t=>{
+        const bone=model.getObjectByName(t.name.split('.')[0]);
+        return bone?[{bone,curve:t.createInterpolant(),saved:new T.Quaternion()}]:[];
+      });
+      trails=['L','R'].map(newTrail).filter(Boolean);
+      const perch=clips.get('Pigeon_StandingIdle');
+      const upper=perch.tracks.filter(t=>/^(Chest|Neck1|Neck2|Head)\.quaternion$/.test(t.name));
+      if(upper.length){idleGesture=mixer.clipAction(new T.AnimationClip('Freak · espera longa',perch.duration,upper));idleGesture.setEffectiveWeight(0).play();}
       for(const name of REQUIRED)actions.set(name,mixer.clipAction(clips.get(name)));
       // Last/first source key in Run differ. Seam uses an overlap of actual
       // frames from two instances of the same source, not modified keys.
@@ -67,7 +132,7 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
  function play(phase,wingMotion,effort=0,dt=0,visible=true,progress=null){
    if(!model||disposed)return false;
    model.visible=visible;
-   if(!visible)return true;
+   if(!visible){hideTrails();return true;}
    const mode=nativeFreakClip(phase,wingMotion);
    if(!actions.has(mode))return false;
    const fade=.12;
@@ -81,7 +146,8 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
       start(active,AIR_TRANSIENT.has(mode)||mode==='Smilodon_Run',selected?fade:0);
       selected=mode;info.mode=mode;
    }
-   const rate=mode==='Pigeon_Flapping'?(.86+.28*T.MathUtils.clamp(effort,0,1)):1;
+   const reduced=reduce();
+   const rate=mode==='Pigeon_Flapping'?(reduced?1.12:faster(effort)):1;
    if(mode==='Smilodon_Run'&&active.time>=active.getClip().duration-.10){
       // A short fade smooths the non-closed donor seam without switching rigs.
       const overlap=.09;
@@ -98,10 +164,25 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
       active.paused=true;
       active.time=normalized*(active.getClip().duration-.0001);
    }
+   idleAge=mode==='Smilodon_Idle'?idleAge+stepped:0;
+   if(idleGesture){
+     const end=idleGesture.getClip().duration,u=Math.max(0,idleAge-3.5)%(end+4.0);
+     idleGesture.setEffectiveWeight(idleAge>3.5?eased(0,.45,u)*(1-eased(end-.5,end,u)):0);
+     idleGesture.time=Math.min(u,end-.0001);idleGesture.paused=true;
+   }
    mixer.update(stepped);
+   const launch=mode==='Pigeon_Takeoff'&&Number.isFinite(progress)&&!reduced;
+   const blend=launch?eased(.16,.30,progress)*(1-eased(.81,1,progress)):0;
+   if(blend>.001){
+     phaseSample=(active.time*faster(effort))%flapDuration;
+     for(const {bone,curve} of wingTracks){turn.fromArray(curve.evaluate(phaseSample));bone.quaternion.slerp(turn,blend);}
+   }
+   info.wingBeats=mode==='Pigeon_Flapping'?rate/flapDuration:blend>.20?faster(effort)/flapDuration:0;
+   trailFrame(stepped,!reduced&&(mode==='Pigeon_Flapping'||blend>.20),mode==='Pigeon_Flapping'?active.time:phaseSample,faster(effort),mode==='Pigeon_Flapping'?1:blend);
+   info.wingTrail=trails.filter(t=>t.mesh.visible).length;
    for(const [action,end] of retiring)if(mixer.time>=end){action.stop();retiring.delete(action);}
    return true;
  }
- function dispose(){disposed=true;mixer?.stopAllAction();if(model){mixer.uncacheRoot(model);root.remove(model);}model=null;}
- return {prepare,play,dispose,hide:()=>{if(model)model.visible=false;},snapshot:()=>({...info,visible:!!model?.visible,time:active?.time??0,bodyOverlay:null,bodyMotion:'baked-pigeon-smilodon-fullbody'}),get ready(){return info.ready&&!disposed;}};
+ function dispose(){disposed=true;for(const t of trails){t.geo.dispose();t.mesh.material.dispose();}trails=[];mixer?.stopAllAction();if(model){mixer.uncacheRoot(model);root.remove(model);}model=null;}
+ return {prepare,play,dispose,hide:()=>{hideTrails();if(model)model.visible=false;},snapshot:()=>({...info,visible:!!model?.visible,time:active?.time??0,bodyOverlay:null,bodyMotion:'baked-pigeon-smilodon-fullbody'}),get ready(){return info.ready&&!disposed;}};
 }

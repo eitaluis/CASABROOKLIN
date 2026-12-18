@@ -1,16 +1,23 @@
+import {STOMACH_SOURCE,HEAD_SOURCE} from './kinemiq-resident-summon-hits.mjs';
 import {HIT_CHEST_SOURCE} from './kinemiq-hit-chest-data.mjs';
 // Hit Chest by Quaternius from the existing KinemIQ CC0 source:
 // https://kinemiq.app/animations/hit-to-the-chest/ . Rotation channels only: combat
 // owns displacement; a regular fire contact never applies the knockdown clip.
 export const RESIDENT_CHEST_HIT_SECONDS=.52;
 export const RESIDENT_CHEST_HIT_ID='kinemiq/hit_chest';
-export function buildResidentChestHit(T,rig){
+const sources={hit:HIT_CHEST_SOURCE,'hit-stomach':STOMACH_SOURCE,'hit-head':HEAD_SOURCE};
+const ids={hit:'hit_chest','hit-stomach':'hit_stomach','hit-head':'hit_head'};
+export const RESIDENT_SUMMON_HITS=Object.freeze({'carter-leopard':'hit-stomach','wax-guardian':'hit-head'});
+export const residentImpactSeconds=mode=>mode==='hit-stomach'?.76:mode==='hit-head'?.52:RESIDENT_CHEST_HIT_SECONDS;
+export const buildResidentChestHit=(T,rig)=>buildResidentImpact(T,rig,'hit');
+export function buildResidentImpact(T,rig,mode){
+ const source=sources[mode];if(!source)return null;
  const target=new Map();
  rig.traverse(n=>{if(n.isBone)target.set(n.name.replace(/^mixamorig[:_]?/i,''),n);});
  rig.updateWorldMatrix(true,true);
  const root=rig.getWorldQuaternion(new T.Quaternion()).invert();
  const tracks=[];
- for(const b of HIT_CHEST_SOURCE.bones){
+ for(const b of source.bones){
   const n=target.get(b.id);if(!n)continue;
   const correction=new T.Quaternion().fromArray(b.basis).invert().multiply(root.clone().multiply(n.getWorldQuaternion(new T.Quaternion())));
   const uncorrect=correction.clone().invert(),invRest=new T.Quaternion().fromArray(b.local).invert();
@@ -23,5 +30,5 @@ export function buildResidentChestHit(T,rig){
   }
   tracks.push(new T.QuaternionKeyframeTrack(n.name+'.quaternion',b.times,values));
  }
- return tracks.length>=15?new T.AnimationClip(RESIDENT_CHEST_HIT_ID,HIT_CHEST_SOURCE.duration,tracks):null;
+ return tracks.length>=15?new T.AnimationClip('kinemiq/'+ids[mode],source.duration,tracks):null;
 }

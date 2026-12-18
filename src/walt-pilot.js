@@ -1,5 +1,5 @@
 import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
-import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
+import {RESIDENT_CHEST_HIT_SECONDS,RESIDENT_SUMMON_HITS,residentImpactSeconds} from './resident-chest-hit.mjs';
 import {MAGE_KIT} from './shared-mage-kit.mjs?v=1';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
 import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=walt-visible-cast-01';
@@ -149,7 +149,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const npcWardRoot=new T.Group();stage.add(npcWardRoot);
   const npcField=createFrontWardVisual({THREE:T,parent:npcWardRoot});
   let npcWardHitAge=Infinity,npcWardHitAngle=0;
-  let carterWardAge=Infinity,wardHitAge=Infinity,wardHitAngle=0,npcFireHitAt=-Infinity;
+  let carterWardAge=Infinity,wardHitAge=Infinity,wardHitAngle=0,npcFireHitAt=-Infinity,npcImpactMode='hit';
+  const npcImpactSeconds=()=>residentImpactSeconds(npcImpactMode);
   const marks={}, pips={}, flashRing={}, breaks={}, fx={carter:0};
   const circleFx={carter:{hit:0,ended:-Infinity},npc:{hit:0,ended:-Infinity}};
   const cut=.09,parts=8;
@@ -399,8 +400,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         if(e.target==='npc'){
           npc={...e.to};
           if(e.knockdown&&!e.terminal){npcFallAt=clock;npcFallYaw=Math.atan2(e.from.x-e.to.x,e.from.z-e.to.z);evadeUntil=-1;npcMoving=0;}
-          if(e.spell==='a-max'){if(!e.terminal)npcFireHitAt=clock;npcMoving=0;evadeUntil=-1;onFire('impact',{chest,alive:()=>phase==='active'});}
-          if(e.spell==='wax-guardian'&&!e.terminal){npcFireHitAt=clock;npcMoving=0;evadeUntil=-1;}
+          if(e.spell==='a-max'){if(!e.terminal){npcFireHitAt=clock;npcImpactMode='hit';}npcMoving=0;evadeUntil=-1;onFire('impact',{chest,alive:()=>phase==='active'});}
+          if(RESIDENT_SUMMON_HITS[e.spell]&&!e.terminal){npcFireHitAt=clock;npcImpactMode=RESIDENT_SUMMON_HITS[e.spell];npcMoving=0;evadeUntil=-1;}
         }
         // Only hit displacement moves Carter, after the arena's swept collision check.
         else if(controller.zone==='training'&&canStand(e.to)){
@@ -467,7 +468,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const veil=stealth?.amount('walt')??0;
     if(veil>.001&&veil<.999)return;
     const a=duel.snapshot().actors, w=a?.npc, c=a?.carter;
-    if(!w||clock-npcFireHitAt<RESIDENT_CHEST_HIT_SECONDS||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
+    if(!w||clock-npcFireHitAt<npcImpactSeconds()||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
     const distance=flat(player,npc);
     if(durationReady()&&distance>1.3){
       const danger=c.casting&&c.castingIn>.36&&c.castingIn<.70;
@@ -616,8 +617,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const resultScene=formal?.snapshot();
     const celebrating=resultScene?.phase==='outro'&&resultScene.outcome==='opponent'&&resultScene.resultReason==='ko';
     const falling=phase==='active'&&clock-npcFallAt<HA_DI_FALL_SECONDS;
-    const fireFlinch=phase==='active'&&!falling&&clock-npcFireHitAt<RESIDENT_CHEST_HIT_SECONDS;
-    avatar.rotation.x=phase==='formal-recovery'?recoveryPitch:fireFlinch&&!sharedAnimator?.ready()?-.22*Math.sin(Math.PI*(clock-npcFireHitAt)/RESIDENT_CHEST_HIT_SECONDS):0;
+    const fireFlinch=phase==='active'&&!falling&&clock-npcFireHitAt<npcImpactSeconds();
+    avatar.rotation.x=phase==='formal-recovery'?recoveryPitch:fireFlinch&&!sharedAnimator?.ready()?-.22*Math.sin(Math.PI*(clock-npcFireHitAt)/npcImpactSeconds()):0;
     if(phase==='formal-recovery'){npcYaw=initializedYaw;avatar.rotation.y=npcYaw;}
     else avatar.rotation.y=falling?npcFallYaw:npcYaw;
     const carrying=phase==='escorting'&&(!sharedMotion||latestEscort.zone==='hall');
@@ -633,7 +634,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const progress=jaguarTell?Math.min(jaguar.snapshot().age/JAGUAR_RULES.windup,1):casting&&pulseDuration>0?T.MathUtils.clamp(pulseAge/pulseDuration,0,1):0;
     const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?(npcMoving>2.25?'run':'walk'):latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:visitorLook?visitorGrade:evade?0:latestEscort.grade,track,
       stairSupport:moving?readStair(point,{x:Math.sin(npcYaw),z:Math.cos(npcYaw)}):null,
-      duelMode,duelProgress:celebrating?resultScene.phaseSeconds/4:falling?(clock-npcFallAt)/HA_DI_FALL_SECONDS:fireFlinch?(clock-npcFireHitAt)/RESIDENT_CHEST_HIT_SECONDS:warding?Math.min(guardAge/MAGE_KIT.protection.duration,1):progress});
+      duelMode,duelProgress:celebrating?resultScene.phaseSeconds/4:falling?(clock-npcFallAt)/HA_DI_FALL_SECONDS:fireFlinch?(clock-npcFireHitAt)/npcImpactSeconds():warding?Math.min(guardAge/MAGE_KIT.protection.duration,1):progress});
     visibleCombat=null;
     if(avatar.visible){
       const look=liveLook();
@@ -641,7 +642,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       // Actor audio, damage and projectile remain on the existing duel
       // resolver. Only the rig samples Carter's actual poses on the visible mesh.
       let mode=null,age=npcCastAge;
-      if(fireFlinch){mode='hit';age=clock-npcFireHitAt;}
+      if(fireFlinch){mode=npcImpactMode;age=clock-npcFireHitAt;}
       else if(phase!=='active'&&clock-ambientFireAt<RESIDENT_CHEST_HIT_SECONDS){mode='hit';age=clock-ambientFireAt;}
       else if(phase==='active'&&!evade&&!falling&&!celebrating){
         if(warding){mode='protection';age=guardAge;}
@@ -694,7 +695,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     leopardStrike:origin=>{const hit=duel.leopardHit(origin);events();return hit?'O leopardo encontrou '+opponentName()+'.':null;},
     guardianTarget(){
       if(phase!=='active'||stealth?.isHidden('walt'))return null;
-      const a=duel.snapshot().actors?.npc;if(!a||a.circle?.hits>0||a.health<=0||clock-npcFireHitAt<RESIDENT_CHEST_HIT_SECONDS)return null;
+      const a=duel.snapshot().actors?.npc;if(!a||a.circle?.hits>0||a.health<=0||clock-npcFireHitAt<npcImpactSeconds())return null;
       const position=v(npc),skull=avatar.getObjectByName('Head')??avatar.getObjectByName('mixamorigHead');
       const crown=skull?.getWorldPosition(new T.Vector3())?.add(new T.Vector3(0,.11,0))??position.clone().add(new T.Vector3(0,1.75,0));
       return {id:'duel-rival',position,crown,health:a.health??100,recoiling:false,grip:.53};

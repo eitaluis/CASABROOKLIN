@@ -1,4 +1,4 @@
-import {buildResidentChestHit} from './resident-chest-hit.mjs';
+import {buildResidentChestHit,buildResidentImpact} from './resident-chest-hit.mjs';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
 import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=walt-visible-cast-01';
@@ -34,6 +34,7 @@ export function createExhibitionRig(THREE,readCharacter){
   const joints=bind(copy),mixer=new THREE.AnimationMixer(copy);
   const clips=Object.fromEntries(RESIDENT_POSE_CLIPS.map(id=>[id,actor.ara.clip(id)]));clips.fall=actor.haDiFallClip;clips.victory=actor.formalCelebrationClip;
   clips.hit=buildResidentChestHit(THREE,copy);
+  for(const id of ['hit-stomach','hit-head'])clips[id]=buildResidentImpact(THREE,copy,id);
   const duration=Object.fromEntries(Object.entries(clips).filter(([,clip])=>clip?.tracks.length&&clip.duration>0).map(([id,clip])=>[id,clip.duration]));
   source={joints,mixer,clips,duration};return source;
  }

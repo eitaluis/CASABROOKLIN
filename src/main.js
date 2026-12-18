@@ -1433,7 +1433,10 @@ function castWord(spell){
     activateProtection();return;
   }else if(spell.id==='khefa'){
     result=horusFists.summon();
-    if(result.ok&&horusFists.status().active)voicePreview.spell('khefa','Carter',carterVoicePoint());
+    if(result.ok&&horusFists.status().active){
+      if(matchMedia('(pointer: coarse)').matches)result={...result,message:'KHEFA · Punhos de Hórus nas duas mãos. Toque em ATACAR de perto.'};
+      voicePreview.spell('khefa','Carter',carterVoicePoint());
+    }
   }else if(spell.id==='ha-di'){
     const raw=castHaDi({quiet:true});
     result={ok:raw?.success,message:raw?.message??'HA-DI indisponível.'};

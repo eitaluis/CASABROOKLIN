@@ -328,7 +328,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
  border-radius:4px;text-align:left;padding:7px;cursor:pointer;touch-action:manipulation;display:grid;gap:3px;font:600 13px system-ui}
 #divineWordCards button:focus-visible,#divineWordCards button:hover{background:#354b50;outline:1px solid var(--word-color)}
 #divineWordCards .wordKey{font:700 10px system-ui;padding:2px 4px;border:1px solid #918874;color:#ead7a8;border-radius:3px;margin-right:6px}
-@media(pointer:coarse){#divineWordCards .wordKey{display:none}}
+@media(pointer:coarse){#divineWordCards .wordKey,#divineWordsToggle span{display:none}}
 #divineWordCards small{font:400 12px/1.25 system-ui;color:#eee6d4}
 #divineWordCards span{font:700 10px system-ui;color:var(--word-color)}
 @media(max-width:440px){
@@ -472,7 +472,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=freak-tow-thoth-skin-01');
+        await import('./src/main.js?v=mobile-khefa-controls-01');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

@@ -1,6 +1,6 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fire-contact-height-01';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=hand-cast-signs-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
@@ -144,13 +144,14 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function fireOrigin(c,side='Right'){return handOrigin?.(side) ?? point(c.position,0,1.32,0).addScaledVector(c.forward,.54);}
   function spellSource(spec,c){
-    // Native Grimoire casts use the donor's actual left palm even if the
-    // unrelated physical staff is in the right grip.
+    const pose=readSpellMotion?.();
+    if(spec?.mode==='ember'&&pose?.mode==='ember'&&pose.staff)
+      return staffMuzzle?.('ember')??null;
     if(CARTER_SPELL_MOTIONS[spec?.mode]?.exact)return {origin:fireOrigin(c,AMAX_DONOR.side),direction:c.forward.clone().setY(0).normalize()};
     return staffMuzzle?.(spec?.mode)??{origin:fireOrigin(c),direction:c.forward.clone().setY(0).normalize()};
   }
-  function shootFire(spec,c){
-    const {origin,direction}=spellSource(spec,c);
+  function shootFire(spec,c,muzzle){
+    const {origin,direction}=muzzle;
     const zone=c.zone,z=zoneStore.get(zone);
     const actorTargets=training.getLeopardTargets(c).map(t=>({...t,kind:'lesson',
       key:t.state,alive:()=>t.state.active,chest:()=>point(t.state.group?.position??t.position,0,1.18*(t.state.fullScale??1),0)}));
@@ -242,11 +243,13 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(!target)return fail(spec.mode==='repair'?'Mire nos fragmentos de um shabti ou de um objeto quebrável, de perto e sem obstáculos.':(['still','peace','bind'].includes(spec.mode)?'Mire em um shabti ativo, à frente e sem obstáculos.':spec.range?'Aponte para um alvo válido, livre e dentro do alcance.':'O efeito já está ativo.'));
     if(!canSpend(spec.cost))return fail(`Energia insuficiente. ${spec.name} custa ${spec.cost}.`);
     const plan=CARTER_SPELL_MOTIONS[spec.mode];
+    const needsStaff=spec.mode==='ember'&&inventory.equipped==='staff';
+    if(needsStaff&&!inventory.usesStaffChannel?.('ember'))return fail('O cajado ainda não está pronto para conjurar.');
     const started=beginSpellMotion?.(spec.mode);
     if(plan.exact&&beginSpellMotion&&!started)return fail('Aguarde a animação de conjuração.');
     if(spec.mode==='veil'&&!started)return fail('L’MUN ainda está preparando o gesto.');
-    pendingCast={spec,target,zone:c.zone,left:spec.mode==='veil'?(readSpellMotion?.()?.release??plan.release):plan.release,veilCued:false};
-    if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c,AMAX_DONOR.side));
+    pendingCast={spec,target,zone:c.zone,left:spec.mode==='veil'?(readSpellMotion?.()?.release??plan.release):plan.release,veilCued:false,needsStaff};
+    if(spec.mode==='ember'){const source=spellSource(spec,c);if(source)onAmaxAudio?.('conjure',source.origin);}
     else if(spec.mode!=='veil')onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
   }
@@ -266,6 +269,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       toast(result?.message??'Não foi possível remontar esses fragmentos.');return;
     }
     const muzzle=spellSource(spec,c);
+    if(!muzzle||cast.needsStaff&&!muzzle.staff){stopSpellMotion?.();toast('O cajado deixou de estar disponível.');return;}
     if(muzzle.staff){
       const palm=fireOrigin(c), shaft=muzzle.origin.clone().sub(palm), len=shaft.length();
       if(len>.18&&firePick(palm,shaft.normalize(),len)?.solid){
@@ -275,7 +279,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(!spend(spec.cost)){stopSpellMotion?.();toast('Energia insuficiente para concluir.');return;}
     hold=spec.mode==='ember'?.25:.42;clock.set(spec.id,spec.mode==='knot'?7:1.35);lastCast=spec.id;
     if(['ember','strike','fist','bind','peace','still'].includes(spec.mode))breakVeil();
-    if(spec.mode==='ember'){shootFire(spec,c);return;}
+    if(spec.mode==='ember'){shootFire(spec,c,muzzle);return;}
     if(spec.mode!=='veil')onSpellAudio?.('release',spellSource(spec,c).origin);
     if(spec.mode!=='veil'||!stealth)magicEffect(spec,c,target);
     let message;
@@ -290,9 +294,10 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function duelFire(phase,p){
     const spec=DIVINE_WORDS[0],c=readCaster();
-    if(phase==='conjure'){onAmaxAudio?.('conjure',p.origin?.()??fireOrigin(c,AMAX_DONOR.side));return;}
+    if(phase==='conjure'){const origin=p.origin?.()??spellSource(spec,c)?.origin;if(origin)onAmaxAudio?.('conjure',origin);return;}
     if(phase==='launch'){
-      const origin=p.origin?.()??spellSource(spec,c).origin,end=p.chest();
+      const origin=p.origin?.()??spellSource(spec,c)?.origin,end=p.chest();
+      if(!origin)return;
       onAmaxAudio?.('release',origin);
       cinematics.start(spec,{origin,end,forward:end.clone().sub(origin).normalize(),base:point(end,0,-.55,0),
         zone:c.zone,targetKind:'duel',flightTime:p.duration});
@@ -342,8 +347,8 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       // live pose only for the small physical hand cue, without another sound.
       if(!arenaVeilGlyph&&pose.elapsed>=pose.release-.22){arenaVeilGlyph=true;prepareVeilCue(c,true);}
     }else if(pose?.mode!=='veil'||pose.elapsed<.12)arenaVeilGlyph=false;
-    if(pose?.exact&&pose.mode==='ember'&&pose.elapsed<pose.release)
-      castingGlyph.present(pose,fireOrigin(c,AMAX_DONOR.side),c.forward.clone().setY(0).normalize());
+    const source=pose?.exact&&pose.mode==='ember'&&pose.elapsed<pose.release?spellSource(DIVINE_WORDS[0],c):null;
+    if(source)castingGlyph.present(pose,source.origin,source.direction);
     else castingGlyph.hide();
     if(ward){
       ward.until-=dt;

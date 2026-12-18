@@ -76,7 +76,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const source=[plan.prepare,plan.fire,plan.recover];
     const layers=plan.exact?source.map(({id})=>resolveClip(id,true)):source.map(layer);
     if(plan.exact?layers.some(l=>!l):!layers.some(Boolean))return false;
-    motion={mode,plan,layers,t:0,staff:!plan.exact&&staffChannels(mode)&&staffHeld(),used:layers.map(l=>l?.id??null),
+    motion={mode,plan,layers,t:0,staff:(mode==='ember'||!plan.exact)&&staffChannels(mode)&&staffHeld(),used:layers.map(l=>l?.id??null),
       sample:null,segment:null,centerStrike};
     return true;
   }
@@ -175,13 +175,21 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const forward=(active.mode==='ember'||strike)&&centerAmaxRelease&&bodyForward?.().setY(0).normalize();
     const refs=forward?.isVector3&&forward.lengthSq()>.9
       ?(active.forwardRefs??=forwardReference(strike?['Hips','Spine2','Neck','Head']:['Neck','Head'],forward)):[];
+    const staffFire=active.mode==='ember'&&active.staff;
     for(const [bone,track] of clip.tracks){
+      // Retain KinemIQ whole-body rhythm, but keep the off arm relaxed and
+      // leave the native right grip/finger articulation on the staff.
+      if(staffFire&&/^(?:mixamorig:?)?(?:Left(?:Shoulder|Arm|ForeArm|Hand.*)|RightHand(?:Thumb|Index|Middle|Ring|Pinky).*)$/i.test(bone.name))continue;
       applied.push([bone,bone.quaternion.clone()]);
       left.fromArray(track.evaluate(local));
       bone.quaternion.slerp(left,edge);
     }
     if(refs.length)restoreBodyYaw(refs,forward,1);
-    if(active.mode==='ember'||strike)centerLeftRelease(sample);
+    if(staffFire){
+      const release=AMAX_DONOR.release;
+      const settle=smooth((sample-release*.20)/(release*.49))*(1-smooth((sample-release-.16)/.23));
+      alignRelease(settle,true);
+    }else if(active.mode==='ember'||strike)centerLeftRelease(sample);
   }
   function closeRitualWrist(weight){
     const support=findBone('LeftHandIndex1'),wrist=findBone('RightHand'),elbow=findBone('RightForeArm');
@@ -331,7 +339,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
   }
   return {start:startMotion,stop,restore,apply,get active(){return Boolean(motion);},status:()=>motion?
     {mode:motion.mode,elapsed:motion.t,phase:motion.t<motion.plan.release?'preparation':'recovery',release:motion.plan.release,staff:motion.staff,exact:!!motion.plan.exact,
-      segment:motion.segment,sample:motion.sample,nativeVeil:!!motion.air,releaseSide:motion.plan.exact?AMAX_DONOR.side:null,clips:motion.used}:null};
+      segment:motion.segment,sample:motion.sample,nativeVeil:!!motion.air,releaseSide:motion.plan.exact?(motion.staff?'Right':AMAX_DONOR.side):null,clips:motion.used}:null};
 }
 
 // Carter-only game runtime samples of the user-approved KinemIQ export (Terms §6).

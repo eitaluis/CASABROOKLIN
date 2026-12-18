@@ -11,7 +11,7 @@ import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, IN
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createExhibitionView} from './resident-exhibition-view.mjs?v=hadi-native-dust-01';
+import {createExhibitionView} from './resident-exhibition-view.mjs?v=amax-staff-tip-01';
 import {drawHouseRouteMap} from './house-route-map.mjs?v=private-house-physical-1';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
@@ -19,7 +19,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-weathered-roofs-01';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=fire-contact-height-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-staff-tip-01';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stair-gait-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=brooklyn-training-match-reactions-20261217';
@@ -58,7 +58,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-roof-01';
 import { createMagicSystem } from './magic-system.js?v=hadi-native-dust-01';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=guardian-wax-cycle-01';
+import { createCharacter } from './character.js?v=amax-staff-tip-01';
 import { createThirdPersonController } from './third-person.js?v=cmu-stair-ascent-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1412,7 +1412,8 @@ function castWord(spell){
     const raw=castHaDi({quiet:true});
     result={ok:raw?.success,message:raw?.message??'HA-DI indisponível.'};
   }else if(waltPilot?.active()&&spell.id==='a-max'){
-    result=waltPilot.castAmax();
+    result=inventory.equipped==='staff'&&!inventory.usesStaffChannel('ember')
+      ?{ok:false,message:'O cajado ainda não está pronto para conjurar.'}:waltPilot.castAmax();
   }else if(waltPilot?.active()&&spell.id==='l-mun'){
     // Never divert through player-world mana when an arena owns the action.
     result=waltPilot.castLmun?.()??{ok:false,message:'L’MUN indisponível neste momento.'};
@@ -1804,7 +1805,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=walt-visible-cast-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=amax-staff-tip-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

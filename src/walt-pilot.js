@@ -3,7 +3,7 @@ import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import {MAGE_KIT} from './shared-mage-kit.mjs?v=1';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
 import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=walt-visible-cast-01';
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-ritual-shabti-mini-20261217';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
 import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
 import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';

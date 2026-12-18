@@ -19,7 +19,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-weathered-roofs-01';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=amax-staff-tip-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stair-gait-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=brooklyn-training-match-reactions-20261217';
@@ -2398,6 +2398,7 @@ try {
   document.getElementById('zoneName').textContent = zones.dock.label;
   document.getElementById('status').innerHTML = 'TERCEIRA PESSOA<br>' + character.locomotionName.toUpperCase();
   document.documentElement.dataset.appReady = 'true';
+  void divineWords?.prepare(renderer,()=>!graphicsContextLost&&!character.amaxMotionStatus&&!waltPilot?.active()).catch(error=>console.warn('Pré-aquecimento dos efeitos de magia indisponível:',error));
   if (window.__brooklynWatchdog) clearTimeout(window.__brooklynWatchdog);
   document.getElementById('loading').classList.add('done');
   if (roomEntry.previous && roomEntry.previous.room !== 'dock') {

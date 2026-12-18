@@ -2,7 +2,7 @@ import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
 import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fire-contact-height-01';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=hand-cast-signs-01";
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=cast-sprite-pool-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
@@ -396,7 +396,8 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(message)toast('KHEFA · '+message);
     return {ok:Boolean(message),message};
   }
-  return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,hitHorusFists,veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
+  return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,hitHorusFists,
+    prepare:(renderer,canWarm)=>cinematics.prepare(renderer,()=>!pendingCast&&hold<=0&&canWarm()),veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
     sanctuary:p=>insideWard(readCaster(),p),
     status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,fireRecoil:s.sentinel.fireRecoil&&s.sentinel.hit>0,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
 }

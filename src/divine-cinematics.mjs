@@ -45,13 +45,60 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
  const halo=new T.TorusGeometry(1,.042,touch?6:9,touch?33:54);
  const fires=new Map(),veils=new Map();let current=null,protectedCircle=null,veilGlyph=null;
  const veilGlyphMap=loader.load(new URL('lmun-a421.svg?v=lmun-glyph-a421-2',ROOT).href);
+ const spriteCache=new Map();let spriteAllocations=0,spriteReuse=0;
  function particle(parent,type,color,glow=true){
+  const key=type+":"+Number(glow);
+  let s=spriteCache.get(key)?.pop();
+  if(s)spriteReuse++;
+  if(!s){spriteAllocations++;
   const mat=new T.SpriteMaterial({map:textures[type],color,transparent:true,opacity:0,depthWrite:false,toneMapped:false,
     blending:glow?T.AdditiveBlending:T.NormalBlending});
-  const s=new T.Sprite(mat);s.userData.type=type;s.renderOrder=glow?62:61;parent.add(s);return s;
+  s=new T.Sprite(mat);s.userData.type=type;s.userData.fxPool=key;s.renderOrder=glow?62:61;
+  }
+  s.material.color.setHex(color);s.material.opacity=0;s.material.rotation=0;s.visible=false;
+  parent.add(s);return s;
  }
  function put(s,p,w,h,a,spin=0){s.position.copy(p);s.scale.set(w,h,1);s.material.rotation=spin;clampAlpha(s.material,a);s.visible=a>.008;}
- function drop(group){if(!group)return;group.traverse(n=>{if(n.isSprite)n.material.dispose();if(n.userData.ownedMaterial)n.material.dispose();if(n.userData.ownedGeometry)n.geometry.dispose();});group.removeFromParent();}
+ function recycleSprite(sprite){
+   const key=sprite.userData.fxPool;if(!key)return false;
+   const bin=spriteCache.get(key)??[];if(!spriteCache.has(key))spriteCache.set(key,bin);
+   sprite.removeFromParent();sprite.visible=false;
+   if(bin.length<(touch?12:20))bin.push(sprite);else sprite.material.dispose();
+   return true;
+ }
+ function drop(group){
+   if(!group)return;
+   const sprites=[];
+   group.traverse(n=>{
+     if(n.userData.fxPool)sprites.push(n);
+     else if(n.isSprite||n.userData.ownedMaterial)n.material.dispose();
+     if(n.userData.ownedGeometry)n.geometry.dispose();
+   });
+   for(const s of sprites)recycleSprite(s);
+   group.removeFromParent();
+ }
+ let warmStarted=false;
+ const idle=()=>new Promise(done=>{
+   if(typeof requestIdleCallback==='function')requestIdleCallback(done,{timeout:850});
+   else setTimeout(done,45);
+ });
+ async function prepare(renderer,canWarm=()=>true){
+   if(warmStarted||!renderer||!camera)return false;warmStarted=true;
+   const valid=()=>!renderer.getContext().isContextLost();
+   const wait=async()=>{for(let retry=0;retry<8&&valid();retry++){await idle();if(canWarm()&&!current&&!protectedCircle&&!veils.size)return true;}return false;};
+   if(!(await wait())){warmStarted=false;return false;}
+   const warm=new T.Scene(), samples=[], counts={smoke:[2,0],mist:[2,4],spark:[0,12],glow:[0,9],trace:[0,9],burst:[0,2],flame:[0,2]};
+   for(const [type,slots] of Object.entries(counts)){
+     for(let glow=0;glow<=1;glow++)for(let i=0;i<slots[glow];i++)samples.push(particle(warm,type,0xffffff,Boolean(glow)));
+   }
+   try{await renderer.compileAsync?.(warm,camera,scene);}
+   finally{for(const s of samples)recycleSprite(s);}
+   for(const texture of [...Object.values(textures),projectileAtlas,veilGlyphMap]){
+     if(!(await wait())||!valid())break;
+     if(texture.image?.naturalWidth||texture.image?.width)renderer.initTexture?.(texture);
+   }
+   return true;
+ }
  function volume(parent,origin,size){
   if(!camera)return null;
   const v=new VolumetricFire({camera,textureNoise:fireNoise,textureProfile:fireProfile,width:size*.82,height:size,depth:size*.53,
@@ -329,5 +376,5 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
     }
   }
  }
- return {start,update,fire,clearFire,wardAt,clearWard,veilAt,startVeilGlyph,endVeilGlyph,status:()=>({mode:current?.spec.mode??(veils.size?'veil':null),veils:veils.size,veilGlyph:Boolean(veilGlyph),elapsed:current?.t??null,loaded,projectileAtlasReady,projectileFrame:current?.projectile?.visible?current.projectileFrame:null,projectileVisible:Boolean(current?.projectile?.visible),realFist:!!closedFist,ward:!!protectedCircle,fireRenderer:camera?'volumetric-hearth':'textured-fallback',layers:current?current.group.children.filter(n=>n.visible).length:0})};
+ return {start,update,prepare,fire,clearFire,wardAt,clearWard,veilAt,startVeilGlyph,endVeilGlyph,status:()=>({spriteAllocations,spriteReuse,mode:current?.spec.mode??(veils.size?'veil':null),veils:veils.size,veilGlyph:Boolean(veilGlyph),elapsed:current?.t??null,loaded,projectileAtlasReady,projectileFrame:current?.projectile?.visible?current.projectileFrame:null,projectileVisible:Boolean(current?.projectile?.visible),realFist:!!closedFist,ward:!!protectedCircle,fireRenderer:camera?'volumetric-hearth':'textured-fallback',layers:current?current.group.children.filter(n=>n.visible).length:0})};
 }

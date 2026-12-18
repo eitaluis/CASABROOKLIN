@@ -1,3 +1,4 @@
+import {createStairGait} from './stair-gait.mjs?v=stair-gait-01';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const RESIDENT_DUEL_NAMES=Object.freeze(['Nadia','Amir','Leila','Ibrahim','Omar','Hana','Salim','Rami','Tariq','Zara','Farid','Nabil','Jaz','Yasmin','Layla','Maya','Mina','Sami','Nour','Samir']);
 const boneKey=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
@@ -13,12 +14,14 @@ export function attachResidentDuelLook(THREE,avatar,source,name){
  const palm=joints.find(x=>x.id==='RightHand')?.n;
  const q=new THREE.Quaternion();
  avatar.add(model);
+ const stairGait=createStairGait(THREE,model,1);
  return {active:true,show(on){model.visible=on;},sync(motion,dt,gesture){
+  stairGait.restore();
   for(const {n,base,id} of joints){
    const bone=motion?.rig.get(id),origin=motion?.rest.get(id);
    if(!bone||!origin){n.quaternion.copy(base);continue;}
    n.quaternion.copy(q.copy(base).multiply(origin.inv).multiply(bone.quaternion)).normalize();
   }
-  model.updateWorldMatrix(true,true);
+  model.updateWorldMatrix(true,true);stairGait.apply(dt,{support:motion?.stairSupport,speed:motion?.speed});
  },getSpellSocket(out){return palm?palm.getWorldPosition(out):avatar.localToWorld(out.set(.25,1.05,.12));},dispose(){avatar.remove(model);}};
 }

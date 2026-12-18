@@ -46,6 +46,15 @@ export function createPlayerVitals() {
       updateInjury();
       return true;
     },
+    tryRecoverHealth(amount) {
+      if(!valid(amount)||amount===0)return {ok:false,amount:0,reason:'blocked'};
+      if(health<=0)return {ok:false,amount:0,reason:'defeated'};
+      const restored=Math.min(amount,maxHealth-health);
+      if(restored<=0)return {ok:false,amount:0,reason:'full'};
+      health+=restored;
+      updateInjury();
+      return {ok:true,amount:restored};
+    },
     advance(dt) {
       if (!valid(dt) || dt === 0) return;
       const healingTime = Math.max(0, dt - healthDelay);

@@ -463,7 +463,7 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   }
 
   return {
-    centerX,width,startZ,endZ,bottomY:baseY,topY,
+    stair:true,treads:count,centerX,width,startZ,endZ,bottomY:baseY,topY,
     landingPlatform:{
       minX:centerX-landingWidth/2+.02,maxX:centerX+landingWidth/2-.02,
       minZ:landingZ-landingDepth/2-.02,maxZ:landingZ+landingDepth/2+.02,

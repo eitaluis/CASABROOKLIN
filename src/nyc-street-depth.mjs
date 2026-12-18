@@ -1,7 +1,7 @@
 import {NYC_LAND} from './nyc-land-data.mjs?v=city-road-depth-01';
 import {NYC_ROADBED,NYC_DISTANT} from './nyc-street-depth-data.mjs?v=city-road-depth-01';
 
-const ID_CROSSING=350010, ROAD_Y=.098, CURB_Y=.117;
+const ID_CROSSING=350010, ROAD_Y=.098, WALK_Y=.103, CURB_Y=.117;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
 function contains([x,z],ring){
   let inside=false;
@@ -31,6 +31,40 @@ function mesh(THREE,batch,material,name){
   const m=new THREE.Mesh(g,material);m.name=name;m.receiveShadow=true;return m;
 }
 
+function pointIn(p,loops){return contains(p,loops[0])&&!loops.slice(1).some(r=>contains(p,r));}
+const at=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+/** Fit a straight illustrative paint pass only to roads supporting it with room. */
+export function centerlinePaint(input,isTouchDevice=false){
+  const r=input[0],mean=r.reduce(([x,z],p)=>[x+p[0]/r.length,z+p[1]/r.length],[0,0]);
+  let xx=0,xz=0,zz=0;
+  for(const [x,z] of r){const u=x-mean[0],v=z-mean[1];xx+=u*u;xz+=u*v;zz+=v*v;}
+  const angle=.5*Math.atan2(2*xz,xx-zz),d=[Math.cos(angle),Math.sin(angle)],n=[-d[1],d[0]];
+  const proj=(p,u)=>(p[0]-mean[0])*u[0]+(p[1]-mean[1])*u[1];
+  const limits=r.map(p=>proj(p,d)),lo=Math.min(...limits),hi=Math.max(...limits);
+  if(hi-lo<19||Math.max(xx,zz)/r.length<10)return [];
+  // Reconstruct each road cross section from actual municipal polygon edges,
+  // not a constant line across an axis-aligned bounding box.
+  function section(u){
+    const hits=[];
+    for(let i=0;i<r.length;i++){
+      const a=r[i],b=r[(i+1)%r.length],s=proj(a,d),t=proj(b,d);
+      if((s<=u&&t>u)||(t<=u&&s>u))hits.push(proj(at(a,b,(u-s)/(t-s)),n));
+    }
+    if(hits.length!==2)return null;
+    const [l,h]=hits.sort((a,b)=>a-b),width=h-l,m=(h+l)/2;
+    return width>=5.8&&width<=17?{m,width}:null;
+  }
+  const project=(u,v)=>[mean[0]+u*d[0]+v*n[0],mean[1]+u*d[1]+v*n[1]];
+  const lines=[];
+  for(let u=lo+3.5;u<hi-5.5&&lines.length<(isTouchDevice?24:40);u+=5.2){
+    const v=u+2.0,a=section(u),b=section(v);
+    if(!a||!b||Math.abs(a.m-b.m)>1.2||Math.abs(a.width-b.width)>2.8)continue;
+    const poly=[project(u,a.m-.075),project(v,b.m-.075),project(v,b.m+.075),project(u,a.m+.075)];
+    if([...poly,at(poly[0],poly[1],.5),at(poly[2],poly[3],.5)].every(p=>pointIn(p,input)))lines.push(poly);
+  }
+  return lines;
+}
+
 export function installNYCStreetDepth({THREE,parent,isTouchDevice=false}){
   const root=new THREE.Group();root.name='NYC · leito das ruas e três planos';parent.add(root);
   const roads=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.96,metalness:0});
@@ -58,7 +92,7 @@ export function installNYCStreetDepth({THREE,parent,isTouchDevice=false}){
   const markings=new THREE.MeshStandardMaterial({vertexColors:true,roughness:.84});
   const batch=()=>({position:[],color:[]});
   const region=()=>({roads:batch(),curbs:batch(),paint:batch()});
-  const land=batch(),town=new THREE.Color(0x666664),farGround=new THREE.Color(0x849299);
+  const land=batch(),town=new THREE.Color(0x68645d),farGround=new THREE.Color(0x849299);
   for(const input of NYC_LAND){
     const loops=input.map(r=>r.map(([u,v])=>new THREE.Vector2(u,v))), points=input.flat();
     for(const tri of THREE.ShapeUtils.triangulateShape(loops[0].slice(),loops.slice(1).map(r=>r.slice()))){
@@ -70,14 +104,32 @@ export function installNYCStreetDepth({THREE,parent,isTouchDevice=false}){
   const urbanGround=mesh(THREE,land,new THREE.MeshStandardMaterial({vertexColors:true,roughness:1}),'Terreno urbano · contorno costeiro NYC');
   root.add(urbanGround);
   const sides=[region(),region()];
-  let intersectionStamps=0;
+  let intersectionStamps=0,laneDashes=0;
+  const sidewalkA=new THREE.Color(0xb8aea0),sidewalkB=new THREE.Color(0xa89e8f);
+  const laneColor=new THREE.Color(0xd9b875);
+  const bins=new Map();
+  const key=(x,z)=>Math.floor(x/48)+':'+Math.floor(z/48);
+  for(const [,rings] of NYC_ROADBED){
+    const xs=rings[0].map(p=>p[0]),zs=rings[0].map(p=>p[1]);
+    for(let x=Math.floor(Math.min(...xs)/48);x<=Math.floor(Math.max(...xs)/48);x++){
+      for(let z=Math.floor(Math.min(...zs)/48);z<=Math.floor(Math.max(...zs)/48);z++){
+        const k=x+':'+z;if(!bins.has(k))bins.set(k,[]);bins.get(k).push(rings);
+      }
+    }
+  }
+  const onLand=p=>NYC_LAND.some(r=>pointIn(p,r));
+  const onOtherRoad=(p,except)=>bins.get(key(...p))?.some(r=>r!==except&&pointIn(p,r));
+
   for(const [type,input] of NYC_ROADBED){
     const outer=input[0],side=outer[0][0]>500?1:0,{roads,curbs,paint}=sides[side];
     const loops=input.map(r=>r.map(([u,v])=>new THREE.Vector2(u,v))), points=input.flat();
     // The city's roadbed provides real road/intersection footprints, not lane paint.
-    const asphalt=new THREE.Color(type===ID_CROSSING?0x303339:0x292e34);
+    const asphalt=new THREE.Color(type===ID_CROSSING?0x3e4146:0x36383c);
     const edge=new THREE.Color(0x86847d);
-    const line=new THREE.Color(0xe4dbbf);
+    const line=new THREE.Color(0xd9d4bf);
+    if(type!==ID_CROSSING)for(const q of centerlinePaint(input,isTouchDevice)){
+      addQuad(paint,...q,CURB_Y+.014,laneColor);laneDashes++;
+    }
     for(const tri of THREE.ShapeUtils.triangulateShape(loops[0].slice(),loops.slice(1).map(r=>r.slice()))){
       addTriangle(roads,...tri.map(k=>points[k]),ROAD_Y,asphalt);
     }
@@ -87,6 +139,19 @@ export function installNYCStreetDepth({THREE,parent,isTouchDevice=false}){
       if(l<.75)continue;
       const sign=cw?-1:1, ox=(b[1]-a[1])/l*sign*.43,oz=-(b[0]-a[0])/l*sign*.43;
       addQuad(curbs,a,b,[b[0]+ox,b[1]+oz],[a[0]+ox,a[1]+oz],CURB_Y,edge);
+      // Warm concrete panels hugging the legal road edge, below the curb.
+      // Clip entire subdivisions that would cross another road or shoreline.
+      const count=Math.min(48,Math.ceil(l/(isTouchDevice?8.4:5.0)));
+      for(let j=0;j<count;j++){
+        const t=j/count,u=(j+1)/count,first=at(a,b,t),last=at(a,b,u);
+        const inner=[first[0]+ox*.98,first[1]+oz*.98],innerEnd=[last[0]+ox*.98,last[1]+oz*.98];
+        const outward=[first[0]+ox*3.78,first[1]+oz*3.78],outerEnd=[last[0]+ox*3.78,last[1]+oz*3.78];
+        const sample=[inner,innerEnd,outward,outerEnd,at(outward,outerEnd,.5),at(inner,innerEnd,.5)];
+        if(sample.every(p=>onLand(p)&&!onOtherRoad(p,input))){
+          const s=Math.min(.011,.035/Math.max(.1,dist(first,last))),q0=at(inner,innerEnd,s),q1=at(innerEnd,inner,s),q2=at(outerEnd,outward,s),q3=at(outward,outerEnd,s);
+          addQuad(curbs,q0,q1,q2,q3,WALK_Y,j%7===0?sidewalkB:sidewalkA);
+        }
+      }
     }
     if(type!==ID_CROSSING||outer.length<4||outer.length>32)continue;
     const x=outer.map(p=>p[0]),z=outer.map(p=>p[1]);
@@ -134,5 +199,5 @@ export function installNYCStreetDepth({THREE,parent,isTouchDevice=false}){
   }
   skyline.instanceMatrix.needsUpdate=true;skyline.computeBoundingSphere();root.add(skyline);
   return {root,stats:()=>({streetPolygons:NYC_ROADBED.length,distantBuildings:far.length,intersectionStamps,
-    streetDrawCalls:6,skylineDrawCalls:1,landDrawCalls:1})};
+    laneDashes,streetDrawCalls:6,skylineDrawCalls:1,landDrawCalls:1})};
 }

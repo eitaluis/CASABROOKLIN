@@ -1,4 +1,4 @@
-import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=lmun-whoosh-20261217';
+import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=freak-audio-01';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 // Keep the score below the user's persistent slider without touching its balance across zones.
@@ -111,7 +111,7 @@ export function createHouseAudio(){
    if(context.state!=='running')await context.resume();
    if(token!==ticket)return false;
    enabled=context.state==='running';
-   if(enabled){gain(master,.8);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|khufu-|latch$|page$|amax-|lmun-whoosh$|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
+   if(enabled){gain(master,.8);if(new URLSearchParams(globalThis.location?.search??'').get('voices')!=='0')Object.keys(AUDIO_ASSETS).filter(key=>/^(voice-preview-|voice-studio-)/.test(key)).forEach(load);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|khufu-|freak-|latch$|page$|amax-|lmun-whoosh$|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
    return enabled;
   }catch{return false;}
  }
@@ -120,12 +120,12 @@ export function createHouseAudio(){
   const variant=id==='step-wood'&&Math.random()<.5?'step-wood-alt':id;
   const buffer=decoded[variant]||decoded[id];if(!buffer){void load(id);return;}
   const src=context.createBufferSource(),g=context.createGain();
-  const amax=id.startsWith('amax-'),stableRate=amax||id==='lmun-whoosh'||id.startsWith('spell-')||id==='nearby-murmur';
+  const amax=id.startsWith('amax-'),freakVoice=id==='freak-call'||id==='freak-chuff',freakWing=id.startsWith('freak-wing'),stableRate=freakVoice||freakWing||/^(voice-preview-|voice-studio-)/.test(id)||amax||id==='lmun-whoosh'||id.startsWith('spell-')||id==='nearby-murmur';
   src.buffer=buffer;src.playbackRate.value=stableRate?1:.93+Math.random()*.14;
   let scale=1;
   if(listener&&p){
    const dx=p.x-listener.p.x,dy=p.y-listener.p.y,dz=p.z-listener.p.z,d=Math.hypot(dx,dy,dz);
-   scale=amax?1/(1+.081*d+.019*d*d):1/(1+.12*d+.038*d*d);
+   scale=freakVoice?1/(1+.06*d+.011*d*d):freakWing?1/(1+.038*d+.006*d*d):amax?1/(1+.081*d+.019*d*d):1/(1+.12*d+.038*d*d);
    if(context.createStereoPanner){const pan=context.createStereoPanner();pan.pan.value=clamp((dx*listener.right.x+dz*listener.right.z)/Math.max(d,1),-1,1)*.88;src.connect(pan);pan.connect(g);}else src.connect(g);
   }else src.connect(g);
   g.gain.value=strength*scale;g.connect(fx);src.start();

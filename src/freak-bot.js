@@ -1,3 +1,4 @@
+import {createFreakNativeView} from './freak-native-view.mjs?v=freak-native-pigeon-smilodon-fullbody-02';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.
@@ -16,12 +17,12 @@ export function createFreakCompanion({
   colliders = [],
   interactables = [],
   onMessage = () => {},
-  home = [28.55, 13.10, 11.0]
+  home = [28.55, 13.10, 11.0], nativePreview=false, parkAtBerth=false
 }) {
   const root = new THREE.Group();
   root.name = 'Freak — grifo egípcio montado com GLBs Vinish.dev';
   root.position.set(home[0], home[1], home[2]);
-  root.rotation.y = -Math.PI / 2;
+  root.rotation.y = parkAtBerth?Math.PI/2:-Math.PI/2;
   root.visible = false;
   root.userData.credits = [LION_CREDIT, FALCON_CREDIT];
   root.userData.parts = {
@@ -29,6 +30,14 @@ export function createFreakCompanion({
     falconHeadAndDorsalWings: FALCON_PARTS_URL
   };
   scene.add(root);
+  const native=createFreakNativeView({THREE,root,loader:new GLTFLoader(),enabled:nativePreview});
+  let nativeChosen=false;
+  let nativeRunning=false;
+  const syncModelVisibility=showNative=>{
+    if(model)model.visible=!showNative;
+    if(falconModel)falconModel.visible=!showNative;
+    if(!showNative)native.hide();
+  };
 
   let model = null;
   let falconModel = null;
@@ -151,7 +160,7 @@ export function createFreakCompanion({
   function failLoad(message, error) {
     failed = true;
     loaded = false;
-    root.visible = false;
+    if(!native.ready)root.visible = false;
     root.userData.loadError = true;
     if (error) console.error('CASABROOKLIN: falha ao montar Freak com os GLBs locais.', error);
     root.userData.loadMessage = message;
@@ -442,7 +451,8 @@ export function createFreakCompanion({
   }
   let requested = false;
   function requestAssets() {
-    if (requested || disposed) return;
+    native.prepare();
+    if (nativePreview || requested || disposed) return;
     requested = true;
     loadLocalAssets();
   }
@@ -458,7 +468,8 @@ export function createFreakCompanion({
     onInteract: () => {
       if (carriagePose) return 'Freak está ligado ao barco.';
       requestAssets();
-      if (!loaded) return failed ? 'Freak não conseguiu carregar os modelos locais.' : 'Freak ainda está se formando.';
+      if (!loaded&&!native.ready) return (failed||native.snapshot().error) ? 'Freak não conseguiu carregar o modelo selecionado.' : 'Freak ainda está se formando.';
+      if(parkAtBerth)return 'Freak espera junto à proa no ninho. Embarque pelo lado da canoa.';
       reactionTime = 2.7;
       if (!following) {
         following = true;
@@ -483,8 +494,8 @@ export function createFreakCompanion({
 
 
   function towRigReady() {
-    return loaded && !disposed && Boolean(falconActions.fly && falconActions.glide)
-      && wingMounts.length === 2 && wingMounts.every(mount => mount.seam);
+    return !disposed&&(nativeChosen&&native.ready||loaded&&Boolean(falconActions.fly&&falconActions.glide)
+      &&wingMounts.length===2&&wingMounts.every(mount=>mount.seam));
   }
 
   function canTow(owner) {
@@ -492,23 +503,24 @@ export function createFreakCompanion({
   }
 
   function prepareTow() {
-    if (disposed || failed) return false;
+    if (disposed) return false;
     requestAssets();
+    if((failed||native.snapshot().error)&&!native.ready)return false;
     return true;
   }
 
   function beginTow(owner) {
     if (owner == null || carriagePose || !canTow(owner)) return false;
     const previous = { position:root.position.clone(), rotation:root.rotation.clone(), following };
-    carriagePose = { owner, previous, wingMotion:null };
+    carriagePose = { owner, previous, wingMotion:null,phase:'boarded' };
     return true;
   }
 
-  function setTowPose(owner,{position, yaw, wingMotion = null, pitch=0, bank=0, effort=.5} = {}) {
+  function setTowPose(owner,{position, yaw, wingMotion = null, phase='flight',phaseProgress=null, pitch=0, bank=0, effort=.5} = {}) {
     if (!carriagePose || carriagePose.owner !== owner || !towRigReady() || !position
       || ![position.x, position.y, position.z, yaw, pitch, bank, effort].every(Number.isFinite)
       || ![null, 'flap', 'glide'].includes(wingMotion)) return false;
-    carriagePose.wingMotion = wingMotion;
+    carriagePose.wingMotion = wingMotion;carriagePose.phase=phase;carriagePose.phaseProgress=phaseProgress;
     carriagePose.effort=THREE.MathUtils.clamp(effort,0,1);
     root.position.set(position.x,position.y,position.z);
     // Game motion yaw 0 => -Z, while the approved asset faces +Z at zero.
@@ -523,11 +535,14 @@ export function createFreakCompanion({
     root.rotation.copy(previous.rotation);
     following = previous.following;
     carriagePose = null;
+    native.play('ground',null,0,0,nativeChosen&&native.ready);
     carriageFlightInset = wingAccent = wingPhase = 0;
     for(const {socket} of wingMounts)socket.rotation.set(0,0,0);
-    playFalcon('idle', 0.12);
-    playLion('idle', 0.12);
-    syncFalconHeadToLion();
+    if(!nativeChosen){
+      playFalcon('idle', 0.12);
+      playLion('idle', 0.12);
+      syncFalconHeadToLion();
+    }
     return true;
   }
 
@@ -539,10 +554,13 @@ export function createFreakCompanion({
   }
 
   function update(dt, playerPosition, zone) {
+    if(native.ready&&(!carriagePose||['preview','boarded'].includes(carriagePose.phase)))nativeChosen=true;
     if (disposed) return;
     if (carriagePose) {
       root.visible = towRigReady() && zone === 'dock';
-      if (!root.visible) return;
+      if (!root.visible) {native.hide();return;}
+      syncModelVisibility(nativeChosen);
+      if(nativeChosen&&native.play(carriagePose.phase,carriagePose.wingMotion,carriagePose.effort,dt,true,carriagePose.phaseProgress))return;
       const id = carriagePose.wingMotion === 'flap' ? 'fly' : carriagePose.wingMotion === 'glide' ? 'glide' : 'idle';
       carriageFlightInset = THREE.MathUtils.lerp(carriageFlightInset, id === 'idle' ? 0 : 0.16, 1-Math.exp(-10*dt));
       playFalcon(id, .27);
@@ -566,15 +584,16 @@ export function createFreakCompanion({
     }
     const nearRoof = playerPosition && (zone === 'dock' || zone === 'hall') && playerPosition.distanceTo(root.position) < 20;
     if (nearRoof) requestAssets();
-    root.visible = loaded && (zone === 'dock' || zone === 'hall');
-    if (!root.visible) return;
+    root.visible = (loaded||nativeChosen) && (zone === 'dock' || zone === 'hall');
+    if (!root.visible) {native.hide();return;}
     elapsed += dt;
     reactionTime = Math.max(0, reactionTime - dt);
-    mixer?.update(dt);
-    falconMixer?.update(dt);
-    if (!loaded || !model) return;
-    syncFalconHeadToLion();
-    if (!playerPosition) return;
+    if(!nativeChosen){
+      mixer?.update(dt);falconMixer?.update(dt);
+      if(!loaded||!model)return;
+      syncFalconHeadToLion();
+    }
+    if (!playerPosition) {if(nativeChosen){syncModelVisibility(true);native.play('ground',null,0,dt);}return;}
 
     const dx = playerPosition.x - root.position.x;
     const dz = playerPosition.z - root.position.z;
@@ -586,17 +605,25 @@ export function createFreakCompanion({
 
     if (following && followArea && sameRoofLevel && distance > 2.65 && distance < 16.0 && reactionTime <= 0) {
       const direction = new THREE.Vector3(dx, 0, dz).normalize();
-      const step = Math.min(distance - 2.3, 1.35 * dt);
+      if(nativeChosen)nativeRunning=nativeRunning?distance>5.5:distance>7;
+      const step = Math.min(distance - 2.3, (nativeRunning?2.65:1.35) * dt);
       const next = root.position.clone().addScaledVector(direction, step);
       next.x = THREE.MathUtils.clamp(next.x, 25.45, 30.0);
       next.z = THREE.MathUtils.clamp(next.z, 8.55, 13.35);
-      if (!isBlocked(next) && step > 0.001) {
+      if (!isBlocked(next) && step > 0.001 && root.position.distanceToSquared(next)>1e-6) {
         root.position.copy(next);
         root.rotation.y = Math.atan2(direction.x, direction.z);
         moving = true;
       }
     }
 
+    if(nativeChosen){
+      syncModelVisibility(true);
+      if(!moving)nativeRunning=false;
+      native.play('ground',moving?(nativeRunning?'run':'walk'):null,0,dt);
+      return;
+    }
+    syncModelVisibility(false);
     syncFalconHeadToLion();
 
     if (reactionTime > 0) {
@@ -638,6 +665,7 @@ export function createFreakCompanion({
 
   function dispose() {
     disposed = true;
+    native.dispose();
     mixer?.stopAllAction();
     falconMixer?.stopAllAction();
     scene.remove(root);
@@ -650,7 +678,8 @@ export function createFreakCompanion({
     interactable,
     update,
     dispose,
-    get loaded() { return loaded; },
+    nativeStatus:()=>({...native.snapshot(),selected:nativeChosen}),
+    get loaded() { return loaded||nativeChosen; },
     get failed() { return failed; },
     get following() { return following; },
     canTow,

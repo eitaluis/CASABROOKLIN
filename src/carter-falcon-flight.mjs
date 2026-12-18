@@ -32,6 +32,7 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
   const snapshot = () => ({
     phase, position:p&&xyz(p), zone, yaw, bank, pitch,
     speed:Math.hypot(vx,vz), verticalSpeed:vy,
+    landingDistance:phase==='landing'&&landing?dist(p,landing):null,
     humanVisible:!airborne, falconVisible:airborne,
     camera:airborne?'chase':'third-person',
     boost,beatClock,beatPush,

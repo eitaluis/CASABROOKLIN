@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {createFormalDuel} from '../src/formal-duel.mjs';
+const trace=[];let free=true;
+const duel=createFormalDuel({eligible:()=>free,launch:n=>(trace.push(n),true),onReserve:b=>trace.push(b),onIntro:()=>trace.push('intro'),onStart:()=>trace.push('start'),onOutro:s=>trace.push(s.outcome),onFinish:(_,e)=>trace.push(e)});
+const run=n=>{for(let i=0;i<n;i++)duel.tick(.1);};
+assert(duel.offer('Walt'));assert(duel.snapshot().canAccept);assert(duel.decline());assert.deepEqual(trace,['declined']);
+assert(duel.request('Hana'));assert(!duel.offer('Walt'));run(9);assert.equal(duel.snapshot().phase,'travel');assert(duel.arrive());run(28);assert(duel.resolve('carter'));run(35);assert.equal(duel.snapshot().phase,'idle');
+assert.deepEqual(trace.slice(1),['Hana',true,'intro','start','player',false,'complete']);
+assert(duel.offer('Walt'));assert(duel.accept());assert(duel.cancel());assert.equal(duel.snapshot().phase,'idle');
+assert(duel.offer('Walt'));free=false;assert(!duel.accept());assert.equal(duel.snapshot().phase,'idle');
+console.log('Two invitation directions, decline, expiry/failed start, cinematic ordering, result and isolation release passed.');

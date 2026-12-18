@@ -1,3 +1,4 @@
+import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=brooklyn-fountain-clay-01';
 // Authored traversable spines, with actual library/approach curve points supplied
 // by the house. Each segment is checked against the live collision host.
 const H=13.175,T=16.875,B=20.625;
@@ -81,7 +82,10 @@ export function createResidentCourtRoute({readCurves=()=>[],clear=()=>true}={}){
   const dest=EXHIBITION_RINGS[ring]??EXHIBITION_RINGS[0];
   if(!from?.zone)return null;
   const p=V(from.x,from.seatFloorY??from.y,from.z,from.zone);let nodes=null;
-  if(p.zone==='training'){
+  if(p.zone==='infirmary'){
+   const crossing=INFIRMARY_RECOVERY.courtRoute.slice(0,3).reverse().map((point,i)=>V(...point,i===2?'training':'infirmary'));
+   nodes=access([[...crossing,train(-19.2,-9.5),train(-24.5,-6.8),dest]],p,clear);
+  }else if(p.zone==='training'){
    const frontage=[train(-18.8,0),train(-19.45,p.z),train(-23.65,.35),train(-26.05,.35)];
    nodes=access([[dest],...frontage.map(a=>[a,dest]),[frontage[1],frontage[2],frontage[3],dest]],p,clear);
   }else if(p.zone==='hall'&&Math.abs(p.y-H)<.27){

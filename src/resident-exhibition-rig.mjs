@@ -1,17 +1,27 @@
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(bip\d*|mixamorig|armature)+/,'');
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
+import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=brooklyn-shared-npcs-20261217';
+const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(bip\d*|mixamorig\d*|armature)+/,'');
 const aliases={pelvis:'hips',spineone:'spine1',spinetwo:'spine2'};
-for(const [short,long] of [['l','left'],['r','right']])for(const [nm,tgt] of Object.entries({upperarm:'arm',forearm:'forearm',lowerarm:'forearm',hand:'hand',thigh:'upleg',upperleg:'upleg',calf:'leg',lowerleg:'leg',foot:'foot',toe:'toebase',toe0:'toebase',clavicle:'shoulder'})){
- aliases[short+nm]=long+tgt;aliases[long+nm]=long+tgt;
+for(const [short,long] of [['l','left'],['r','right']]){
+ for(const [nm,tgt] of Object.entries({upperarm:'arm',forearm:'forearm',lowerarm:'forearm',hand:'hand',thigh:'upleg',upperleg:'upleg',calf:'leg',lowerleg:'leg',foot:'foot',toe:'toebase',toe0:'toebase',clavicle:'shoulder'})){
+  aliases[short+nm]=long+tgt;aliases[long+nm]=long+tgt;
+ }
+ ['thumb','index','middle','ring','pinky'].forEach((finger,i)=>{
+  for(let knuckle=0;knuckle<3;knuckle++)aliases[short+'finger'+i+(knuckle||'')]=long+'hand'+finger+(knuckle+1);
+ });
 }
-const id=s=>aliases[key(s)]??key(s);
+export const residentJointId=s=>aliases[key(s)]??key(s);
 export function createExhibitionRig(THREE,readCharacter){
  let source=null;
  const c=new THREE.Quaternion(),delta=new THREE.Quaternion(),local=new THREE.Quaternion(),temp=new THREE.Quaternion();
  function bind(root){
-  const rootQ=root.getWorldQuaternion(new THREE.Quaternion()).invert(),m=new Map();
   root.updateWorldMatrix(true,true);
-  root.traverse(n=>{if(n.isBone)m.set(id(n.name),{n,rest:n.quaternion.clone(),world:rootQ.clone().multiply(n.getWorldQuaternion(temp)),pos:n.position.clone()});});
+  const rootQ=root.getWorldQuaternion(new THREE.Quaternion()).invert(),m=new Map();
+  root.traverse(n=>{if(n.isBone){
+   const id=residentJointId(n.name);
+   if(!m.has(id))m.set(id,{n,rest:n.quaternion.clone(),world:rootQ.clone().multiply(n.getWorldQuaternion(temp)),pos:n.position.clone()});
+  }});
   return m;
  }
  function getSource(){
@@ -21,34 +31,62 @@ export function createExhibitionRig(THREE,readCharacter){
   const copy=clone(actor.ara.scene);copy.position.set(0,0,0);copy.rotation.set(0,0,0);
   copy.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.pose();});
   const joints=bind(copy),mixer=new THREE.AnimationMixer(copy);
-  const clips={
-   ready:actor.ara.clip('fight_idle'),
-   guard:actor.ara.clip('carter-moves/protection_block'),
-   force:actor.ara.clip('point'),
-   fire:actor.ara.clip('carter-incantations/spell_cast'),
-   fall:actor.haDiFallClip
-  };
-  source={joints,mixer,clips};return source;
+  const clips=Object.fromEntries(RESIDENT_POSE_CLIPS.map(id=>[id,actor.ara.clip(id)]));clips.fall=actor.haDiFallClip;clips.victory=actor.formalCelebrationClip;
+  const duration=Object.fromEntries(Object.entries(clips).filter(([,clip])=>clip?.tracks.length&&clip.duration>0).map(([id,clip])=>[id,clip.duration]));
+  source={joints,mixer,clips,duration};return source;
  }
  return {attach(group){
    const joints=bind(group);
-   return {sample(mode,age){
-     const s=getSource(),clip=s?.clips[mode];if(!clip?.tracks.length)return false;
+   const core=['hips','spine','leftarm','leftforearm','lefthand','rightarm','rightforearm','righthand','leftupleg','leftleg','rightupleg','rightleg'];
+   const V=()=>new THREE.Vector3();
+   const body=V(),forward=V(),side=V(),shoulder=V(),palm=V(),scratch=V(),offset=V(),up=new THREE.Vector3(0,1,0);
+   const q=new THREE.Quaternion(),parent=new THREE.Quaternion();
+   function centerFire(age){
+     const arm=joints.get('leftarm')?.n,hand=joints.get('lefthand')?.n,index=joints.get('lefthandindex1')?.n;
+     const smooth=(x)=>THREE.MathUtils.smoothstep(x,0,1);
+     const envelope=smooth((age-.145)/.175)*(1-smooth((age-AMAX_DONOR.release-.71)/.14));
+     if(!arm?.parent||!hand||envelope<.001)return;
+     group.getWorldPosition(body);group.getWorldQuaternion(q);
+     forward.set(0,0,1).applyQuaternion(q).setY(0).normalize();side.crossVectors(forward,up);
+     arm.getWorldPosition(shoulder);hand.getWorldPosition(palm);
+     if(index)palm.lerp(index.getWorldPosition(scratch),.72);
+     offset.subVectors(palm,shoulder);
+     const x=offset.dot(side),z=offset.dot(forward),radial=Math.hypot(x,z);
+     if(radial<.03)return;
+     const distance=shoulder.distanceTo(body);
+     const scale=THREE.MathUtils.clamp(distance/1.34,.56,1.13);
+     const relative=offset.subVectors(shoulder,body).dot(side);
+     const weight=envelope*smooth((palm.y-body.y-.76*scale)/(.20*scale));
+     const desired=Math.asin(THREE.MathUtils.clamp((-.055*scale-relative)/radial,-.98,.98));
+     const raw=desired-Math.atan2(x,z),theta=THREE.MathUtils.clamp(Math.atan2(Math.sin(raw),Math.cos(raw)),-1.34,1.34);
+     arm.parent.getWorldQuaternion(parent);
+     q.setFromAxisAngle(up,-theta*weight).multiply(parent).premultiply(parent.clone().invert());
+     arm.quaternion.premultiply(q).normalize();
+   }
+   return {coverage:()=>({mapped:joints.size,core:core.filter(name=>joints.has(name)).length,fingers:[...joints.keys()].filter(name=>/hand(?:thumb|index|middle|ring|pinky)[123]$/.test(name)).length}),
+   sample(mode,age){
+     const s=getSource();if(!s||!core.every(name=>joints.has(name)&&s.joints.has(name)))return false;
+     const take=residentSpellSample(mode,age,s.duration),clip=s.clips[take.clip];
+     if(!clip?.tracks.length||clip.duration<=0)return false;
      s.mixer.stopAllAction();
      for(const d of s.joints.values()){d.n.quaternion.copy(d.rest);d.n.position.copy(d.pos);}
      const action=s.mixer.clipAction(clip).reset().play();
-     action.paused=true;action.time=mode==='ready'?age%clip.duration:THREE.MathUtils.clamp(age,0,clip.duration-.0001);
+     action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;
+     action.paused=true;action.time=take.loop?take.age%clip.duration:THREE.MathUtils.clamp(take.age,0,clip.duration-.0001);
      s.mixer.update(0);
      for(const [name,j] of joints){
        j.n.position.copy(j.pos);
-       const d=s.joints.get(name);if(!d){j.n.quaternion.copy(j.rest);continue;}
+       const d=s.joints.get(name);
+       if(!d||(take.upperOnly&&!/^(left|right)(shoulder|arm|forearm|hand)/.test(name))){j.n.quaternion.copy(j.rest);continue;}
        c.copy(d.world).invert().multiply(j.world);
        delta.copy(d.rest).invert().multiply(d.n.quaternion);
        local.copy(j.rest).multiply(temp.copy(c).invert()).multiply(delta).multiply(c);
-       j.n.quaternion.copy(local).normalize();
-       if(mode==='fall'&&name==='hips')j.n.position.y+=(d.n.position.y-d.pos.y)*j.pos.y/Math.max(.3,d.pos.y);
+       j.n.quaternion.copy(j.rest).slerp(local.normalize(),take.weight??1);
+       if(take.hips&&name==='hips')j.n.position.y+=(d.n.position.y-d.pos.y)*j.pos.y/Math.max(.3,d.pos.y);
      }
-     group.updateWorldMatrix(true,true);return true;
+     group.updateWorldMatrix(true,true);
+     if((mode==='a-max'||mode==='fire')&&age<AMAX_DONOR.duration){centerFire(age);group.updateWorldMatrix(true,true);}
+     return true;
    },restore(){
      for(const j of joints.values()){j.n.position.copy(j.pos);j.n.quaternion.copy(j.rest);}
    }};

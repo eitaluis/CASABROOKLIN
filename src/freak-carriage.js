@@ -17,23 +17,35 @@ const zeroAttitude=()=>({pitch:0,bank:0,pullerPitch:0,pullerBank:0,headStart:0,p
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 export function createFreakCarriage({
-  isReady, canBoard, sweep, canDock, canExit, leadDistance=7.5, freakAltitude=0
+  isReady, canBoard, sweep, canDock, canExit, leadDistance=7.5, freakAltitude=0, roofDeparture=null
 } = {}) {
   const lead=Number.isFinite(leadDistance)&&leadDistance>=5?leadDistance:7.5;
   let phase='idle', pose=null, origin=null, bounds=null, zone=null, landing=null, speed=0, rise=0;
   const events=[];
-  let wingMotion='flap', effort=.38;
+  let wingMotion='flap', effort=.38, departureAge=0;
+  function departurePose(time){
+    const d=roofDeparture,draw=smoothstep(d.delay,d.duration,time);
+    const leap=.97*(smoothstep(0,d.delay,time)-smoothstep(1.02,d.duration,time));
+    return {...origin,x:origin.x-Math.sin(origin.yaw)*d.advance*draw,
+      y:origin.y+d.rise*draw,z:origin.z-Math.cos(origin.yaw)*d.advance*draw,launchLeap:leap};
+  }
   const assembly = p=>{
     const attitude=p.attitude??zeroAttitude();
     const distance=lead+attitude.headStart;
+    const roofOrigin=origin??p;
+    const roofClear=Math.max(p.y-roofOrigin.y,Math.hypot(p.x-roofOrigin.x,p.z-roofOrigin.z)*.6);
+    const clear=roofDeparture?smoothstep(.04,roofDeparture.rise,roofClear):1;
+    const altitude=roofDeparture?mix(-.035,freakAltitude,clear):freakAltitude;
+    const pull=attitude.pullerLift*clear+(p.launchLeap??0);
     return {hull:copy(p),freak:{x:p.x-Math.sin(p.yaw)*distance,
-      y:p.y+freakAltitude+attitude.pullerLift,z:p.z-Math.cos(p.yaw)*distance},yaw:p.yaw,attitude:{...attitude}};
+      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance},yaw:p.yaw,attitude:{...attitude}};
   };
   const snapshot = ()=>({
     phase, controls:phase==='idle'?'character':'carriage', occupied:phase!=='idle',
     moored:phase==='idle'||phase==='boarded', camera:phase==='idle'?'third-person':'carriage-chase',
     zone, pose:pose&&assembly(pose), speed, verticalSpeed:rise,
     wingMotion:phase==='idle'||phase==='boarded'?null:wingMotion, wingEffort:effort,
+    launchProgress:phase==='takeoff'&&roofDeparture?departureAge/roofDeparture.duration:null,
   });
   const inside = p=>coords.every(k=>p[k]>=bounds[k][0]&&p[k]<=bounds[k][1]);
   function check(a,b) {
@@ -106,8 +118,17 @@ export function createFreakCarriage({
   }
   function takeoff() {
     if(phase!=='boarded'||isReady?.()!==true)return false;
-    const overhead={...pose,y:pose.y+1.25};
-    if(!check(pose,overhead))return false;
+    if(roofDeparture){
+      let previous=pose;
+      for(let i=1;i<=28;i++){
+        const next=departurePose(roofDeparture.duration*i/28);
+        if(!check(previous,next))return false;previous=next;
+      }
+      departureAge=0;
+    }else{
+      const overhead={...pose,y:pose.y+1.25};
+      if(!check(pose,overhead))return false;
+    }
     phase='takeoff';events.push('takeoff');return true;
   }
   function land(q, yaw=pose?.yaw) {
@@ -123,6 +144,16 @@ export function createFreakCarriage({
   const openReach=()=>bounds.x[1]>150?smoothstep(79,155,pose.x)*smoothstep(58,130,bounds.eastCruiseReference-pose.x):0;
   function tick(dt,input){
     if(phase==='takeoff') {
+      if(roofDeparture){
+        const next=Math.min(roofDeparture.duration,departureAge+dt),q=departurePose(next);
+        if(!accept(q,Math.hypot(q.x-pose.x,q.z-pose.z)/dt,dt)){
+          // Controls cannot release the rider after the hull has risen.
+          phase=pose.y>origin.y+.001?'flight':'boarded';events.push('takeoff-obstructed');return;
+        }
+        departureAge=next;
+        if(next===roofDeparture.duration){phase='flight';rise=0;events.push('flight');}
+        return;
+      }
       const h=pose.y-origin.y;
       const lift=1.02+1.55*smoothstep(0,.42,h)-1.38*smoothstep(.8,1.25,h);
       const y=Math.min(origin.y+1.25,pose.y+lift*dt), q={...pose,y};
@@ -199,6 +230,6 @@ export function createFreakCarriage({
     while(left>1e-6){const step=Math.min(STEP,left);tick(step,input||{});left-=step;}
     return snapshot();
   }
-  function reset(){phase='idle';pose=origin=bounds=zone=landing=null;speed=rise=0;wingMotion='flap';effort=.38;events.length=0;}
+  function reset(){phase='idle';pose=origin=bounds=zone=landing=null;speed=rise=departureAge=0;wingMotion='flap';effort=.38;events.length=0;}
   return {board,takeoff,land,leave,update,snapshot,drainEvents:()=>events.splice(0),reset};
 }

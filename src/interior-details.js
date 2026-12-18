@@ -1,3 +1,4 @@
+import {widenMiniShabti} from './shabti-mini-proportions.mjs';
 // Detalhes de interiores construídos para a linguagem híbrida cinematográfica.
 // Geometria procedural leve: nenhuma dependência externa de runtime.
 export function buildInteriorDetails(config) {
@@ -461,27 +462,31 @@ export function* buildInteriorDetailSteps({ THREE, scene, legacyScene=scene, int
     group.rotation.y = -angle - Math.PI / 2;
     addBox(group, 'pedestal de shabti', [0, 0.28, 0], [1.1, 0.56, 1.1], darkCedar);
     addBox(group, 'filete de ouro do pedestal', [0, 0.59, 0], [1.14, 0.08, 1.14], brass, false);
-    addCylinder(group, 'corpo mumiforme do shabti', [0, 1.22, 0], 0.34, 0.42, 1.2, index % 2 ? lapis : shabtiGold, 10);
+    const figure=new THREE.Group();
+    figure.name='figura funerária da biblioteca (sem pedestal)';
+    group.add(figure);
+    widenMiniShabti(figure.scale);
+    addCylinder(figure, 'corpo mumiforme do shabti', [0, 1.22, 0], 0.34, 0.42, 1.2, index % 2 ? lapis : shabtiGold, 10);
     const head = new THREE.Mesh(new THREE.SphereGeometry(0.29, 12, 10), index % 2 ? lapis : shabtiGold);
     head.name = 'cabeça do shabti';
     head.position.set(0, 1.96, 0);
     head.scale.set(0.9, 1.1, 0.9);
-    group.add(head);
+    figure.add(head);
     const nemes = new THREE.Mesh(new THREE.SphereGeometry(0.34, 12, 8), index % 2 ? lapis : shabtiGold);
     nemes.name = 'nemes do shabti';
     nemes.position.set(0, 2.0, -0.045);
     nemes.scale.set(1.25, 1.05, 1.0);
-    group.add(nemes);
+    figure.add(nemes);
     const collar = new THREE.Mesh(new THREE.TorusGeometry(0.29, 0.07, 8, 16), brass);
     collar.name = 'colar do shabti';
     collar.position.set(0, 1.58, 0.02);
     collar.rotation.x = Math.PI / 2;
-    group.add(collar);
-    const armA = addBox(group, 'braço cruzado do shabti', [-0.12, 1.35, 0.29], [0.48, 0.14, 0.15], shabtiGold);
+    figure.add(collar);
+    const armA = addBox(figure, 'braço cruzado do shabti', [-0.12, 1.35, 0.29], [0.48, 0.14, 0.15], shabtiGold);
     armA.rotation.z = 0.18;
-    const armB = addBox(group, 'braço cruzado do shabti', [0.12, 1.22, 0.29], [0.48, 0.14, 0.15], shabtiGold);
+    const armB = addBox(figure, 'braço cruzado do shabti', [0.12, 1.22, 0.29], [0.48, 0.14, 0.15], shabtiGold);
     armB.rotation.z = -0.18;
-    addCylinder(group, 'enxada cerimonial do shabti', [0.34, 1.58, 0.3], 0.025, 0.025, 0.8, brass, 8);
+    addCylinder(figure, 'enxada cerimonial do shabti', [0.34, 1.58, 0.3], 0.025, 0.025, 0.8, brass, 8);
     scene.add(group);
     if (interactables) {
       const directions = ['norte', 'leste', 'sul', 'oeste'];

@@ -1,3 +1,4 @@
+import {loadTerracottaMini,loadTerracottaServiceRig,placeTerracottaMini} from './terracotta-mini-family.mjs?v=kinemiq-shabti-walk-01';
 // Biblioteca subterrânea da Brooklyn House.
 // Arquitetura, objetos e interações em um único módulo compartilhado no desktop/mobile.
 // Geb e Nut mantêm superfícies e UVs preparados para as pinturas finais aprovadas;
@@ -730,6 +731,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
 
     const figure = new THREE.Group();
     figure.name = 'corpo móvel da estatueta';
+
     statue.add(figure);
 
     for (const side of [-1, 1]) {
@@ -859,6 +861,18 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       carriedItem.visible = false;
       figure.add(carriedItem);
     }
+    // Keep the task's carried rewards, not the previous procedural figure.
+    for(const part of figure.children)if(part!==carriedItem)part.visible=false;
+    const original=new THREE.Group();original.name='Forma de repouso da terracota';original.position.y=.27;
+    figure.add(original);
+    const entry={statue,figure,carriedItem,index,x,z,mini:original};
+    void loadTerracottaMini().then(source=>{original.add(placeTerracottaMini(THREE,source,.43));})
+      .catch(e=>console.warn('[biblioteca terracota]',e));
+    if(index===2||index===3){
+      void loadTerracottaServiceRig(THREE,.92).then(rig=>{
+        entry.rig=rig;rig.model.visible=false;figure.add(rig.model);
+      }).catch(e=>console.warn('[servo terracota]',e));
+    }
     statue.traverse((object) => {
       if (object.isMesh) {
         object.castShadow = true;
@@ -866,7 +880,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       }
     });
     scene.add(statue);
-    statueRoots.push({ statue, figure, carriedItem, index, x, z });
+    statueRoots.push(entry);
 
     if (colliders) {
       colliders.push({
@@ -1078,14 +1092,14 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     }
     if (activeTask) return 'O pequeno servo já está ocupado com outra tarefa.';
     const statueEntry = statueRoots.find((entry) => entry.index === index);
-    if (!statueEntry) return 'A estatueta permanece imóvel.';
+    if (!statueEntry?.rig) return 'O pequeno servo ainda está se preparando. Tente novamente.';
     const target = index === 3
       ? (englishCapsule?.worldPosition || new THREE.Vector3(-radius + 0.75, rowCenters[0], centerZ))
       : new THREE.Vector3(0.45, floorY + tableTopY, centerZ - 0.2);
     const delta = new THREE.Vector3(target.x - statueEntry.x, 0, target.z - statueEntry.z);
     delta.applyAxisAngle(new THREE.Vector3(0, 1, 0), -statueEntry.statue.rotation.y);
     activeTask = {
-      index,
+      index,entry:statueEntry,
       figure: statueEntry.figure,
       carriedItem: statueEntry.carriedItem,
       targetLocal: delta,
@@ -1161,24 +1175,30 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       const t = (progress - 0.56) / 0.44;
       travel = 1 - t * t * (3 - 2 * t);
     }
-    const bob = Math.abs(Math.sin(time * 10.5)) * (progress > 0.04 && progress < 0.96 ? 0.045 : 0.012);
-    activeTask.figure.position.set(
-      activeTask.targetLocal.x * travel,
-      bob + (progress > 0.43 && progress < 0.56 ? 0.08 : 0),
-      activeTask.targetLocal.z * travel
-    );
-    const outboundFacing = activeTask.index === 3 ? Math.PI : 0;
-    const returnTurn = progress < 0.56 ? 0 : THREE.MathUtils.smoothstep((progress - 0.56) / 0.44, 0, 1);
-    activeTask.figure.rotation.y = outboundFacing * (1 - returnTurn);
-    if (activeTask.carriedItem) {
-      activeTask.carriedItem.visible = progress >= 0.56 && progress < 1;
-    }
-    activeTask.figure.rotation.z = Math.sin(time * 9.5) * 0.035 * (progress > 0.04 && progress < 0.96 ? 1 : 0);
-    activeTask.figure.rotation.x = Math.cos(time * 9.5) * 0.025 * (progress > 0.04 && progress < 0.96 ? 1 : 0);
+    const {entry,targetLocal}=activeTask, returning=progress>=.56;
+    const oldX=activeTask.figure.position.x,oldZ=activeTask.figure.position.z;
+    const moving=(progress>.14&&progress<.43)||(progress>.56&&progress<.88);
+    const rising=THREE.MathUtils.smoothstep(progress,0,.14);
+    const shrinking=1-THREE.MathUtils.smoothstep(progress,.88,1);
+    const native=entry.rig.model;
+    entry.mini.visible=progress<.08||progress>.955;
+    native.visible=!entry.mini.visible;
+    activeTask.figure.position.set(targetLocal.x*travel,0,targetLocal.z*travel);
+    const yaw=Math.atan2(targetLocal.x,targetLocal.z)+(returning?Math.PI:0);
+    activeTask.figure.rotation.set(0,yaw,0);
+    if(native.userData.normalScale===undefined)native.userData.normalScale=native.scale.y;
+    const growth=THREE.MathUtils.lerp(.467,1,rising*shrinking);
+    native.scale.setScalar(native.userData.normalScale*growth);
+    // Offset stature on the pedestal only during the two transitions; feet stand on the library floor in transit.
+    native.position.y=.27*Math.max(0,1-rising) + .27*(1-shrinking);
+    const pace=Math.hypot(activeTask.figure.position.x-oldX,activeTask.figure.position.z-oldZ)/Math.max(dt,.001);
+    entry.rig.step(dt,moving,1.18,pace);
+    if(activeTask.carriedItem)activeTask.carriedItem.visible=returning&&progress<.955;
 
     if (progress >= 1) {
       activeTask.figure.position.set(0, 0, 0);
       activeTask.figure.rotation.set(0, 0, 0);
+      entry.mini.visible=true;native.visible=false;
       if (activeTask.carriedItem) activeTask.carriedItem.visible = false;
       activeTask.result.visible = true;
       if (activeTask.capsule) activeTask.capsule.sheet.visible = false;
@@ -1192,7 +1212,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   }
 
   return {
-    stairPaths: [{ points: stairPathPoints, width: stairWidth, maxSnapHeight: .52 }],
+    stairPaths: [{ stair:true, points: stairPathPoints, width: stairWidth, maxSnapHeight: .52 }],
     stairLandings:stairLandings.map(a=>({minX:a.x-a.w/2,maxX:a.x+a.w/2,minZ:a.z-a.d/2,maxZ:a.z+a.d/2,height:a.y})),
     update,
     dimensions: { radius, height: wallHeight, nicheCount, stairSteps: totalSteps }

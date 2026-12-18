@@ -1,0 +1,11 @@
+{
+  "author": "Quaternius",
+  "sourceCollection": "Universal Animation Library",
+  "distributor": "KinemIQ",
+  "sourcePage": "https://kinemiq.app/animations/idle-with-a-sword/",
+  "sourceGLB": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/sword_idle.glb",
+  "sourceSHA256": "91ad50be0ebd5eff82c5bd3df9578c838972e9888392c157db1a722aadb1436d",
+  "licence": "CC0-1.0",
+  "licenceURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "notes": "Original public source retargeted with Ara. Native wrist and right finger animation is used without procedural finger correction."
+}

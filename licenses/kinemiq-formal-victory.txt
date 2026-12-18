@@ -1,0 +1,6 @@
+Celebration (k:celebration) — Universal Animation Library by Quaternius, distributed by KinemIQ.
+Official page: https://kinemiq.app/animations/celebration/
+Original public motion: https://kinemiq.app/wp-content/kinemiq-app/library/clips/celebration.glb
+SHA-256: 8d33bce6c591c192cfc7961d6752f35ed98c59970dfa7b6875aca9690e2867c1
+CC0 1.0 Universal: https://creativecommons.org/publicdomain/zero/1.0/
+Adaptation: Ara-compatible retarget of the original 4.00-second, 121-frame motion; horizontal pelvis and root motion removed in-game. Mesh/model and textures from the original donor are not shipped.

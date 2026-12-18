@@ -1,4 +1,6 @@
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=shabti-practice-01';
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
+import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=shabti-practice-closed-grip-01';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
@@ -58,6 +60,7 @@ export function buildTrainingRoom(config) {
 export function* buildTrainingRoomSteps({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated, camera=null,
   walkableDoor = false,
+  walkableEndDoors = null,
   onPlayerHit = () => {}, onCombatSound = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
   readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false,
   wordVeiled = () => false, wordSanctuary = () => false
@@ -339,8 +342,19 @@ export function* buildTrainingRoomSteps({
   const wallTop = springY + 0.08;
   const wallHeight = wallTop - wallBottom;
   addBox('parede oeste da sala de treinamento', [westWallX, wallBottom + wallHeight / 2, centerZ], [0.5, wallHeight, roomLength], wallMat, true, false);
-  addBox('parede de fundo norte em calcário quente', [centerX, wallBottom + wallHeight / 2, room.minZ + 0.22], [roomWidth, wallHeight, 0.5], endWallMat, true, false);
-  addBox('parede de fundo sul em calcário quente', [centerX, wallBottom + wallHeight / 2, room.maxZ - 0.22], [roomWidth, wallHeight, 0.5], endWallMat, true, false);
+  const endWalls=[
+    {side:'north',name:'norte',z:room.minZ+.22,faceZ:room.minZ+.48,rotationY:0},
+    {side:'south',name:'sul',z:room.maxZ-.22,faceZ:room.maxZ-.48,rotationY:Math.PI},
+  ];
+  const endSegments=(side)=>{
+    const gate=walkableEndDoors?.[side];
+    if(!gate)return [[room.minX,room.maxX,wallBottom,wallTop]];
+    const left=gate.x-gate.width/2,right=gate.x+gate.width/2,top=wallBottom+gate.height;
+    return [[room.minX,left,wallBottom,wallTop],[right,room.maxX,wallBottom,wallTop],[left,right,top,wallTop]];
+  };
+  for(const wall of endWalls)for(const [x0,x1,y0,y1] of endSegments(wall.side)){
+    addBox('paredes de fundo segmentadas • '+wall.name,[(x0+x1)/2,(y0+y1)/2,wall.z],[x1-x0,y1-y0,.5],endWallMat,true,false);
+  }
 
   // Face interna maciça e explicitamente opaca nas duas paredes atrás das efígies.
   // A placa independente evita que superfícies de ocultação da mansão ou faces invertidas
@@ -365,22 +379,11 @@ export function* buildTrainingRoomSteps({
     polygonOffsetFactor: -1,
     polygonOffsetUnits: -1
   });
-  const endWallFaces = [
-    { name: 'face interna opaca da parede norte — calcário', z: room.minZ + 0.22 + 0.26, rotationY: 0 },
-    { name: 'face interna opaca da parede sul — calcário', z: room.maxZ - 0.22 - 0.26, rotationY: Math.PI }
-  ];
-  for (const wallFace of endWallFaces) {
-    const face = new THREE.Mesh(
-      new THREE.PlaneGeometry(roomWidth - 0.08, wallHeight - 0.06),
-      endWallFaceMat
-    );
-    face.name = wallFace.name;
-    face.position.set(centerX, wallBottom + wallHeight / 2, wallFace.z);
-    face.rotation.y = wallFace.rotationY;
-    face.castShadow = false;
-    face.receiveShadow = true;
-    face.renderOrder = 2;
-    scene.add(face);
+  for(const wall of endWalls)for(const [x0,x1,y0,y1] of endSegments(wall.side)){
+    const face=new THREE.Mesh(new THREE.PlaneGeometry(x1-x0-.005,y1-y0-.005),endWallFaceMat);
+    face.name='Calcário opaco • '+wall.name;
+    face.position.set((x0+x1)/2,(y0+y1)/2,wall.faceZ);
+    face.rotation.y=wall.rotationY;face.receiveShadow=true;face.renderOrder=2;scene.add(face);
   }
 
   // Frontões maciços fecham o espaço entre a linha das paredes e a abóbada.
@@ -1207,7 +1210,6 @@ export function* buildTrainingRoomSteps({
   const museumAssetBase = 'https://cdn.jsdelivr.net/gh/storystage/backstage-assets@502f84adbc9a71d1434e7cc5ab61422bfd92c781/models/sketchfab-history/Prop/';
   const atriumAssetBase = 'https://cdn.jsdelivr.net/gh/never-nude/atrium.earth@28aefba9209eab48535ee7a193bea310fde10f47/public/models/previews/egyptian/';
   const museumAssetUrls = {
-    shabtiRamose: museumAssetBase + 'shabti-of-ramose.glb',
     bronzeHorus: museumAssetBase + 'bronze-horus.glb',
     thothBaboon: museumAssetBase + 'thoth-baboon.glb',
     jackalStatuette: atriumAssetBase + 'jackal-statuette-art-institute-chicago/preview.glb',
@@ -1246,9 +1248,7 @@ export function* buildTrainingRoomSteps({
       return;
     }
     if (!museumQueue.length) return;
-    // Prioritize the shabti model; load a single scan only after gameplay settles.
-    const nextIndex = museumQueue.findIndex(item => item.key === 'shabtiRamose');
-    const job = museumQueue.splice(nextIndex < 0 ? 0 : nextIndex, 1)[0];
+    const job = museumQueue.shift();
     museumLoading = true;
     try { sessionStorage.setItem('brooklyn.training.asset', job.key); } catch {}
     gltfLoader.loadAsync(museumAssetUrls[job.key]).then(result => {
@@ -1374,7 +1374,7 @@ export function* buildTrainingRoomSteps({
   const wallGodStatues=[];
   for(const placement of wallGodStatuePlacements){wallGodStatues.push(addWallGodStatue(placement));yield 'training-wall-statue';}
 
-  // Cada miniatura dos quatro guerreiros usa o scan do Shabti de Ramose.
+  // Cada um dos quatro guerreiros tem a mesma miniatura da terracota combatente.
   // A forma procedural só aparece na transformação para o guerreiro armado.
   const shabtiOffsets=[[-6.2,-10.2],[6.2,-10.2],[-6.2,10.2],[6.2,10.2]];
   yield 'training-statue-niches';
@@ -1382,7 +1382,7 @@ export function* buildTrainingRoomSteps({
     const group=index===0?shabtiTemplate:shabtiTemplate.clone(true);
     group.name='guerreiro shabti '+(index+1);
     group.position.set(centerX+offset[0],floorY,centerZ+offset[1]);
-    group.scale.setScalar(shabtiMiniScale);
+    setTrainingShabtiScale(group,shabtiMiniScale,shabtiMiniScale,shabtiFullScale);
     group.traverse(obj=>{if(obj.isMesh){obj.castShadow=true;obj.receiveShadow=true;}}); scene.add(group);
     const aura=new THREE.Group(); aura.name='aura de invocação shabti'; aura.position.copy(group.position);
     const beamMat=new THREE.MeshBasicMaterial({color:0x66d8d0,transparent:true,opacity:.16,side:THREE.DoubleSide,depthWrite:false});
@@ -1443,27 +1443,14 @@ export function* buildTrainingRoomSteps({
     });
     return state;
   });
-  // Existing warrior geometry also serves as the miniature until its approved scan is ready.
-  for (const state of shabtiWarriors) {
-    state.scanRoot.visible = false;
-    state.warriorForm.visible = true;
-  }
-  loadMuseumModel('shabtiRamose').then(source => {
-    if (!source) {
-      for (const state of shabtiWarriors) {
-        state.scanRoot.visible = false;
-        state.warriorForm.visible = true;
-      }
-      return;
+  // Never display the procedural rehearsal body as a miniature.
+  for(const state of shabtiWarriors){state.scanRoot.visible=false;state.warriorForm.visible=false;}
+  void loadTerracottaMini().then(source=>{
+    for(const state of shabtiWarriors){
+      state.scanRoot.add(placeTerracottaMini(THREE,source,2.061176470588235,{wide:false,shadow:true}));
+      state.scanRoot.visible=state.group.visible&&!(state.active&&state.spawnProgress>=.88);
     }
-    for (const state of shabtiWarriors) {
-      const scan = fitMuseumModel(source, 1.68);
-      scan.name = 'scan original do Shabti de Ramose';
-      state.scanRoot.add(scan);
-      state.scanRoot.visible = !state.active;
-      state.warriorForm.visible = state.active && !state.model?.root.visible;
-    }
-  }).catch(error => console.warn('[training shabti scan]', error));
+  }).catch(error=>console.warn('[miniatura nativa do shabti]',error));
   let modelLoad=null;
   function warmShabtiSkin(){
     if(modelLoad)return modelLoad;
@@ -1794,10 +1781,10 @@ export function* buildTrainingRoomSteps({
     if(updateOrigin)state.origin.copy(spawn);
     state.group.position.copy(spawn);
     state.group.rotation.set(0, 0, 0);
-    state.group.scale.setScalar(animate?state.miniScale:state.fullScale);
+    setTrainingShabtiScale(state.group,animate?state.miniScale:state.fullScale,state.miniScale,state.fullScale);
     state.group.visible = true;
-    state.warriorForm.visible = true;
-    state.scanRoot.visible = false;
+    state.warriorForm.visible = false;
+    state.scanRoot.visible = !!state.scanRoot.children.length&&animate;
     setMiniatureOnlyVisibility(state,animate);
     state.health = 2;
     state.spawnProgress = animate?0:1;
@@ -1824,8 +1811,8 @@ export function* buildTrainingRoomSteps({
   function restoreShabtiMiniature(state,position=state.origin) {
     state.divineWord = null;state.classReturn=null;
     state.group.visible=true; state.group.position.copy(position);
-    state.group.rotation.set(0,0,0); state.group.scale.setScalar(state.miniScale);
-    state.warriorForm.visible=!state.scanRoot.children.length;
+    state.group.rotation.set(0,0,0); setTrainingShabtiScale(state.group,state.miniScale,state.miniScale,state.fullScale);
+    state.warriorForm.visible=false;
     state.scanRoot.visible=!!state.scanRoot.children.length;
     setMiniatureOnlyVisibility(state,true);
     state.active=false; state.defeated=false; state.spawnProgress=1;
@@ -1882,8 +1869,8 @@ export function* buildTrainingRoomSteps({
       state.windup=0;state.strike=0;state.strikeResolved=false;state.attackCooldown=.7+state.index*.22;state.moveSpeed=1.18+(state.index%2)*.15;
       state.hitAt=0;state.breakTimer=0;state.defeatTime=0;state.magicRespawnTimer=0;
       state.active=true;state.defeated=false;state.marked=false;resetShabtiCracks(state);
-      state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);state.group.scale.setScalar(state.miniScale);
-      state.warriorForm.visible=true;state.scanRoot.visible=false;
+      state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);setTrainingShabtiScale(state.group,state.miniScale,state.miniScale,state.fullScale);
+      state.warriorForm.visible=false;state.scanRoot.visible=!!state.scanRoot.children.length;
       state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);state.leftLeg.visible=false;state.rightLeg.visible=false;
       state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
       setMiniatureOnlyVisibility(state, true);
@@ -1897,7 +1884,7 @@ export function* buildTrainingRoomSteps({
       removeShabtiCollider(state);
       state.active=false;state.windup=0;state.strike=0;state.strikeResolved=true;
       state.stumbleTimer=0;state.defeatTime=0;state.aura.visible=false;
-      if(!state.rubble&&!state.breakTimer&&state.group.visible&&state.group.scale.x<=state.miniScale*1.01){
+      if(!state.rubble&&!state.breakTimer&&state.group.visible&&state.group.scale.y<=state.miniScale*1.01){
         restoreShabtiMiniature(state);continue;
       }
       // An existing fall can finish normally. Any new fragments get a short
@@ -1905,7 +1892,7 @@ export function* buildTrainingRoomSteps({
       if(state.rubble||state.breakTimer>0||!state.group.visible){
         state.classReturn={phase:'fragments',grace:POST_BREAK_REPAIR_GRACE};
       }else{
-        state.classReturn={phase:'intact',elapsed:0,startScale:state.group.scale.x,
+        state.classReturn={phase:'intact',elapsed:0,startScale:state.group.scale.y,
           arms:[state.swordArm,state.swordForearm,state.shieldArm,state.shieldForearm].map(x=>x.rotation.clone()),
           legs:[state.leftLeg,state.rightLeg].map(x=>x.rotation.clone())};
       }
@@ -1936,7 +1923,7 @@ export function* buildTrainingRoomSteps({
     }
     job.elapsed+=dt;
     const ease=THREE.MathUtils.smoothstep(job.elapsed/CLASS_SHRINK_DURATION,0,1);
-    state.group.scale.setScalar(THREE.MathUtils.lerp(job.startScale,state.miniScale,ease));
+    setTrainingShabtiScale(state.group,THREE.MathUtils.lerp(job.startScale,state.miniScale,ease),state.miniScale,state.fullScale);
     const pieces=[state.swordArm,state.swordForearm,state.shieldArm,state.shieldForearm,state.leftLeg,state.rightLeg];
     for(let i=0;i<pieces.length;i++){
       const r=i<4?job.arms[i]:job.legs[i-4];
@@ -2058,7 +2045,7 @@ export function* buildTrainingRoomSteps({
     direction.setY(0);
     if(direction.lengthSq()<.001)direction.set(0,0,1);
     direction.normalize();
-    onCombatSound(impactKind==='fist'?'punch':impactKind==='strike'?'impact':'clay',
+    onCombatSound((impactKind==='fist'||impactKind==='wax-guardian')?'punch':impactKind==='strike'?'impact':'clay',
       state.group.getWorldPosition(new THREE.Vector3()).add(new THREE.Vector3(0,1.0*state.fullScale,0)));
     state.health -= amount;
     if(state.health<=0){
@@ -2072,6 +2059,7 @@ export function* buildTrainingRoomSteps({
     }
     startShabtiRecoil(state,direction,impactKind,impactKind==='leopardo'?.88:.72);
     if(state.cracksFirst)state.cracksFirst.visible=true;
+    if(impactKind==='wax-guardian')return 'O guardião atingiu o shabti com o punho de cera.';
     return impactKind==='leopardo'
       ? 'O leopardo atingiu o shabti em cheio. A faiança estala e o guerreiro cambaleia; falta um golpe.'
       : 'O khopesh atingiu o shabti. O torso recua, a guarda se abre e surgem rachaduras na faiança; falta um golpe.';
@@ -2279,7 +2267,7 @@ export function* buildTrainingRoomSteps({
         if (state.spawnProgress < 1) {
           state.spawnProgress = Math.min(1, state.spawnProgress + dt * 0.72);
           const t=state.spawnProgress, eased=t*t*(3-2*t);
-          state.group.scale.setScalar(THREE.MathUtils.lerp(state.miniScale,state.fullScale,eased));
+          setTrainingShabtiScale(state.group,THREE.MathUtils.lerp(state.miniScale,state.fullScale,eased),state.miniScale,state.fullScale);
           state.aura.position.copy(state.group.position);
           state.aura.visible=t<1; state.aura.rotation.y=time*0.7+state.index;
           state.aura.scale.setScalar(0.82+Math.sin(time*5+state.index)*0.08);
@@ -2477,10 +2465,10 @@ export function* buildTrainingRoomSteps({
       if(state.classReturn)updateClassReturn(state,dt);
       if(state.defeatTime>0){
         state.defeatTime=Math.max(0,state.defeatTime-dt);const collapse=1-state.defeatTime/2.4,reverse=collapse*collapse*(3-2*collapse);
-        state.group.scale.setScalar(THREE.MathUtils.lerp(state.fullScale,state.miniScale,reverse));
+        setTrainingShabtiScale(state.group,THREE.MathUtils.lerp(state.fullScale,state.miniScale,reverse),state.miniScale,state.fullScale);
         if(state.defeatTime<=0){
-          state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);state.group.scale.setScalar(state.miniScale);
-          state.warriorForm.visible=!state.scanRoot.children.length;state.scanRoot.visible=!!state.scanRoot.children.length;
+          state.group.visible=true;state.group.position.copy(state.origin);state.group.rotation.set(0,0,0);setTrainingShabtiScale(state.group,state.miniScale,state.miniScale,state.fullScale);
+          state.warriorForm.visible=false;state.scanRoot.visible=!!state.scanRoot.children.length;
           state.spawnProgress=1;state.aura.visible=false;resetShabtiCracks(state);state.swordArm.rotation.set(0,0,-.78);state.shieldArm.rotation.set(0,0,.78);
           state.leftLeg.visible=false;state.rightLeg.visible=false;state.leftLeg.rotation.set(0,0,0);state.rightLeg.rotation.set(0,0,0);
           setMiniatureOnlyVisibility(state, true);
@@ -2494,7 +2482,8 @@ export function* buildTrainingRoomSteps({
           // Retargeted spine already performs the recoil/wind-up. Do not add the old tilt twice.
           if(state.breakTimer<=0&&!state.classReturn){state.group.rotation.x=0;state.group.rotation.z=0; state.group.position.y=floorY;}
           state.model.step(state,dt);
-        } else if(state.active) state.warriorForm.visible=true;
+        }
+        state.scanRoot.visible=state.group.visible&&!live&&!!state.scanRoot.children.length;
       }
     }
     updateRepairGlyph();
@@ -2550,6 +2539,30 @@ export function* buildTrainingRoomSteps({
     findHaDiTarget,
     applyHaDi,
     applyDivineWord,
+    getGuardianTargets({zone}) {
+      if(zone!=='training'||!shabtiActive)return [];
+      return shabtiWarriors.flatMap((state,id)=>{
+        if(!state.active||state.health<=0||state.spawnProgress<.92||!state.group.visible)return [];
+        const position=state.group.position.clone();
+        const head=state.model?.root.getObjectByName('Head');
+        if(!head)return [];
+        const crown=head.localToWorld(new THREE.Vector3(0,.105,0));
+        return [{id,position,crown,health:state.health,recoiling:state.hitAt>0,obstacle:state.collider,
+          grip:.46*state.fullScale+.070}];
+      });
+    },
+    hitGuardianTarget(id,source,hand) {
+      const state=shabtiWarriors[id];
+      if(!source||!hand||!shabtiActive||!state?.active||state.spawnProgress<.92||state.hitAt>0||state.health<=0)return null;
+      const head=state.model?.root.getObjectByName('Head');if(!head)return null;
+      const crown=head.localToWorld(new THREE.Vector3(0,.105,0));
+      if(Math.hypot(crown.x-source.x,crown.z-source.z)>.16||source.y<crown.y-.02||source.y>crown.y+.055)return null;
+      if(Math.hypot(crown.x-hand.x,crown.z-hand.z)>.19||hand.y<crown.y-.11||hand.y>crown.y+.175)return null;
+      const direction=state.group.position.clone().sub(source).setY(0);
+      const before=state.health;
+      hitShabti(state,'wax-guardian',direction,'wax-guardian',1);
+      return state.health<before?{remaining:state.health,kind:'wax-guardian'}:null;
+    },
     getLeopardTargets({ position, zone }) {
       if (zone !== 'training' || !shabtiActive) return [];
       return shabtiWarriors

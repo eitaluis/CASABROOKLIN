@@ -1,0 +1,6 @@
+Chest Closed, by Quaternius — Public Domain CC0 1.0.
+https://poly.pizza/m/AngpV0HxD8
+https://creativecommons.org/publicdomain/zero/1.0/
+Official creator-uploaded model bytes from https://static.poly.pizza/0ae3f497-8628-4864-b5d4-e81ab14704f8.glb ; pristine GLB, 102,544 B, 1,636 triangles, embedded atlas PNG.
+SHA-256 1e018baab333027683c867357180b25f4228b878116ce5a69220161543a2a057.
+Arsenal only; no change to the source mesh, just placement and uniform scaling.

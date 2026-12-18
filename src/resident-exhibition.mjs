@@ -1,4 +1,5 @@
-import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=real-exhibition-01';
+import {RESIDENT_SPELL_DURATIONS} from './resident-spell-timing.mjs?v=brooklyn-shared-npcs-20261217';
+import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=brooklyn-four-rooms-20261217';
 const dx=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const point=p=>({x:p.x,y:p.y,z:p.z,zone:p.zone});
@@ -8,11 +9,12 @@ const namesOf=actors=>actors.map(p=>p.source.name);
 export const eligibleExhibitionResident=p=>Boolean(p&&p.age!=='child'&&p.age!=='shabti'&&p.age!==undefined);
 export function createResidentExhibition({
  plan,list=()=>[],clear=()=>true,hold=()=>{},release=()=>{},onInvite=()=>{},
- onRound=()=>{},onFinish=()=>{},readyActor=()=>true,secondsBeforeInvite=14,cooldown=42
+ onRound=()=>{},onFinish=()=>{},onDefeat=()=>false,formalRounds=false,readyActor=()=>true,secondsBeforeInvite=14,cooldown=42
 }={}){
  let now=0,next=secondsBeforeInvite,phase='idle',seconds=0,actors=[],pairHistory=new Map(),lastPair='',exchange=-1;
  let combat=null,duelFrame=null,traceSeconds=0;
  const occupants=new Map();
+ let previousResult=null,exhibitionSerial=0;
  function publish(a,activity='observe',bout=null,speed=0,grade=0){
    occupants.set(a.source.name,{...a.source,...a.point,yaw:a.yaw,activity,travel:true,exhibition:true,bout,speed,grade});
  }
@@ -33,7 +35,7 @@ export function createResidentExhibition({
   actors=selection.map(([source,route])=>({source,route,point:point(route[0]),index:1,yaw:source.yaw??0,speed:0,arrived:false,stuck:0}));
   lastPair=namesOf(actors).sort().join('|');
   for(const a of actors){hold(a.source.name);pairHistory.set(a.source.name,(pairHistory.get(a.source.name)??0)+1);publish(a,'talk');}
-  setPhase('inviting');onInvite(namesOf(actors),actors[0].point);return true;
+  previousResult=null;exhibitionSerial++;setPhase('inviting');onInvite(namesOf(actors),actors[0].point);return true;
  }
  function returnHome(){
   if(phase==='idle'||phase==='returning')return;
@@ -69,13 +71,18 @@ export function createResidentExhibition({
     if(now>=next&&ready&&!blocked){next=now+9;start(player);}
     return;
   }
-  if(blocked&&phase!=='returning')returnHome();
+  if(blocked&&!['returning','victory','recovery'].includes(phase))returnHome();
   if(phase==='inviting'&&seconds>=1.8)setPhase('travelling');
   if(phase==='travelling'||phase==='returning'){
     const leading=actors[0];
     // The follower waits in its original ring until the leader has cleared the
     // shared stair throat. This avoids opposing final turns blocking in a lane.
-    const turnClear=leading?.arrived||(['archive','library','bedroom'].includes(leading?.point.zone)
+    // At the end of a moving bout either actor may have crossed center.
+    // A waiting follower must be allowed to clear the court if it is the
+    // obstacle stopping the leader. Each step still uses live swept checks.
+    const canYieldInCourt=leading?.point.zone==='training'&&actors[1]?.point.zone==='training'
+      &&leading.stuck>.48;
+    const turnClear=leading?.arrived||canYieldInCourt||(['archive','library','bedroom'].includes(leading?.point.zone)
       && leading.index>3);
     for(const [i,a] of actors.entries())if(i===0||(phase==='returning'?turnClear:seconds>.42))advance(a,dt,player);
     if(actors.every(a=>a.arrived)){
@@ -95,26 +102,65 @@ export function createResidentExhibition({
       publish(a,'spar',{state:'exhibition',strike:0,counter:.20,studentAdvance:0,shabtiAdvance:0,trace:outfitsReady?clamp((traceSeconds-i*.35)/1.1):0,tipDepth:.65});
     });
     if(traceSeconds>=1.65&&outfitsReady){
-      combat=createResidentExhibitionCombat(clear);
+      combat=createResidentExhibitionCombat(clear,{formal:formalRounds});
       if(!combat.start(actors.map(a=>a.point)))returnHome();
       else{duelFrame=combat.snapshot();setPhase('exhibition');onRound(namesOf(actors));}
     }
   }
   if(phase==='exhibition'){
     duelFrame=combat.update(dt,player);
-    if(duelFrame?.phase!=='active'){returnHome();return;}
+    if(duelFrame?.phase!=='active'){
+      if(formalRounds&&duelFrame?.result?.reason==='ko'&&duelFrame.result.winner){
+        previousResult=duelFrame.result;setPhase('victory');
+      }else returnHome();
+      return;
+    }
     const ids=['carter','npc'];
     actors.forEach((a,i)=>{
       const id=ids[i], f=duelFrame.actors[id], look=duelFrame.look[id], other=duelFrame.actors[ids[1-i]];
       a.point={...f.position,zone:'training'};
-      a.yaw=angle(a.point,other.position);
+      a.yaw=look.forward?Math.atan2(look.forward.x,look.forward.z):angle(a.point,other.position);
       const activeCast=[...duelFrame.recent].reverse().find(e=>e.actor===id&&e.type==='cast');
-      const motion=look.fall?'fall':f.protected?'guard':f.casting==='a-max'?'fire':f.casting?'force':'ready';
-      const motionAge=look.fall?2.7-look.fall:f.protected?look.wardAge:activeCast&&f.casting?duelFrame.now-activeCast.at:duelFrame.now;
+      const age=activeCast?Math.max(0,duelFrame.now-activeCast.at):Infinity;
+      const spell=f.casting||(age<(RESIDENT_SPELL_DURATIONS[activeCast?.spell]??0)?activeCast.spell:null);
+      const motion=look.fall?'fall':f.protected?'protection':spell||'ready';
+      const motionAge=look.fall?2.7-look.fall:f.protected?look.wardAge:spell?age:duelFrame.now;
       const strike=f.casting?clamp(1-f.castingIn/.9):0,counter=f.protected?1:.08;
-      publish(a,look.walk&&!look.fall?'walk':'spar',{state:'exhibition',strike,counter,studentAdvance:0,shabtiAdvance:0,tipDepth:.65,fall:look.fall,motion,motionAge},look.walk?.95:0);
+      const hidden=look.hidden===true||f.hidden===true;
+      const walking=look.walk&&!look.fall&&!spell&&!f.protected;
+      publish(a,walking?'walk':'spar',{state:'exhibition',strike,counter,studentAdvance:0,shabtiAdvance:0,tipDepth:.65,fall:look.fall,hidden,motion,motionAge},walking?.95:0);
     });
     exchange=duelFrame.recent.filter(e=>e.type==='cast').length;
+  }
+  if(phase==='victory'){
+    const winnerIndex=previousResult.winner==='carter'?0:1;
+    for(const [j,a] of actors.entries())publish(a,'spar',{state:'exhibition',strike:0,counter:.1,studentAdvance:0,tipDepth:.6,
+      motion:j===winnerIndex?'victory':'ready',motionAge:seconds});
+    if(seconds>=4.28){
+      const winner=actors[winnerIndex],loser=actors[1-winnerIndex];
+      const anchor=point(loser.point);let path=[];
+      function set(at,zone,activity,sleep=false){
+        loser.point={x:at[0],y:at[1],z:at[2],zone};
+        publish(loser,activity,sleep?{state:'recovery',lying:true}:null,activity==='walk'?1.38:0);
+      }
+      const adapter={
+        bed(ward){loser.yaw=0;set([ward.bed[0],ward.bed[1],ward.bed[2]+.76],ward.zone,'observe',true);return true;},
+        rise(ward){set(ward.stand,ward.zone,'observe');},
+        walk(ward,dt){
+          if(!path.length)path=[...ward.courtRoute].reverse().concat([[-20.4,16.875,-11],[anchor.x,anchor.y,anchor.z]]);
+          const at=loser.point,goal=path[0],dx=goal[0]-at.x,dy=goal[1]-at.y,dz=goal[2]-at.z,len=Math.hypot(dx,dy,dz);
+          if(len<.045){path.shift();return !path.length;}
+          const f=Math.min(1,dt*1.38/len),q={x:at.x+dx*f,y:at.y+dy*f,z:at.z+dz*f};
+          if(!clear(at,q))return false;
+          loser.yaw=Math.atan2(dx,dz);set([q.x,q.y,q.z],q.z<ward.entry[2]?ward.zone:'training','walk');return false;
+        },
+        release(){if(phase==='recovery')returnHome();}
+      };
+      const result={round:'exhibition:'+exhibitionSerial,reason:'ko',mode:'exhibition',
+        winner:{id:winner.source.name,name:winner.source.name},loser:{id:loser.source.name,name:loser.source.name,adapter}};
+      if(onDefeat(result)){setPhase('recovery');publish(winner,'observe');}
+      else returnHome();
+    }
   }
  }
  const clamp=(v)=>Math.min(1,Math.max(0,v));

@@ -1,4 +1,4 @@
-import { createResidentMotionBank } from './resident-locomotion.js?v=resident-shared-gait-20261217a';
+import { createResidentMotionBank } from './resident-locomotion.js?v=stair-gait-01';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. Training residents use the existing drill timings.
 const PILOT = {
@@ -14,7 +14,7 @@ const PILOT = {
   Zara:{file:'zara.glb',height:1.73,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a',practice:true},
   Farid:{file:'farid.glb',height:1.84,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a'},
   Nabil:{file:'nabil.glb',height:1.61,roaming:true,castWardrobe:true,assetVersion:'residents-cast-20261217a',practice:true},
-  Jaz:{room:'library',file:'jaz-bandana.glb',height:1.53,roaming:true,nativeClips:true,assetVersion:'jaz-bandana-20261217d'},
+  Jaz:{room:'infirmary',file:'jaz-bandana.glb',height:1.53,roaming:true,nativeClips:true,assetVersion:'jaz-bandana-20261217d'},
   Yasmin:{room:'library',file:'yasmin.glb',height:1.20},
   Layla:{room:'training',file:'layla.glb',height:1.51},
   Maya:{room:'hall',file:'maya.glb',height:1.68},
@@ -236,6 +236,12 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
+    group.rotation.x=0;
+    if(n.bout?.state==='recovery'&&n.bout.lying){
+      entry.gait?.reset();entry.exhibition?.restore();entry.mixer?.stopAllAction();entry.lastAction=null;
+      group.position.set(pose.x,pose.y+.79,pose.z);group.rotation.set(-Math.PI/2,pose.yaw,0);
+      entry.contact={action:'infirmary-rest'};return true;
+    }
     if(n.bout?.state==='exhibition'&&!moving&&entry.exhibition){
       entry.mixer?.stopAllAction();entry.lastAction=null;entry.gait?.reset();
       group.position.set(pose.x,pose.y,pose.z);group.rotation.y=pose.yaw;

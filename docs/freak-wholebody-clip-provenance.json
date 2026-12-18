@@ -1,0 +1,104 @@
+{
+  "sourcePigeon": "https://peripheralarbor.com/bird.blend",
+  "sourceSmilodon": "https://sketchfab.com/3d-models/smilodon-game-animations-a9cdecb78b4a479488b3dd9e523b4ea0",
+  "license": "CC BY 4.0",
+  "retarget": {
+    "Pigeon_Takeoff": {
+      "newChannels": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Hind_Pastern_L",
+        "Hind_Paw_L",
+        "Hind_Upper_R",
+        "Hind_Lower_R",
+        "Hind_Pastern_R",
+        "Hind_Paw_R"
+      ],
+      "inheritedChannels": 10,
+      "duration": 1.9666666666666666,
+      "genuineForePlayback": "Smilodon Jump: first 0.4s retimed to Takeoff, at its original .4s shoulder / .533s elbow airborne poses for Flapping and Gliding, or .4s to its original end for Landing."
+    },
+    "Pigeon_Flapping": {
+      "newChannels": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Hind_Pastern_L",
+        "Hind_Paw_L",
+        "Hind_Upper_R",
+        "Hind_Lower_R",
+        "Hind_Pastern_R",
+        "Hind_Paw_R"
+      ],
+      "inheritedChannels": 10,
+      "duration": 0.43333333333333335,
+      "genuineForePlayback": "Smilodon Jump: first 0.4s retimed to Takeoff, at its original .4s shoulder / .533s elbow airborne poses for Flapping and Gliding, or .4s to its original end for Landing."
+    },
+    "Pigeon_Gliding": {
+      "newChannels": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Hind_Pastern_L",
+        "Hind_Paw_L",
+        "Hind_Upper_R",
+        "Hind_Lower_R",
+        "Hind_Pastern_R",
+        "Hind_Paw_R"
+      ],
+      "inheritedChannels": 9,
+      "duration": 3.466666666666667,
+      "genuineForePlayback": "Smilodon Jump: first 0.4s retimed to Takeoff, at its original .4s shoulder / .533s elbow airborne poses for Flapping and Gliding, or .4s to its original end for Landing."
+    },
+    "Pigeon_Landing": {
+      "newChannels": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Hind_Pastern_L",
+        "Hind_Paw_L",
+        "Hind_Upper_R",
+        "Hind_Lower_R",
+        "Hind_Pastern_R",
+        "Hind_Paw_R"
+      ],
+      "inheritedChannels": 10,
+      "duration": 1.9666666666666666,
+      "genuineForePlayback": "Smilodon Jump: first 0.4s retimed to Takeoff, at its original .4s shoulder / .533s elbow airborne poses for Flapping and Gliding, or .4s to its original end for Landing."
+    }
+  },
+  "limits": "No dedicated wing feathers/changing shape, no mesh/texture changes, no jaw motion, no root translation, no duplicated runtime cat layer. Feline front paw poses applied via shoulder/shin (no untrustworthy IK-only ankle). Real model torso/head inherited, along with existing whole grounded clips."
+}

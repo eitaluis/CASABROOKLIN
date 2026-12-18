@@ -1,3 +1,4 @@
+import {createStairGait} from './stair-gait.mjs?v=stair-gait-01';
 // Motion-only samples of the actual shared Carter clips. No donor avatar loaded.
 const url = new URL('../assets/animations/resident-carter-gait.json?v=resident-shared-gait-20261217a', import.meta.url);
 const modes = {walk:'walk',run:'carter-moves/sprint_loop'};
@@ -33,6 +34,7 @@ export function createResidentMotionBank(THREE,{getData=getDefault}={}){
       return b?{b,i,local:b.quaternion.clone(),rest:inv.clone().multiply(b.getWorldQuaternion(new THREE.Quaternion()))}:null;
     }).filter(Boolean);
     if(joints.length<18)return null;
+    const stairGait=createStairGait(THREE,group,1);
     const shoes=joints.filter(j=>[16,17,20,21].includes(j.i)).map(j=>j.b);
     const pa=new THREE.Vector3(),pb=new THREE.Vector3(),root=new THREE.Vector3(),forward=new THREE.Vector3();
     const qp=new THREE.Quaternion(),q1=new THREE.Quaternion(),q2=new THREE.Quaternion();
@@ -45,11 +47,14 @@ export function createResidentMotionBank(THREE,{getData=getDefault}={}){
     group.getWorldQuaternion(gq);
     const restFloor=readFloor();
     function reset(){
+      stairGait.reset();
       if(prior===null)return;
       for(const j of joints)j.b.quaternion.copy(j.local);
       prior=null;lastT=NaN;blend=1;previousRow=null;
     }
     function draw(mode,pose,h){
+      stairGait.restore();
+      if(pose.stair)mode='walk';
       if(!modes[mode]){reset();return null;}
       start();if(!clips)return null;
       const clip=clips[mode],t=Number(pose.time)||0;
@@ -85,8 +90,9 @@ export function createResidentMotionBank(THREE,{getData=getDefault}={}){
       // preventing its stance shoe from dipping below the route's surface.
       group.position.y+=mode==='walk'?correction:Math.max(correction,-.058);
       group.updateWorldMatrix(true,true);
+      stairGait.apply(dt,{support:pose.stair,speed});
       const residual=readFloor(grade)+group.position.y-pose.y-restFloor;
-      return {action:mode,clip:clip.id,tracks:clip.tracks,mapped:joints.length,footClearance:+residual.toFixed(4)};
+      return {action:mode,stair:stairGait.snapshot(),clip:clip.id,tracks:clip.tracks,mapped:joints.length,footClearance:+residual.toFixed(4)};
     }
     return {draw,reset};
   }

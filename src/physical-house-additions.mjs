@@ -1,0 +1,326 @@
+import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
+import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=sandstone-wall-01";
+import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=terracotta-family-01';
+import {mountWardFountain} from './ward-fountain.mjs?v=1';
+import {mountArsenalShield} from './arsenal-shield-display.mjs?v=round-shield-01';
+// Private blockout: existing materials, native geometry, common desktop/mobile paths.
+const Y=16.875,S=13.10,X=-19.2;
+const f=Object.freeze;
+export const INFIRMARY_RECOVERY=f({
+ zone:'infirmary',bed:f([-21.30,Y,-22.50]),stand:f([-20.05,Y,-22.50]),look:f([-17.95,Y,-21.45]),
+ jaz:f([-19.50,Y,-21.50]),entry:f([X,Y,-16.45]),
+ courtRoute:f([[X,Y,-13.4],[X,Y,-17.9],[X,Y,-20.0],[-20.05,Y,-22.50]].map(f))
+});
+export const TRAINING_NEW_OPENINGS=f({
+ north:f({x:X,width:2.30,height:2.9}),
+ south:f({x:X,width:2.30,height:2.9})
+});
+export const ARSENAL_STAFF=f({
+ zone:'arsenal',approach:f([X,Y,18]),rack:f([-22.4,Y,22.9]),retrieve:f([-22.4,Y,22.15])
+});
+export const FREAK_SHELTER=f({home:f([28.55,S,11.0]),landing:f([32.25,S,6.8])});
+
+export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,portals,colliders,groundSurfaces,walkablePlatforms,interactables,plaque,onJazPotion,roofBoat=false}) {
+ const {stone,wood,cedar,metal,brass}=materials;
+ const shell=new THREE.MeshStandardMaterial({color:0xc7b49a,roughness:.87});
+ const linen=new THREE.MeshStandardMaterial({color:0xe6dcca,roughness:.97});
+ const teal=new THREE.MeshStandardMaterial({color:0x465854,roughness:.92});
+ const slate=new THREE.MeshStandardMaterial({color:0x545557,roughness:.89});
+
+ const glass=new THREE.MeshStandardMaterial({color:0xb6dde0,roughness:.12,metalness:.10,opacity:.13,transparent:true,depthWrite:false});
+ const flame=new THREE.MeshBasicMaterial({color:0xffbd68});
+ const gold=brass;
+ const ward=new THREE.Group(),arsenal=new THREE.Group(),wardFurnishings=[];
+ ward.name='BrooklynRoom:Enfermaria';arsenal.name='BrooklynRoom:Arsenal';
+ rooms.infirmary=ward;rooms.arsenal=arsenal;
+ const block=(x,y,z,w,h,d)=>colliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
+ const mesh=(group,name,geo,mat,x,y,z)=>{
+   const m=new THREE.Mesh(geo,mat);m.name=name;m.position.set(x,y,z);m.receiveShadow=true;group.add(m);return m;
+ };
+ const box=(g,n,m,x,y,z,w,h,d,solid=false)=>{
+   const o=mesh(g,n,new THREE.BoxGeometry(w,h,d),m,x,y,z);
+   if(solid)block(x,y,z,w,h,d);return o;
+ };
+ const cyl=(g,n,m,x,y,z,a,b,h,s=12)=>mesh(g,n,new THREE.CylinderGeometry(a,b,h,s),m,x,y,z);
+ const round=(g,n,m,x,y,z,r,a,b,c)=>{
+   const o=mesh(g,n,new THREE.SphereGeometry(r,12,8),m,x,y,z);o.scale.set(a,b,c);return o;
+ };
+ const floor=(g,n,m,l,r,b,t,y)=>{
+   const o=box(g,n,m,(l+r)/2,y-.10,(b+t)/2,r-l,.20,t-b);
+   groundSurfaces.push(o);walkablePlatforms.push({minX:l,maxX:r,minZ:b,maxZ:t,height:y});
+ };
+ const alongX=(g,n,m,l,r,y,z,h=3.6,t=.26)=>box(g,n,m,(l+r)/2,y+h/2,z,r-l,h,t,true);
+ const alongZ=(g,n,m,l,r,y,x,h=3.6,t=.26)=>box(g,n,m,x,y+h/2,(l+r)/2,t,h,r-l,true);
+ const register=(name,label,entry,interior,facing,minimum,maximum)=>{
+   const north=facing<0,rangeMin=X-1.14,rangeMax=X+1.14,minY=Y-.3,maxY=Y+.50;
+   zones[name]={label,pos:[X,Y,interior],yaw:north?0:Math.PI,bounds:[-25.0,-15.45,minimum,maximum],base:Y};
+   portals.push(
+    {from:'training',to:name,axis:'z',direction:north?'lt':'gt',threshold:entry+facing*.22,rangeMin,rangeMax,minY,maxY,continuous:true},
+    {from:name,to:'training',axis:'z',direction:north?'gt':'lt',threshold:entry-facing*.12,rangeMin,rangeMax,minY,maxY,continuous:true});
+ };
+ register('infirmary','ENFERMARIA',-16.43,-19.1,-1,-28.3,-16.19);
+ register('arsenal','ARSENAL',15.43,18.0,1,15.24,24.55);
+ for(const [g,n,zStart,zEnd,front,facing] of [[ward,'Enfermaria',-28.15,-16.28,-17.93,-1],[arsenal,'Arsenal',15.26,24.5,16.89,1]]){
+   const wallH=g===ward?4.85:3.6;
+   const min=-24.8,max=-15.65,back=facing===-1?zStart:zEnd,center=(back+front)/2,depth=Math.abs(back-front);
+   floor(g,n+' • piso de calcário',stone,min,max,zStart,zEnd,Y);
+   const aisleStart=facing===-1?front:15.30,aisleEnd=facing===-1?-16.32:front;
+   for(const x of [X-1.34,X+1.34])alongZ(g,'Batente axial de pedra',shell,aisleStart,aisleEnd,Y,x,3.22);
+   alongX(g,'Retorno da entrada',shell,min,X-1.19,Y,front,wallH);
+   alongX(g,'Retorno da entrada',shell,X+1.19,max,Y,front,wallH);
+   alongX(g,n+' • parede posterior',shell,min,max,Y,back,wallH);
+   alongZ(g,n+' • parede oeste',shell,Math.min(back,front),Math.max(back,front),Y,min,wallH);
+   if(g===arsenal)alongZ(g,n+' • parede leste',shell,Math.min(back,front),Math.max(back,front),Y,max);
+   else {
+     // Recesses are real windows into the existing NY exterior, not printed backgrounds.
+     const z0=back,z1=-26.52,z2=-24.28,z3=-22.94,z4=-20.72,z5=front;
+     for(const [a,b] of [[z0,z1],[z2,z3],[z4,z5]])alongZ(g,'Pilar de calcário na face do rio',shell,a,b,Y,max,wallH);
+     for(const [a,b] of [[z1,z2],[z3,z4]]){
+       alongZ(g,'Peitoril',shell,a,b,Y,max,.83);
+       alongZ(g,'Verga',shell,a,b,Y+3.65,max,wallH-3.65);
+       box(g,'Janela alta para Nova York',glass,max,Y+2.24,(a+b)/2,.05,2.82,b-a,true);
+       box(g,'Moldura da janela',cedar,max-.12,Y+2.24,(a+b)/2,.10,2.82,.10);
+     }
+   }
+   box(g,n+' • forro de cedro',cedar,(min+max)/2,Y+wallH,center,max-min,.18,depth);
+   for(let z=Math.min(back,front)+.65;z<Math.max(back,front);z+=1.45)box(g,'Viga aparente',wood,(min+max)/2,Y+wallH-.17,z,max-min,.22,.18);
+   plaque(g,'SALA DE TREINAMENTO',{x:X,y:Y+2.57,z:front+facing*.18,yaw:facing===1?0:Math.PI,width:1.87});
+ }
+ // Four cedar bed bays: slim bronze runners and folded linen divide the beds,
+ // while open access at the foot/right keeps the recovery animation and circulation clear.
+ const curtain=new THREE.MeshStandardMaterial({color:0xcbc3a7,roughness:1,side:THREE.DoubleSide,vertexColors:true});
+ const trim=new THREE.MeshStandardMaterial({color:0x716d50,roughness:.97});
+ const cotton=new THREE.MeshStandardMaterial({color:0xf6ead4,roughness:.98});
+ const ceramic=new THREE.MeshStandardMaterial({color:0xc9b892,roughness:.87});
+ const amber=new THREE.MeshStandardMaterial({color:0x865938,roughness:.34,metalness:.12});
+ const sage=new THREE.MeshStandardMaterial({color:0x6e9987,roughness:.48});
+ const lightAmber=new THREE.MeshBasicMaterial({color:0xffdfaa});
+ const railY=Y+2.64;
+ const runner=(x0,z0,x1,z1)=>{
+   const a=new THREE.Vector3(x0,railY,z0),b=new THREE.Vector3(x1,railY,z1);
+   const o=mesh(ward,'Trilho fino de bronze',new THREE.CylinderGeometry(.025,.025,a.distanceTo(b),8),gold,
+     (x0+x1)/2,railY,(z0+z1)/2);
+   o.quaternion.setFromUnitVectors(new THREE.Vector3(0,1,0),b.sub(a).normalize());
+ };
+ const pleatedPanel=(x,z0,length,phase)=>{
+   let shape=new THREE.PlaneGeometry(1,1,28,9);
+   const p=shape.attributes.position,colors=[];
+   for(let j=0;j<p.count;j++){
+      const t=p.getX(j)+.5,v=.5-p.getY(j),wave=Math.sin(t*44+phase);
+      const d=Math.pow(Math.sin(Math.PI*v*.8),1.65);
+      p.setXYZ(j,x+wave*(.048+.040*d),railY-.095-v*(1.96+.095*wave),z0+t*length+(t-.5)*.13*d);
+      const k=.90+wave*.071;
+      colors.push(k,k*.987,k*.952);
+   }
+   shape.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));
+   shape.computeVertexNormals();
+   mesh(ward,'Cortina lateral de linho • recolhida',shape,curtain,0,0,0);
+   for(let j=0;j<5;j++)cyl(ward,'Anel do trilho',gold,x,railY-.035,z0+j*length/4,.041,.041,.033,8);
+   const z=z0+length*.52;
+   const tie=cyl(ward,'Laço da cortina',trim,x,railY-.97,z,.072,.072,.012,10);
+   tie.rotation.x=Math.PI/2;tie.scale.z=length*3.0;
+ };
+ const foldedCover=(x,z)=>{
+   const shape=new THREE.PlaneGeometry(1.05,1.44,14,14);const p=shape.attributes.position;
+   for(let j=0;j<p.count;j++){
+     const a=p.getX(j),b=p.getY(j),depth=Math.pow(Math.max(0,(Math.abs(a)-.39)/.14),1.5)*.19;
+     const wrinkle=Math.sin(26*a+1.5*Math.sin(4*b))*.011*Math.sin(2.1*b+1.5);
+     p.setXYZ(j,x+a,Y+.715-depth+wrinkle,z+b);
+   }
+   shape.computeVertexNormals();
+   const fitted=teal.clone();fitted.side=THREE.DoubleSide;
+   const cover=mesh(ward,'Manta de algodão com dobra caída',shape,fitted,0,0,0);
+   return cover;
+ };
+ for(const [i,[x,z]] of [[-21.30,-22.50],[-21.30,-25.57],[-23.64,-22.50],[-23.64,-25.57]].entries()){
+   const inboard=i<2, head=z-1.02, foot=z+1.02;
+   box(ward,'Cama de cedro · estrado ventilado',cedar,x,Y+.35,z,1.08,.19,2.12,true);
+   for(const dx of [-.43,.43])for(const dz of [-.91,.91]){
+     box(ward,'Pé de cedro torneado',cedar,x+dx,Y+.18,z+dz,.11,.36,.11,true);
+     cyl(ward,'Rodízio de bronze da cama',gold,x+dx,Y+.06,z+dz,.06,.06,.105,10);
+   }
+   for(const dx of [-.52,.52]){
+     box(ward,'Longarina da cama',wood,x+dx,Y+.415,z,.075,.14,2.05);
+   }
+   box(ward,'Colchão com capa lavável',linen,x,Y+.57,z,1.01,.19,2.03);
+   box(ward,'Lençol dobrado na cabeceira',cotton,x,Y+.676,z-.34,.98,.025,.26);
+   foldedCover(x,z+.28);
+   round(ward,'Almofada de linho costurada',cotton,x,Y+.71,z-.68,.35,1.13,.20,.64);
+   box(ward,'Cabeceira de cedro',wood,x,Y+.67,head,1.11,.96,.106);
+   box(ward,'Faixa de bronze na cabeceira',gold,x,Y+1.04,head+.068,.91,.034,.026);
+   box(ward,'Barra de proteção aos pés',gold,x,Y+.69,foot,1.045,.032,.033);
+   plaque(ward,'LEITO 0'+(i+1),{x,y:Y+.89,z:head+.065,width:.40});
+   // A curtain sits on the unobstructed long side, collapsed toward the head.
+   const split=x+(inboard?-.83:-.73),far=x+.68, railHead=head-.29;
+   runner(far,railHead,split,railHead);runner(split,railHead,split,foot+.37);
+   for(const dz of [railHead,foot+.37])cyl(ward,'Suspensão do trilho no forro',gold,split,Y+3.68,dz,.016,.016,2.04,7);
+   pleatedPanel(split,head+.04,inboard?.94:.75,i*.86);
+   // Each bedside table is outside the bed's standing pad and below rail height.
+   const tx=inboard?x+.84:x-.78,tz=z-.98;
+   const bedside=box(ward,'Mesa de cabeceira · cedro',cedar,tx,Y+.37,tz,.44,.74,.48,true);
+   wardFurnishings.push({kind:'cabinet_small',position:[tx,Y,tz],scale:[.44,.74,.48],hide:[bedside]});
+   box(ward,'Bandeja de instrumentos · aço escovado',metal,tx,Y+.769,tz,.43,.054,.43);
+   const bowl=cyl(ward,'Bacia de curativo · cerâmica',ceramic,tx-.075,Y+.826,tz+.08,.092,.062,.08,12);
+   cyl(ward,'Frasco de tintura',i%2?amber:sage,tx+.10,Y+.866,tz-.10,.052,.071,.16,10);
+   cyl(ward,'Rolha da tintura',wood,tx+.10,Y+.957,tz-.10,.039,.049,.035,9);
+   for(const dx of [-.035,.036]){
+     const wrap=cyl(ward,'Atadura de linho enrolada',cotton,tx+dx,Y+.823,tz-.11,.045,.045,.10,9);
+     wrap.rotation.x=Math.PI/2;
+   }
+   box(ward,'Pano de curativo dobrado',linen,tx+.105,Y+.81,tz+.107,.13,.023,.12);
+   // Warm low-cost marker; no added light sources or shadows.
+   const lamp=cyl(ward,'Luz de cabeceira',lightAmber,x,Y+1.44,head-.015,.10,.08,.12,10);
+   const holder=box(ward,'Suporte de luz de bronze',gold,x,Y+1.36,head-.015,.22,.06,.14);
+ }
+ // Jaz's counter is inside the east aisle, separate from the recovery bed and actor.
+ const dx=-16.2,dz=-21.32;
+ const counterTop=box(ward,'Mesa de Jaz · tampo de cedro',cedar,dx,Y+.92,dz,.67,.105,1.70,true);
+ const counterBase=box(ward,'Mesa de Jaz · corpo',wood,dx+.020,Y+.44,dz,.62,.88,1.63,true);
+ wardFurnishings.push({kind:'table_small',position:[dx,Y,dz],scale:[.67,.968,1.70],hide:[counterTop,counterBase]});
+ box(ward,'Pano de preparo de Jaz',linen,dx-.06,Y+.979,dz+.26,.40,.025,.72);
+ const bottleGlass=new THREE.MeshStandardMaterial({color:0x7eb3a3,roughness:.21,metalness:.03});
+ for(const [dz0,r,height] of [[-.44,.10,.24],[-.13,.075,.18],[.12,.125,.29]]){
+   cyl(ward,'Frasco de cura de Jaz',bottleGlass,dx,Y+1.00+height/2,dz+dz0,r*.8,r,height);
+   cyl(ward,'Rolha do frasco',wood,dx,Y+1.014+height,dz+dz0,r*.64,r*.68,.045);
+ }
+ plaque(ward,'MESA DE JAZ',{x:dx+.3,y:Y+1.75,z:dz,yaw:-Math.PI/2,width:1.01});
+ interactables.push({kind:'jaz-potion-desk',zone:'infirmary',
+   position:new THREE.Vector3(dx-.83,Y,dz),radius:1.42,
+   isAvailable:()=>typeof onJazPotion==='function',
+   prompt:()=> 'E / INTERAGIR · Pedir uma poção de cura à Jaz',
+   onInteract:()=>onJazPotion?.()});
+ // Native sculpture proxy. Its sculptural design is not a claim about canon or final art.
+ const fx=-17.3,fz=-26.55,sekhmetFallback=[];
+ cyl(ward,'Bacia de Sekhmet',stone,fx,Y+.229,fz,1.19,1.06,.46,36);
+ const rim=mesh(ward,'Borda lavrada da bacia',new THREE.TorusGeometry(1.118,.078,8,48),stone,fx,Y+.539,fz);
+ rim.rotation.x=Math.PI/2;
+ const fount=mountWardFountain(THREE,ward,{x:fx,y:Y+.485,z:fz});
+ ward.userData.animateFountain=fount.update;
+ cyl(ward,'Coluna da fonte',stone,fx,Y+.96,fz,.32,.39,.91);
+ sekhmetFallback.push(round(ward,'Figura de Sekhmet',stone,fx,Y+1.83,fz,.38,.93,1.63,.68));
+ sekhmetFallback.push(round(ward,'Cabeça leonina',gold,fx,Y+2.50,fz,.31,1.07,1.04,1));
+ sekhmetFallback.push(round(ward,'Focinho',stone,fx,Y+2.43,fz+.24,.14,1.22,.76,1.2));
+ for(const x of [fx-.24,fx+.24])sekhmetFallback.push(round(ward,'Orelha felina',gold,x,Y+2.72,fz,.10,1,.98,.55));
+ const disk=cyl(ward,'Disco solar',gold,fx,Y+2.99,fz,.24,.24,.08,20);disk.rotation.x=Math.PI/2;sekhmetFallback.push(disk);
+ let wardrobeRequest;
+ ward.userData.dress=()=>wardrobeRequest??=import('./ward-kaykit-props.mjs?v=ward-fountain-02')
+   .then(mod=>Promise.all([mod.addWardKayKitProps(ward,wardFurnishings),
+      mod.addWardSekhmet(ward,{position:[fx,Y+1.415,fz],scale:1.63,hide:sekhmetFallback})]))
+   .catch(()=>[false,false]);
+ block(fx,Y+.45,fz,1.68,.9,1.68);
+ for(const [x,z] of [[-24.3,-21],[-24.3,-24],[-16.1,-24.0],[-16.1,-26.1]]){
+   box(ward,'Aparador de pedra',stone,x,Y+.49,z,.39,.97,.40,true);
+   cyl(ward,'Vela',linen,x,Y+1.06,z,.07,.08,.18);round(ward,'Chama',flame,x,Y+1.20,z,.044,.63,1.62,.63);
+ }
+ for(const [x,z] of [[-24.27,20.39],[-16.26,20.39]]){
+   for(const dy of [.35,1.44,2.32])box(arsenal,'Prateleira',cedar,x,Y+dy,z,.76,.16,4.3,true);
+   for(const offset of [-1.85,1.85])box(arsenal,'Montante',wood,x,Y+1.26,z+offset,.73,2.5,.13,true);
+ }
+ mountArsenalShield(THREE,arsenal,Y);
+ mountArsenalShelfAccents(THREE,arsenal,Y,materials);
+ mountArsenalTreasury(THREE,arsenal,Y,materials,colliders);
+ // The home contract exposes retrieval to the character/system that enters physically.
+ const rack=ARSENAL_STAFF.rack;
+ box(arsenal,'Suporte do cajado',wood,rack[0],Y+.45,rack[2],1.7,.9,.47,true);
+ const staff=cyl(arsenal,'Cajado pronto para retirar',gold,rack[0],Y+1.02,rack[2],.027,.043,1.28);
+ staff.rotation.z=-Math.PI/2.8;
+ let reservedStaff=true;
+ const retrieve={kind:'arsenal-staff',zone:'arsenal',position:new THREE.Vector3(...ARSENAL_STAFF.retrieve),radius:2.1,
+   isAvailable:()=>reservedStaff,
+   prompt:()=> 'E / INTERAGIR · Cajado no arsenal',
+   onInteract:()=> 'Cajado no suporte · reservado para Sadie.',
+   takeForSadie(position){
+     if(!reservedStaff||!position||position.distanceTo(this.position)>1.75)return false;
+     reservedStaff=false;staff.visible=false;return true;
+   }};
+
+ interactables.push(retrieve);
+ function guard(x0,x1,z0,z1){
+   const mx=(x0+x1)/2,mz=(z0+z1)/2;
+   for(const h of [.45,.99])box(roof,'Guarda do telhado',metal,mx,S+h,mz,Math.abs(x1-x0)+.07,.10,Math.abs(z1-z0)+.07);
+   block(mx,S+.53,mz,Math.abs(x1-x0)+.09,1.06,Math.abs(z1-z0)+.09);
+ }
+ floor(roof,'Passadiço para o abrigo',metal,24.69,28.20,5.62,9.01,S);
+ floor(roof,'Pátio de Freak',stone,24.7,33.4,8.97,14.09,S);
+ floor(roof,'Platô de aproximação da Esfinge',stone,28.16,33.41,5.62,9.01,S);
+ guard(24.7,33.4,5.64,5.64);guard(24.7,24.7,7.23,14.05);
+ if(roofBoat){
+   const d=FREAK_ROOF_BERTH.deck;
+   guard(33.36,33.36,5.64,11.78);guard(33.36,33.36,13.73,14.05);
+   floor(roof,'Convés aberto do ninho de Freak',wood,d.minX,d.maxX,d.minZ,d.maxZ,S);
+   guard(33.37,48.58,7.72,7.72);
+   guard(24.70,48.58,14.05,14.05);
+   guard(48.58,48.58,7.72,14.05);
+   for(const x of [35.7,41.2,46.75]){
+     for(const z of [8.22,13.55])box(roof,'Pilar do convés do ninho de Freak',stone,x,S/2-.18,z,.47,S-.16,.47,true);
+     box(roof,'Travessa de cedro sob o convés',cedar,x,S-.48,10.87,.35,.40,6.27);
+   }
+   for(const x of [36.55,39.97]){
+     box(roof,'Berço de cedro sob a canoa',cedar,x,S+.062,10.85,.53,.124,1.71);
+     box(roof,'Berço de fibra junto ao casco',wood,x,S+.142,10.85,.36,.076,.92);
+   }
+   plaque?.(roof,'NINHO DE FREAK  ›',{x:33.40,y:S+1.38,z:13.80,width:1.74});
+ }else{guard(33.36,33.36,5.64,14.05);guard(24.7,33.36,14.05,14.05);}
+ const [hx,,hz]=FREAK_SHELTER.home;
+ for(const x of [hx-2,hx+2]) for(const z of [hz-1.15,hz+2]){
+   box(roof,'Pilar do abrigo de Freak',stone,x,S+1.36,z,.24,2.72,.24,true);
+ }
+ // The approved CC0 timber is local and mounted only on these shelter surfaces.
+ const timber=new THREE.MeshStandardMaterial({color:0xcead91,roughness:.92});
+ const planks=box(roof,'Viga de tábuas do abrigo',timber,hx,S+2.78,hz+.42,4.55,.22,3.77);
+ const timberUV=planks.geometry.attributes.uv;
+ for(let i=0;i<timberUV.count;i++)timberUV.setXY(i,timberUV.getX(i)*2.55,timberUV.getY(i)*2.55);
+ const texturePath=new URL('../assets/textures/freak-shelter-wood-planks.webp?v=polyhaven-roof-01',import.meta.url);
+ if(typeof globalThis.document?.createElementNS==='function')new THREE.TextureLoader().load(texturePath.href,map=>{
+   map.colorSpace=THREE.SRGBColorSpace;map.wrapS=map.wrapT=THREE.RepeatWrapping;
+   map.anisotropy=2;timber.map=map;timber.needsUpdate=true;
+ },undefined,()=>{});
+ box(roof,'Cobertura abrigada de Freak',slate,hx,S+2.99,hz+.42,4.6,.22,3.82);
+ const [sx,,sz]=FREAK_SHELTER.landing;
+ // Keep the original obstruction footprint and landing approach. Above it, a
+ // narrower waist-high plinth presents an original small quartz reconstruction.
+ box(roof,'Base de pedra da Esfinge',stone,sx,S+.21,sz,1.76,.42,2.04,true);
+ box(roof,'Pedestal da relíquia',stone,sx,S+.67,sz,.49,.50,.62);
+ box(roof,'Tampo da relíquia',shell,sx,S+.93,sz,.55,.055,.68);
+ const relic=new THREE.Group();relic.name='Esfinge · relíquia de quartzo';relic.position.set(sx,S+.958,sz);
+ relic.rotation.y=-Math.PI/4;roof.add(relic);
+ const quartz=new THREE.MeshStandardMaterial({color:0x917d71,roughness:.92});
+ const carved=new THREE.MeshStandardMaterial({color:0x766358,roughness:.94});
+ const face=new THREE.MeshStandardMaterial({color:0xaa9485,roughness:.90});
+ box(relic,'Peanha do fragmento',carved,0,.012,0,.236,.024,.422);
+ round(relic,'Esfinge · tronco leonino recostado',quartz,0,.088,-.043,.079,1.03,.78,1.78);
+ for(const i of [-1,1]){
+   round(relic,'Esfinge · patas estendidas',quartz,i*.068,.040,.113,.035,.90,.60,2.0);
+   round(relic,'Esfinge · quadril',quartz,i*.056,.075,-.11,.063,.77,.83,1.2);
+ }
+ round(relic,'Esfinge · peito elevado',quartz,0,.124,.059,.054,1.24,1.54,.85);
+ // Museo Egizio S_2673 is a head fragment, not the source of the invented lion body.
+ // No scans, copies of photos, or image textures enter the sculpture.
+ round(relic,'Esfinge · nemes',carved,0,.230,.064,.065,1.16,1.23,.96);
+ for(const i of [-1,1]){
+   const lappet=round(relic,'Esfinge · aba do nemes',carved,i*.055,.174,.078,.029,.72,1.84,1.14);
+   lappet.rotation.z=-i*.13;
+   // Low-relief pleats echo the preserved stone headcloth, using original geometry.
+   for(let k=0;k<4;k++){
+     const seam=round(relic,'Esfinge · prega do nemes',quartz,i*(.049+k*.0045),.177,.101-k*.0028,.004,.39,9.1-k*.65,.45);
+     seam.rotation.z=-i*.14;
+   }
+   round(relic,'Esfinge · orelha',quartz,i*.041,.217,.108,.012,.67,1.53,.78);
+ }
+ round(relic,'Esfinge · face humana talhada',face,0,.221,.109,.056,.73,.99,.56);
+ for(let k=-2;k<=2;k++){
+   const crest=round(relic,'Esfinge · prega da coroa',quartz,k*.015,.279-Math.abs(k)*.004,.078,.004,.39,1.18,6.7);
+   crest.rotation.z=k*.17;
+ }
+ round(relic,'Esfinge · queixo',face,0,.186,.129,.025,1.10,.63,.51);
+ const nose=round(relic,'Esfinge · ponte do nariz',face,0,.221,.142,.011,1.06,1.82,1.03);
+ nose.rotation.x=-.17;
+ round(relic,'Esfinge · linha dos lábios',carved,0,.202,.140,.009,1.59,.28,.49);
+ for(const i of [-1,1]){
+   const eye=round(relic,'Esfinge · sulco dos olhos',carved,i*.019,.229,.138,.008,1.47,.31,.60);
+   eye.rotation.z=i*.10;
+ }
+ plaque(roof,'ABRIGO DO FREAK  →',{x:24.93,y:S+1.61,z:6.17,yaw:-Math.PI/2,width:1.68});
+ plaque(roof,'PATAMAR DA ESFINGE',{x:29.51,y:S+1.63,z:5.85,width:1.71});
+ return {ward,arsenal,staff,retrieve};
+}

@@ -17,7 +17,7 @@ export function roofHouseProximity(zone,p,touch=false){
    return {warmHall:true,showHall:show,showExterior:true};
  return {warmHall:false,showHall:false,showExterior:zone==='dock'||zone==='hall'&&show};
 }
-export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,groundSurfaces,stairRamps,walkablePlatforms}){
+export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,groundSurfaces,stairRamps,walkablePlatforms,sideLanding=false}){
  const collider=(x,y,z,w,h,d)=>colliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
  const beam=(name,a,b,material,thickness=.065)=>{
    const start=new THREE.Vector3(...a),delta=new THREE.Vector3(...b).sub(start);
@@ -40,7 +40,7 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
  for(let i=0;i<3;i++){
    const x=i===1?B:A,ascendingNorth=i!==1,startZ=ascendingNorth?Z0:Z1,endZ=ascendingNorth?Z1:Z0;
    const y0=HEIGHTS[i],y1=HEIGHTS[i+1];
-   stairRamps.push({centerX:x,width:WIDTH,bottomY:y0,topY:y1,startZ,endZ});
+   stairRamps.push({stair:true,treads:treadCount,treadLevel:.5,centerX:x,width:WIDTH,bottomY:y0,topY:y1,startZ,endZ});
    for(let j=0;j<treadCount;j++){
      const t=(j+.5)/treadCount;
      mat.makeTranslation(x,y0+(y1-y0)*t-.075,startZ+(endZ-startZ)*t);
@@ -93,7 +93,7 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
  }
  guard(20.53,5.63,24.72,5.63,13.10);
  guard(20.53,5.63,20.53,10.70,13.10);
- guard(24.72,5.63,24.72,7.23,13.10);
+ if(!sideLanding)guard(24.72,5.63,24.72,7.23,13.10);
  guard(22.42,7.28,22.42,13.48,13.10);
  guard(20.51,13.48,22.42,13.48,13.10);
  // Existing passadiço rails are rendered by world.js; match their collision,

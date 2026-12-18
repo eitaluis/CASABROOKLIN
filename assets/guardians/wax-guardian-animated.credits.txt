@@ -1,0 +1,8 @@
+Guardião de Cera V2 — modelo integrado ao jogo.
+Arte: GLB Tripo V2 gerado para esta adaptação. O original não foi sobrescrito. A cópia conserva a malha de 67.660 triângulos, texturas e proporções da V2. Rig e pesos criados localmente. Nenhum modelo foi enviado ao KinemIQ.
+Animações: Quaternius, Universal Animation Library e Universal Animation Library 2, via KinemIQ, CC0 1.0 https://creativecommons.org/publicdomain/zero/1.0/
+Sprint — https://kinemiq.app/animations/run-sprint/ (sprint_loop)
+Entrada de escalada — https://kinemiq.app/animations/climb-enter/ (climb_enter)
+Escalada — https://kinemiq.app/animations/climb-up-loop/ (climb_up_loop)
+Golpe — trecho inicial do combo já aprovado https://kinemiq.app/animations/punch-combo-of-punches-and-kicks/ (melee_combo)
+As animações estão retargetadas ao corpo novo. A versão do jogo usa chão e treino existentes; não oferece escalada livre de paredes, combate formal nem voo.

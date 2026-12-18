@@ -1,0 +1,940 @@
+{
+  "credit": "BPoole / CC BY 4.0 / https://sketchfab.com/3d-models/smilodon-game-animations-a9cdecb78b4a479488b3dd9e523b4ea0",
+  "actions": {
+    "Smilodon_Idle": {
+      "duration": 2.9333334,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Spine",
+          "donorBone": "Spine1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.44,
+          "maximumExcursionDegrees": 3.62,
+          "firstLastDot": 0.9999980338426969
+        },
+        {
+          "target": "Tail",
+          "donorBone": "Tail0_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 2.0,
+          "firstLastDot": 0.9999981113547656
+        },
+        {
+          "target": "Tail2",
+          "donorBone": "Tail1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.4,
+          "maximumExcursionDegrees": 3.31,
+          "firstLastDot": 0.9999945608496161
+        },
+        {
+          "target": "Tail3",
+          "donorBone": "Tail2_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.36,
+          "maximumExcursionDegrees": 3.4,
+          "firstLastDot": 0.9999955288893374
+        },
+        {
+          "target": "Tail4",
+          "donorBone": "Tail3_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 4.15,
+          "firstLastDot": 0.9999947986810707
+        },
+        {
+          "target": "Leg_FL",
+          "donorBone": "frontHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 7.95,
+          "firstLastDot": 0.9999954871771445
+        },
+        {
+          "target": "Shin_FL",
+          "donorBone": "frontKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 17.4,
+          "firstLastDot": 0.999998317416727
+        },
+        {
+          "target": "Hind_Upper_L",
+          "donorBone": "backHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 37.06,
+          "firstLastDot": 0.9999925441896182
+        },
+        {
+          "target": "Hind_Lower_L",
+          "donorBone": "backKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 12.98,
+          "firstLastDot": 0.9999999417131985
+        },
+        {
+          "target": "Leg_FR",
+          "donorBone": "frontHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 24.68,
+          "firstLastDot": 0.9999922941229211
+        },
+        {
+          "target": "Shin_FR",
+          "donorBone": "frontKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 20.52,
+          "firstLastDot": 0.9999989583677243
+        },
+        {
+          "target": "Hind_Upper_R",
+          "donorBone": "backHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 14.92,
+          "firstLastDot": 0.9999921773937437
+        },
+        {
+          "target": "Hind_Lower_R",
+          "donorBone": "backKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Idle",
+          "samples": 89,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 17.99,
+          "firstLastDot": 0.9999998293704071
+        }
+      ]
+    },
+    "Smilodon_Walk": {
+      "duration": 1.6333332,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Spine",
+          "donorBone": "Spine1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.44,
+          "maximumExcursionDegrees": 5.99,
+          "firstLastDot": 0.9999922963613829
+        },
+        {
+          "target": "Tail",
+          "donorBone": "Tail0_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 4.11,
+          "firstLastDot": 0.9999950447978957
+        },
+        {
+          "target": "Tail2",
+          "donorBone": "Tail1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.4,
+          "maximumExcursionDegrees": 3.81,
+          "firstLastDot": 0.9999848702610747
+        },
+        {
+          "target": "Tail3",
+          "donorBone": "Tail2_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.36,
+          "maximumExcursionDegrees": 2.77,
+          "firstLastDot": 0.9999900984670275
+        },
+        {
+          "target": "Tail4",
+          "donorBone": "Tail3_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 4.3,
+          "firstLastDot": 0.9999858254248002
+        },
+        {
+          "target": "Leg_FL",
+          "donorBone": "frontHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 26.65,
+          "firstLastDot": 0.9998654935047453
+        },
+        {
+          "target": "Shin_FL",
+          "donorBone": "frontKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 27.06,
+          "firstLastDot": 0.9998968865787603
+        },
+        {
+          "target": "Hind_Upper_L",
+          "donorBone": "backHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 17.55,
+          "firstLastDot": 0.9999751037744595
+        },
+        {
+          "target": "Hind_Lower_L",
+          "donorBone": "backKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 14.15,
+          "firstLastDot": 0.9998665535002195
+        },
+        {
+          "target": "Leg_FR",
+          "donorBone": "frontHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 29.51,
+          "firstLastDot": 0.9999709790482663
+        },
+        {
+          "target": "Shin_FR",
+          "donorBone": "frontKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 29.43,
+          "firstLastDot": 0.9999990797970015
+        },
+        {
+          "target": "Hind_Upper_R",
+          "donorBone": "backHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 18.35,
+          "firstLastDot": 0.9999407990490916
+        },
+        {
+          "target": "Hind_Lower_R",
+          "donorBone": "backKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Walk",
+          "samples": 50,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 13.45,
+          "firstLastDot": 0.9999984409317517
+        }
+      ]
+    },
+    "Smilodon_Run": {
+      "duration": 0.6333337,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Spine",
+          "donorBone": "Spine1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.44,
+          "maximumExcursionDegrees": 6.89,
+          "firstLastDot": 0.9999562677776513
+        },
+        {
+          "target": "Tail",
+          "donorBone": "Tail0_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 3.65,
+          "firstLastDot": 0.999967922240828
+        },
+        {
+          "target": "Tail2",
+          "donorBone": "Tail1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.4,
+          "maximumExcursionDegrees": 4.1,
+          "firstLastDot": 0.9999643058515605
+        },
+        {
+          "target": "Tail3",
+          "donorBone": "Tail2_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.36,
+          "maximumExcursionDegrees": 2.19,
+          "firstLastDot": 0.9999736690243469
+        },
+        {
+          "target": "Tail4",
+          "donorBone": "Tail3_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 4.01,
+          "firstLastDot": 0.9999136591800326
+        },
+        {
+          "target": "Leg_FL",
+          "donorBone": "frontHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9999516967641982
+        },
+        {
+          "target": "Shin_FL",
+          "donorBone": "frontKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 31.27,
+          "firstLastDot": 0.9999817965522024
+        },
+        {
+          "target": "Hind_Upper_L",
+          "donorBone": "backHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 42.09,
+          "firstLastDot": 0.9894142467139315
+        },
+        {
+          "target": "Hind_Lower_L",
+          "donorBone": "backKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 31.53,
+          "firstLastDot": 0.9915364896033083
+        },
+        {
+          "target": "Leg_FR",
+          "donorBone": "frontHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9998544821234876
+        },
+        {
+          "target": "Shin_FR",
+          "donorBone": "frontKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 29.56,
+          "firstLastDot": 0.9877270135283686
+        },
+        {
+          "target": "Hind_Upper_R",
+          "donorBone": "backHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 38.55,
+          "firstLastDot": 0.9997758517639197
+        },
+        {
+          "target": "Hind_Lower_R",
+          "donorBone": "backKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Run",
+          "samples": 20,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 17.94,
+          "firstLastDot": 0.9999004874819936
+        }
+      ]
+    },
+    "Smilodon_Jump": {
+      "duration": 1.6333332,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Spine",
+          "donorBone": "Spine1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.44,
+          "maximumExcursionDegrees": 10.79,
+          "firstLastDot": 0.9999983339373575
+        },
+        {
+          "target": "Tail",
+          "donorBone": "Tail0_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 6.28,
+          "firstLastDot": 0.9999981181212367
+        },
+        {
+          "target": "Tail2",
+          "donorBone": "Tail1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.4,
+          "maximumExcursionDegrees": 10.49,
+          "firstLastDot": 0.9999948137621695
+        },
+        {
+          "target": "Tail3",
+          "donorBone": "Tail2_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.36,
+          "maximumExcursionDegrees": 9.56,
+          "firstLastDot": 0.9999959966160132
+        },
+        {
+          "target": "Tail4",
+          "donorBone": "Tail3_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 10.78,
+          "firstLastDot": 0.9999956366757545
+        },
+        {
+          "target": "Leg_FL",
+          "donorBone": "frontHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9999511469791464
+        },
+        {
+          "target": "Shin_FL",
+          "donorBone": "frontKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 30.47,
+          "firstLastDot": 0.9999775060818056
+        },
+        {
+          "target": "Hind_Upper_L",
+          "donorBone": "backHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 45.0,
+          "firstLastDot": 0.9999997293143424
+        },
+        {
+          "target": "Hind_Lower_L",
+          "donorBone": "backKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 31.53,
+          "firstLastDot": 0.999999856482144
+        },
+        {
+          "target": "Leg_FR",
+          "donorBone": "frontHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9999534845037885
+        },
+        {
+          "target": "Shin_FR",
+          "donorBone": "frontKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 28.13,
+          "firstLastDot": 0.9999969066536046
+        },
+        {
+          "target": "Hind_Upper_R",
+          "donorBone": "backHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 45.0,
+          "firstLastDot": 0.999998946167013
+        },
+        {
+          "target": "Hind_Lower_R",
+          "donorBone": "backKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Jump",
+          "samples": 50,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 31.53,
+          "firstLastDot": 0.9999999934592052
+        }
+      ]
+    },
+    "Smilodon_Bite": {
+      "duration": 2.333333,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Spine",
+          "donorBone": "Spine1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.44,
+          "maximumExcursionDegrees": 11.62,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Tail",
+          "donorBone": "Tail0_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 5.88,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Tail2",
+          "donorBone": "Tail1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.4,
+          "maximumExcursionDegrees": 8.53,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Tail3",
+          "donorBone": "Tail2_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.36,
+          "maximumExcursionDegrees": 6.44,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Tail4",
+          "donorBone": "Tail3_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 6.58,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Leg_FL",
+          "donorBone": "frontHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Shin_FL",
+          "donorBone": "frontKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 30.59,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Hind_Upper_L",
+          "donorBone": "backHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 45.0,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Hind_Lower_L",
+          "donorBone": "backKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 31.53,
+          "firstLastDot": 0.9999999999999998
+        },
+        {
+          "target": "Leg_FR",
+          "donorBone": "frontHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Shin_FR",
+          "donorBone": "frontKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 30.68,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Hind_Upper_R",
+          "donorBone": "backHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 30.59,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Hind_Lower_R",
+          "donorBone": "backKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 29.55,
+          "firstLastDot": 0.9999999999999999
+        },
+        {
+          "target": "Chest",
+          "donorBone": "Chest_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 7.63,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "Neck_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.53,
+          "maximumExcursionDegrees": 5.48,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "Neck1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 19.54,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Head",
+          "donorBone": "Head_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Bite",
+          "samples": 71,
+          "gain": 0.54,
+          "maximumExcursionDegrees": 14.3,
+          "firstLastDot": 0.9999999999999999
+        }
+      ]
+    },
+    "Smilodon_Death": {
+      "duration": 4.166667,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Spine",
+          "donorBone": "Spine1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.44,
+          "maximumExcursionDegrees": 14.17,
+          "firstLastDot": 0.9940295266751404
+        },
+        {
+          "target": "Tail",
+          "donorBone": "Tail0_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 5.96,
+          "firstLastDot": 0.9994719135914708
+        },
+        {
+          "target": "Tail2",
+          "donorBone": "Tail1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.4,
+          "maximumExcursionDegrees": 9.96,
+          "firstLastDot": 0.9985413813787394
+        },
+        {
+          "target": "Tail3",
+          "donorBone": "Tail2_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.36,
+          "maximumExcursionDegrees": 9.03,
+          "firstLastDot": 0.9991808439589226
+        },
+        {
+          "target": "Tail4",
+          "donorBone": "Tail3_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 11.09,
+          "firstLastDot": 0.9995065575685839
+        },
+        {
+          "target": "Leg_FL",
+          "donorBone": "frontHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9887645385369278
+        },
+        {
+          "target": "Shin_FL",
+          "donorBone": "frontKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 24.9,
+          "firstLastDot": 0.998423420063132
+        },
+        {
+          "target": "Hind_Upper_L",
+          "donorBone": "backHip_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 43.81,
+          "firstLastDot": 0.9972146553108374
+        },
+        {
+          "target": "Hind_Lower_L",
+          "donorBone": "backKnee_L",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 31.53,
+          "firstLastDot": 0.9997800920421979
+        },
+        {
+          "target": "Leg_FR",
+          "donorBone": "frontHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.57,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9800328621925238
+        },
+        {
+          "target": "Shin_FR",
+          "donorBone": "frontKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 28.64,
+          "firstLastDot": 0.9976541405170191
+        },
+        {
+          "target": "Hind_Upper_R",
+          "donorBone": "backHip_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.58,
+          "maximumExcursionDegrees": 45.0,
+          "firstLastDot": 0.942234497927597
+        },
+        {
+          "target": "Hind_Lower_R",
+          "donorBone": "backKnee_R",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.52,
+          "maximumExcursionDegrees": 31.53,
+          "firstLastDot": 0.9534000187285512
+        },
+        {
+          "target": "Chest",
+          "donorBone": "Chest_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.5,
+          "maximumExcursionDegrees": 10.27,
+          "firstLastDot": 0.9979635109953978
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "Neck_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.53,
+          "maximumExcursionDegrees": 6.16,
+          "firstLastDot": 0.9986136089067913
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "Neck1_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.48,
+          "maximumExcursionDegrees": 15.09,
+          "firstLastDot": 0.9916544294215798
+        },
+        {
+          "target": "Head",
+          "donorBone": "Head_M",
+          "donor": "Smilodon - Game Animations by BPoole \u00b7 Death",
+          "samples": 126,
+          "gain": 0.54,
+          "maximumExcursionDegrees": 15.2,
+          "firstLastDot": 0.9908850588114324
+        }
+      ]
+    }
+  },
+  "masked": {
+    "Idle": {
+      "compiledMask": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_R",
+        "Hind_Lower_R"
+      ],
+      "missingDonorBind": [],
+      "coUsePigeon": true
+    },
+    "Walk": {
+      "compiledMask": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_R",
+        "Hind_Lower_R"
+      ],
+      "missingDonorBind": [],
+      "coUsePigeon": true
+    },
+    "Run": {
+      "compiledMask": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_R",
+        "Hind_Lower_R"
+      ],
+      "missingDonorBind": [],
+      "coUsePigeon": true
+    },
+    "Jump": {
+      "compiledMask": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_R",
+        "Hind_Lower_R"
+      ],
+      "missingDonorBind": [],
+      "coUsePigeon": true
+    },
+    "Bite": {
+      "compiledMask": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_R",
+        "Hind_Lower_R",
+        "Chest",
+        "Neck1",
+        "Neck2",
+        "Head"
+      ],
+      "missingDonorBind": [],
+      "coUsePigeon": false
+    },
+    "Death": {
+      "compiledMask": [
+        "Spine",
+        "Tail",
+        "Tail2",
+        "Tail3",
+        "Tail4",
+        "Leg_FL",
+        "Shin_FL",
+        "Hind_Upper_L",
+        "Hind_Lower_L",
+        "Leg_FR",
+        "Shin_FR",
+        "Hind_Upper_R",
+        "Hind_Lower_R",
+        "Chest",
+        "Neck1",
+        "Neck2",
+        "Head"
+      ],
+      "missingDonorBind": [],
+      "coUsePigeon": false
+    }
+  },
+  "anatomicalFilter": "rotation-only; deformation joints with valid bind inverses; no donor global movement/scaling, no fake beak closure, no surface/palette changes. Cat torso-neck lunge/collapse alone in Bite/Death. Paired actions Idle/Walk/Run/Jump cover only cat lower body/torso root plus spine and tail, disjoint from chest/neck/wings used by bird."
+}

@@ -1,41 +1,53 @@
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=exterior-flight-altitude-20261217';
+import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-roof-01';
 import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=nyc-oti-flyover-1';
 
-export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null}) {
+export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false}) {
+  const station=roofBerth?FREAK_ROOF_BERTH:MOORING;
+  const leaveAt=roofBerth?station.exit:WALKING_EXIT;
+  const atStation=roofBerth?atRoofBerth:atRiverDock;
+  const stationName=roofBerth?'ninho no telhado':'doca';
+  const dryFooting=p=>!colliders.some(c=>p.x+.32>c.minX&&p.x-.32<c.maxX&&p.z+.32>c.minZ&&p.z-.32<c.maxZ&&p.y+1.72>c.minY&&p.y+.06<c.maxY);
+  const clearExit=p=>roofBerth?onRoofBoardingLane(p)&&dryFooting(p):clearWalkingExit(p,colliders);
+  if(roofBerth)riverBounds=roofFlightBounds(riverBounds);
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
   let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0;
+  let boardFrom=null,boardMoveAge=0;
   const target=new THREE.Vector3(), eye=new THREE.Vector3(), cameraAnchor=new THREE.Vector3(), seatPoint=new THREE.Vector3(), forward=new THREE.Vector3();
   const toVector=p=>new THREE.Vector3(p.x,p.y,p.z);
   const distanceToBoat=p=>Math.hypot(p.x-MOORING.x,p.z-MOORING.z);
   const towOwner={};
   const onBoardingBank=(p=controller.getPosition())=>controller.zone==='dock'&&
-    distanceToBoat(p)<=8.35&&clearBoardingBank(p,colliders);
+    (roofBerth?onRoofBoardingLane(p)&&dryFooting(p):distanceToBoat(p)<=8.35&&clearBoardingBank(p,colliders));
   const canApproach=()=>!controller.isAirborne&&onBoardingBank();
-  const canClaimCarter=()=>canApproach()&&canBoardCarter()&&clearWalkingExit(WALKING_EXIT,colliders);
+  const canClaimCarter=()=>canApproach()&&canBoardCarter()&&clearExit(leaveAt);
   const rigReady=()=>typeof freak.canTow==='function'&&typeof freak.beginTow==='function'&&
     typeof freak.setTowPose==='function'&&typeof freak.endTow==='function'&&
     typeof freak.getCarriageTowPoint==='function'&&freak.canTow(towOwner)===true;
   const bridge=connectPapyrusCarriage({
     freakAltitude:FREAK_TOW_ALTITUDE,
+    roofDeparture:roofBerth?FREAK_ROOF_LAUNCH:null,
     freakReady:rigReady,
     boatReady:()=>Boolean(boat.boat&&boat.towAnchors.length===2),
     readLaunch(){
       const rider=controller.getPosition();
-      return {rider,hull:MOORING,yaw:MOORING.yaw,zone:controller.zone,bounds:riverBounds,
+      return {rider,hull:station,yaw:station.yaw,zone:controller.zone,bounds:riverBounds,
         grounded:!controller.isAirborne&&onBoardingBank(rider)};
     },
     canReachExistingSeat(rider,assembly,zone) {
       return zone==='dock'&&onBoardingBank(rider)&&canClaimCarter();
     },
     sweepHullFreakAndTow: (from,to)=>sweepRiverAssembly(from,to,flightObstacles,riverBounds,spatialSolids),
-    validateDockAndReturn: ({hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw),
-    validateWalkingExit: (point,{hull,yaw},zone)=>zone==='dock'&&atRiverDock(hull,yaw)&&clearWalkingExit(point,colliders),
-    readExit:()=>WALKING_EXIT,
-    readNearbyDock:()=>bridge.snapshot().phase==='flight'&&returnPath&&routeLeg>=returnPath.length?MOORING:null,
+    validateDockAndReturn: ({hull,yaw},zone)=>zone==='dock'&&atStation(hull,yaw),
+    validateWalkingExit: (point,{hull,yaw},zone)=>zone==='dock'&&atStation(hull,yaw)&&clearExit(point),
+    readExit:()=>leaveAt,
+    readNearbyDock:()=>bridge.snapshot().phase==='flight'&&returnPath&&routeLeg>=returnPath.length?station:null,
     claimCarterAndFreakControls(){
       if(!canBoardCarter()||(!previewOwns&&freak.beginTow(towOwner)!==true))return false;
+      const previous=roofBerth?controller.getPosition().clone():null;
       if(!character.sitDown?.()){if(!previewOwns)freak.endTow(towOwner);return false;}
+      boardFrom=previous;boardMoveAge=0;
       previewOwns=false;
       character.lookAt?.(null);
       controller.setLocked(true);
@@ -45,25 +57,31 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     restoreCarterAndFreakControls(exit){
       boat.resetRidePose();
       character.model.rotation?.set(0,character.model.rotation.y,0);
-      towTension=riderPitch=riderBank=0;
+      towTension=riderPitch=riderBank=0;boardFrom=null;
       freak.endTow(towOwner);
-      const escape=exit&&clearWalkingExit(exit,colliders)?toVector(exit):null;
+      const escape=exit&&clearExit(exit)?toVector(exit):null;
       if(escape)controller.placeAt(escape,escape.clone().add(new THREE.Vector3(1,0,0)));
       // Never leave a canceled seating callback/control lock behind on teleport.
       if(!character.standFromSeat?.(()=>controller.setLocked(false))) controller.setLocked(false);
       routeLeg=0;tripStarted=false;cameraSet=false;returnPath=null;returnStall=0;
     },
     hasCurrentRoomOwnership:()=>controller.zone==='dock',
-    applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,phase,moored,attitude,wingMotion,wingEffort}){
+    applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,phase,moored,attitude,wingMotion,wingEffort,launchProgress}){
       riderPitch=attitude.pitch; riderBank=attitude.bank;
       towTension=attitude.tension;
       boat.applyRidePose(hull,boatYaw,moored,attitude);
       if(boat.getRideSeat)boat.getRideSeat(seatPoint);
       else seatPoint.set(seat.x,seat.y,seat.z);
-      character.model.position.copy(seatPoint);
+      if(boardFrom){
+        const t=Math.min(1,boardMoveAge/.26),blend=t*t*(3-2*t);
+        character.model.position.copy(boardFrom).lerp(seatPoint,blend);
+        if(t>=1)boardFrom=null;
+      }else character.model.position.copy(seatPoint);
       target.copy(seatPoint).add(forward.set(-Math.sin(flightYaw),0,-Math.cos(flightYaw)));
       character.faceTarget?.(target);
-      freak.setTowPose(towOwner,{position:puller,yaw:flightYaw,wingMotion:wingMotion??'flap',
+      freak.setTowPose(towOwner,{position:puller,yaw:flightYaw,wingMotion:wingMotion??'flap',phase,
+        phaseProgress:phase==='takeoff'?(launchProgress??THREE.MathUtils.clamp((hull.y-station.y)/1.25,0,1)):
+          phase==='landing'?1-THREE.MathUtils.clamp(Math.hypot(hull.x-station.x,hull.y-station.y,hull.z-station.z)/(roofBerth?5.85:2.35),0,1):null,
         pitch:attitude.pullerPitch,bank:attitude.pullerBank,effort:wingEffort});
       const view=phase==='flight'&&!returnPath?controller.getActiveFlightView?.():null;
       if(view){
@@ -87,10 +105,11 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     },
     updateTowFromExistingAnchors(){},
     onTransportState(event){
+      if(event==='flight'&&roofBerth){toast('Mova-se e incline a câmera para subir ou descer. Voltar leva ao ninho no telhado.');return;}
       if(event==='flight') toast(riverBounds.manhattan
         ? 'Suba e atravesse o East River para sobrevoar a orla de Manhattan. Voltar leva à doca do Brooklyn.'
         : 'Mova-se e incline a câmera para subir ou descer. Selecione Voltar para atracar.');
-      if(event==='docked') toast('Canoa atracada. Interaja para desembarcar em terra firme.');
+      if(event==='docked') toast(roofBerth?'Canoa pousada no ninho. Interaja para desembarcar no convés.':'Canoa atracada. Interaja para desembarcar em terra firme.');
       if(event==='takeoff-obstructed'||event==='landing-obstructed') toast('Passagem obstruída. A canoa mantém a posição segura.');
     }
   });
@@ -98,7 +117,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   function interact(){
     const s=bridge.snapshot();
     if(!s.occupied){
-      if(!canApproach())return 'Vá pela margem seca até a corda da canoa, junto ao cabeço de amarração.';
+      if(!canApproach())return roofBerth?'Suba ao ninho de Freak e aproxime-se pelo lado da canoa.':'Vá pela margem seca até a corda da canoa, junto ao cabeço de amarração.';
       if(!canClaimCarter())return 'Não é seguro embarcar com uma ação ativa. Fique de pé e encerre a magia.';
       if(!rigReady()){freak.prepareTow?.();return 'A canoa está atracada. Freak ainda não está pronto para rebocá-la.';}
       flightObstacles=riverBounds===RIVER_BOUNDS
@@ -106,22 +125,23 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
         : [...colliders,...riverSolids].filter(c=>c.maxX>=riverBounds.x[0]-1&&
           c.minX<=riverBounds.x[1]+1&&c.maxZ>=riverBounds.z[0]-2&&c.minZ<=riverBounds.z[1]+2&&
           c.minY<=(riverBounds.assemblyCeiling??14));
-      if(!validateRiverCourse(flightObstacles,riverBounds))return 'Trecho obstruído. A canoa permanece atracada.';
+      if(!roofBerth&&!validateRiverCourse(flightObstacles,riverBounds))return 'Trecho obstruído. A canoa permanece atracada.';
       return bridge.interact()?'Carter se acomoda na canoa. Interaja novamente para decolar.':'Não é seguro embarcar agora.';
     }
     if(s.phase==='boarded'){
-      if(tripStarted)return bridge.interact()?'Carter desembarcou na margem.':'Saída bloqueada; Carter permanece na canoa.';
-      if(bridge.takeoff()){tripStarted=true;return 'Freak estica os cabos; a canoa deixa a água.';}
+      if(tripStarted)return bridge.interact()?(roofBerth?'Carter desembarcou no convés do ninho.':'Carter desembarcou na margem.'):'Saída bloqueada; Carter permanece na canoa.';
+      if(bridge.takeoff()){tripStarted=true;return roofBerth?'Freak salta do ninho, estica os cabos e ergue a canoa.':'Freak estica os cabos; a canoa deixa a água.';}
       tripStarted=true; // A failed launch should offer a dry exit, not trap Carter on board.
       return 'A saída está obstruída. Interaja para desembarcar.';
     }
-    if(s.phase==='flight'&&!returnPath){returnPath=riverReturnWaypoints(s.pose,riverBounds);routeLeg=0;returnStall=0;return 'Freak iniciou o retorno assistido à doca.';}
-    return returnPath?'Retorno assistido à doca em andamento.':'Freak prepara a canoa para o voo.';
+    if(s.phase==='flight'&&!returnPath){returnPath=roofBerth?roofReturnWaypoints(s.pose,riverBounds):riverReturnWaypoints(s.pose,riverBounds);routeLeg=0;returnStall=0;return 'Freak iniciou o retorno assistido: '+stationName+'.';;}
+    return returnPath?('Retorno assistido: '+stationName+'.'):'Freak prepara a canoa para o voo.';
   }
   function update(frameDt,input={}) {
     dt=frameDt;
     let s=bridge.snapshot();
     if(!s.occupied)return s;
+    if(boardFrom)boardMoveAge+=Math.min(dt,.12);
     if(s.phase==='flight'&&returnPath&&routeLeg<returnPath.length&&reachedWaypoint(s.pose,returnPath[routeLeg]))routeLeg++;
     if(s.phase==='flight'&&returnPath&&routeLeg>=returnPath.length)bridge.interact();
     const before=s.pose;
@@ -143,6 +163,10 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
 
   function preview({allowed=true}={}){
     const p=controller.getPosition();
+    if(roofBerth){
+      if(allowed&&!isRiding()&&controller.zone==='dock'&&p.y>10&&Math.hypot(p.x-station.x,p.z-station.z)<15)freak.prepareTow?.();
+      return;
+    }
     const nearby=allowed&&!isRiding()&&controller.zone==='dock'&&
       p.x>=21&&p.x<=30.5&&p.z>=30&&p.z<=51&&Math.abs(p.y)<1.6;
     if(!nearby){if(previewOwns){freak.endTow(towOwner);previewOwns=false;}return;}
@@ -152,15 +176,15 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     // actually see Freak from dry footing without needing to board first.
     if(previewOwns)freak.setTowPose(towOwner,{
       position:{x:MOORING.x+2.65,y:MOORING.y+3.55,z:MOORING.z+5.15},
-      yaw:MOORING.yaw,wingMotion:'flap'
+      yaw:MOORING.yaw,wingMotion:'flap',phase:'preview'
     });
   }
   function prompt(){
     const s=bridge.snapshot();
     if(s.phase==='boarded')return tripStarted?'E / INTERAGIR · desembarcar':'E / INTERAGIR · decolar';
-    if(s.phase==='flight'&&!returnPath)return 'FREAK · mover e mirar a câmera para subir/descer · E / VOLTAR à doca';
-    if(s.occupied)return returnPath?'FREAK · retorno assistido à doca':'FREAK · decolando';
-    if(!canApproach())return 'CANOA DE FREAK · siga pela margem seca até a amarra.';
+    if(s.phase==='flight'&&!returnPath)return 'FREAK · mover e mirar a câmera para subir/descer · E / VOLTAR: '+stationName;
+    if(s.occupied)return returnPath?('FREAK · retorno assistido: '+stationName):'FREAK · decolando';
+    if(!canApproach())return roofBerth?'CANOA DE FREAK · embarque pelo lado no ninho do telhado.':'CANOA DE FREAK · siga pela margem seca até a amarra.';
     if(!canClaimCarter())return 'CANOA DE FREAK · fique de pé e encerre a magia ativa.';
     return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':'CANOA DE FREAK · preparando o reboque…';
   }
@@ -174,5 +198,5 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   const isPreviewing=()=>previewOwns;
   const isManual=()=>bridge.snapshot().phase==='flight'&&!returnPath;
   const refreshTow = () => { if (isRiding()) boat.setTowEndpoint(freak.getCarriageTowPoint(),towTension); };
-  return {isRiding,isManual,isPreviewing,interact,update,preview,prompt,isBoardingAvailable,actionLabel,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
+  return {stationName,isRiding,isManual,isPreviewing,interact,update,preview,prompt,isBoardingAvailable,actionLabel,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
 }

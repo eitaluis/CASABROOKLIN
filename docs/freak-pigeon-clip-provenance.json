@@ -1,0 +1,512 @@
+{
+  "source": "Animated Bird, Pigeon by dudecon (peripheralarbor.com), CC BY 4.0 per Sketchfab listing, donor evaluated deformation bones only",
+  "originalSource": "https://peripheralarbor.com/bird.blend",
+  "pigeonUpperBodyMask": [
+    "Chest",
+    "Neck1",
+    "Neck2",
+    "Head",
+    "Wing_Arm_L",
+    "Wing_Fore_L",
+    "Wing_Hand_L",
+    "Wing_Arm_R",
+    "Wing_Fore_R",
+    "Wing_Hand_R"
+  ],
+  "futureCatLowerBodyMask": [
+    "Hips",
+    "Spine",
+    "Tail",
+    "Tail2",
+    "Tail3",
+    "Tail4",
+    "Leg_FL",
+    "Shin_FL",
+    "Front_Paw_L",
+    "Hind_Upper_L",
+    "Hind_Lower_L",
+    "Hind_Pastern_L",
+    "Hind_Paw_L",
+    "Leg_FR",
+    "Shin_FR",
+    "Front_Paw_R",
+    "Hind_Upper_R",
+    "Hind_Lower_R",
+    "Hind_Pastern_R",
+    "Hind_Paw_R"
+  ],
+  "filter": "Animation rotation only; omit Pigeon Proportions, bird legs, pelvis, root, all translations and scales. Individual donor feather bones have no independently bound corresponding target geometry; motion follows parent wing. Chest/head uses action-start-relative authored poses, wing retains source rest-relative curves except Standing Idle uses source first-frame as geometric reference. No change to original four existing animations.",
+  "nativeClips": {
+    "Pigeon_StandingIdle": {
+      "duration": 4.966667,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Wing_Arm_L",
+          "donorBone": "DEF-Wing.L",
+          "donor": "Pigeon Standing Idle",
+          "samples": 150,
+          "gain": 0.44000000000000006,
+          "maximumExcursionDegrees": 0.0,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Wing_Fore_L",
+          "donorBone": "DEF-Wing.001.L",
+          "donor": "Pigeon Standing Idle",
+          "samples": 150,
+          "gain": 0.41250000000000003,
+          "maximumExcursionDegrees": 0.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Wing_Hand_L",
+          "donorBone": "DEF-Wing.002.L",
+          "donor": "Pigeon Standing Idle",
+          "samples": 150,
+          "gain": 0.341,
+          "maximumExcursionDegrees": 0.0,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Wing_Arm_R",
+          "donorBone": "DEF-Wing.R",
+          "donor": "Pigeon Standing Idle",
+          "samples": 150,
+          "gain": 0.44000000000000006,
+          "maximumExcursionDegrees": 0.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Wing_Fore_R",
+          "donorBone": "DEF-Wing.001.R",
+          "donor": "Pigeon Standing Idle",
+          "samples": 150,
+          "gain": 0.41250000000000003,
+          "maximumExcursionDegrees": 0.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Wing_Hand_R",
+          "donorBone": "DEF-Wing.002.R",
+          "donor": "Pigeon Standing Idle",
+          "samples": 150,
+          "gain": 0.341,
+          "maximumExcursionDegrees": 0.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Chest",
+          "donorBone": "DEF-spine.003",
+          "donor": "Animated Bird (Pigeon) by dudecon, Standing Idle",
+          "samples": 150,
+          "gain": 0.33,
+          "maximumExcursionDegrees": 0.92,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "DEF-spine.005",
+          "donor": "Animated Bird (Pigeon) by dudecon, Standing Idle",
+          "samples": 150,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 3.88,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "DEF-neck.001",
+          "donor": "Animated Bird (Pigeon) by dudecon, Standing Idle",
+          "samples": 150,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 10.03,
+          "firstLastDot": 0.9976567443697643
+        },
+        {
+          "target": "Head",
+          "donorBone": "DEF-head",
+          "donor": "Animated Bird (Pigeon) by dudecon, Standing Idle",
+          "samples": 150,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 16.3,
+          "firstLastDot": 0.9980957379535657
+        }
+      ]
+    },
+    "Pigeon_Takeoff": {
+      "duration": 1.966667,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Wing_Arm_L",
+          "donorBone": "DEF-Wing.L",
+          "donor": "Pigeon Takeoff",
+          "samples": 60,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 32.0,
+          "firstLastDot": 0.9804270619051809
+        },
+        {
+          "target": "Wing_Fore_L",
+          "donorBone": "DEF-Wing.001.L",
+          "donor": "Pigeon Takeoff",
+          "samples": 60,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9335804064330236
+        },
+        {
+          "target": "Wing_Hand_L",
+          "donorBone": "DEF-Wing.002.L",
+          "donor": "Pigeon Takeoff",
+          "samples": 60,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.933580239207739
+        },
+        {
+          "target": "Wing_Arm_R",
+          "donorBone": "DEF-Wing.R",
+          "donor": "Pigeon Takeoff",
+          "samples": 60,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 32.0,
+          "firstLastDot": 0.9804270376777536
+        },
+        {
+          "target": "Wing_Fore_R",
+          "donorBone": "DEF-Wing.001.R",
+          "donor": "Pigeon Takeoff",
+          "samples": 60,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9335804045374677
+        },
+        {
+          "target": "Wing_Hand_R",
+          "donorBone": "DEF-Wing.002.R",
+          "donor": "Pigeon Takeoff",
+          "samples": 60,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9335802382767459
+        },
+        {
+          "target": "Chest",
+          "donorBone": "DEF-spine.003",
+          "donor": "Animated Bird (Pigeon) by dudecon, Takeoff",
+          "samples": 60,
+          "gain": 0.33,
+          "maximumExcursionDegrees": 13.53,
+          "firstLastDot": 0.993034564285035
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "DEF-spine.005",
+          "donor": "Animated Bird (Pigeon) by dudecon, Takeoff",
+          "samples": 60,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 1.12,
+          "firstLastDot": 0.9999523085739808
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "DEF-neck.001",
+          "donor": "Animated Bird (Pigeon) by dudecon, Takeoff",
+          "samples": 60,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 4.6,
+          "firstLastDot": 0.9993238433216705
+        },
+        {
+          "target": "Head",
+          "donorBone": "DEF-head",
+          "donor": "Animated Bird (Pigeon) by dudecon, Takeoff",
+          "samples": 60,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 15.34,
+          "firstLastDot": 0.9918394420311091
+        }
+      ]
+    },
+    "Pigeon_Flapping": {
+      "duration": 0.433333,
+      "sourceLoop": true,
+      "channels": [
+        {
+          "target": "Wing_Arm_L",
+          "donorBone": "DEF-Wing.L",
+          "donor": "Pigeon Flapping",
+          "samples": 14,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 32.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Wing_Fore_L",
+          "donorBone": "DEF-Wing.001.L",
+          "donor": "Pigeon Flapping",
+          "samples": 14,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 28.43,
+          "firstLastDot": 0.9999999999999996
+        },
+        {
+          "target": "Wing_Hand_L",
+          "donorBone": "DEF-Wing.002.L",
+          "donor": "Pigeon Flapping",
+          "samples": 14,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 23.53,
+          "firstLastDot": 0.9999999999999978
+        },
+        {
+          "target": "Wing_Arm_R",
+          "donorBone": "DEF-Wing.R",
+          "donor": "Pigeon Flapping",
+          "samples": 14,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 32.0,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Wing_Fore_R",
+          "donorBone": "DEF-Wing.001.R",
+          "donor": "Pigeon Flapping",
+          "samples": 14,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 28.43,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Wing_Hand_R",
+          "donorBone": "DEF-Wing.002.R",
+          "donor": "Pigeon Flapping",
+          "samples": 14,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 23.53,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Chest",
+          "donorBone": "DEF-spine.003",
+          "donor": "Animated Bird (Pigeon) by dudecon, Flapping",
+          "samples": 14,
+          "gain": 0.33,
+          "maximumExcursionDegrees": 0.75,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "DEF-spine.005",
+          "donor": "Animated Bird (Pigeon) by dudecon, Flapping",
+          "samples": 14,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 0.56,
+          "firstLastDot": 1.0000000000000002
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "DEF-neck.001",
+          "donor": "Animated Bird (Pigeon) by dudecon, Flapping",
+          "samples": 14,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 1.69,
+          "firstLastDot": 1.0
+        },
+        {
+          "target": "Head",
+          "donorBone": "DEF-head",
+          "donor": "Animated Bird (Pigeon) by dudecon, Flapping",
+          "samples": 14,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 4.88,
+          "firstLastDot": 1.0000000000000002
+        }
+      ]
+    },
+    "Pigeon_Gliding": {
+      "duration": 3.466667,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Wing_Arm_L",
+          "donorBone": "DEF-Wing.L",
+          "donor": "Pigeon Gliding",
+          "samples": 105,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 4.78,
+          "firstLastDot": 0.9997895574239711
+        },
+        {
+          "target": "Wing_Fore_L",
+          "donorBone": "DEF-Wing.001.L",
+          "donor": "Pigeon Gliding",
+          "samples": 105,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 3.35,
+          "firstLastDot": 0.9999836348170551
+        },
+        {
+          "target": "Wing_Hand_L",
+          "donorBone": "DEF-Wing.002.L",
+          "donor": "Pigeon Gliding",
+          "samples": 105,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 5.76,
+          "firstLastDot": 0.999308172979394
+        },
+        {
+          "target": "Wing_Arm_R",
+          "donorBone": "DEF-Wing.R",
+          "donor": "Pigeon Gliding",
+          "samples": 105,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 5.95,
+          "firstLastDot": 0.9996692584486183
+        },
+        {
+          "target": "Wing_Fore_R",
+          "donorBone": "DEF-Wing.001.R",
+          "donor": "Pigeon Gliding",
+          "samples": 105,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 3.35,
+          "firstLastDot": 0.9999836347019266
+        },
+        {
+          "target": "Wing_Hand_R",
+          "donorBone": "DEF-Wing.002.R",
+          "donor": "Pigeon Gliding",
+          "samples": 105,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 5.21,
+          "firstLastDot": 0.9996650994861528
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "DEF-spine.005",
+          "donor": "Animated Bird (Pigeon) by dudecon, Gliding",
+          "samples": 105,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 1.73,
+          "firstLastDot": 0.9999911002324213
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "DEF-neck.001",
+          "donor": "Animated Bird (Pigeon) by dudecon, Gliding",
+          "samples": 105,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 1.18,
+          "firstLastDot": 0.9999957229540488
+        },
+        {
+          "target": "Head",
+          "donorBone": "DEF-head",
+          "donor": "Animated Bird (Pigeon) by dudecon, Gliding",
+          "samples": 105,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 1.22,
+          "firstLastDot": 0.9999954911743045
+        }
+      ]
+    },
+    "Pigeon_Landing": {
+      "duration": 1.966667,
+      "sourceLoop": false,
+      "channels": [
+        {
+          "target": "Wing_Arm_L",
+          "donorBone": "DEF-Wing.L",
+          "donor": "Pigeon Landing",
+          "samples": 60,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 32.0,
+          "firstLastDot": 0.9804270619051809
+        },
+        {
+          "target": "Wing_Fore_L",
+          "donorBone": "DEF-Wing.001.L",
+          "donor": "Pigeon Landing",
+          "samples": 60,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9335804064330236
+        },
+        {
+          "target": "Wing_Hand_L",
+          "donorBone": "DEF-Wing.002.L",
+          "donor": "Pigeon Landing",
+          "samples": 60,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.933580239207739
+        },
+        {
+          "target": "Wing_Arm_R",
+          "donorBone": "DEF-Wing.R",
+          "donor": "Pigeon Landing",
+          "samples": 60,
+          "gain": 0.8,
+          "maximumExcursionDegrees": 32.0,
+          "firstLastDot": 0.9804270482491112
+        },
+        {
+          "target": "Wing_Fore_R",
+          "donorBone": "DEF-Wing.001.R",
+          "donor": "Pigeon Landing",
+          "samples": 60,
+          "gain": 0.75,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9335804045374677
+        },
+        {
+          "target": "Wing_Hand_R",
+          "donorBone": "DEF-Wing.002.R",
+          "donor": "Pigeon Landing",
+          "samples": 60,
+          "gain": 0.62,
+          "maximumExcursionDegrees": 42.0,
+          "firstLastDot": 0.9335802313823958
+        },
+        {
+          "target": "Chest",
+          "donorBone": "DEF-spine.003",
+          "donor": "Animated Bird (Pigeon) by dudecon, Landing",
+          "samples": 60,
+          "gain": 0.33,
+          "maximumExcursionDegrees": 13.53,
+          "firstLastDot": 0.9930345642850348
+        },
+        {
+          "target": "Neck1",
+          "donorBone": "DEF-spine.005",
+          "donor": "Animated Bird (Pigeon) by dudecon, Landing",
+          "samples": 60,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 1.12,
+          "firstLastDot": 0.9999523085739809
+        },
+        {
+          "target": "Neck2",
+          "donorBone": "DEF-neck.001",
+          "donor": "Animated Bird (Pigeon) by dudecon, Landing",
+          "samples": 60,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 4.21,
+          "firstLastDot": 0.9993238433216706
+        },
+        {
+          "target": "Head",
+          "donorBone": "DEF-head",
+          "donor": "Animated Bird (Pigeon) by dudecon, Landing",
+          "samples": 60,
+          "gain": 0.35,
+          "maximumExcursionDegrees": 14.65,
+          "firstLastDot": 0.9918394420311092
+        }
+      ]
+    }
+  }
+}

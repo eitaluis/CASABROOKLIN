@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {createVoicePreview} from '../src/voice-preview.mjs';
+import {createJazHealingPotion} from '../src/jaz-healing-potion.mjs';
+const heard=[],voice=createVoicePreview({enabled:true,play:(...a)=>heard.push(a)}),head={x:-16.4,y:18.17,z:-21.43};
+const p=createJazHealingPotion({heal:()=>({ok:true,amount:10})});
+const desk=()=>{const had=p.has();p.give();return voice.potionHandout({had,has:p.has(),head});};
+assert(desk());assert(!desk());assert(p.drink());assert(!desk());p.advance(66);assert(!desk());
+assert.deepEqual(heard,[['voice-studio-jaz-potion',head,.72]]);
+assert(!createVoicePreview({play:()=>assert.fail()}).potionHandout({had:false,has:true,head}));
+console.log('Jaz: successful first bottle only; repeat, stock delay, later restock and disabled preview verified.');

@@ -46,7 +46,7 @@ const tick=(dt,position=pos(-18,13))=>{
 const target=warrior=>training.getLeopardTargets({position:player.position,zone:'training'}).find(t=>t.state.group===warrior);
 const debris=()=>scene.children.filter(x=>/^fragmento de faiança|^lasca de tronco/.test(x.name));
 
-const mini=(w)=>Math.abs(w.scale.x-.085)<1e-10;
+const mini=(w)=>Math.abs(w.scale.x-.085*1.16)<1e-10&&Math.abs(w.scale.y-.085)<1e-10&&Math.abs(w.scale.z-.085)<1e-10;
 const clean=()=>{
  assert(warriors.every(w=>w.visible&&mini(w)));
  assert.equal(debris().length,0);assert(!rubbles.some(r=>r.isAvailable()));

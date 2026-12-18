@@ -1,0 +1,10 @@
+{
+  "asset": "Wood Planks",
+  "author": "Amal Kumar",
+  "provider": "Poly Haven",
+  "license": "CC0 1.0",
+  "licenseUrl": "https://polyhaven.com/license",
+  "source": "https://polyhaven.com/a/wood_planks",
+  "download": "https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/wood_planks/wood_planks_diff_1k.jpg",
+  "adaptation": "RGB diffuse resized from 1024 by 1024 to 768 by 768 and encoded as a local WebP. Freak's shelter timber only."
+}

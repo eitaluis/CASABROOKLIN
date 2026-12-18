@@ -1,0 +1,6 @@
+Sandstone Blocks 05 — Rob Tuytel / Poly Haven, CC0 1.0 Universal.
+https://polyhaven.com/a/sandstone_blocks_05
+https://creativecommons.org/publicdomain/zero/1.0/
+Official 1K JPG MD5 2c3651fdf1071d7b60d82f0e86953968.
+Source: https://dl.polyhaven.org/file/ph-assets/Textures/jpg/1k/sandstone_blocks_05/sandstone_blocks_05_diff_1k.jpg
+Modification: tiled at source physical scale only on the Arsenal's back wall. This is not a pack texture.

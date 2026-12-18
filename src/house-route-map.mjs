@@ -8,7 +8,7 @@ const rows=Object.freeze([
 ]);
 export function houseMapRow(zone,p){
  if(zone==='archive'||zone==='library')return 'library';
- if(zone==='training')return 'training';
+ if(['training','infirmary','arsenal'].includes(zone))return 'training';
  if(zone==='bedroom')return 'quarter';
  if(zone!=='hall')return null;
  if(p.y>19.45)return 'quarter';

@@ -3,7 +3,7 @@ import {readFileSync} from 'node:fs';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
 import {chooseAmaxChest} from '../src/amax-fire.mjs';
-import {CARTER_SPELL_MOTIONS,createCarterSpellMotion} from '../src/carter-spell-motion.mjs';
+import {CARTER_SPELL_MOTIONS,createCarterSpellMotion,loadLmunAir} from '../src/carter-spell-motion.mjs';
 const T=await import(pathToFileURL(resolve(process.argv[2])).href);
 const v=(x,y,z)=>new T.Vector3(x,y,z);
 const actor=(name,x,y,z,alive=true)=>({name,chest:()=>v(x,y,z),alive:()=>alive});
@@ -23,6 +23,7 @@ const ids=['still','peace','repair','veil','opening','bind','strike','fist','kno
 const jointNames=['Spine','Spine1','Spine2','RightArm','RightForeArm','LeftHand','Hips','RightLeg'];
 const bones=Object.fromEntries(jointNames.map(n=>[n,new T.Bone()]));
 const clip=(id)=>{
+ if(id==='lmun-air-bend')return null; // Simulate an unavailable optional asset to exercise recovery.
  const q=new T.Quaternion().setFromAxisAngle(v(1,0,0),id.endsWith('spell_cast')?.7:.35);
  return new T.AnimationClip(id,1,jointNames.map(n=>new T.QuaternionKeyframeTrack(n+'.quaternion',[0,1],[...q,...q])));
 };
@@ -48,4 +49,17 @@ for(const id of ids){
  }
  pose.stop();
 }
-console.log('8 native sequences plus independent veil, exact free KinemIQ clip identifiers, nearest clear chest + wall/void checks passed.');
+const nativeVeil=loadLmunAir(T);
+assert(nativeVeil?.name==='lmun-air-bend');
+for(const [arena,release] of [[false,1.25],[true,.76]]){
+ const actual=createCarterSpellMotion({THREE:T,findClip:id=>id===nativeVeil.name?nativeVeil:clip(id),findBone:n=>bones[n]});
+ assert(actual.start('veil',{arena}));
+ actual.apply(release);
+ const state=actual.status();
+ assert.deepEqual(state.clips,['lmun-air-bend']);
+ assert.equal(state.nativeVeil,true);
+ assert.equal(state.release,release);
+ assert(Math.abs(state.sample-2.1)<1e-6);
+ actual.stop();
+}
+console.log('Shared KinemIQ casts, native and fallback veil timing, and nearest clear A’MAX targets verified.');

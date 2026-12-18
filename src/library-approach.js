@@ -71,5 +71,5 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
     batch.setMatrixAt(i,matrix);
   });
   batch.instanceMatrix.needsUpdate=true;scene.add(batch);groundSurfaces.push(batch);
-  walkableCurves.push({points:walkingPoints.map(p=>new THREE.Vector3(...p)),width,maxSnapHeight:.9,followCenterline:true});
+  walkableCurves.push({stair:true,points:walkingPoints.map(p=>new THREE.Vector3(...p)),width,maxSnapHeight:.9,followCenterline:true});
 }

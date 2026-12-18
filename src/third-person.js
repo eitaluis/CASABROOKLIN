@@ -1,3 +1,4 @@
+import {stairBelow} from './stair-gait.mjs?v=stair-gait-01';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 
@@ -450,8 +451,14 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     return { forward, strafe, magnitude: Math.min(1, magnitude), moving: magnitude > 0.12 };
   }
 
+  function walkingBoundsAt(p){
+    const zone=zones[zoneName],bounds=zone.walkingBounds??zone.bounds;
+    const deck=zone.elevatedDockDeck;
+    if(!deck||p.y<deck.yMin||p.z<deck.minZ||p.z>deck.maxZ)return bounds;
+    return [bounds[0],Math.max(bounds[1],deck.maxX),bounds[2],bounds[3]];
+  }
   function limitToZone(pos, direction, stepLength) {
-    const bounds = zones[zoneName].walkingBounds ?? zones[zoneName].bounds;
+    const bounds=walkingBoundsAt(pos);
     const nextX = pos.x + direction.x * stepLength;
     const nextZ = pos.z + direction.z * stepLength;
     if (nextX < bounds[0] || nextX > bounds[1]) direction.x = 0;
@@ -487,10 +494,12 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     const walkSpeed = 1.5 * characterScale * 0.98;
     const runSpeed = character.isSprintArmed === true ? 4.2 : 3.7 * characterScale;
     const analogSpeed = walkSpeed + (runSpeed - walkSpeed) * analogSprintBlend;
-    const speedTarget = input.moving
+    let speedTarget = input.moving
       ? (keyboardSprint || touch.sprint ? runSpeed : analogSpeed) * input.magnitude * injuryMultiplier
       : 0;
     const currentPosition = getPosition();
+    const initialStair=!airborne?stairBelow(currentPosition,direction,stairRamps,walkableCurves):null;
+    if(initialStair)speedTarget=Math.min(speedTarget,walkSpeed*1.10);
     limitToZone(currentPosition, direction, Math.max(speedTarget, 2.25) * dt * 1.35);
 
     if (character.human) {
@@ -537,7 +546,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       const current = character.model.position;
       const nextX = current.x + smoothVelocity.x * dt;
       const nextZ = current.z + smoothVelocity.z * dt;
-      const bounds = zones[zoneName].walkingBounds ?? zones[zoneName].bounds;
+      const bounds=walkingBoundsAt(current);
 
       // Resolver cada eixo separadamente permite deslizar junto à parede em vez de travar diagonalmente.
       if (nextX >= bounds[0] && nextX <= bounds[1] && !blockedAt(nextX, current.z, current.y)) {
@@ -577,7 +586,8 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         character.model.rotation.x = 0;
         character.model.rotation.z = 0;
       }
-      character.updateFallback(dt, fallbackSpeed);
+      const stair=!airborne&&supportFallSpeed===0?stairBelow(current,direction,stairRamps,walkableCurves):null;
+      character.updateFallback(dt, fallbackSpeed, stair);
     }
 
     const p = getPosition();

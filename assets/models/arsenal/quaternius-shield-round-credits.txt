@@ -1,0 +1,7 @@
+Shield_Round — Quaternius, Modular Weapons Pack (September 2018).
+License: CC0 1.0 Universal https://creativecommons.org/publicdomain/zero/1.0/
+Author's release and license: https://quaternius.com/packs/medievalweapons.html
+Author's corresponding original file: https://drive.google.com/file/d/1FLjyaAbHlwaOKtotvkaasXivq17QvEPN/view
+Public CC0 GLB conversion: https://huggingface.co/datasets/codepawl/quaternius-glb/resolve/main/engine/medievalweapons__Shield_Round/medievalweapons__Shield_Round.glb
+GLB SHA-256: 6bb7fc7edbd8205aa4b4607e0ddd80ed94576adb964aea8d024518f38ec911ff
+Scene adaptations only: scaled and mounted on an existing shelf, muted the steel material in-game; original geometry and wood unchanged. Decorative and non-interactive.

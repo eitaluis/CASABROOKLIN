@@ -57,7 +57,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     applied=[];
   }
   function stop() {restore();motion=null;}
-  function startMotion(mode,{arena=false}={}) {
+  function startMotion(mode,{arena=false,centerStrike=false}={}) {
     const plan=CARTER_SPELL_MOTIONS[mode];
     if(!plan)return false;
     stop();
@@ -77,7 +77,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const layers=plan.exact?source.map(({id})=>resolveClip(id,true)):source.map(layer);
     if(plan.exact?layers.some(l=>!l):!layers.some(Boolean))return false;
     motion={mode,plan,layers,t:0,staff:!plan.exact&&staffChannels(mode)&&staffHeld(),used:layers.map(l=>l?.id??null),
-      sample:null,segment:null};
+      sample:null,segment:null,centerStrike};
     return true;
   }
   // Retain the licensed three clip gestures. Correct only their release-point drift on
@@ -139,6 +139,27 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     arm.quaternion.premultiply(parent.clone().invert().multiply(yaw).multiply(parent));
     arm.updateWorldMatrix(false,true);
   }
+  function forwardReference(bones,forward){
+    // Infer which local direction corresponds to Carter's facing from the
+    // live rig before adding the donor overlay; no camera rotation involved.
+    return bones.map(name=>{
+      const bone=findBone(name),q=bone?.getWorldQuaternion(new THREE.Quaternion());
+      return bone?.parent&&q?{bone,axis:forward.clone().applyQuaternion(q.invert())}:null;
+    }).filter(Boolean);
+  }
+  function restoreBodyYaw(refs,forward,weight){
+    const up=new THREE.Vector3(0,1,0);
+    for(const {bone,axis} of refs){
+      const heading=axis.clone().applyQuaternion(bone.getWorldQuaternion(new THREE.Quaternion())).setY(0).normalize();
+      if(heading.lengthSq()<.8)continue;
+      const angle=Math.atan2(up.dot(heading.clone().cross(forward)),heading.dot(forward));
+      const parent=bone.parent.getWorldQuaternion(new THREE.Quaternion());
+      const yaw=new THREE.Quaternion().setFromAxisAngle(up,angle*weight);
+      if(!applied.some(([b])=>b===bone))applied.push([bone,bone.quaternion.clone()]);
+      bone.quaternion.premultiply(parent.clone().invert().multiply(yaw).multiply(parent));
+      bone.updateWorldMatrix(false,true);
+    }
+  }
   function applyExact(active,dt){
     const before=active.t,t=active.t+=dt;
     if(t>=active.plan.duration){motion=null;return;}
@@ -150,12 +171,17 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const clip=active.layers[index],local=Math.min(clip.duration,sample-begin);
     active.sample=local;active.segment=clip.id;
     const edge=smooth(sample/.055)*(1-smooth((sample-AMAX_DONOR.duration+.07)/.07));
+    const strike=active.mode==='strike'&&active.centerStrike;
+    const forward=(active.mode==='ember'||strike)&&centerAmaxRelease&&bodyForward?.().setY(0).normalize();
+    const refs=forward?.isVector3&&forward.lengthSq()>.9
+      ?(active.forwardRefs??=forwardReference(strike?['Hips','Spine2','Neck','Head']:['Neck','Head'],forward)):[];
     for(const [bone,track] of clip.tracks){
       applied.push([bone,bone.quaternion.clone()]);
       left.fromArray(track.evaluate(local));
       bone.quaternion.slerp(left,edge);
     }
-    if(active.mode==='ember')centerLeftRelease(sample);
+    if(refs.length)restoreBodyYaw(refs,forward,1);
+    if(active.mode==='ember'||strike)centerLeftRelease(sample);
   }
   function closeRitualWrist(weight){
     const support=findBone('LeftHandIndex1'),wrist=findBone('RightHand'),elbow=findBone('RightForeArm');

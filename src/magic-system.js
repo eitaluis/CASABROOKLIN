@@ -593,7 +593,7 @@ export function createMagicSystem({
     }
 
     if(character.amaxMotionStatus||character.activeActionId)return {success:false,message:'Termine o gesto atual para conjurar HA-DI.'};
-    if(!character.startGrimoireMotion?.('strike'))return {success:false,message:'Aguarde o gesto de conjuração do HA-DI carregar.'};
+    if(!character.startGrimoireMotion?.('strike',{centerStrike:true}))return {success:false,message:'Aguarde o gesto de conjuração do HA-DI carregar.'};
     if (!spendEnergy(spellCost)) {
       character.stopAmaxMotion?.();
       return { success: false, message: 'Não foi possível consumir a energia necessária para HA-DI.' };

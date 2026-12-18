@@ -1,4 +1,4 @@
-import {createFreakCarriage} from './freak-carriage.js?v=exterior-flight-altitude-20261217';
+import {createFreakCarriage} from './freak-carriage.js?v=freak-roof-01';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.
@@ -8,6 +8,7 @@ import {createFreakCarriage} from './freak-carriage.js?v=exterior-flight-altitud
 export function connectPapyrusCarriage(host){
   const core=createFreakCarriage({
     freakAltitude:host.freakAltitude ?? 0,
+    roofDeparture:host.roofDeparture??null,
     isReady:()=>host.freakReady() && host.boatReady(),
     canBoard:(rider,assembly,zone)=>host.canReachExistingSeat(rider,assembly,zone),
     sweep:(from,to,zone,phase)=>host.sweepHullFreakAndTow(from,to,zone,phase),
@@ -26,7 +27,7 @@ export function connectPapyrusCarriage(host){
       x:hull.x+Math.sin(boatYaw)*-1.25,y:hull.y+.65,z:hull.z+Math.cos(boatYaw)*-1.25
     };
     host.applyExistingTransforms({hull,boatYaw,freak,flightYaw:yaw,seat,phase:s.phase,attitude,
-      moored:s.moored,wingMotion:s.wingMotion,wingEffort:s.wingEffort});
+      moored:s.moored,wingMotion:s.wingMotion,wingEffort:s.wingEffort,launchProgress:s.launchProgress});
     host.updateTowFromExistingAnchors({phase:s.phase});
   }
   function interact(){

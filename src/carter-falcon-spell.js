@@ -1,7 +1,8 @@
+import {PIGEON_SOURCE,PIGEON_FULL_BODY_SOURCE,PIGEON_POWER_PHASE_OFFSET,createDudeconPeregrineClips} from './carter-pigeon-motion.mjs?v=pigeon-fullbody-tail-01';
 import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=falcon-wing-boost-20261217';
 import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=falcon-body-flight-20261217w';
+import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=pigeon-five-01';
 
 const key = name => name.toLowerCase().replace(/[^a-z]/g,'');
 const finite = v => Number.isFinite(v) ? v : 0;
@@ -88,14 +89,14 @@ export function createCarterFalconSpell({
   getGroundedContext, getLandingPoint, sweptClear,safeLanding,
   claimControls=()=>false, releaseControls=()=>{}, placeHuman=()=>{},
   isAllowed=()=>true, onMessage=()=>{}, onState=()=>{}, onPose=()=>{},
-  loadBird=null
+  loadBird=null,dudeconPreview=false,dudeconFullBody=false
 }) {
   const loader = new GLTFLoader();
   let actor=null,mixer=null,actions=null,running=null,verticalPose=null;
   const verticalMotion=createPeregrineVerticalEnvelope();
   let verticalWeights={climb:0,dive:0,recovery:0,clock:0};
   let busy=null,loadState='unloaded',disposed=false,owned=false,pendingTakeoff=false;
-  let phaseName='human', phaseTime=0, home=null, savedVisibility=true, wasCameraFlying=false;
+  let phaseName='human', phaseTime=0, approachSpan=0, home=null, savedVisibility=true, wasCameraFlying=false;
   const shell=new THREE.Group();
   shell.name='Carter · peregrino em voo';
   shell.rotation.order='YXZ';
@@ -140,7 +141,13 @@ export function createCarterFalconSpell({
         })();
         working=gltf.scene;
         if(disposed){disposeActor(working);return false;}
-        const clips=new Map((gltf.animations||[]).map(clip=>[key(clip.name),clip]));
+        let clips=new Map((gltf.animations||[]).map(clip=>[key(clip.name),clip]));
+        if(dudeconPreview){
+          const response=await fetch((dudeconFullBody?PIGEON_FULL_BODY_SOURCE:PIGEON_SOURCE).href,{signal:abort.signal});
+          if(!response.ok)throw Error('Arquivo de movimentos do dudecon HTTP '+response.status);
+          clips=createDudeconPeregrineClips(THREE,working,await response.json(),{fullBody:dudeconFullBody});
+        }
+        if(disposed){disposeActor(working);return false;}
         if(!working||!clips.has('fly')||!clips.has('glide')||!clips.has('land')) {
           throw Error('Faltam os clipes Fly, Glide e Land no modelo aprovado.');
         }
@@ -149,9 +156,9 @@ export function createCarterFalconSpell({
         actor=working;
         working=null;
         mixer=new THREE.AnimationMixer(actor);
-        verticalPose=bindPeregrineVerticalPose(THREE,actor);
+        verticalPose=dudeconPreview?null:bindPeregrineVerticalPose(THREE,actor);
         actions={};
-        for(const action of ['fly','glide','land'])actions[action]=mixer.clipAction(clips.get(action));
+        for(const action of (dudeconPreview?['takeoff','fly','glide','land','idle']:['fly','glide','land']))actions[action]=mixer.clipAction(clips.get(action));
         for(const node of [actor])installReveal(THREE,node,birdReveal);
         shell.add(actor);
         loadState='ready';
@@ -175,10 +182,11 @@ export function createCarterFalconSpell({
     next.reset();
     next.enabled=true;
     next.setEffectiveWeight(1);
-    next.setLoop(name==='land'?THREE.LoopOnce:THREE.LoopRepeat,Infinity);
-    next.clampWhenFinished=name==='land';
+    next.setLoop(['land','takeoff'].includes(name)?THREE.LoopOnce:THREE.LoopRepeat,Infinity);
+    next.clampWhenFinished=['land','takeoff'].includes(name);
+    next.setEffectiveTimeScale(1);
     next.play();
-    if(running)running.crossFadeTo(next,.13,false);
+    if(running){running.paused=false;running.crossFadeTo(next,.13,false);}
     running=next;
   }
   function noteEvents(events,state) {
@@ -193,7 +201,7 @@ export function createCarterFalconSpell({
         playBird('fly');
         motes.pulse(state.position,'launch');
       } else if(type==='jump-landing') {
-        playBird('land');
+        playBird(dudeconPreview?'idle':'land');
         placeHuman(state.position,state.yaw);
         onPose('jump-landing');
         motes.pulse({...state.position,y:state.position.y+.36},'land');
@@ -260,11 +268,21 @@ export function createCarterFalconSpell({
     if(!owned)return false;
     const state=flight.update(dt,input);
     const changed=phaseName!==state.phase;
-    if(changed){phaseName=state.phase;phaseTime=0;onState(state.phase);}else phaseTime+=dt;
+    if(changed){phaseName=state.phase;phaseTime=0;approachSpan=state.landingDistance??0;onState(state.phase);}else phaseTime+=dt;
     noteEvents(flight.drainEvents(),state);
     if(state.phase==='human'){finish();return false;}
     if(state.phase==='takeoff') {
       humanReveal.value=1-THREE.MathUtils.smoothstep(phaseTime,.09,.43);
+      if(dudeconPreview){
+        playBird('takeoff');
+        const progress=THREE.MathUtils.clamp(phaseTime/.42,0,1);
+        shell.visible=true;
+        shell.position.set(state.position.x,state.position.y+.95*THREE.MathUtils.smoothstep(progress,.48,1),state.position.z);
+        shell.rotation.set(0,peregrineModelEuler(state).y,0,'YXZ');
+        birdReveal.value=THREE.MathUtils.smoothstep(progress,.20,.80);
+        if(running){running.paused=true;running.time=progress*(running.getClip().duration-.0001);}
+        mixer?.update(dt);
+      }
     } else if(state.phase==='flight'||state.phase==='landing'||state.phase==='reverting') {
       shell.visible=true;
       shell.position.set(state.position.x,state.position.y,state.position.z);
@@ -277,14 +295,27 @@ export function createCarterFalconSpell({
         character.model.visible=true;
         humanReveal.value=THREE.MathUtils.smoothstep(phaseTime,.04,.36);
         birdReveal.value=1-THREE.MathUtils.smoothstep(phaseTime,.09,.42);
+        if(dudeconPreview)playBird('idle');
       } else {
         character.model.visible=false;
-        if(!wasCameraFlying){birdReveal.value=.28;wasCameraFlying=true;}
+        if(!wasCameraFlying){birdReveal.value=dudeconPreview?Math.max(.28,birdReveal.value):.28;wasCameraFlying=true;}
         birdReveal.value=Math.min(1,birdReveal.value+dt*5.4);
         playBird(state.phase==='landing'?'land':state.wingMotion==='glide'?'glide':'fly');
       }
       verticalPose?.restore();
-      if(running)running.setEffectiveTimeScale(state.phase==='flight'&&running===actions?.fly?1+state.boost*.52:1);
+      if(running){
+        const inFlap=state.phase==='flight'&&running===actions?.fly;
+        if(dudeconPreview&&state.phase==='landing'&&approachSpan>.008){
+          running.paused=true;
+          running.time=THREE.MathUtils.clamp(1-state.landingDistance/approachSpan,0,1)*(running.getClip().duration-.0001);
+        }else if(dudeconPreview&&inFlap&&state.boost>.04){
+          running.paused=true;
+          running.time=((state.beatClock+PIGEON_POWER_PHASE_OFFSET)%1)*running.getClip().duration;
+        }else{
+          if(dudeconPreview)running.paused=false;
+          running.setEffectiveTimeScale(inFlap&&!dudeconPreview?1+state.boost*.52:1);
+        }
+      }
       mixer?.update(dt);
       if(state.phase==='flight')verticalPose?.apply({...verticalWeights,boost:state.boost,beatClock:state.beatClock});
       const viewYaw=Number.isFinite(input.cameraYaw)?input.cameraYaw:state.yaw;
@@ -319,6 +350,7 @@ export function createCarterFalconSpell({
     get loadState(){return loadState;},
     getFlightState(){return flight.snapshot();},
     getVerticalPresentation(){return {...verticalWeights};},
+    motionStatus(){return {variant:dudeconPreview?'dudecon':'original',clip:running?.getClip().name??null,time:running?.time??null,visible:shell.visible};},
     dispose(){disposed=true;abort();motes.dispose();mixer?.stopAllAction();disposeActor(actor);scene.remove(shell);}
   };
 }

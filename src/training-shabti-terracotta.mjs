@@ -1,3 +1,5 @@
+import {addClaySwordSculpt,claySwordPalm} from './clay-sword-hand.mjs?v=clay-closed-sword-01';
+import {createSwordGrip} from './sword-grip.mjs?v=shared-sword-01';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -44,16 +46,18 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
   const root=clone(source.scene);
   root.name='Shabti terracota — esqueleto original da adaptação'; root.scale.setScalar(size);root.visible=false;
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  const applyClosedHand=addClaySwordSculpt(THREE,root);
   const hand=root.getObjectByName('hand_r');
   let weapon;
   if(hand){
     weapon=new THREE.Group();weapon.name='khopesh do guerreiro de terracota';
+    weapon.position.fromArray(claySwordPalm);
+    weapon.quaternion.setFromUnitVectors(new THREE.Vector3(1,0,0),new THREE.Vector3(0,.14,1).normalize());
     const blade=state.swordForearm?.getObjectByName('khopesh de treino do shabti')?.clone(), guard=state.swordForearm?.getObjectByName('guarda da espada curva')?.clone(), grip=state.swordForearm?.getObjectByName('punho da espada curva')?.clone();
     if(blade&&guard&&grip){
       blade.position.set(-.015,.19,0);guard.position.set(0,.17,0);grip.position.set(0,0,0);
-      // Bone +Y runs along the open palm. Rotate the grip so the blade projects past its knuckles.
-      weapon.rotation.z=-Math.PI*.50; weapon.position.set(0,.049,-.009);
-      weapon.scale.setScalar(1/size);weapon.add(grip,guard,blade);hand.add(weapon);
+      const fallback=new THREE.Group();fallback.rotation.z=-Math.PI*.50;fallback.add(grip,guard,blade);
+      weapon.scale.setScalar(1/size);weapon.add(fallback);hand.add(weapon);
     }
     loadApprovedBlade().then(gltf=>{
       const model=gltf.scene.clone(true);
@@ -62,16 +66,21 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
       pivot.position.set(0,0,0);
       model.rotation.set(-Math.PI/2,0,0);
       model.traverse(node=>{if(node.isMesh){node.castShadow=true;node.receiveShadow=true;}});
-      weapon.clear();weapon.position.set(0,.049,-.009);
-      weapon.rotation.set(0,0,0);weapon.scale.setScalar(1/size);
+      weapon.clear();weapon.scale.setScalar(1/size);
       weapon.add(model);hand.add(weapon);
     }).catch(error=>console.warn('[shabti retains previous blade]',error));
   }
+  // This 23-joint clay rig ends at hand_r: use a closed static sculpt,
+  // the calibrated palm-relative hilt and all authored combat motion.
+  // Both live warriors and the background practice pair call this adapter.
+  const swordGrip=createSwordGrip(THREE,{root,upperArm:root.getObjectByName('upperarm_r'),
+    socket:()=>weapon,localForward:[0,0,1],bladeAxis:[1,0,0],yawLimit:Math.PI});
   state.group.add(root);
   const mixer=new THREE.AnimationMixer(root);
   const clips=new Map(source.animations.map(c=>[c.name,c]));
   let previous=null, old=null, elapsed=.1;
   return {root, step(s,dt,override){
+    swordGrip.restore();
     const pose=override??shabtiClipAt(s,dt);
     const clip=clips.get(pose.name)||clips.get('sword_idle');
     if(!clip) return;
@@ -86,6 +95,8 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
     const t=pose.seconds??clip.duration*(pose.phase??0);
     action.time=pose.loop?t%clip.duration:Math.max(0,Math.min(clip.duration,t));
     if(weapon)weapon.visible=!!pose.armed;
+    applyClosedHand(!!weapon&&!!pose.armed);
     mixer.update(0);
+    swordGrip.apply({equipped:!!pose.armed,armWeight:pose.name==='sword_idle'?1:0});
   }};
 }

@@ -1,3 +1,6 @@
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
+import {swordHiltOrientation} from './sword-grip.mjs?v=shared-sword-01';
+import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=jaz-infirmary-potion-01';
 import {createPalmContact} from './palm-contact.mjs?v=brooklyn-ritual-real-palm-20261217';
 import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion} from './carter-held-aim.mjs?v=staff-grip-20261217';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -5,11 +8,16 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Inventário diegético do Carter: os objetos ficam no Duat até serem retirados.
 // O fluxo de portal e os IDs dos itens são genéricos para reutilização por outros magos.
 export function createInventory({
-  onUnarmedAttack = () => false,
   THREE,
   scene,
   character,
   onUse = () => {},
+  onMeleeEffort = () => {},
+  healPotion = () => ({ok:false,amount:0,reason:'blocked'}),
+  notify = () => {},
+  onUnarmedAttack = () => false,
+  clayScout = null,
+  waxGuardian = null,
   canUse = () => true,
   staffSpellContext = () => 'spell',
   onBlockedUse = () => {},
@@ -123,77 +131,14 @@ export function createInventory({
   }
 
   function buildWaxShabti() {
-    const group = new THREE.Group();
-    group.name = 'WaxShabtiMiniature';
-    const body = new THREE.Mesh(new THREE.CylinderGeometry(0.065, 0.082, 0.29, 18, 3), wax);
-    body.position.y = 0.16;
-    body.castShadow = true;
-    body.receiveShadow = true;
-    group.add(body);
-
-    const lowerBody = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.085, 0.105, 18, 1), waxShade);
-    lowerBody.position.y = 0.055;
-    lowerBody.castShadow = true;
-    group.add(lowerBody);
-
-    const head = new THREE.Mesh(new THREE.SphereGeometry(0.063, 20, 16), wax);
-    head.position.set(0, 0.36, 0.005);
-    head.castShadow = true;
-    group.add(head);
-
-    const nemes = new THREE.Mesh(new THREE.SphereGeometry(0.071, 18, 12, 0, Math.PI * 2, 0, Math.PI * 0.58), linen);
-    nemes.position.set(0, 0.372, -0.006);
-    nemes.castShadow = true;
-    group.add(nemes);
-
-    const backCloth = new THREE.Mesh(new THREE.BoxGeometry(0.115, 0.145, 0.035), linen);
-    backCloth.position.set(0, 0.295, -0.045);
-    backCloth.rotation.x = -0.12;
-    group.add(backCloth);
-
-    const face = new THREE.Mesh(new THREE.SphereGeometry(0.043, 16, 12), waxShade);
-    face.scale.set(0.78, 0.88, 0.42);
-    face.position.set(0, 0.35, 0.052);
-    group.add(face);
-
-    const eyeMat = new THREE.MeshStandardMaterial({ color: 0x3a3027, roughness: 0.6 });
-    for (const x of [-0.018, 0.018]) {
-      const eye = new THREE.Mesh(new THREE.SphereGeometry(0.0055, 8, 6), eyeMat);
-      eye.position.set(x, 0.36, 0.071);
-      group.add(eye);
-    }
-
-    // Braços cruzados sobre o peito, como uma pequena figura mumiforme.
-    addRod(group, new THREE.Vector3(-0.082, 0.235, 0.055), new THREE.Vector3(0.06, 0.17, 0.07), 0.018, waxShade, 'ShabtiCrossedArmLeft');
-    addRod(group, new THREE.Vector3(0.082, 0.235, 0.055), new THREE.Vector3(-0.06, 0.17, 0.07), 0.018, wax, 'ShabtiCrossedArmRight');
-
-    for (const y of [0.075, 0.115, 0.155, 0.195, 0.235]) {
-      const wrap = new THREE.Mesh(new THREE.TorusGeometry(0.066 - Math.max(0, y - 0.15) * 0.055, 0.0048, 7, 24), linen);
-      wrap.rotation.x = Math.PI / 2;
-      wrap.position.y = y;
-      group.add(wrap);
-    }
-
-    const collar = new THREE.Mesh(new THREE.TorusGeometry(0.052, 0.007, 8, 24), gold);
-    collar.position.set(0, 0.286, 0.01);
-    collar.rotation.x = Math.PI / 2;
-    group.add(collar);
-
-    const scarab = new THREE.Mesh(new THREE.SphereGeometry(0.018, 12, 8), lapis);
-    scarab.scale.set(0.8, 1.25, 0.55);
-    scarab.position.set(0, 0.267, 0.073);
-    group.add(scarab);
-
-    const feet = new THREE.Mesh(new THREE.BoxGeometry(0.14, 0.032, 0.075), waxShade);
-    feet.position.set(0, 0.012, 0.012);
-    group.add(feet);
-
-    group.position.set(0, -0.19, 0.055);
-    group.scale.setScalar(0.92);
-    group.traverse(obj => { if (obj.isMesh) { obj.castShadow = true; obj.receiveShadow = true; } });
-    return registerItem('wax_shabti', group, 'artifact', 'Pequena estatueta mumiforme de cera');
+    // Keep the established item ID and game capabilities; only its presentation changes.
+    const group=new THREE.Group();group.position.set(0,-.105,.055);
+    const item=registerItem('wax_shabti',group,'artifact','Miniatura do shabti de terracota');
+    void loadTerracottaMini().then(source=>{
+      item.add(placeTerracottaMini(THREE,source,.1752,{shadow:true}));
+    }).catch(error=>console.warn('Miniatura nativa indisponível no inventário:',error));
+    return item;
   }
-
 
   function buildMagicBox() {
     const group = new THREE.Group();
@@ -515,11 +460,9 @@ export function createInventory({
   const ritualShabti=new THREE.Group();
   ritualShabti.name='L’MUN · miniatura do shabti de combate';
   let ritualReady=false;
-  const ritualAsset=new URL('../assets/models/ritual-shabti-terracotta-mini.glb?v=ritual-shabti-closed-01',import.meta.url);
-  void new GLTFLoader().loadAsync(ritualAsset.href).then(({scene:mini})=>{
-    mini.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;}});
-    ritualShabti.add(mini);ritualReady=true;
-  }).catch(error=>console.warn('Miniatura de L’MUN não carregada:',error));
+  void loadTerracottaMini().then(source=>{
+    ritualShabti.add(placeTerracottaMini(THREE,source,.1752,{shadow:true}));ritualReady=true;
+  }).catch(error=>console.warn('Miniatura nativa indisponível no L’MUN:',error));
   ritualShabti.visible=false;
   scene.add(ritualShabti);
   let ritualHandItem=null;
@@ -701,8 +644,7 @@ export function createInventory({
   const palmPosition=new THREE.Vector3();
   // Both the native staff and the sword now share the fixed WeaponR contact.
   // +Y is the staff's leather grip axis; the sword's handle runs along +X.
-  const khopeshHandle=new THREE.Quaternion().setFromUnitVectors(new THREE.Vector3(1,0,0),new THREE.Vector3(0,1,0));
-  khopeshHandle.multiply(new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(1,0,0),-.27));
+  const khopeshHandle=swordHiltOrientation(THREE);
   function alignItem(item,pitch,blade=false,weight=1){
     const axis=bodyAim(THREE,character.getForward(),pitch);
     const facing=staffAimQuaternion(THREE,axis,desiredGrip);
@@ -741,11 +683,50 @@ export function createInventory({
   const restRotation = socket.rotation.clone();
   const panel = document.getElementById('inventoryPanel');
   const status = document.getElementById('inventoryStatus');
+  const potionButton=document.createElement('button');
+  potionButton.id='inventoryPotion';potionButton.className='inventory-item';potionButton.type='button';potionButton.hidden=true;
+  potionButton.innerHTML='<span class="inventory-symbol" aria-hidden="true">◈</span><span><strong>Poção de cura</strong><small>Jaz · recupera até '+JAZ_POTION_HEAL+' de vida</small></span><em>BEBER · 1</em>';
+  potionButton.setAttribute('aria-label','Beber a poção de cura de Jaz');
+  status?.after(potionButton);
+  const potion=createJazHealingPotion({heal:amount=>{
+    if(transition||pendingStaffThrow||pendingKhopesh||wardPresentation||character.amaxMotionStatus)return {ok:false,amount:0,reason:'blocked'};
+    return healPotion(amount);
+  },notify,onChange:held=>{potionButton.hidden=!held;}});
+  potionButton.addEventListener('click',()=>{if(potion.drink())toggle(false);});
+  const clayButton=document.createElement('button');
+  const clayMessages={
+    clay:['Argila de modelar','Material para um rastreador de treino','MODELAR'],
+    molding:['Argila de modelar','Carter está modelando o cão','MODELAGEM'],
+    dog:['Cão de argila','A forma está pronta. Falta o selo.','TRAÇAR'],
+    tracing:['Cão de argila','Traçando o selo sobre a argila','SELO'],
+    marked:['Cão de argila','O selo está pronto.','ANIMAR'],
+    waking:['Cão de argila','A magia está despertando o cão','DESPERTANDO'],
+    scouting:['Cão de argila','Em busca de pistas de treino','FAREJANDO']
+  };
+  clayButton.id='inventoryClayScout';clayButton.className='inventory-item';clayButton.type='button';
+  clayButton.innerHTML='<span class="inventory-symbol" aria-hidden="true">◇</span><span><strong></strong><small></small></span><em></em>';
+  if(clayScout)potionButton.after(clayButton);
+  const clayTitle=clayButton.querySelector('strong'),clayDetail=clayButton.querySelector('small'),clayAction=clayButton.querySelector('em');
+  let lastClayPhase=null;
+  const refreshClay=()=>{
+    const phase=clayScout?.status().phase;if(!phase||phase===lastClayPhase)return;
+    lastClayPhase=phase;const [title,detail,action]=clayMessages[phase];
+    clayTitle.textContent=title;clayDetail.textContent=detail;clayAction.textContent=action;
+    clayButton.disabled=!['clay','dog','marked'].includes(phase);
+    clayButton.setAttribute('aria-label',action+' · '+title);
+  };
+  refreshClay();
+  clayButton.addEventListener('click',()=>{
+    if(transition||pendingStaffThrow||pendingKhopesh||wardPresentation)return;
+    if(clayScout?.act()){refreshClay();toggle(false);}
+  });
+
+
 
   const itemNames = {
     staff: 'CAJADO MÁGICO',
     khopesh: 'KHOPESH',
-    wax_shabti: 'SHABTI DE CERA',
+    wax_shabti: 'SHABTI DE TERRACOTA',
     magic_box: 'CAIXA DE MAGIA',
     papyrus: 'PAPIRO',
     reed_pen: 'CÁLAMO',
@@ -795,7 +776,7 @@ export function createInventory({
       .forEach((button) => {
         if (!button) return;
         button.disabled = Boolean(transition);
-        button.setAttribute('aria-label', armed ? 'Atacar com arma equipada' : 'Ataque corpo a corpo');
+        button.setAttribute('aria-label', activeItem==='wax_lump'&&waxGuardian ? 'Invocar ou recolher o guardião de cera' : armed ? 'Atacar com arma equipada' : 'Ataque corpo a corpo');
       });
   };
 
@@ -863,9 +844,10 @@ export function createInventory({
 
   const use = () => {
     if (transition || pendingStaffThrow || pendingKhopesh || wardPresentation) return;
+    if (activeItem==='wax_lump'&&waxGuardian){waxGuardian.use();return;}
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     if (!armed) {
-      if(canUse(null))(onUnarmedAttack()||character.attack?.(false));
+      if(canUse(null)&&(onUnarmedAttack()||character.attack?.(false)))onMeleeEffort();
       return;
     }
     // Bloqueia o uso antes do gesto corporal, evitando arremessos em ambientes internos.
@@ -889,6 +871,7 @@ export function createInventory({
     }
     const animationStarted = character.attack?.(true);
     if (!animationStarted) return;
+    onMeleeEffort();
     pendingKhopesh={action:character.activeActionId,hit:false};
     setControlsLocked(true,{haltMomentum:true});
   };
@@ -913,6 +896,8 @@ export function createInventory({
 
   return {
     toggle, equip, unequip, use,
+    takeJazPotion:()=>potion.give(),
+    hasJazPotion:()=>potion.has(),
     get isStaffBraced(){const pose=character.amaxMotionStatus;return Boolean(pose?.staff&&usesStaff(pose.mode)&&pose.elapsed<pose.release+.18);},
     usesStaffChannel:usesStaff,
     getStaffMuzzle(mode){
@@ -954,6 +939,10 @@ export function createInventory({
       return true;
     },
     update(dt) {
+      potion.advance(dt);
+      clayScout?.tick(dt);refreshClay();
+      waxGuardian?.tick(dt);
+      if(waxGuardian&&activeItem==='wax_lump'&&!transition)items.get('wax_lump').visible=!waxGuardian.active;
       if(pendingKhopesh){
         if(character.activeActionId!==pendingKhopesh.action||activeItem!=='khopesh'||wardPresentation){
           pendingKhopesh=null;if(!transition)setControlsLocked(false);

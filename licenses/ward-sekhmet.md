@@ -1,0 +1,2 @@
+# Sekhmet ward fountain
+Goddess Sekhmet, 1320–656 BCE, Minneapolis Institute of Art, [original model](https://sketchfab.com/3d-models/goddess-sekhmet-1320-656-bce-160b5a18fa994fcdb4bef96e5c1f1c4a), CC0 1.0. Recovered the same embedded-credited scan from the public AY Document mirror. Source SHA-256 29f9cedc3cdebb8fbc0451dac93fb3f87867dfca5001821674315dcd3e4ce8d6. Adapted by decimation, normalization and replacing the faience texture by matte limestone for the fictional fountain.

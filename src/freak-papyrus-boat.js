@@ -1,11 +1,13 @@
 // Segunda embarcação da Brooklyn House: canoa/trenó aberto de papiro para Freak.
 // Geometria original, guiada pela embarcação puxada por Freak em A Sombra da Serpente.
 // Não substitui o barco de chegada de Carter e Sadie em src/papyrus-boat.js.
-export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
+export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null }) {
   const boat = new THREE.Group();
   boat.name = 'barco de papiro de Freak — trenó aberto';
-  const basePosition = new THREE.Vector3(33.4, -0.58, 41.1);
+  const basePosition = new THREE.Vector3(berth?.x??33.4,berth?.y??-.58,berth?.z??41.1);
   boat.position.copy(basePosition);
+  const idleYaw=berth?berth.yaw+Math.PI:0;
+  boat.rotation.y=idleYaw;
   scene.add(boat);
 
   const weaveCanvas = document.createElement('canvas');
@@ -142,9 +144,9 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
 
   // Uma amarra discreta liga a canoa ao cabeço já existente junto à margem.
   // Ela permanece estática enquanto o barco está atracado; não é o cabo de voo.
-  const tieStart = new THREE.Vector3(basePosition.x - 0.74, basePosition.y + 0.55, basePosition.z - 2.9);
-  const tieMid = new THREE.Vector3(31.2, -0.15, 40.3);
-  const tieEnd = new THREE.Vector3(28.7, 0.62, 41.0);
+  const tieStart = berth?new THREE.Vector3(berth.x+2.45,berth.y+.63,berth.z+.70):new THREE.Vector3(basePosition.x - 0.74, basePosition.y + 0.55, basePosition.z - 2.9);
+  const tieMid = (berth?new THREE.Vector3(berth.x+2.55,berth.y+.20,berth.z+1.35):new THREE.Vector3(31.2,-.15,40.3));
+  const tieEnd = (berth?new THREE.Vector3(berth.x+2.79,berth.y+.44,berth.z+2.80):new THREE.Vector3(28.7,.62,41));
   const mooringCurve = new THREE.CatmullRomCurve3([tieStart, tieMid, tieEnd]);
   const mooringRope = new THREE.Mesh(new THREE.TubeGeometry(mooringCurve, 28, 0.028, 6, false), ropeMaterial);
   mooringRope.name = 'cabo de amarração do barco de Freak ao cabeço do píer';
@@ -158,7 +160,7 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
     description: 'Uma canoa comprida e aberta, formada por feixes de papiro amarrados, com piso e assentos de esteira. Os dois olhais da proa estão reservados para os cabos de reboque de Freak.',
     prompt: 'E / INTERAGIR · examinar barco de Freak',
     position: boat.position,
-    radius: 10.2,
+    radius: berth?5.5:10.2,
     onInteract: () => 'A canoa está atracada junto ao East River. Os olhais da proa aguardam os cabos que Freak usará para rebocá-la. O embarque e o voo serão implementados em uma etapa própria.'
   };
   interactables.push(interactable);
@@ -208,12 +210,13 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables }) {
 
   function resetRidePose() {
     boat.position.copy(basePosition);
-    boat.rotation.set(0,0,0);
+    boat.rotation.set(0,idleYaw,0);
     mooringRope.visible=true;
     setTowEndpoint(null);
   }
 
   function update(time) {
+    if(berth)return;
     boat.position.y = basePosition.y + Math.sin(time * 0.82) * 0.025;
     boat.rotation.z = Math.sin(time * 0.7) * 0.0035;
     boat.rotation.x = Math.cos(time * 0.61) * 0.0025;

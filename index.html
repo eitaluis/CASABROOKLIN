@@ -148,6 +148,7 @@
 #inventoryClose{border:0;background:transparent;color:#e4d4b3;font-size:24px;cursor:pointer}
 #inventoryStatus{padding:8px 10px;margin-bottom:10px;background:rgba(208,173,105,.1);color:#e7d6b3;font-size:8px;letter-spacing:.15em}
 .inventory-item{width:100%;display:flex;gap:10px;align-items:center;text-align:left;padding:10px 8px;margin:6px 0;background:rgba(255,255,255,.035);color:#eee;border:1px solid rgba(255,255,255,.09);cursor:pointer}
+.inventory-item[hidden]{display:none}
 .inventory-item.selected{border-color:var(--gold);background:rgba(208,173,105,.13)}
 .inventory-symbol{width:30px;height:34px;display:grid;place-items:center;color:var(--gold2);font:22px Cinzel,serif;border:1px solid rgba(208,173,105,.28)}
 .inventory-item strong,.inventory-item small{display:block}
@@ -341,7 +342,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 .house-audio button{border:1px solid #756340;border-radius:5px;padding:6px 10px;background:#1a211f;color:#f0d7a0;cursor:pointer}
 .house-audio label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.house-audio input{width:55%;accent-color:#d0ad69}.house-audio a{color:inherit}
 </style>
-</head>
+<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"></head>
 <body>
 <canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="vignette"></div>
 <div id="loading" class="done"><div class="loading-card"><img class="loading-emblem" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt=""><div class="loading-title">BROOKLYN HOUSE</div><div class="loading-message" id="loadingMessage">Preparando o ambiente…</div><div class="loading-track" aria-hidden="true"></div></div></div>
@@ -407,7 +408,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   <button class="inventory-item" data-equip="staff" type="button"><span class="inventory-symbol">⌁</span><span><strong>Cajado mágico</strong><small>Rune Staff · madeira, ferro e pedra azul</small></span><em>EQUIPAR</em></button>
   <p style="font-size:8px;color:#a6afa8;margin:2px 0 7px">Cajado: <a style="color:inherit" href="https://vinish.dev/free-3d-models/wands-and-staffs" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   <button class="inventory-item" data-equip="khopesh" type="button"><span class="inventory-symbol">𓆣</span><span><strong>Khopesh egípcio</strong><small>Espada curva de bronze ou ferro</small></span><em>NO DUAT</em></button>
-  <button class="inventory-item" data-equip="wax_shabti" type="button"><span class="inventory-symbol">𓀀</span><span><strong>Shabti de cera</strong><small>Miniatura mumiforme para invocação</small></span><em>NO DUAT</em></button>
+  <button class="inventory-item" data-equip="wax_shabti" type="button"><span class="inventory-symbol">𓀀</span><span><strong>Shabti de terracota</strong><small>Miniatura mumiforme para invocação</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="magic_box" type="button"><span class="inventory-symbol">▣</span><span><strong>Caixa de magia</strong><small>Estojo portátil de instrumentos</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="papyrus" type="button"><span class="inventory-symbol">▤</span><span><strong>Papiro</strong><small>Folha para inscrições e símbolos</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="reed_pen" type="button"><span class="inventory-symbol">✒</span><span><strong>Cálamo</strong><small>Caneta de cana para desenhar</small></span><em>NO DUAT</em></button>
@@ -427,7 +428,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
         <small id="buildMessage" aria-live="polite"></small>
       </div>
       </div></div>
-<script type="importmap">
+<script src="./menu/menu.js?v=brooklyn-roster-20261218"></script><script type="importmap">
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
@@ -471,7 +472,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       enter.textContent = 'Preparando a Brooklyn House…';
       document.getElementById('loading').classList.remove('done');
       try {
-        await import('./src/main.js?v=public-spells-01');
+        await import('./src/main.js?v=brooklyn-jogo-unificado-20261218');
       } catch (error) {
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         const panel = document.getElementById('loading');

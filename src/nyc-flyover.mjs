@@ -107,13 +107,45 @@ export function createNYCFlyover({THREE, waterfront, isTouchDevice=false}){
   if(typeof document!=='undefined')new THREE.TextureLoader().load(new URL('../assets/textures/nyc/brick-detail-512.jpg?v=city-road-depth-01',import.meta.url).href,map=>{
     map.wrapS=map.wrapT=THREE.RepeatWrapping;map.anisotropy=isTouchDevice?2:4;brick.value=map;brickReady.value=1;
   },undefined,()=>{});
+  // Rendered roof materials are artist interpretation over municipal footprints.
+  // Same vertices, draw calls, collision bounds and map texture as the facade pass.
+  mat.customProgramCacheKey=()=> 'nyc-weathered-roofs-01';
   mat.onBeforeCompile=shader=>{
     shader.uniforms.nycBrick=brick;shader.uniforms.nycBrickReady=brickReady;
     shader.vertexShader='varying vec3 vNycWorld;\n'+shader.vertexShader.replace('#include <begin_vertex>',
       '#include <begin_vertex>\nvNycWorld=(modelMatrix*vec4(transformed,1.0)).xyz;');
     shader.fragmentShader='varying vec3 vNycWorld;\nuniform sampler2D nycBrick;\nuniform float nycBrickReady;\n'+shader.fragmentShader.replace('#include <color_fragment>',`#include <color_fragment>
       vec3 axis=normalize(cross(dFdx(vNycWorld),dFdy(vNycWorld)));
-      if(abs(axis.y)<.35){
+      if(abs(axis.y)>.83){
+        vec2 plan=vNycWorld.xz;
+        float distanceToRoof=length(vNycWorld-cameraPosition);
+        float roofDetail=1.0-smoothstep(52.0,128.0,distanceToRoof);
+        if(roofDetail>.006){
+          // Offset rows of bitumen membrane and broad roof-weathering, with
+          // antialias at a grazing camera angle and no distant shimmer.
+          float roofKey=dot(diffuseColor.rgb,vec3(.31,.51,.18));
+          float direction=step(.111,roofKey);
+          vec2 roofUV=mix(plan,plan.yx,direction)/vec2(3.65,1.42);
+          float row=floor(roofUV.y);
+          roofUV.x+=mod(row,2.0)*.5;
+          vec2 edge=abs(fract(roofUV)-.5);
+          vec2 pixel=max(fwidth(roofUV),vec2(.006));
+          vec2 seams=smoothstep(vec2(.5)-vec2(.032,.038)-pixel,vec2(.5)-pixel*.18,edge);
+          float joint=max(seams.y,seams.x*.61);
+          float slab=.92+.13*fract(sin(floor(roofUV.x)*13.71+row*3.71+roofKey*8.0)*4451.25);
+          float broad=.5+.5*sin(plan.x*.18+plan.y*.104+sin(plan.y*.22)*1.4);
+          float soft=.5+.5*sin(plan.x*.64-plan.y*.46+sin(plan.x*.28)*1.2);
+          float grain=.5;
+          if(nycBrickReady>.5){
+            // The existing locally cached diffuse is sampled just as fine
+            // luminance grain here; actual brick joints are not reused.
+            grain=texture2D(nycBrick,plan/3.12+vec2(.17,.29)).r;
+          }
+          vec3 tar=diffuseColor.rgb*(.84+.25*broad+.10*soft)*(1.0+(grain-.5)*.14);
+          vec3 seamTone=tar*.74+vec3(.012,.014,.015);
+          diffuseColor.rgb=mix(diffuseColor.rgb,mix(tar*slab,seamTone,joint*.77),roofDetail);
+        }
+      }else if(abs(axis.y)<.35){
         vec2 plan=vec2(vNycWorld.x,vNycWorld.z);
         float span=dot(plan,normalize(vec2(-axis.z,axis.x)));
         float facadeDist=length(vNycWorld-cameraPosition);

@@ -11,7 +11,7 @@ import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, IN
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createExhibitionView} from './resident-exhibition-view.mjs?v=voice-preview-01';
+import {createExhibitionView} from './resident-exhibition-view.mjs?v=hadi-native-dust-01';
 import {drawHouseRouteMap} from './house-route-map.mjs?v=private-house-physical-1';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
@@ -55,7 +55,7 @@ import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-2026
 import { createFreakCompanion } from './freak-bot.js?v=freak-roof-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-roof-01';
-import { createMagicSystem } from './magic-system.js?v=brooklyn-forward-01';
+import { createMagicSystem } from './magic-system.js?v=hadi-native-dust-01';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=guardian-wax-cycle-01';
@@ -295,7 +295,8 @@ magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot, libraryApproac
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
-const exhibitionView=createExhibitionView({THREE,root:roomRoots.training,readActor:name=>housePopulation.loadedActor(name),voicePreview});
+const exhibitionView=createExhibitionView({THREE,root:roomRoots.training,readActor:name=>housePopulation.loadedActor(name),voicePreview,
+  onHaDiImpact:p=>magicSystem.duelHaDi('impact',new THREE.Vector3(p.x,p.y+.94,p.z))});
 function residentRouteClear(a,b){
   const margin=.245,broadX0=Math.min(a.x,b.x)-margin,broadX1=Math.max(a.x,b.x)+margin;
   const broadZ0=Math.min(a.z,b.z)-margin,broadZ1=Math.max(a.z,b.z)+margin;
@@ -2110,7 +2111,7 @@ function animate() {
     if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
     for(const button of [falconAirBoost,falconClimbButton,falconDiveButton])if(button)button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
-  controller.setCastBraced(character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
+  controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){

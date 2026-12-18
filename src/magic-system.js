@@ -228,7 +228,7 @@ export function createMagicSystem({
 
   // Impacto persistente: o conjunto visual é reutilizado em cada conjuração.
   const impactGroup = new THREE.Group();
-  impactGroup.name = 'HA-DI · explosão dourada reutilizável';
+  impactGroup.name = 'HA-DI · explosão de poeira original';
   impactGroup.visible = false;
   scene.add(impactGroup);
 
@@ -302,8 +302,8 @@ export function createMagicSystem({
   impactGroup.add(slash);
 
   const impactRayCount = 18;
-  const impactSparkCount = 46;
-  const impactSmokeCount = 18;
+  const impactSparkCount = 22;
+  const impactSmokeCount = 24;
   const rayInstances = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(0.008, 0.032, 1, 5, 1),
     new THREE.MeshBasicMaterial({
@@ -340,6 +340,7 @@ export function createMagicSystem({
   );
   smokeInstances.frustumCulled = false;
   impactGroup.add(smokeInstances);
+  for(const old of [impactShell,floorSigil,shockwave,slash,rayInstances])old.visible=false;
 
   const impactRayStates = Array.from({ length: impactRayCount }, (_, i) => ({
     direction: new THREE.Vector3(),
@@ -356,7 +357,7 @@ export function createMagicSystem({
   const impactSmokeStates = Array.from({ length: impactSmokeCount }, () => ({
     position: new THREE.Vector3(),
     velocity: new THREE.Vector3(),
-    baseSize: 0.3 + Math.random() * 0.34,
+    baseSize: 0.44 + Math.random() * 0.38,
     phase: Math.random() * Math.PI * 2
   }));
 
@@ -418,11 +419,13 @@ export function createMagicSystem({
       spark.spin = Math.random() * Math.PI * 2;
     }
     for (const [i,puff] of impactSmokeStates.entries()) {
+      const column=i>=18;
       const theta=(i/impactSmokeStates.length)*(Math.PI*2)+Math.random()*.15;
-      const radial=.20+Math.random()*.27;
+      const radial=column?.03+Math.random()*.17:.20+Math.random()*.27;
       puff.position.set(Math.cos(theta)*radial,floorHeight-position.y+.075+Math.random()*.14,Math.sin(theta)*radial);
-      const speed=1.38+Math.random()*.65;
-      puff.velocity.set(Math.cos(theta)*speed,.10+Math.random()*.15,Math.sin(theta)*speed);
+      const speed=column?.14+Math.random()*.35:2.45+Math.random()*.76;
+      puff.velocity.set(Math.cos(theta)*speed,column?.69+Math.random()*.42:.17+Math.random()*.28,Math.sin(theta)*speed);
+      smokeInstances.setColorAt(i,new THREE.Color(column?0xb7adaa:i%3===0?0xc5ad91:0xf8eee0));
       puff.phase=Math.random()*Math.PI*2;
     }
   }
@@ -433,19 +436,20 @@ export function createMagicSystem({
     updateOrganicMaskTime(impactAge);
     const t = Math.min(1, impactAge / 1.42);
     const fade = 1 - t;
+    const brief=end=>1-THREE.MathUtils.smoothstep(impactAge,0,end);
 
     impactFlash.scale.setScalar(0.18 + t * 3.1);
-    impactFlash.material.opacity = 0.98 * fade;
+    impactFlash.material.opacity = .84*brief(.09);
     impactShell.scale.setScalar(0.18 + t * 2.9);
     impactShell.material.opacity = 0.78 * fade;
     impactCoreSprite.scale.setScalar(0.35 + t * 2.3);
-    impactCoreMaterial.opacity = 0.98 * fade;
+    impactCoreMaterial.opacity = .73*brief(.14);
     floorSigil.scale.setScalar(0.34 + t * 2.55);
     floorSigilMaterial.opacity = 0.82 * fade;
     shockwave.scale.setScalar(0.3 + t * 3.8);
     shockwave.material.opacity = 0.98 * fade;
-    groundWave.scale.setScalar(0.24 + t * 4.2);
-    groundWave.material.opacity = 0.94 * fade;
+    groundWave.scale.setScalar(.28+3.65*THREE.MathUtils.smoothstep(impactAge,0,.31));
+    groundWave.material.opacity = .47*brief(.24);
     slash.scale.set(1.1 + t * 2.5, 0.8 + t * 1.1, 1);
     slashMaterial.opacity = 0.9 * fade;
     slashMaterial.rotation += dt * 1.8;
@@ -461,7 +465,7 @@ export function createMagicSystem({
     }
     rayInstances.instanceMatrix.needsUpdate = true;
 
-    sparkMaterial.opacity = fade;
+    sparkMaterial.opacity = .64*brief(.36);
     instanceCameraSpin.copy(camera.quaternion);
     for (let i = 0; i < impactSparkCount; i++) {
       const spark = impactSparkStates[i];
@@ -478,7 +482,8 @@ export function createMagicSystem({
     }
     sparkInstances.instanceMatrix.needsUpdate = true;
 
-    smokeMaterial.opacity = .44 * THREE.MathUtils.smoothstep(impactAge,0,.13) * fade;
+    smokeMaterial.opacity = .85*THREE.MathUtils.smoothstep(impactAge,0,.09)*(1-THREE.MathUtils.smoothstep(impactAge,.32,1.42));
+    smokeInstances.instanceColor.needsUpdate=true;
     for (let i = 0; i < impactSmokeCount; i++) {
       const puff = impactSmokeStates[i];
       puff.position.addScaledVector(puff.velocity, dt);
@@ -557,7 +562,6 @@ export function createMagicSystem({
     glyphGroup.visible = false;
     glyphMaterial.opacity = 0;
     if(character.amaxMotionStatus?.mode==='strike')character.stopAmaxMotion?.();
-    controller.setLocked(false);
     casting = false;
     activeTarget = null;fixedMark=null;
     castZone = null;
@@ -606,7 +610,7 @@ export function createMagicSystem({
     glyphGroup.visible = false;fixedMark=null;
     glyphGroup.scale.setScalar(0.12);
     glyphMaterial.opacity = 1;
-    controller.setLocked(true);
+    controller.setCastBraced?.(true);
     character.lookAt?.(null);
     character.faceTarget?.(target.position);
     onSpellAudio?.('conjure',controller.getPosition());
@@ -630,11 +634,12 @@ export function createMagicSystem({
         if(castElapsed>=HA_DI.impact&&!impactApplied){
           impactApplied=true;glyphGroup.visible=false;
           const current=targetPosition(activeTarget);
-          if(current&&haDiTargetInMark(current,fixedMark)
-            &&(activeTarget.kind==='ground-focus'||trainingRoom.applyHaDi(activeTarget))){
-            const point=new THREE.Vector3(fixedMark.x,fixedMark.y,fixedMark.z);
+          if(current&&haDiTargetInMark(current,fixedMark)){
             const floor=activeTarget.kind==='spell-prop'||activeTarget.kind==='ground-focus'?activeTarget.impactFloor:activeTarget.state.group.position.y;
-            onSpellAudio?.('impact',point);createImpact(point,floor);
+            if(activeTarget.kind==='ground-focus'||trainingRoom.applyHaDi(activeTarget)){
+              const point=new THREE.Vector3(fixedMark.x,fixedMark.y,fixedMark.z);
+              onSpellAudio?.('impact',point);createImpact(point,floor);
+            }
           }
         }
         if (castElapsed >= 1.68) finishCast();

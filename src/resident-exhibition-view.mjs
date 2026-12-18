@@ -6,7 +6,7 @@ import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {residentJointId} from './resident-exhibition-rig.mjs?v=brooklyn-shared-npcs-20261217';
 const ids=['carter','npc'];
-export function createExhibitionView({THREE:T,root,readActor,voicePreview,readLocalCombatId=()=>null}){
+export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDiImpact=()=>{},readLocalCombatId=()=>null}){
  const group=new T.Group();group.name='Duelo amigável dos moradores';group.visible=false;root.add(group);
  const geometry=new T.TorusGeometry(1,.018,5,96);
  const ring=ids.map(id=>{
@@ -136,6 +136,9 @@ export function createExhibitionView({THREE:T,root,readActor,voicePreview,readLo
        chip.visible=true;chip.position.set(r.center.x+Math.cos(angle)*d,r.center.y+.024+Math.sin(age*Math.PI/.58)*.21,r.center.z+Math.sin(angle)*d);
        chip.rotation.y=-angle+Math.PI/2+age;chip.material.opacity=.92*(1-age/.58);
      }
+   }
+   if(e.type==='push'&&e.spell==='ha-di'&&e.knockdown&&e.mark&&age<.20&&!seen.has(e)){
+     seen.add(e);onHaDiImpact(e.mark);
    }
    if(e.type==='hadi-mark'&&age<e.seconds){
     glyph.visible=true;glyph.position.set(e.mark.x,e.mark.y+.94,e.mark.z);

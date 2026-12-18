@@ -1,5 +1,4 @@
-import {createAvatarFists} from './horus-fist-avatar.mjs';
-import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=horus-native-01';
+import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=horus-grand-fists-bright-01';
 export const FIST_COST=25,FIST_SECONDS=12,FIST_RELEASE=.44,FIST_RANGE=2.35;
 export function createHorusFistState({canSummon,spend,attack,onPunch}){
  let remaining=0,zone=null,queued=false;
@@ -32,21 +31,19 @@ export function createHorusFistState({canSummon,spend,attack,onPunch}){
 export function createHorusFists({THREE:T,scene,character,read,canSummon,spend,onPunch,available}){
  const state=createHorusFistState({canSummon,spend,attack:()=>character.attack(false),onPunch});
  const clasp=createHorusHandGlow(T,character.ara.scene);
- const donor=createAvatarFists(T,character.ara.scene);
  const ready=clasp.count>0;
  let t=0;
  return {
   summon(){return state.summon(read(),ready);},
   strike:state.strike,
-  warm:()=>donor.warm(),
+  warm:()=>Promise.resolve(ready),
   update(dt){
    const ctx=read();state.tick(dt,ctx,character.activeActionId,character.activeActionElapsed,available());
    const s=state.status();character.setHorusFistGuard?.(s.active&&ready);
    t+=dt;
    const fade=s.active&&ready?T.MathUtils.smoothstep(s.remaining,0,.38)*T.MathUtils.smoothstep(FIST_SECONDS-s.remaining,0,.16):0;
-   donor.set(s.active&&donor.count===2,t,fade);
-   clasp.set(s.active&&ready&&donor.count!==2,t,fade);
+   clasp.set(s.active&&ready,t,fade);
   },
-  status:()=>({...state.status(),ready,visible:state.status().active&&ready,fittedSurfaces:donor.count||clasp.count,source:donor.count===2?'Horus avatar':'Carter fallback'})
+  status:()=>({...state.status(),ready,visible:state.status().active&&ready,fittedSurfaces:clasp.count,source:'Carter hands'})
  };
 }

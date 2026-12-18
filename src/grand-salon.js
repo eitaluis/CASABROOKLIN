@@ -2272,6 +2272,7 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
   const step=new THREE.Mesh(new THREE.CylinderGeometry(1.72,1.82,.28,96),marble);step.name='degrau circular de mármore negro sob Thoth';step.position.y=.6;step.castShadow=true;group.add(step);
   const footRing=new THREE.Mesh(new THREE.TorusGeometry(.96,.055,10,56),brass);footRing.rotation.x=Math.PI/2;footRing.position.y=.78;group.add(footRing);
   const dais=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.68,0),new THREE.Vector2(.82,.14),new THREE.Vector2(.88,.31),new THREE.Vector2(.78,.52),new THREE.Vector2(.7,.65)],48),marble);dais.position.y=.72;dais.castShadow=true;group.add(dais);
+  const fallbackStart=group.children.length;
   // Human body, visible shendyt kilt and legs rather than a single robe silhouette.
   const legsProfile=[
     new THREE.Vector2(.13,0),new THREE.Vector2(.16,.12),new THREE.Vector2(.145,.34),
@@ -2446,10 +2447,43 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
   for(const s of [-1,1]){const lappet=new THREE.Mesh(new RoundedBoxGeometry(.18,.94,.34,4,.075),marble);lappet.position.set(s*.3,4.72,-.19);lappet.rotation.z=s*.08;group.add(lappet);const feather=new THREE.Mesh(new THREE.SphereGeometry(.22,18,12),pale);feather.position.set(s*.37,5.35,-.08);feather.scale.set(.46,1.4,.25);feather.rotation.z=s*-.4;group.add(feather);}
   const disc=new THREE.Mesh(new THREE.SphereGeometry(.38,24,16),goldL);disc.position.set(0,5.86,-.18);disc.scale.set(1,1,.18);group.add(disc);
   group.add(tube([[-.58,5.78,-.18],[-.55,6.08,-.18],[-.3,6.23,-.18],[0,6.28,-.18],[.3,6.23,-.18],[.55,6.08,-.18],[.58,5.78,-.18]],.055,gold,36,8));
+  const fallback=group.children.slice(fallbackStart);
   const plaque=new THREE.Mesh(new RoundedBoxGeometry(1.15,.42,.09,4,.04),new THREE.MeshStandardMaterial({color:0x322116,roughness:.82}));plaque.position.set(0,.3,1.52);group.add(plaque);
   const panel=new THREE.Mesh(new THREE.PlaneGeometry(.97,.23),new THREE.MeshBasicMaterial({map:reliefTex}));panel.position.set(0,.3,1.571);group.add(panel);
   group.scale.setScalar(1.45);
   scene.add(group);
+  // User's four-view Tripo sculpture. Keep the original visible until the GLB loads.
+  new GLTFLoader().load(assetUrl('models/thoth-brooklyn.glb'),({scene:sculpture})=>{
+    if (!group.parent || !sculpture) return;
+    const bounds=new THREE.Box3().setFromObject(sculpture);
+    const height=bounds.max.y-bounds.min.y;
+    if (!Number.isFinite(height) || height<.01) return;
+    const ratio=4.92/height; // match the former crest elevation above the existing dais
+    sculpture.name='Thoth — escultura Multiview';
+    sculpture.scale.setScalar(ratio);
+    sculpture.position.set(-(bounds.min.x+bounds.max.x)*ratio*.5,1.37-bounds.min.y*ratio,0);
+    const basalt=marble.clone();
+    basalt.name='Thoth · basalto preto polido';
+    basalt.color.setHex(0x9b9999);
+    basalt.roughness=.21;
+    basalt.clearcoat=.43;
+    basalt.clearcoatRoughness=.15;
+    sculpture.traverse((o)=>{
+      if (!o.isMesh) return;
+      if (o.material?.normalMap) {
+        basalt.normalMap=o.material.normalMap;
+        basalt.normalScale.set(.58,.58);
+      }
+      o.material=basalt;
+      o.castShadow=true;
+      o.receiveShadow=true;
+    });
+    group.add(sculpture);
+    for (const part of fallback) {
+      part.visible=false;
+      group.remove(part);
+    }
+  },undefined,(err)=>console.warn('Thoth: escultura padrão mantida',err));
   const spot=new THREE.SpotLight(0xe9d2a0,46,27,Math.PI/7,.62,1.15);spot.position.set(-3.6,27.2,3);spot.target.position.set(0,18.2,-.5);scene.add(spot,spot.target);
   const fill=new THREE.PointLight(0x8ea4a5,1,14,1.8);fill.position.set(2.3,19.4,2.6);scene.add(fill);
 }

@@ -103,7 +103,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     Omar:[190,48,35,62]
   };
   const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:36},(_,i)=>{
-    const t=(i+1)/36,a=2*Math.PI*(1-t);
+    const t=(i+1)/36,a=-2*Math.PI*(1-t);
     return [10.35*Math.cos(a),-17.4+10.4*t,-.5+10.35*Math.sin(a)];
   })];
   const hallStair=[[-5.65,13.175,8.2],[-5.65,13.175,7.95],[-5.65,16.875,-1.59],[-5.65,16.875,-1.93],[-7.9,16.875,-1.93],[-8.3,16.875,-1.93],[-8.3,16.875,-.5],[-12.55,16.875,-.5],[-13.95,16.875,-.5],[-15.45,16.875,-.5]];

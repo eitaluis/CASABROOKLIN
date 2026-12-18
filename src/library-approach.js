@@ -1,75 +1,106 @@
-// Physical access from the Great Hall's northeast lower arch to the existing
-// library stair landing. Coordinates are world-space; all surfaces keep their
-// height across zone changes so neither end needs to reposition Carter.
-export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurfaces,walkableCurves}) {
-  const treadGeometry=new THREE.BoxGeometry(1,1,1);
-  const blocks=[];
-  const stone=new THREE.MeshStandardMaterial({color:0xc1b18f,map:limestone,roughness:.94});
-  function brick(name,x,y,z,w,h,d,solid=false){
-    blocks.push([x,y,z,w,h,d]);
-    if(solid)colliders.push({minX:x-w/2,maxX:x+w/2,minY:y-h/2,maxY:y+h/2,minZ:z-d/2,maxZ:z+d/2});
-
+// The genuine library's circular void continues above its retained lower room.
+// The Hall portal opens directly onto the upper landing and down the wall.
+const CENTER_Z=-.5,R=15.50,TOP=13.175,LOW=-7,W=2.76;
+const THETA=Math.atan2(-12.85-CENTER_Z,8.45),END=-Math.PI*2,STEPS=120;
+const mix=(a,b,t)=>a+(b-a)*t;
+export const LIBRARY_UPPER_LANDING=Object.freeze([8.45,TOP,-12.85]);
+export function libraryApproachPoint(t){
+ const theta=mix(THETA,END,t),r=mix(Math.hypot(8.45,-12.85-CENTER_Z),10.35,t);
+ return [Math.cos(theta)*r,mix(TOP,LOW,t),CENTER_Z+Math.sin(theta)*r];
+}
+export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurfaces,walkableCurves,walkablePlatforms}) {
+ const stone=new THREE.MeshStandardMaterial({color:0xc1b18f,map:limestone??null,roughness:.94});
+ const railMat=new THREE.MeshStandardMaterial({color:0x755f42,metalness:.5,roughness:.49});
+ const body=new THREE.Group();body.name='Câmara redonda e escada física da Biblioteca';scene.add(body);
+ function slab(name,x,y,z,w,d,register=true){
+  const m=new THREE.Mesh(new THREE.BoxGeometry(w,.24,d),stone);
+  m.name=name;m.position.set(x,y-.12,z);m.receiveShadow=true;body.add(m);groundSurfaces.push(m);
+  if(register)walkablePlatforms?.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,height:y});
+  return m;
+ }
+ slab('Patamar de entrada da Biblioteca com vista da câmara',8.45,TOP,-12.47,2.84,2.8);
+ // Side guards leave the Hall doorway and the westerly stair mouth open.
+ for(const [x,z,w,d] of [[9.86,-12.51,.10,2.72],[7.04,-11.89,.10,1.52],[9.46,-13.87,.82,.10]]){
+  const handrail=new THREE.Mesh(new THREE.BoxGeometry(w,.105,d),railMat);
+  handrail.name='Guarda do patamar sobre a Biblioteca';handrail.position.set(x,TOP+1.03,z);body.add(handrail);
+  const railBase=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),railMat);
+  railBase.position.set(x,TOP+.22,z);body.add(railBase);
+  const n=Math.max(2,Math.ceil(Math.max(w,d)/.52));
+  for(let i=0;i<n;i++){
+   const post=new THREE.Mesh(new THREE.BoxGeometry(.067,.92,.067),railMat);
+   const t=n>1?i/(n-1)-.5:0;
+   post.position.set(x+(w>.15?w*t:0),TOP+.51,z+(d>.15?d*t:0));body.add(post);
   }
-  const points=[
-    [8.45,13.175,-11.8],[8.45,13.175,-16.1],
-    [20.45,6.45,-16.1],[20.45,6.45,-19.25],
-    [8.45,-.275,-19.25],[8.45,-.275,-22.4],
-    [20.45,-7,-22.4],[20.45,-7,-.5],[10.35,-7,-.5]
-  ];
-  // Each level run is constrained by head-height limestone walls; top and
-  // bottom openings stay clear for the original hall and library thresholds.
-  const width=2.72, halfPad=width/2;
-  const walkingPoints=[points[0]];
-  for(let i=1;i<points.length;i++){
-    const [ax,ay,az]=points[i-1],[bx,by,bz]=points[i];
-    const across=ax!==bx,length=across?Math.abs(bx-ax):Math.abs(bz-az);
-    const stair=ay!==by, steps=stair?40:1;
-    // The entire square turning pad stays level. End the incline at its
-    // actual edge instead of sending the top few steps through the slab.
-    const padInset=stair?halfPad:0;
-    const run=length-2*padInset;
-    const dirX=(bx-ax)/length,dirZ=(bz-az)/length;
-    const sx=ax+dirX*padInset,sz=az+dirZ*padInset;
-    const ex=bx-dirX*padInset,ez=bz-dirZ*padInset;
-    if(stair)walkingPoints.push([sx,ay,sz],[ex,by,ez]);
-    walkingPoints.push([bx,by,bz]);
-    for(let step=0;step<steps;step++){
-      const t=(step+.5)/steps;
-      blocks.push([sx+(ex-sx)*t,ay+(by-ay)*t-.175,sz+(ez-sz)*t,
-        across?run/steps+.02:width,.35,across?width:run/steps+.02]);
-    }
-    // Walls end a little short of corners to clear the player's turn radius.
-    for(const side of [-1,1]){
-      const offset=side*(width/2+.08);
-      if(stair){
-        for(let n=0;n<8;n++){
-          const t=(n+.5)/8;
-          brick('lateral da escada de calcário',sx+(ex-sx)*t,ay+(by-ay)*t+.94,sz+offset,run/8+.06,3.20,.16,true);
-        }
-      }else{
-        const w=across?Math.max(length-2.4,.5):.16,d=across?.16:Math.max(length-2.4,.5);
-        brick('parede da passagem subterrânea',(ax+bx)/2+(across?0:offset),ay+1.35,(az+bz)/2+(across?offset:0),w,2.7,d,true);
-      }
-    }
-    // A matching crown and backing close views to the world beyond the
-    // underground stair. Clearance remains >2.9m over the original walkline.
-    if(stair){
-      const height=by-ay,cap=new THREE.Mesh(new THREE.BoxGeometry(Math.hypot(run,height)+.12,.22,width+.36),stone);
-      cap.name='Abóbada sobre o lance da Biblioteca';cap.position.set((sx+ex)*.5,(ay+by)*.5+3.08,sz);
-      cap.rotation.z=Math.atan2(height,ex-sx);scene.add(cap);
-    }else{
-      brick('forro de calcário da passagem',(ax+bx)*.5,ay+3.08,(az+bz)*.5,across?length+.15:width+.32,.20,across?width+.32:length+.15);
-    }
-    // At turns a square slab fills the corner left by the orthogonal flights.
-    if(i<points.length-1){blocks.push([bx,by-.175,bz,width,.35,width]);blocks.push([bx,by+3.08,bz,width+.36,.21,width+.36]);}
+  colliders.push({minX:x-w/2,maxX:x+w/2,minY:TOP+.04,maxY:TOP+1.08,minZ:z-d/2,maxZ:z+d/2,walkingCollisionClass:'archive',walkingZones:['hall','archive']});
+ }
+ const lintel=new THREE.Mesh(new THREE.BoxGeometry(3.03,.21,2.75),stone);
+ lintel.name='Forro contínuo sobre a entrada da Biblioteca';lintel.position.set(8.45,16.23,-11.28);body.add(lintel);
+ const path=[new THREE.Vector3(8.45,TOP,-11.2)],postList=[],mat=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+ const vec=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
+ const steps=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),stone,STEPS);
+ steps.name='Degraus de pedra da espiral principal';steps.receiveShadow=true;body.add(steps);groundSurfaces.push(steps);
+ const points=Array.from({length:STEPS+1},(_,i)=>new THREE.Vector3(...libraryApproachPoint(i/STEPS)));
+ path.push(...points);
+ const rail=(side)=>{
+  const rs=points.map((p,i)=>{
+   const radial=new THREE.Vector3(p.x,0,p.z-CENTER_Z).normalize();
+   const off=side*(W/2-.065);
+   // Close neither the arrival from the Hall nor the handoff to lower stairs.
+   return p.clone().addScaledVector(radial,off).add(new THREE.Vector3(0,.98,0));
+  }).slice(side>0?6:0,-3);
+  const line=new THREE.CatmullRomCurve3(rs);
+  const m=new THREE.Mesh(new THREE.TubeGeometry(line,STEPS*3,.062,7,false),railMat);
+  m.name='Corrimão contínuo das escadas da Biblioteca';body.add(m);
+  for(let j=1;j<rs.length;j++){
+   const a=rs[j-1],b=rs[j];
+   colliders.push({minX:Math.min(a.x,b.x)-.047,maxX:Math.max(a.x,b.x)+.047,
+    minY:Math.min(a.y,b.y)-.95,maxY:Math.max(a.y,b.y)+.05,
+    minZ:Math.min(a.z,b.z)-.047,maxZ:Math.max(a.z,b.z)+.047,
+    walkingCollisionClass:'archive',walkingZones:['archive','library']});
+   if(j%3===0)postList.push([b.x,b.y-.48,b.z]);
   }
-  const batch=new THREE.InstancedMesh(treadGeometry,stone,blocks.length);
-  batch.name='Escada de calcário da biblioteca';batch.receiveShadow=true;
-  const matrix=new THREE.Matrix4(),position=new THREE.Vector3(),scale=new THREE.Vector3(),rotation=new THREE.Quaternion();
-  blocks.forEach(([x,y,z,w,h,d],i)=>{
-    matrix.compose(position.set(x,y,z),rotation,scale.set(w,h,d));
-    batch.setMatrixAt(i,matrix);
-  });
-  batch.instanceMatrix.needsUpdate=true;scene.add(batch);groundSurfaces.push(batch);
-  walkableCurves.push({stair:true,points:walkingPoints.map(p=>new THREE.Vector3(...p)),width,maxSnapHeight:.9,followCenterline:true});
+ };
+ for(let i=0;i<STEPS;i++){
+  const a=points[i],b=points[i+1],d=b.clone().sub(a);d.y=0;
+  q.setFromAxisAngle(Y,Math.atan2(d.x,d.z));
+  vec.copy(a).lerp(b,.5);vec.y=b.y-.13;
+  mat.compose(vec,q,s.set(W,.26,d.length()+.115));steps.setMatrixAt(i,mat);
+ }
+ steps.instanceMatrix.needsUpdate=true;
+ rail(-1);rail(1);
+ const posts=new THREE.InstancedMesh(new THREE.CylinderGeometry(.045,.059,.93,7),railMat,postList.length);
+ for(let i=0;i<postList.length;i++)posts.setMatrixAt(i,mat.makeTranslation(...postList[i]));body.add(posts);
+ for(const i of [40,80]){
+  const p=points[i];const landing=slab('Descanso de pedra entre pavimentos',p.x,p.y,p.z,2.95,.93,false);
+  const d=points[i+1].clone().sub(points[i-1]);landing.rotation.y=Math.atan2(d.x,d.z);
+ }
+ slab('Ligação com o lance inferior da biblioteca',10.35,LOW,-.45,2.96,1.40);
+ const shell=new THREE.Group();shell.name='Alvenaria da câmara circular';body.add(shell);
+ const wallMat=stone.clone();wallMat.side=THREE.BackSide;
+ const shellWall=(yu,yl,r,theta=0,len=Math.PI*2)=>{
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,R,yu-yl,112,1,true,theta,len),wallMat);
+  m.position.set(0,(yu+yl)/2,CENTER_Z);m.name='Parede opaca da câmara da Biblioteca';shell.add(m);
+ };
+ // The only cut is the Library portal at the foot of the Hall threshold.
+ shellWall(12.92,LOW,17.05);
+ shellWall(16.50,12.88,17.05,2.79,Math.PI*2-.53);
+ const lid=new THREE.Mesh(new THREE.CircleGeometry(17.1,104),wallMat);
+ lid.position.set(0,16.48,CENTER_Z);lid.rotation.x=-Math.PI/2;lid.name='Forro opaco da câmara redonda';shell.add(lid);
+ const lights=[];
+ for(const i of [8,29,50,72,94,115]){
+  const p=points[i].clone();p.y+=2;
+  const lamp=new THREE.PointLight(0xffd1a1,1.9,8,1.55);lamp.position.copy(p);lamp.visible=false;body.add(lamp);lights.push(lamp);
+ }
+ walkableCurves.push({stair:true,points:path,width:W,maxSnapHeight:.90,followCenterline:true});
+ return {update(p,zone,camera){
+  if(zone==='archive'&&camera?.position){
+   // The third-person boom cannot cross stone and reveal the exterior behind it.
+   const c=camera.position,rz=c.z-CENTER_Z,d=Math.hypot(c.x,rz), limit=16.33;
+   if(d>limit){c.x*=limit/d;c.z=CENTER_Z+rz*limit/d;}
+   c.y=Math.min(16.13,c.y);
+  }
+  const interior=zone==='archive'||zone==='library';shell.visible=interior;
+  const lit=interior?new Set(lights.slice().sort((a,b)=>a.position.distanceToSquared(p)-b.position.distanceToSquared(p)).slice(0,2)):null;
+  for(const lamp of lights)lamp.visible=Boolean(lit?.has(lamp));
+ }};
 }

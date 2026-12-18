@@ -2,15 +2,15 @@
 // opening on the same floor; the glazed door is an in-game adaptation.
 export const HALL_TERRACE_GLAZING=Object.freeze({
   floor:13.175,ceil:28.36,z:10.54,min:-14.20,max:14.20,
-  timberHalf:2.08,doorCentre:-8.325,doorWidth:2.72,doorHeight:2.91,
+  timberHalf:2.08,glazingTop:18.15,doorCentre:8.325,doorWidth:2.72,doorHeight:2.91,
 });
 const s=HALL_TERRACE_GLAZING;
 const xa=s.doorCentre-s.doorWidth*.5,xb=s.doorCentre+s.doorWidth*.5;
-const top=s.ceil-s.floor;
+const glazingHeight=s.glazingTop-s.floor;
 
 export function installHallTerraceGlazing({THREE,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}){
   const group=new THREE.Group();
-  group.name='Fachada de vidro do Grande Salão';
+  group.name='Parede do Grande Salão voltada para o terraço';
   scene.add(group);
   const frame=new THREE.MeshStandardMaterial({color:0x655e52,metalness:.60,roughness:.35});
   const line=new THREE.MeshStandardMaterial({color:0x97846a,metalness:.58,roughness:.31});
@@ -38,15 +38,23 @@ export function installHallTerraceGlazing({THREE,scene,stone,colliders,interacta
     const m=new THREE.Mesh(new THREE.PlaneGeometry(w,h),material);
     m.name=name;m.position.set(x,y,z);m.renderOrder=2;parent.add(m);
   }
-  const z=s.z, ys=[s.floor+.055,s.floor+s.doorHeight,16.875,20.625,24.375,s.ceil];
-  const bays=[[s.min,xa],[xa,xb],[xb,-s.timberHalf],[s.timberHalf,s.max]];
+  const z=s.z, ys=[s.floor+.055,s.floor+s.doorHeight,s.glazingTop];
+  const bays=[[s.timberHalf,xa],[xa,xb],[xb,s.max]];
+  // The opposite wing fronts the industrial approach, not the main terrace.
+  // Opaque limestone there redirects the first sight line toward dining and pool.
+  box(group,'Ala maciça voltada para a chegada',(s.min-s.timberHalf)*.5,s.floor+glazingHeight*.5,z,-s.timberHalf-s.min,glazingHeight,.38,stone);
   for(const [a,b] of [[s.min,-s.timberHalf],[s.timberHalf,s.max]]){
     // The stone under the whole glazing is a real floor, not a facade decal.
     const floor=box(group,'Piso contínuo entre salão e terraço',(a+b)*.5,s.floor-.14,10.815,b-a,.28,2.77,stone);
     groundSurfaces.push(floor);
     walkablePlatforms.push({minX:a,maxX:b,minZ:9.43,maxZ:12.20,height:s.floor});
     box(group,'Trilho rente ao piso do terraço',(a+b)*.5,s.floor+.013,z,b-a,.026,.29,line);
-    for(let i=1;i<ys.length;i++)box(group,'Travessa de bronze da fachada',(a+b)*.5,ys[i],z,b-a,i===1?.094:.105,.14,frame);
+    // Keep the terrace in view from the hall floor; the galleries above
+    // face an opaque limestone wall, not a four-storey viewing façade.
+    const h=s.ceil-s.glazingTop;
+    box(group,'Parede de calcário acima do terraço',(a+b)*.5,s.glazingTop+h*.5,z,b-a,h,.38,stone);
+    box(group,'Cornija do caixilho voltado ao terraço',(a+b)*.5,s.glazingTop,z,b-a,.20,.49,stone);
+    if(a>0)for(let i=1;i<ys.length;i++)box(group,'Travessa de bronze da fachada',(a+b)*.5,ys[i],z,b-a,i===1?.094:.105,.14,frame);
   }
   const verticals=new Set();
   bays.forEach(([a,b],index)=>{
@@ -55,14 +63,14 @@ export function installHallTerraceGlazing({THREE,scene,stone,colliders,interacta
     for(let i=0;i<div;i++){
       const l=a+(b-a)*i/div,r=a+(b-a)*(i+1)/div;
       for(let row=index===1?1:0;row<ys.length-1;row++)
-        pane(group,'Vidro fixo de altura inteira',(l+r)*.5,(ys[row]+ys[row+1])*.5,z,r-l-.073,ys[row+1]-ys[row]-.08,fixedGlass);
+        pane(group,'Vidro voltado para o terraço',(l+r)*.5,(ys[row]+ys[row+1])*.5,z,r-l-.073,ys[row+1]-ys[row]-.08,fixedGlass);
     }
   });
   // Fixed colliders follow the bay widths, with only the door's top fixed.
-  for(const [a,b] of [[s.min,xa],[xb,-s.timberHalf],[s.timberHalf,s.max]])
+  for(const [a,b] of [[s.min,-s.timberHalf],[s.timberHalf,xa],[xb,s.max]])
     colliders.push(bounds(a,b,s.floor,s.ceil,z));
   colliders.push(bounds(xa,xb,s.floor+s.doorHeight,s.ceil,z));
-  for(const x of verticals)box(group,'Montante de bronze da parede de vidro',x,s.floor+top*.5,z,.083,top,.147,frame);
+  for(const x of verticals)box(group,'Montante de bronze da parede de vidro',x,s.floor+glazingHeight*.5,z,.083,glazingHeight,.147,frame);
 
   const leaves=[];
   for(const side of [-1,1]){

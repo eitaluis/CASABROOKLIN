@@ -2,6 +2,7 @@ import {installGreatHallSkylight} from './great-hall-skylight.mjs?v=glass-01';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
  const groundSurfaces=[];
+ const industrialBegin=scene.children.length;
 
  // Caixas invisíveis simplificadas para a primeira camada de colisão.
  const registerCollider = (x,y,z,width,height,depth) => {
@@ -136,6 +137,7 @@ for(const z of [-7,5,17,29,41]){
 
 // A mansão está no telhado, mas sua leitura depende da percepção mágica.
 const mansionRevealStart=scene.children.length;
+const industrialVisuals=scene.children.slice(industrialBegin,mansionRevealStart);
 // Mansão oculta no telhado: cinco pavimentos, blocos de calcário e caixilhos de aço.
 const mansionBase=box('base elevada da mansão',[0,12.55,-.5],[36,.5,23],stone,false);
 const houseY=21.45,houseH=17.6;
@@ -386,5 +388,5 @@ if(walkableRoof)installGreatHallSkylight({THREE,roof:mansionRevealGroup,soffit:m
   steel:new THREE.MeshStandardMaterial({color:0x5b676b,metalness:.55,roughness:.55})});
 magicalInteriorGroup.visible=false;
 
-return {zones,groundSurfaces,water,fireLight,mansionRevealGroup,magicalInteriorGroup,skylightTop,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
+return {zones,groundSurfaces,water,industrialVisuals,fireLight,mansionRevealGroup,magicalInteriorGroup,skylightTop,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
 }

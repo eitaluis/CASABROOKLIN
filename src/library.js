@@ -551,7 +551,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   const stairPathPoints = [{ x: stairRadius, y: wallTop, z: centerZ }];
   const stepGeometry = new THREE.BoxGeometry(treadDepth + 0.08, 0.18, stairWidth);
   for (let i = 0; i < totalSteps; i++) {
-    const angle = (i + 0.5) * angleStep;
+    const angle = -(i + 0.5) * angleStep;
     const x = Math.cos(angle) * stairRadius;
     const z = Math.sin(angle) * stairRadius + centerZ;
     const top = wallTop - (i + 1) * riser;
@@ -565,7 +565,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     stairPathPoints.push({ x, y: top, z });
 
     if ((i + 1) % stepsPerFlight === 0 && i + 1 < totalSteps) {
-      const landingAngle = (i + 1) * angleStep;
+      const landingAngle = -(i + 1) * angleStep;
       const lx = Math.cos(landingAngle) * stairRadius;
       const lz = Math.sin(landingAngle) * stairRadius + centerZ;
       const landingY = wallTop - (i + 1) * riser;
@@ -608,7 +608,8 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       colliders.push({
         minX:Math.min(a.x,b.x)-.055,maxX:Math.max(a.x,b.x)+.055,
         minZ:Math.min(a.z,b.z)-.055,maxZ:Math.max(a.z,b.z)+.055,
-        minY:Math.min(a.y,b.y)-height+.04,maxY:Math.max(a.y,b.y)+.08
+        minY:Math.min(a.y,b.y)-height+.04,maxY:Math.max(a.y,b.y)+.08,
+        walkingCollisionClass:'archive',walkingZones:['library','archive']
       });
     }
     for (let i = 0; i < railPath.length; i += 5) {
@@ -630,8 +631,8 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   const stairLandings=[
     // The upper pad ends at the first tread, rather than covering it from
     // above. The real corridor enters from the outer side at centerZ.
-    {name:'patamar superior da biblioteca',x:stairRadius+.22,z:centerZ-.56,y:wallTop,w:3.2,d:1.18},
-    {name:'patamar inferior da biblioteca',x:stairRadius,z:centerZ+.66,y:floorY,w:3.1,d:1.42}
+    {name:'patamar superior da biblioteca',x:stairRadius+.22,z:centerZ+.31,y:wallTop,w:3.2,d:1.18},
+    {name:'patamar inferior da biblioteca',x:stairRadius,z:centerZ-.66,y:floorY,w:3.1,d:1.42}
   ];
   for(const a of stairLandings){
     const pad=new THREE.Mesh(new THREE.BoxGeometry(a.w,.2,a.d),stairStone);

@@ -37,11 +37,17 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   function blockedAt(x, z, baseY) {
     const actorBottom = baseY + 0.08;
     const actorTop = baseY + characterHeight;
-    const pilotColliders = zones[zoneName].walkingColliders;
+    const zone=zones[zoneName];
+    const pilotColliders = zone.walkingColliders;
     const sharedCount = colliders.length;
     const obstacleCount = sharedCount + (pilotColliders?.length ?? 0);
     for (let i = 0; i < obstacleCount; i++) {
       const obstacle = i < sharedCount ? colliders[i] : pilotColliders[i - sharedCount];
+      // The magical upper library overlaps the dock warehouse coordinates,
+      // but not its physical world. Only the archive's authored rails and
+      // the threshold assemblies take part while inside that room.
+      if(zone.walkingCollisionClass&&obstacle.walkingCollisionClass!==zone.walkingCollisionClass)continue;
+      if(obstacle.walkingZones&&!obstacle.walkingZones.includes(zoneName))continue;
       if (actorTop <= obstacle.minY || actorBottom >= obstacle.maxY) continue;
       if (
         x + characterRadius > obstacle.minX &&

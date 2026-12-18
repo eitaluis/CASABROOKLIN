@@ -2,7 +2,7 @@ import {restoreCedarRafters} from './great-hall-skylight.mjs?v=glass-01';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
-import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=public-audio-20261217b';
+import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=terraco-leste-03';
 import * as ThreeEngine from 'three';
 import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
@@ -1401,13 +1401,15 @@ function addIconPlaque(scene, file, position, rotationY, wood, brass, size = 0.5
   return group;
 }
 
-function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) {
+function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables, library=false) {
   const group = new THREE.Group();
   group.name = 'portas duplas do Grande Salão com Olho de Hórus';
   // The original front facade is split at the portal. Restore a full, opaque
   // limestone backing behind the locked leaves so the East River cannot show
   // through the door wall, including the tall masonry above the lintel.
-  group.position.set(0, 13.175, 10.75);
+  group.position.set(library?8.45:0,13.175,library?-9.38:10.75);
+  if(library){group.rotation.y=Math.PI;group.scale.set(.69,.59,.81);}
+  const leaves=[];let opening=0,libraryOpen=false,lastTime=null;
   const portalBacking = new THREE.Mesh(
     new RoundedBoxGeometry(4.98, 17.56, 0.84, 10, 0.055),
     stone
@@ -1417,7 +1419,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
   portalBacking.castShadow = true;
   portalBacking.receiveShadow = true;
   portalBacking.renderOrder = 0;
-  group.add(portalBacking);
+  if(!library)group.add(portalBacking);
 
   const frame = new THREE.Mesh(
     new RoundedBoxGeometry(4.86, 5.74, 0.72, 10, 0.13),
@@ -1426,7 +1428,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
   frame.position.set(0, 2.82, 0.06);
   frame.castShadow = true;
   frame.receiveShadow = true;
-  group.add(frame);
+  if(!library)group.add(frame);
 
   const header = new THREE.Mesh(
     new RoundedBoxGeometry(4.52, 0.34, 0.18, 8, 0.055),
@@ -1452,6 +1454,13 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
   });
 
   for (const side of [-1, 1]) {
+    const pivot=new THREE.Group();
+    pivot.position.x=side*2.0;
+    if(library)group.add(pivot);
+    leaves.push({pivot,side});
+    const mount=m=>{
+      if(library){m.position.x-=pivot.position.x;pivot.add(m);}else group.add(m);
+    };
     const leaf = new THREE.Mesh(
       new RoundedBoxGeometry(1.99, 5.08, 0.25, 10, 0.055),
       wood
@@ -1460,7 +1469,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
     leaf.position.set(side * 1.005, 2.55, -0.31);
     leaf.castShadow = true;
     leaf.receiveShadow = true;
-    group.add(leaf);
+    mount(leaf);
 
     for (const xOffset of [-0.83, 0.83]) {
       const stile = new THREE.Mesh(
@@ -1468,7 +1477,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
         darkWoodFrom(wood, 0x51331f)
       );
       stile.position.set(side * 1.005 + xOffset, 2.55, -0.48);
-      group.add(stile);
+      mount(stile);
     }
 
     for (const y of [0.34, 1.52, 3.54, 4.72]) {
@@ -1477,7 +1486,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
         gold
       );
       rail.position.set(side * 1.005, y, -0.49);
-      group.add(rail);
+      mount(rail);
     }
 
     for (const spec of [
@@ -1491,14 +1500,14 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
       );
       bevel.position.set(side * 1.005, spec.y, -0.485);
       bevel.castShadow = true;
-      group.add(bevel);
+      mount(bevel);
 
       const inset = new THREE.Mesh(
         new RoundedBoxGeometry(spec.w - 0.14, spec.h - 0.14, 0.035, 8, 0.03),
         wood
       );
       inset.position.set(side * 1.005, spec.y, -0.535);
-      group.add(inset);
+      mount(inset);
     }
 
     for (const y of [0.7, 2.56, 4.47]) {
@@ -1507,11 +1516,11 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
         gold
       );
       hinge.position.set(side * 1.92, y, -0.48);
-      group.add(hinge);
+      mount(hinge);
       for (const yy of [-0.12, 0.12]) {
         const rivet = new THREE.Mesh(new THREE.SphereGeometry(0.032, 8, 6), goldLight);
         rivet.position.set(side * 1.92, y + yy, -0.52);
-        group.add(rivet);
+        mount(rivet);
       }
     }
 
@@ -1520,21 +1529,21 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
       gold
     );
     handleBase.position.set(side * 0.22, 1.31, -0.53);
-    group.add(handleBase);
+    mount(handleBase);
 
     const handle = new THREE.Mesh(
       new THREE.TorusGeometry(0.11, 0.022, 8, 24),
       goldLight
     );
     handle.position.set(side * 0.22, 1.1, -0.56);
-    group.add(handle);
+    mount(handle);
   }
 
   const eyeFrame = new THREE.Mesh(
     new THREE.TorusGeometry(0.66, 0.055, 12, 64),
     gold
   );
-  eyeFrame.position.set(0, 4.23, -0.52);
+  eyeFrame.position.set(0, library?5.55:4.23, -0.52);
   group.add(eyeFrame);
 
   const eyeBacking = new THREE.Mesh(
@@ -1545,7 +1554,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
       roughness: 0.36
     })
   );
-  eyeBacking.position.set(0, 4.23, -0.515);
+  eyeBacking.position.set(0, library?5.55:4.23, -0.515);
   group.add(eyeBacking);
 
   const eye = new THREE.Mesh(
@@ -1553,10 +1562,13 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
     gameIconMaterial('eye-of-horus')
   );
   eye.name = 'Olho de Hórus em bronze nas portas';
-  eye.position.set(0, 4.23, -0.55);
+  eye.position.set(0, library?5.55:4.23, -0.55);
   group.add(eye);
 
   const chainLine = [];
+  const chainRack=new THREE.Group();
+  const chainPiece=m=>{if(library){m.position.y-=2.1;chainRack.add(m);}else group.add(m);};
+  if(library){chainRack.position.y=2.1;group.add(chainRack);}
   for (let i = 0; i < 34; i++) {
     const link = new THREE.Mesh(
       new THREE.TorusGeometry(0.073, 0.024, 8, 18),
@@ -1566,7 +1578,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
     link.position.set(-1.84 + i * 0.112, 2.12, -0.57);
     link.rotation.y = i % 2 ? Math.PI / 2 : 0;
     link.rotation.z = i % 2 ? 0.12 : -0.12;
-    group.add(link);
+    chainPiece(link);
     chainLine.push(link);
   }
 
@@ -1576,7 +1588,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
       iron
     );
     shackle.position.set(x, 2.0, -0.59);
-    group.add(shackle);
+    chainPiece(shackle);
 
     const body = new THREE.Mesh(
       new RoundedBoxGeometry(0.22, 0.31, 0.105, 6, 0.035),
@@ -1585,21 +1597,21 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
     body.name = 'cadeado de bronze nas portas';
     body.position.set(x, 1.82, -0.60);
     body.castShadow = true;
-    group.add(body);
+    chainPiece(body);
 
     const keyhole = new THREE.Mesh(
       new THREE.CircleGeometry(0.035, 16),
       new THREE.MeshBasicMaterial({ color: 0x24180e })
     );
     keyhole.position.set(x, 1.85, -0.658);
-    group.add(keyhole);
+    chainPiece(keyhole);
 
     const lowerKeyhole = new THREE.Mesh(
       new THREE.CircleGeometry(0.014, 12),
       new THREE.MeshBasicMaterial({ color: 0x24180e })
     );
     lowerKeyhole.position.set(x, 1.77, -0.66);
-    group.add(lowerKeyhole);
+    chainPiece(lowerKeyhole);
   }
 
   const chainMedallion = new THREE.Mesh(
@@ -1607,13 +1619,13 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
     gameIconMaterial('crossed-chains')
   );
   chainMedallion.position.set(0, 1.18, -0.59);
-  group.add(chainMedallion);
+  chainPiece(chainMedallion);
   const padlockMark=new THREE.Mesh(
     new THREE.PlaneGeometry(0.42,0.42),
     gameIconMaterial('padlock')
   );
   padlockMark.position.set(0,0.88,-0.59);
-  group.add(padlockMark);
+  chainPiece(padlockMark);
 
   scene.add(group);
   group.userData.assetId = 'great-hall-double-eye-door';
@@ -1622,6 +1634,36 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables) 
     label: 'Portas duplas do Olho de Hórus',
     description: 'As portas duplas de madeira estão marcadas com o Olho de Hórus e presas por correntes e seis cadeados. Por enquanto, a passagem continua trancada.'
   };
+
+  if(library){
+    const wallIndex=colliders.length;
+    addBoxCollider(colliders,8.45,14.58,-9.10,2.83,2.85,.24);
+    const gate=colliders[wallIndex];
+    gate.walkingCollisionClass='archive';gate.walkingZones=['hall','archive'];
+    const off={...gate,minY:-110,maxY:-109};
+    const item={
+      name:'Portas de madeira da Biblioteca · Olho de Hórus',kind:'library-eye-door',label:'Abrir biblioteca',
+      prompt:'E / INTERAGIR · abrir as portas da Biblioteca',
+      position:new THREE.Vector3(8.45,13.78,-8.80),radius:2.5,
+      acousticMaterial:'wood',acousticState:()=>libraryOpen?true:'locked',
+      onInteract:()=>{
+        if(libraryOpen)return 'A escadaria da Biblioteca já está aberta.';
+        libraryOpen=true;
+        item.prompt='Biblioteca · desça pela escadaria circular';
+        return 'As correntes cedem e as folhas abrem para o patamar da Biblioteca.';
+      }
+    };
+    interactables.push(item);
+    return {group,update(time){
+      const dt=lastTime===null?0:Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
+      if(!libraryOpen||opening>=1)return;
+      opening=Math.min(1,opening+dt*1.7);
+      const t=opening*opening*(3-2*opening);
+      for(const {pivot,side} of leaves)pivot.rotation.y=side*t*1.54;
+      chainRack.rotation.z=-Math.PI/2*t;chainRack.position.x=-1.82*t;chainRack.position.y=2.10;
+      if(opening>.76)Object.assign(gate,off);
+    }};
+  }
 
   // Door leaves block the lower opening; the upper masonry backing is solid too.
   addBoxCollider(colliders, 0, 15.72, 11.0, 4.78, 5.35, 0.9);
@@ -2925,9 +2967,39 @@ function* buildHall({
   }
   yield 'hall-stairs';
   addCentralCrossBridge(scene,stone,railWood,brass,groundSurfaces,walkablePlatforms,colliders);
+  // Detect unbacked sides of the actual upper landings after all gallery
+  // connectors are in place. Guard only the exposed portions, never a stair
+  // mouth, door, or the transfer onto an adjoining balcony.
+  const landingGuards=[],landingPosts=[];
+  for(const stair of stairRamps){
+    const p=stair.landingPlatform,y=p.height;
+    const supported=(x,z)=>walkablePlatforms.some(q=>q!==p&&Math.abs(q.height-y)<.025&&
+      x>q.minX-.02&&x<q.maxX+.02&&z>q.minZ-.02&&z<q.maxZ+.02);
+    for(const sign of [-1,1]){
+      const x=sign<0?p.minX+.015:p.maxX-.015;
+      const portions=8;
+      for(let j=0;j<portions;j++){
+        const a=p.minZ+(p.maxZ-p.minZ)*j/portions,z=p.minZ+(p.maxZ-p.minZ)*(j+.5)/portions;
+        const b=p.minZ+(p.maxZ-p.minZ)*(j+1)/portions;
+        if(supported(x+sign*.22,z))continue;
+        landingGuards.push([x,y+.93,z,.095,.09,b-a+.028]);
+        addBoxCollider(colliders,x,y+.48,z,.115,.96,b-a+.02);
+        if(j%2===0)landingPosts.push([x,y+.47,z,.072,.91,.072]);
+      }
+    }
+  }
 
   // Musical instruments and ceremonial weapons: bespoke high-detail forms,
   // because no compatible licensed Egyptian instrument pack was verified.
+  for(const [descriptors,material,name] of [[landingGuards,railWood,'Guarda contínua nas bordas livres do patamar'],[landingPosts,brass,'Montantes das bordas livres']]){
+    if(!descriptors.length)continue;
+    const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,descriptors.length);
+    const m=new THREE.Matrix4();
+    for(let i=0;i<descriptors.length;i++){
+      const [x,y,z,w,h,d]=descriptors[i];m.makeScale(w,h,d);m.setPosition(x,y,z);batch.setMatrixAt(i,m);
+    }
+    batch.name=name;batch.instanceMatrix.needsUpdate=true;scene.add(batch);
+  }
   yield 'hall-bridge';
   addHarpDisplay(scene,-11.65,13.32,-9.64,walnut,brass,colliders,interactables);
   yield 'hall-harp-left';
@@ -2965,6 +3037,7 @@ function* buildHall({
   const filipe=installFilipe({THREE:T,scene,interactables,loader:new GLTFLoader(),url:assetUrl('models/filipe/filipe-albino.glb?v=filipe-albino-lod-01')});
   yield 'hall-terrace-shell';
   const terraceGlazing=walkableRoof?installHallTerraceGlazing({THREE:T,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}):null;
+  const libraryDoor=walkableRoof?addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables,true):null;
   if(!walkableRoof)addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables);
   addIconPlaque(scene,'harp',[-11.65,16.02,-9.84],0,darkWood,brass,.42);
   addIconPlaque(scene,'harp',[11.65,16.02,-9.84],0,darkWood,brass,.42);
@@ -3043,7 +3116,8 @@ function* buildHall({
   return {
     fireLight,
     prepareRender(camera,pixelHeight){detailBudget(camera,pixelHeight);batchCull(camera);},
-    update(time){fire.update(time);for(const surface of waterSurfaces)surface.update(time);},
+    libraryDoor,
+    update(time){libraryDoor?.update(time);fire.update(time);for(const surface of waterSurfaces)surface.update(time);},
     stairRamps,
     walkablePlatforms,
     terraceGlazing,

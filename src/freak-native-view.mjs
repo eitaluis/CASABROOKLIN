@@ -20,7 +20,8 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
  const eased=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
  const faster=effort=>6.30+.34*T.MathUtils.clamp(effort,0,1);
  const reduce=()=>Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
- let wingTracks=[],trails=[],flapDuration=.433333,phaseSample=0,clock=0,idleAge=0,idleGesture=null;
+ let wingTracks=[],trails=[],flapDuration=.433333,phaseSample=0,clock=0,idleAge=0,idleGesture=null,flightStreamline=0,flightHead=[];
+ const headAxis=new T.Vector3(),headLocal=new T.Vector3(),headTurn=new T.Quaternion(),parentRotation=new T.Quaternion(),rootRotation=new T.Quaternion();
  const n=7, life=.045, inv=new T.Matrix4(),tip=new T.Vector3(),bend=new T.Vector3(),offset=new T.Vector3(),turn=new T.Quaternion();
  function newTrail(side){
    const arm=model.getObjectByName('Wing_Arm_'+side),fore=model.getObjectByName('Wing_Fore_'+side),hand=model.getObjectByName('Wing_Hand_'+side);
@@ -105,6 +106,10 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
         return bone?[{bone,curve:t.createInterpolant(),saved:new T.Quaternion()}]:[];
       });
       trails=['L','R'].map(newTrail).filter(Boolean);
+      flightHead=[['Neck1',.23],['Neck2',.12],['Head',-.13]].flatMap(([name,angle])=>{
+       const bone=model.getObjectByName(name);
+       return bone?[{bone,angle,saved:new T.Quaternion(),applied:false}]:[];
+      });
       const perch=clips.get('Pigeon_StandingIdle');
       const upper=perch.tracks.filter(t=>/^(Chest|Neck1|Neck2|Head)\.quaternion$/.test(t.name));
       if(upper.length){idleGesture=mixer.clipAction(new T.AnimationClip('Freak · espera longa',perch.duration,upper));idleGesture.setEffectiveWeight(0).play();}
@@ -147,7 +152,10 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
       selected=mode;info.mode=mode;
    }
    const reduced=reduce();
-   const rate=mode==='Pigeon_Flapping'?(reduced?1.12:faster(effort)):1;
+   const cruising=phase==='flight'||phase==='preview';
+   const wingRate=reduced?1.12:faster(effort);
+   // Keep the Pigeon airframe's original body timing, even when wings blur.
+   const rate=1;
    if(mode==='Smilodon_Run'&&active.time>=active.getClip().duration-.10){
       // A short fade smooths the non-closed donor seam without switching rigs.
       const overlap=.09;
@@ -170,15 +178,30 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
      idleGesture.setEffectiveWeight(idleAge>3.5?eased(0,.45,u)*(1-eased(end-.5,end,u)):0);
      idleGesture.time=Math.min(u,end-.0001);idleGesture.paused=true;
    }
+   for(const a of flightHead){if(a.applied){a.bone.quaternion.copy(a.saved);a.applied=false;}}
    mixer.update(stepped);
+   const wanted=phase==='flight'?(wingMotion==='glide'?1:.78):0;
+   flightStreamline+=(wanted-flightStreamline)*(1-Math.exp(-7.2*stepped));
+   if(flightStreamline>.002&&flightHead.length){
+     model.getWorldQuaternion(rootRotation);
+     headAxis.set(1,0,0).applyQuaternion(rootRotation);
+     for(const a of flightHead){
+       a.saved.copy(a.bone.quaternion);a.applied=true;
+       a.bone.parent.getWorldQuaternion(parentRotation).invert();
+       headLocal.copy(headAxis).applyQuaternion(parentRotation);
+       headTurn.setFromAxisAngle(headLocal,a.angle*flightStreamline);
+       a.bone.quaternion.premultiply(headTurn);
+     }
+   }
+   info.streamline=flightStreamline;
    const launch=mode==='Pigeon_Takeoff'&&Number.isFinite(progress)&&!reduced;
-   const blend=launch?eased(.16,.30,progress)*(1-eased(.81,1,progress)):0;
+   const blend=cruising?1:launch?eased(.16,.30,progress)*(1-eased(.81,1,progress)):0;
    if(blend>.001){
-     phaseSample=(active.time*faster(effort))%flapDuration;
+     phaseSample=cruising?(phaseSample+stepped*wingRate)%flapDuration:(active.time*wingRate)%flapDuration;
      for(const {bone,curve} of wingTracks){turn.fromArray(curve.evaluate(phaseSample));bone.quaternion.slerp(turn,blend);}
    }
-   info.wingBeats=mode==='Pigeon_Flapping'?rate/flapDuration:blend>.20?faster(effort)/flapDuration:0;
-   trailFrame(stepped,!reduced&&(mode==='Pigeon_Flapping'||blend>.20),mode==='Pigeon_Flapping'?active.time:phaseSample,faster(effort),mode==='Pigeon_Flapping'?1:blend);
+   info.wingBeats=blend>.20?wingRate/flapDuration:0;
+   trailFrame(stepped,!reduced&&blend>.20,phaseSample,wingRate,blend);
    info.wingTrail=trails.filter(t=>t.mesh.visible).length;
    for(const [action,end] of retiring)if(mixer.time>=end){action.stop();retiring.delete(action);}
    return true;

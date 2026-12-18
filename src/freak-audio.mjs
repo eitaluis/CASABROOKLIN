@@ -28,6 +28,11 @@ export function createFreakAudio(play){
    if(mode==='Pigeon_Landing'&&next.startsWith('Smilodon_'))cue('freak-land',p,.84);
    prev=0;mode=next;
   }
+  // Cruise-body pose can glide while the wing-only tracks still flap.
+  // Keep accent samples sparse rather than firing the bus fifteen times/s.
+  if((next==='Pigeon_Flapping'||next==='Pigeon_Gliding')&&rig.wingBeats>0&&flapAgo>.34){
+   cue(flip?'freak-wing-alt':'freak-wing',p,.59);flip=!flip;flapAgo=0;
+  }
   for(const [when,id,level] of beats[next]??[]){
    if(!cross(prev,t,when))continue;
    if(id.startsWith('freak-wing')){

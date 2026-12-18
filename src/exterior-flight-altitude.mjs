@@ -2,7 +2,7 @@
 // stay in their sector modules and the physical sweeps still decide clearance.
 export const EXTERIOR_FLIGHT=Object.freeze({
   falconDock:44, falconWaterfront:54,
-  carriageRiver:34, carriageWaterfront:48, carriageManhattan:68,
+  carriageRiver:90, carriageWaterfront:115, carriageManhattan:142,
   // Freak flies ~3.1m above the hull. Include both bodies, tethers, bank and pitch.
   assemblyHeadroom:8
 });

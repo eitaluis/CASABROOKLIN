@@ -1,6 +1,6 @@
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
-import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=exterior-flight-altitude-20261217';
-import { createFreakCarriage } from './freak-carriage.js?v=exterior-flight-altitude-20261217';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=freak-flex-tow-01';
+import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=freak-flex-tow-01';
+import { createFreakCarriage } from './freak-carriage.js?v=freak-flex-tow-01';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
 // (deck near z=112); neither crossing the river nor city overflight is enabled.

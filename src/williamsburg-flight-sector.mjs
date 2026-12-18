@@ -1,4 +1,4 @@
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=freak-flex-tow-01';
 // Pilot scale, not survey coordinates. The game places Manhattan toward +X;
 // +Z follows the Brooklyn shore toward the Williamsburg Bridge.
 const freeze = v => Object.freeze(v);

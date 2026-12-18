@@ -20,4 +20,7 @@ run('Smilodon_Walk',1.6);
 assert.equal(heard.filter(n=>n==='freak-paw').length,4);
 for(let i=0;i<200;i++)step('Smilodon_Idle',(i*.1)%3);
 assert(heard.includes('freak-chuff'));
+const beforeCruise=heard.length;
+for(let i=0;i<16;i++)a.frame({rig:{selected:true,visible:true,mode:'Pigeon_Gliding',time:i*.05,clips,wingBeats:15},p,listener:p,dt:.05});
+assert(heard.length>beforeCruise&&heard.length-beforeCruise<4);
 console.log('Freak: call, spaced single wings, silent glide, one landing, four grounded paw contacts, proximity and idle chuff verified.');

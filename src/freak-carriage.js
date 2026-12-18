@@ -12,6 +12,36 @@ const angle = x=>Math.atan2(Math.sin(x),Math.cos(x));
 const mix = (a,b,k)=>a+(b-a)*k;
 const toward = (p,q,k)=>Object.fromEntries(coords.map(c=>[c,mix(p[c],q[c],k)]));
 const STEP=1/60;
+const TOW_MAX_SEPARATION=5.1;
+const TOW_GRAVITY=5.2;
+// The hull is suspended, not another character controller. Integrate at the
+// existing fixed step: pull toward the path behind Freak, damp momentum, and
+// let gravity load the cable. No render-frame-dependent lerps or teleports.
+function towStep(previous,target,freak,dt,slack,heading){
+ const p=previous??{...target,yaw:heading,vx:0,vy:0,vz:0};
+ const next={};
+ for(const [k,rate] of [['x',4.2],['y',5.4],['z',4.2]]){
+  const v='v'+k;
+  const gravity=k==='y'?TOW_GRAVITY*slack:0;
+  const acceleration=(target[k]-p[k])*rate*rate-2*rate*p[v]-gravity;
+  next[v]=p[v]+acceleration*dt;
+  next[k]=p[k]+next[v]*dt;
+ }
+ // Only the slack is elastic; bound rope length by constraining the maximum
+ // lag from the equilibrium hull and removing excess outward velocity.
+ const lag=length(next,target);
+ if(lag>TOW_MAX_SEPARATION){
+  const scale=TOW_MAX_SEPARATION/lag;
+  for(const k of coords)next[k]=target[k]+(next[k]-target[k])*scale;
+ }
+ // Turn toward the actual line of pull, not the player's steer input. The
+ // boat turns only after Freak has moved and the rope has changed direction.
+ const cableYaw=Math.atan2(next.x-freak.x,next.z-freak.z);
+ const follow=slack>.001?cableYaw:heading;
+ const error=angle(follow-p.yaw);
+ next.yaw=angle(p.yaw+clamp(error*2.35,-1.10,1.10)*dt);
+ return next;
+}
 const settle=(current,target,rate,dt)=>mix(current,target,1-Math.exp(-rate*dt));
 const zeroAttitude=()=>({pitch:0,bank:0,pullerPitch:0,pullerBank:0,headStart:0,pullerLift:0,tension:0});
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -37,8 +67,8 @@ export function createFreakCarriage({
     const clear=roofDeparture?smoothstep(.04,roofDeparture.rise,roofClear):1;
     const altitude=roofDeparture?mix(-.035,freakAltitude,clear):freakAltitude;
     const pull=attitude.pullerLift*clear+(p.launchLeap??0);
-    return {hull:copy(p),freak:{x:p.x-Math.sin(p.yaw)*distance,
-      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance},yaw:p.yaw,attitude:{...attitude}};
+    return {hull:copy(p.tow??p),freak:{x:p.x-Math.sin(p.yaw)*distance,
+      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance},yaw:p.tow?.yaw??p.yaw,pullerYaw:p.yaw,attitude:{...attitude}};
   };
   const snapshot = ()=>({
     phase, controls:phase==='idle'?'character':'carriage', occupied:phase!=='idle',
@@ -59,7 +89,7 @@ export function createFreakCarriage({
       to.freak.y>=bounds.y[0]&&to.freak.y<=pullerY;
     return inside(to.hull)&&pullerInside&&sweep?.(from,to,zone,phase)===true;
   }
-  function accept(q,nextSpeed,dt){
+  function accept(q,nextSpeed,dt,towEnabled=phase==='flight',slack=1){
     const previous=pose.attitude??zeroAttitude();
     const v=(q.y-pose.y)/dt;
     const engine=phase==='takeoff'||phase==='landing';
@@ -81,19 +111,33 @@ export function createFreakCarriage({
       pullerLift:settle(previous.pullerLift,clamp(v*.14+(phase==='takeoff'?.24:0),-.46,.54),8,dt),
       tension:settle(previous.tension,clamp(.3+nextSpeed*.06+Math.max(0,accel)*.043+(engine?.24:0),0,1),5,dt)
     };
-    let candidate={...q,attitude};
+    const evolve=(a,limitTurn=false)=>{
+      const candidate={...q,attitude:a};
+      delete candidate.tow;
+      if(towEnabled){
+        const rig=assembly(candidate);
+        const previousTow=pose.tow??{...pose,yaw:pose.yaw,vx:0,vy:0,vz:0};
+        const tow=towStep(previousTow,q,rig.freak,dt,slack*smoothstep(.03,2.9,q.y-origin.y),q.yaw);
+        if(limitTurn)tow.yaw=previousTow.yaw;
+        // Preserve water/roof clearance and the physical world ceiling.
+        if(tow.y<bounds.y[0]||tow.y>bounds.y[1]){tow.y=clamp(tow.y,...bounds.y);tow.vy=0;}
+        candidate.tow=tow;
+      }
+      return candidate;
+    };
+    let candidate=evolve(attitude);
     if(!check(pose,candidate)){
       // When clearance is tight, constrain the secondary motion as part of
       // the same swept assembly; never let visual motion cross a collider.
       const a={...previous};
       for(const k of Object.keys(a))a[k]=settle(a[k],0,9,dt);
-      candidate={...q,attitude:a};
+      candidate=evolve(a,true);
       if(!check(pose,candidate)){
         // At an X/Z edge even a small visual tow extension is disallowed.
         // Keep the last clean rig shape while allowing a clear vertical move.
         const vertical=phase==='flight'&&q.x===pose.x&&q.z===pose.z&&q.yaw===pose.yaw;
         if(!vertical)return false;
-        candidate={...q,attitude:{...previous}};
+        candidate=evolve({...previous},true);
         if(!check(pose,candidate))return false;
       }
     }
@@ -135,6 +179,11 @@ export function createFreakCarriage({
     if(phase!=='flight'||!pt(q)||length(pose,q)>13||q.y>pose.y+.05)return false;
     const p={...copy(q),yaw:angle(yaw)};
     if(!check(pose,p)||canDock?.(assembly(p),zone)!==true)return false;
+    // Assisted approach settles the flexible flight rig before landing owns it.
+    // Snap only at sub-frame tolerance; no visible boat realignment on docking.
+    const settled=assembly(pose),reference=assembly({...pose,tow:null});
+    if(length(settled.hull,reference.hull)>.06||Math.abs(angle(settled.yaw-reference.yaw))>.045)return false;
+    if(pose.tow){const {tow,...rigid}=pose;pose=rigid;}
     landing=p;phase='landing';events.push('landing');return true;
   }
   function leave(exit) {
@@ -174,7 +223,7 @@ export function createFreakCarriage({
       accept(q,Math.hypot(q.x-pose.x,q.z-pose.z)/dt,dt);return;
     }
     if(phase!=='flight')return;
-    if(input.hold){accept(pose,0,dt);return;}
+    if(input.hold){accept(pose,0,dt,true,0);return;}
     if (pt(input.waypoint)) {
       const target=input.waypoint, dx=target.x-pose.x, dz=target.z-pose.z;
       const distance=length(pose,target);
@@ -185,13 +234,13 @@ export function createFreakCarriage({
       const error=angle(targetYaw-pose.yaw);
       const yaw=angle(pose.yaw+clamp(error,-2.25*dt,2.25*dt));
       const q={...toward(pose,target,step),yaw};
-      if(!accept(q,Math.hypot(q.x-pose.x,q.z-pose.z)/dt,dt))accept(pose,0,dt);
+      if(!accept(q,Math.hypot(q.x-pose.x,q.z-pose.z)/dt,dt,true,0))accept(pose,0,dt,true,0);
       return;
     }
     if(input.manual&&input.cameraRelative){
       // Same input view as Carter. An articulated hull must turn into it
       // instead of sliding sideways across the river.
-      const aim=getFalconMovement(input,pose.yaw);
+      const aim=getFalconMovement(input,pose.yaw,dt);
       const error=angle(aim.yaw-pose.yaw);
       const yaw=angle(pose.yaw+clamp(error,-1.28*dt,1.28*dt));
       const liningUp=Math.max(0,Math.cos(error));

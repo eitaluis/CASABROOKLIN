@@ -1,4 +1,4 @@
-import {createFreakNativeView} from './freak-native-view.mjs?v=freak-fast-wings-01';
+import {createFreakNativeView} from './freak-native-view.mjs?v=freak-air-streamline-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.
@@ -561,7 +561,7 @@ export function createFreakCompanion({
       if (!root.visible) {native.hide();return;}
       syncModelVisibility(nativeChosen);
       if(nativeChosen&&native.play(carriagePose.phase,carriagePose.wingMotion,carriagePose.effort,dt,true,carriagePose.phaseProgress))return;
-      const id = carriagePose.wingMotion === 'flap' ? 'fly' : carriagePose.wingMotion === 'glide' ? 'glide' : 'idle';
+      const id = carriagePose.phase==='flight'||carriagePose.wingMotion==='flap' ? 'fly' : carriagePose.wingMotion==='glide' ? 'glide' : 'idle';
       carriageFlightInset = THREE.MathUtils.lerp(carriageFlightInset, id === 'idle' ? 0 : 0.16, 1-Math.exp(-10*dt));
       playFalcon(id, .27);
       const effort=carriagePose.effort??.5;

@@ -2453,7 +2453,7 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
   group.scale.setScalar(1.45);
   scene.add(group);
   // User's four-view Tripo sculpture. Keep the original visible until the GLB loads.
-  new GLTFLoader().load(assetUrl('models/thoth-brooklyn.glb'),({scene:sculpture})=>{
+  new GLTFLoader().load(assetUrl('models/thoth-brooklyn.glb?v=thoth-polished-skin-01'),({scene:sculpture})=>{
     if (!group.parent || !sculpture) return;
     const bounds=new THREE.Box3().setFromObject(sculpture);
     const height=bounds.max.y-bounds.min.y;
@@ -2462,22 +2462,7 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
     sculpture.name='Thoth — escultura Multiview';
     sculpture.scale.setScalar(ratio);
     sculpture.position.set(-(bounds.min.x+bounds.max.x)*ratio*.5,1.37-bounds.min.y*ratio,0);
-    const basalt=marble.clone();
-    basalt.name='Thoth · basalto preto polido';
-    basalt.color.setHex(0x9b9999);
-    basalt.roughness=.21;
-    basalt.clearcoat=.43;
-    basalt.clearcoatRoughness=.15;
-    sculpture.traverse((o)=>{
-      if (!o.isMesh) return;
-      if (o.material?.normalMap) {
-        basalt.normalMap=o.material.normalMap;
-        basalt.normalScale.set(.58,.58);
-      }
-      o.material=basalt;
-      o.castShadow=true;
-      o.receiveShadow=true;
-    });
+    sculpture.traverse((o)=>{ if (o.isMesh) {o.castShadow=true;o.receiveShadow=true;} });
     group.add(sculpture);
     for (const part of fallback) {
       part.visible=false;

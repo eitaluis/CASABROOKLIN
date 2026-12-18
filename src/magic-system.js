@@ -222,7 +222,6 @@ export function createMagicSystem({
   let castElapsed = 0;
   let activeTarget = null;
   let castZone = null;
-  let pointStarted = false;
   let impactApplied = false;
   let impactActive = false;
   let impactAge = 0;
@@ -529,24 +528,35 @@ export function createMagicSystem({
     }
   }
 
-  let fixedMark=null,duelMarkLife=0;
-  function positionGlyph(point,progress,opacity=1){
-    glyphGroup.position.set(point.x,point.y,point.z);
+  let fixedMark=null,duelMarkLife=0,duelHandAge=-1;
+  // A formal impact still needs a legible tactical warning. It is a floor
+  // outline matching the real hit radius, not another large hieroglyph.
+  const warning=new THREE.Mesh(new THREE.RingGeometry(HA_DI.hitRadius-.028,HA_DI.hitRadius,48),new THREE.MeshBasicMaterial({
+    color:PALE_GOLD,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
+  warning.name='HA-DI · aviso de impacto no duelo';warning.rotation.x=-Math.PI/2;warning.visible=false;scene.add(warning);
+  function presentCastGlyph(t=castElapsed){
+    const hand=character.getCastPalmPosition?.('Left');
+    if(!hand)return;
+    const forward=character.getForward?.().setY(0).normalize();
+    if(!forward||forward.lengthSq()<.8)return;
+    const opacity=THREE.MathUtils.smoothstep(t,.11,.25)*(1-THREE.MathUtils.smoothstep(t,.49,.58));
+    glyphGroup.visible=opacity>.01;
+    glyphGroup.position.copy(hand).addScaledVector(forward,.18);glyphGroup.position.y+=.085;
     glyphGroup.quaternion.copy(camera.quaternion);
-    glyphGroup.visible=true;glyphGroup.scale.setScalar(.32+.48*progress);glyphMaterial.opacity=opacity;
+    glyphGroup.scale.setScalar(.335);glyphMaterial.opacity=opacity*.95;
   }
   function duelHaDi(phase,point,duration){
-    if(phase==='mark'){duelMarkLife=Math.max(.16,duration??.32);positionGlyph(point,.3);}
-    else if(phase==='impact'){duelMarkLife=0;glyphGroup.visible=false;createImpact(point,point.y-.94);}
+    if(phase==='cast'){duelHandAge=0;}
+    else if(phase==='mark'){
+      duelMarkLife=Math.max(.16,duration??.32);
+      warning.position.copy(point);warning.position.y=point.y-.94+.025;warning.visible=true;warning.material.opacity=.83;
+    }
+    else if(phase==='impact'){duelMarkLife=0;warning.visible=false;createImpact(point,point.y-.94);}
   }
   function finishCast() {
     glyphGroup.visible = false;
     glyphMaterial.opacity = 0;
-    character.setCastingHandPose?.(false);
-    character.setCastingBodyPose?.(false);
-    character.setCastingGuardPose?.(false);
-    if (character.action) character.stopAction?.();
-    character.lookAt?.(null);
+    if(character.amaxMotionStatus?.mode==='strike')character.stopAmaxMotion?.();
     controller.setLocked(false);
     casting = false;
     activeTarget = null;fixedMark=null;
@@ -561,7 +571,7 @@ export function createMagicSystem({
       .add(new THREE.Vector3(0,1.05*target.state.fullScale,0));
   }
   function canCastHaDi() {
-    return !casting && canUseWorldCast() && canSpendEnergy(spellCost);
+    return !casting && !character.amaxMotionStatus && !character.activeActionId && canUseWorldCast() && canSpendEnergy(spellCost);
   }
   function findWorldTarget(){
     const context={position:controller.getPosition(),forward:controller.getForward(),zone:controller.zone};
@@ -582,14 +592,16 @@ export function createMagicSystem({
       };
     }
 
+    if(character.amaxMotionStatus||character.activeActionId)return {success:false,message:'Termine o gesto atual para conjurar HA-DI.'};
+    if(!character.startGrimoireMotion?.('strike'))return {success:false,message:'Aguarde o gesto de conjuração do HA-DI carregar.'};
     if (!spendEnergy(spellCost)) {
+      character.stopAmaxMotion?.();
       return { success: false, message: 'Não foi possível consumir a energia necessária para HA-DI.' };
     }
     activeTarget = target;
     castZone = controller.zone;
     casting = true;
     castElapsed = 0;
-    pointStarted = false;
     impactApplied = false;
     glyphGroup.visible = false;fixedMark=null;
     glyphGroup.scale.setScalar(0.12);
@@ -597,10 +609,6 @@ export function createMagicSystem({
     controller.setLocked(true);
     character.lookAt?.(null);
     character.faceTarget?.(target.position);
-    character.setCastingGuardPose?.(false);
-    character.setCastingBodyPose?.(false);
-    character.setCastingHandPose?.(false);
-    character.playAction?.('fight_idle', { loop: true, fade: 0.18, interruptOnMovement: false });
     onSpellAudio?.('conjure',controller.getPosition());
 
     return { success: true, message: 'HA-DI! O impacto será marcado perto do alvo.' };
@@ -616,20 +624,9 @@ export function createMagicSystem({
           const current=targetPosition(activeTarget);
           if(current)fixedMark=activeTarget.kind==='ground-focus'?current:makeHaDiMark(controller.getPosition(),current);
         }
-        if(fixedMark&&castElapsed<HA_DI.impact){
-          const u=THREE.MathUtils.clamp((castElapsed-HA_DI.release)/(HA_DI.impact-HA_DI.release),0,1);
-          positionGlyph(fixedMark,u);
-        }
-        // Primeiro: base de combate do Ara. Depois: transição para o Point,
-        // preservando a guarda esquerda capturada do próprio fight_idle.
-        if (!pointStarted && castElapsed >= 0.26) {
-          pointStarted = true;
-          character.captureCastingGuardPose?.();
-          character.playAction?.('point', { fade: 0.2, interruptOnMovement: false });
-          character.setCastingBodyPose?.(true);
-          character.setCastingHandPose?.(true);
-        }
-
+        // Cast cue belongs to the actual KinemIQ casting hand. The distinct
+        // destination data is used by the impact, not drawn as a large glyph.
+        presentCastGlyph();
         if(castElapsed>=HA_DI.impact&&!impactApplied){
           impactApplied=true;glyphGroup.visible=false;
           const current=targetPosition(activeTarget);
@@ -640,16 +637,16 @@ export function createMagicSystem({
             onSpellAudio?.('impact',point);createImpact(point,floor);
           }
         }
-        // Point dura 1,4 s. O cast começa a transição para a locomoção quando
-        // a ação conclui, evitando que Carter fique preso em posição de ataque.
         if (castElapsed >= 1.68) finishCast();
       }
     }
-    if(!casting&&duelMarkLife>0){
-      duelMarkLife-=dt;
-      glyphGroup.visible=duelMarkLife>0;
-      glyphGroup.scale.multiplyScalar(1+dt*.85);
-      glyphMaterial.opacity=THREE.MathUtils.clamp(duelMarkLife/.18,0,1);
+    if(duelMarkLife>0){
+      duelMarkLife=Math.max(0,duelMarkLife-dt);
+      warning.visible=duelMarkLife>0;warning.material.opacity=.83*THREE.MathUtils.clamp(duelMarkLife/.13,0,1);
+    }
+    if(!casting&&duelHandAge>=0){
+      duelHandAge+=dt;presentCastGlyph(duelHandAge);
+      if(duelHandAge>=.58)duelHandAge=-1;
     }
     updateImpact(dt);
   }

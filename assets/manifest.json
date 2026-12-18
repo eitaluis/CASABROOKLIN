@@ -510,6 +510,20 @@
       "license": "CC BY 4.0",
       "runtimeImported": false,
       "role": "Original source/archive used to extract the falcon head, neck, jaw and dorsal feather geometry for Freak. The complete Peregrine bird is not loaded or displayed by the game."
+    },
+    {
+      "id": "horus-ara-original-hands",
+      "source": "https://ara3dgen.com/app/#preset=The%20Powerlifter",
+      "author": "Ara 3D Gen / MakeHuman CC0 character data",
+      "localPath": "assets/models/horus-ara-original-hands.glb",
+      "format": "GLB 2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "runtimeImported": true,
+      "version": "Original avatar hand mesh extracted: 6,616 triangles; 3,794 vertices; 242,000 B",
+      "role": "Punhos de Hórus: mãos da malha original do avatar antes da redução de silhueta, adaptadas ao esqueleto de Carter.",
+      "donorSha256": "c3ae287a5ba35d5c7a4081aa6ea79f0ef1ae14b54e8c2e9fbb3ef3ed30dc335a",
+      "sha256": "12454c9b5162476cc2107cc5a02e4df73bed6ee6c648f11cd0044a2da4955893"
     }
   ],
   "localGeneratedAssets": [

@@ -77,15 +77,16 @@ export function createDivineCinematics({T,scene,camera,touch=false}){
  function startVeilGlyph(p,zone){
   endVeilGlyph();
   const m=new T.SpriteMaterial({map:veilGlyphMap,color:0xf4dbac,transparent:true,opacity:0,depthWrite:false,toneMapped:false});
-  const sprite=new T.Sprite(m);sprite.name='L’MUN · A421 jmn';sprite.position.copy(p);sprite.renderOrder=64;
-  sprite.scale.set(.44,.61,1);root.add(sprite);veilGlyph={sprite,zone,t:0};
+  const sprite=new T.Sprite(m);sprite.name='L’MUN · A421 jmn';sprite.position.copy(p());sprite.renderOrder=64;
+  sprite.scale.set(.16,.22,1);root.add(sprite);veilGlyph={sprite,zone,t:0,anchor:p};
  }
  function runVeilGlyph(dt,zone){
   if(!veilGlyph)return;
   const g=veilGlyph;g.t+=dt;
   if(g.zone!==zone||g.t>=.37){endVeilGlyph();return;}
   g.sprite.material.opacity=.95*ease(tick(g.t,0,.085))*(1-ease(tick(g.t,.205,.37)));
-  const grow=1+.08*ease(tick(g.t,0,.16));g.sprite.scale.set(.44*grow,.61*grow,1);
+  g.sprite.position.copy(g.anchor());
+  const grow=1+.06*ease(tick(g.t,0,.16));g.sprite.scale.set(.16*grow,.22*grow,1);
  }
  function veilAt(key,p,zone){
   const prev=veils.get(key);if(prev)drop(prev.group);

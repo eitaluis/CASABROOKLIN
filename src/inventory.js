@@ -5,6 +5,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 // Inventário diegético do Carter: os objetos ficam no Duat até serem retirados.
 // O fluxo de portal e os IDs dos itens são genéricos para reutilização por outros magos.
 export function createInventory({
+  onUnarmedAttack = () => false,
   THREE,
   scene,
   character,
@@ -864,7 +865,7 @@ export function createInventory({
     if (transition || pendingStaffThrow || pendingKhopesh || wardPresentation) return;
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     if (!armed) {
-      if(canUse(null))character.attack?.(false);
+      if(canUse(null))(onUnarmedAttack()||character.attack?.(false));
       return;
     }
     // Bloqueia o uso antes do gesto corporal, evitando arremessos em ambientes internos.

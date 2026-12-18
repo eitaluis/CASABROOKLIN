@@ -312,6 +312,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       }
       if(e.type==='hadi-mark')onHaDi('mark',v(e.mark).add(new T.Vector3(0,.94,0)),e.seconds);
       if(e.type==='cast'){
+        if(e.actor==='carter'&&e.spell==='ha-di'&&character.startGrimoireMotion?.('strike'))onHaDi('cast');
         if(e.spell==='walt-veil'){stealth?.hide('walt');toast(opponentName()+' se escondeu com L’MUN.');}
         else if(!['walt-guard','protection'].includes(e.spell))stealth?.reveal(e.actor==='npc'?'walt':'carter');
         if(e.spell!=='a-max'&&e.spell!=='walt-ember')onCombatSound('conjure',e.actor==='npc'?chest():statePos());

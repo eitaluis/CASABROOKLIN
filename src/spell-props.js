@@ -1,6 +1,7 @@
 // Decorative props only. Reuse approved room meshes, equipment and effects;
 // never register any resident, score target, door, or walkable surface.
-const REPAIR_COST = 16;
+import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
+const REPAIR_COST = HI_NEHM.cost;
 const LIFT_COST = 10;
 const LIFT_TIME = 2.7;
 const REPAIR_TIME = 1.1;
@@ -16,6 +17,7 @@ export function createSpellProps({
   let staged = [], active = [];
   const sm = (t) => (t <= 0 ? 0 : t >= 1 ? 1 : t*t*(3-2*t));
   const intact = p => p.phase === 'intact' || p.phase === 'levitating';
+  const repairable = p => p.phase === 'broken' || p.phase === 'burn-fragments' && p.elapsed >= .38;
   function collision(p, enabled) {
     if (!p.collider) return;
     const i = colliders.indexOf(p.collider);
@@ -35,7 +37,7 @@ export function createSpellProps({
       if (direction.lengthSq() < .10 || direction.normalize().dot(player.forward) < .59) return false;
     }
     // Self-collision must not block the spell ray. Other furniture still occludes.
-    return lineClear(player.position, p.anchor, p.collider ? colliders.filter(c => c !== p.collider) : colliders);
+    return lineClear(player.position, p.center, p.collider ? colliders.filter(c => c !== p.collider) : colliders);
   }
   function add(zone, id, name, model, solid = false, fragmentParent=roomRoots[zone]) {
     if (!model || registry.has(id)) return;
@@ -55,8 +57,8 @@ export function createSpellProps({
     collision(p,true);
     interactables.push({
       kind:'spell-prop', zone, name, position:anchor, radius:reach,
-      isAvailable:() => (p.phase === 'intact' || p.phase === 'broken') && clear(p,readPlayer(),reach,true),
-      prompt:() => p.phase === 'broken' ? `${name} · E / INTERAGIR · HI-NEHM (16)` :
+      isAvailable:() => (p.phase === 'intact' || repairable(p)) && clear(p,readPlayer(),reach,true),
+      prompt:() => repairable(p) ? `${name} · E / INTERAGIR · HI-NEHM (16)` :
         `${name} · E / INTERAGIR · LEVITAR (10) · G · HA-DI`,
       onInteract:() => interact(p)
     });
@@ -81,6 +83,15 @@ export function createSpellProps({
       probe.min.y+.04<c.maxY&&probe.max.y>c.minY&&probe.min.z<c.maxZ&&probe.max.z>c.minZ)) return;
     roomRoots[zone].add(root);
     add(zone,id,'Caixote de suprimentos',root,true);
+  }
+  function registerByName(zone, allowed) {
+    const counts = new Map();
+    roomRoots[zone].traverse(model=>{
+      if(!model.isMesh || !allowed.has(model.name))return;
+      const name=model.name, count=counts.get(name)??0;
+      counts.set(name,count+1);
+      add(zone,zone+'-loose-'+allowed.get(name)+'-'+count,name,model);
+    });
   }
   function ensure(zone) {
     if (!(zone==='dock'?outdoors:roomRoots[zone]) || built.has(zone)) return;
@@ -108,6 +119,11 @@ export function createSpellProps({
       add(zone,'bedroom-ginger-ale','Lata da bancada',roomRoots.bedroom.getObjectByName('lata de ginger ale de Carter'));
       add(zone,'bedroom-chocolate','Embalagem de chocolate',roomRoots.bedroom.getObjectByName('embalagem de chocolate Twix'));
       add(zone,'bedroom-candy','Pacote de doces',roomRoots.bedroom.getObjectByName('pacote de Skittles'));
+    } else if (zone === 'infirmary') {
+      // Decoration only. Ward's potion pickup, lamps, linens and furniture remain intact.
+      registerByName(zone,new Map([['Frasco de tintura','tincture']]));
+    } else if (zone === 'arsenal') {
+      registerByName(zone,new Map([['Rolo de papiro em uso','work-roll'],['Papiros de reserva','reserve-roll']]));
     } else if (zone === 'training') {
       crate(zone,'training-supply-crate',-20.45,6.2,.64);
     }
@@ -184,16 +200,31 @@ export function createSpellProps({
     if (!active.includes(p)) active.push(p);
     return true;
   }
+  function getHiNehmTargets(caster) {
+    return [...registry.values()].filter(p=>repairable(p)&&clear(p,caster,HI_NEHM.range,true))
+      .map(p=>({prop:p,id:p.id,version:p.version,position:p.center.clone()}));
+  }
+  function beginRepair(p,player,radius) {
+    const deny=message=>({ok:false,message});
+    if (!p || !repairable(p) || !clear(p,player,radius,true))
+      return deny('Fique de frente para os fragmentos próximos para recompor.');
+    if (!canSpendEnergy(REPAIR_COST)) return deny('HI-NEHM precisa de 16 pontos de energia.');
+    if (occupied(p,player)) return deny('Afaste-se um passo para deixar espaço para o reparo.');
+    p.burnRepairElapsed=p.phase==='burn-fragments'?p.elapsed:null;
+    p.pieces.root.visible=true;p.phase='repairing';p.elapsed=0;p.repairRadius=radius;
+    if(!active.includes(p))active.push(p);
+    return {ok:true,message:'HI-NEHM! Os pedaços voltam a se juntar.'};
+  }
+  function applyHiNehm(target, caster) {
+    const p=registry.get(target?.id);
+    if (!p || p!==target.prop || p.version!==target.version)
+      return {ok:false,message:'Os fragmentos já não estão disponíveis.'};
+    return beginRepair(p,caster,HI_NEHM.range);
+  }
   function interact(p) {
     const player = readPlayer();
+    if (repairable(p)) return beginRepair(p,player,reach).message;
     if (!clear(p,player,reach,true)) return 'Fique de frente para o objeto próximo para conjurar.';
-    if (p.phase === 'broken') {
-      if (!canSpendEnergy(REPAIR_COST)) return 'HI-NEHM precisa de 16 pontos de energia.';
-      if (occupied(p,player)) return 'Afaste-se um passo para deixar espaço para o reparo.';
-      p.pieces.root.visible=true;p.phase='repairing';p.elapsed=0;
-      if(!active.includes(p))active.push(p);
-      return 'HI-NEHM! Os pedaços voltam a se juntar.';
-    }
     if (p.phase !== 'intact') return 'O objeto já está sob o efeito de um feitiço.';
     if (!spendEnergy(LIFT_COST)) return 'Levitar precisa de 10 pontos de energia.';
     collision(p,false);p.phase='levitating';p.elapsed=0;active.push(p);
@@ -206,6 +237,14 @@ export function createSpellProps({
     if (p.pieces) p.pieces.root.visible=false;
     p.phase='intact';p.elapsed=0;++p.version;
     collision(p,true);
+  }
+  function abortRepair(p) {
+    poseFragments(p,1);
+    if(p.burnRepairElapsed!==null){
+      p.phase='burn-fragments';p.elapsed=p.burnRepairElapsed;p.burnRepairElapsed=null;
+      return true;
+    }
+    p.phase='broken';return false;
   }
   function update(dt) {
     if (!active.length || !Number.isFinite(dt) || dt <= 0) return;
@@ -220,22 +259,21 @@ export function createSpellProps({
         p.phase='burn-fragments';p.elapsed=0;++p.version;poseFragments(p,0);staged.push(p);
       }else if(p.phase==='burn-fragments'){
         poseFragments(p,Math.min(1,p.elapsed/.38));
-        if(p.elapsed>=1.65)p.pieces.root.visible=false;
         if(p.elapsed>=5&&!occupied(p,player)) restore(p); else staged.push(p);
       }else if (p.phase==='shattering') {
         const t=Math.min(1,p.elapsed/.38);
         poseFragments(p,t);
-        if(p.elapsed<2.2)staged.push(p);
-        else{p.pieces.root.visible=false;p.phase='broken';}
+        if(t<1)staged.push(p);
+        else p.phase='broken';
       } else if (p.phase==='repairing') {
-        if (!clear(p,player,reach,false) || !canSpendEnergy(REPAIR_COST) || occupied(p,player)) {
-          poseFragments(p,1);p.pieces.root.visible=false;p.phase='broken'; continue;
+        if (!clear(p,player,p.repairRadius,false) || !canSpendEnergy(REPAIR_COST) || occupied(p,player)) {
+          if(abortRepair(p))staged.push(p);continue;
         }
         const t=Math.min(1,p.elapsed/REPAIR_TIME);
         poseFragments(p,t,true);
         if(t<1) staged.push(p);
         else if(spendEnergy(REPAIR_COST)){restore(p);onMessage(p.name+' em perfeito estado!');}
-        else{poseFragments(p,1);p.pieces.root.visible=false;p.phase='broken';}
+        else if(abortRepair(p))staged.push(p);
       } else if (p.phase==='levitating') {
         if(player.zone!==p.zone || (p.elapsed>=LIFT_TIME && !occupied(p,player))) {restore(p);continue;}
         const t=p.elapsed;
@@ -247,7 +285,7 @@ export function createSpellProps({
     }
     [active,staged]=[staged,active];
   }
-  return {ensure,findHaDiTarget,applyHaDi,fireTargets,update,status:()=>[...registry.values()].map(p=>({
+  return {ensure,findHaDiTarget,applyHaDi,getHiNehmTargets,applyHiNehm,fireTargets,update,status:()=>[...registry.values()].map(p=>({
     id:p.id,zone:p.zone,phase:p.phase,version:p.version,anchor:p.anchor.toArray(),
     solid:p.collider?colliders.includes(p.collider):null,lift:p.model.position.y-p.rest.y
   }))};

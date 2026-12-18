@@ -1,14 +1,14 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=public-spells-01';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=brooklyn-lmun-glyph-sound-20261217";
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=hand-cast-signs-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
   ['hah-ri','HAH-RI','Silenciar',13,8,'still',0xb9dbfd,'Imobiliza um shabti por pouco tempo.'],
   ['ha-tep','HA-TEP','Pacificar',12,7,'peace',0xffd9a0,'Desarma a intenção de atacar, sem prender as pernas.'],
-  ['hi-nehm','HI-NEHM','Recompor',HI_NEHM.cost,HI_NEHM.range,'repair',0xffd48c,'Reúne os fragmentos de um shabti destruído na aula.'],
+  ['hi-nehm','HI-NEHM','Recompor',HI_NEHM.cost,HI_NEHM.range,'repair',0xffd48c,'Reúne fragmentos de shabtis e objetos quebráveis.'],
   ['l-mun','L’MUN','Ocultar',14,0,'veil',0xa68be4,'Oculta Carter por até 10 segundos; atacar desfaz o véu.'],
   ['w-peh','W’PEH','Abrir',8,7,'opening',0x8ae8df,'Abre fechaduras encantadas e as portas de vidro do terraço.'],
   ['tas','TAS','Atar',16,9,'bind',0xffcb69,'Laços prendem os pés de um shabti; ainda pode golpear ao alcance.'],
@@ -21,7 +21,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,onVeilSound,stealth}){
+export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,repairProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,onVeilSound,stealth}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const castingGlyph=createAmaxFireGlyph({THREE,scene});
@@ -29,7 +29,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   const fire=createAmaxTimeline({zoneOf:()=>readCaster().zone,impact:s=>fireImpact(s),
     burn:(k,t,visible,dt)=>cinematics.fire(k,t.chest?point(t.chest(),0,-.68,0):t.follow(),visible,dt),
     endBurn:k=>cinematics.clearFire(k)});
-  let pendingCast=null;
+  let pendingCast=null,arenaVeilGlyph=false;
   const geo=new THREE.TorusGeometry(.55,.023,6,38);
   const gold=new THREE.MeshStandardMaterial({color:0x90684c,roughness:.88});
   const paper=new THREE.MeshStandardMaterial({color:0xceaa74,roughness:.9});
@@ -105,7 +105,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const z=zoneStore.get(c.zone);
     if(spec.mode==='ember')return {kind:'fire-shot',position:c.position};
     if(spec.mode==='repair'){
-      const rubble=(training.getHiNehmTargets?.(c)??[]).filter(t=>aimed(THREE,c,t.position,spec.range,.62)&&clear(c,t.position))
+      const rubble=[...(training.getHiNehmTargets?.(c)??[]),...(repairProps?.getHiNehmTargets(c)??[])].filter(t=>aimed(THREE,c,t.position,spec.range,.62)&&clear(c,t.position))
         .sort((a,b)=>a.position.distanceToSquared(c.position)-b.position.distanceToSquared(c.position))[0];
       return rubble?{...rubble,kind:'repair'}:null;
     }
@@ -220,12 +220,14 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(mode==='bind'){s.bind=values.bind;return 'Laços luminosos prenderam os pés do shabti.';}
     return sentinelDamage(s,mode==='fist'?2:1);
   }
-  function prepareVeilCue(c){
-    const glyph=point(c.position,0,1.83,0),sign=glyph.clone().addScaledVector(c.forward,.73);
-    cinematics.startVeilGlyph(lineClear(glyph,sign,colliders)?sign:glyph.addScaledVector(c.forward,.22),c.zone);
-    onVeilSound?.(c.position);
+  function prepareVeilCue(c,quiet=false){
+    cinematics.startVeilGlyph(()=>{
+      const now=readCaster();
+      return fireOrigin(now,'Left').addScaledVector(now.forward,.17).add(new THREE.Vector3(0,.08,0));
+    },c.zone);
+    if(!quiet)onVeilSound?.(c.position);
   }
-  function targetKey(t){return t?.state??t?.rubble??t?.door??t?.z??t?.kind;}
+  function targetKey(t){return t?.state??t?.prop??t?.rubble??t?.door??t?.z??t?.kind;}
   function cast(id){
     const spec=DIVINE_WORDS.find(s=>s.id===id),c=readCaster();
     const fail=message=>({ok:false,message});
@@ -233,13 +235,13 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(blocked(id)||amaxBlocked())return fail('O Grimório não está disponível nesse movimento.');
     if(hold>0||pendingCast||clock.has(id))return fail('Aguarde um instante para conjurar novamente.');
     const target=resolve(spec,c);
-    if(!target)return fail(spec.mode==='repair'?'Mire nos fragmentos de um shabti da aula, de perto e sem obstáculos.':spec.range?'Aponte para um alvo válido, livre e dentro do alcance.':'O efeito já está ativo.');
+    if(!target)return fail(spec.mode==='repair'?'Mire nos fragmentos de um shabti ou de um objeto quebrável, de perto e sem obstáculos.':(['still','peace','bind'].includes(spec.mode)?'Mire em um shabti ativo, à frente e sem obstáculos.':spec.range?'Aponte para um alvo válido, livre e dentro do alcance.':'O efeito já está ativo.'));
     if(!canSpend(spec.cost))return fail(`Energia insuficiente. ${spec.name} custa ${spec.cost}.`);
     const plan=CARTER_SPELL_MOTIONS[spec.mode];
     const started=beginSpellMotion?.(spec.mode);
     if(plan.exact&&beginSpellMotion&&!started)return fail('Aguarde a animação de conjuração.');
-    if(spec.mode==='veil'&&!started)return fail('L’MUN ainda está preparando o movimento do shabti.');
-    pendingCast={spec,target,zone:c.zone,left:plan.release,veilCued:false};
+    if(spec.mode==='veil'&&!started)return fail('L’MUN ainda está preparando o gesto.');
+    pendingCast={spec,target,zone:c.zone,left:spec.mode==='veil'?(readSpellMotion?.()?.release??plan.release):plan.release,veilCued:false};
     if(spec.mode==='ember')onAmaxAudio?.('conjure',fireOrigin(c,AMAX_DONOR.side));
     else if(spec.mode!=='veil')onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
@@ -251,11 +253,11 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function release(cast,c){
     const {spec}=cast,target=resolve(spec,c);
-    if(!target||targetKey(target)!==targetKey(cast.target)||(target.kind==='repair'&&target.rubble!==cast.target.rubble)){
+    if(!target||targetKey(target)!==targetKey(cast.target)||(target.kind==='repair'&&(target.rubble!==cast.target.rubble||target.version!==cast.target.version))){
       stopSpellMotion?.();toast('O alvo saiu do alcance da conjuração.');return;
     }
     if(spec.mode==='repair'){
-      const result=training.applyHiNehm?.(target);
+      const result=target.prop ? repairProps?.applyHiNehm(target,c) : training.applyHiNehm?.(target);
       if(result?.ok){hold=.42;clock.set(spec.id,HI_NEHM.cooldown);lastCast=spec.id;onSpellAudio?.('release',target.position);}
       toast(result?.message??'Não foi possível remontar esses fragmentos.');return;
     }
@@ -331,6 +333,11 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     // Both the normal Grimoire and Carter's duel cast expose this
     // same living donor pose. Walt's fire uses a different animator.
     const pose=readSpellMotion?.();
+    if(pose?.mode==='veil'&&pose.elapsed<pose.release&&!pendingCast){
+      // Carter's formal engine owns timing, voice and acquisition; follow its
+      // live pose only for the small physical hand cue, without another sound.
+      if(!arenaVeilGlyph&&pose.elapsed>=pose.release-.22){arenaVeilGlyph=true;prepareVeilCue(c,true);}
+    }else if(pose?.mode!=='veil'||pose.elapsed<.12)arenaVeilGlyph=false;
     if(pose?.exact&&pose.mode==='ember'&&pose.elapsed<pose.release)
       castingGlyph.present(pose,fireOrigin(c,AMAX_DONOR.side),c.forward.clone().setY(0).normalize());
     else castingGlyph.hide();
@@ -371,7 +378,16 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       if(s.fireRecoil&&s.hit===0)s.fireRecoil=false;
     }
   }
-  return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
+  function hitHorusFists(context,range){
+    const spec={id:'khefa',mode:'fist',range};
+    const target=resolve(spec,context);
+    if(!target)return {ok:false};
+    breakVeil();
+    const message=targetImpact(spec,target,context);
+    if(message)toast('KHEFA · '+message);
+    return {ok:Boolean(message),message};
+  }
+  return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,hitHorusFists,veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
     sanctuary:p=>insideWard(readCaster(),p),
     status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,fireRecoil:s.sentinel.fireRecoil&&s.sentinel.hit>0,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};
 }

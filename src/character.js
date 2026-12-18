@@ -1,6 +1,7 @@
 import {createKhopeshGrip} from './carter-khopesh-grip.mjs?v=khopesh-staff-wrap-20261217';
 import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
-import {createCarterSpellMotion} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
+import {createCarterSpellMotion,loadLmunAir,LMUN_AIR} from './carter-spell-motion.mjs?v=public-spells-01';
+import {createHorusFistGuard} from './horus-fist-guard.mjs';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -741,7 +742,10 @@ export async function createCharacter({
   // Sample only the approved Ara-compatible Spell Start right arm. Keep the
   // normal locomotion mixer running; no hips, root or leg tracks can get in.
   let heldCombatItem=null;
-  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:isCarter,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
+  let horusFistGuardOn=false;
+  const horusFistGuard=createHorusFistGuard(THREE,name=>findRigBone([name,`mixamorig${name}`]),hero.clip('fight_idle'));
+  const veilMotion=characterSource===CARTER_SHARE_URL?loadLmunAir(THREE):null;
+  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:isCarter,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>id===LMUN_AIR?veilMotion:hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
   const handGripBone=handBone('Right'),gripFore=findRigBone(['RightForeArm','mixamorigRightForeArm']);
   const gripArm=findRigBone(['RightArm','mixamorigRightArm']);
   let khopeshIdlePose=[];
@@ -1109,8 +1113,9 @@ export async function createCharacter({
       return playAction(WARD_BASH_ID,{fade:.07,interruptOnMovement:false});
     },
     startAmaxMotion(){return !disposed&&!sitting&&!currentAction&&amaxMotion.start('ember');},
-    startGrimoireMotion(mode){return !disposed&&!sitting&&!currentAction&&amaxMotion.start(mode);},
+    startGrimoireMotion(mode,options){return !disposed&&!sitting&&!currentAction&&amaxMotion.start(mode,options);},
     stopAmaxMotion(){amaxMotion.stop();},
+    setHorusFistGuard(on){horusFistGuardOn=!!on;},
     get amaxMotionStatus(){return amaxMotion.status();},
     hasFalconPoses() { return CARTER_FALCON_POSES.every(id=>Boolean(hero.clip(id))); },
     get activeActionId() { return currentAction; },
@@ -1205,7 +1210,7 @@ export async function createCharacter({
     accessoryAttachment: accessories?.attachment || 'none',
     updateFallback(dt, speed) {
       if (disposed) return;
-      amaxMotion.restore();clearKhopeshPose();
+      amaxMotion.restore();clearKhopeshPose();horusFistGuard.restore();
       movementSpeed = speed;
       // Reactions and gestures have a short authored grace period, then movement
       // can cancel them so repeated incoming hits never lock the locomotion.
@@ -1233,6 +1238,7 @@ export async function createCharacter({
       if (castingHandPose) applyCastingHandPose();
       updateProtectionArm();
       if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt);
+      horusFistGuard.apply(horusFistGuardOn,dt,speed,!actionSequence&&!jumping&&!sitting&&!protectionPoseActive&&!amaxMotion.active);
       setKhopeshIdleGrip(speed);
       accessories?.update(dt, movementSpeed);
     },

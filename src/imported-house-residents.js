@@ -1,3 +1,4 @@
+import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import { createResidentMotionBank } from './resident-locomotion.js?v=cmu-stair-ascent-01';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. Training residents use the existing drill timings.
@@ -222,7 +223,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(allowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
     return entry;
   }
-  function draw(room,n,pose){
+  function drawModel(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
     const moving=['walk','run'].includes(n.activity);
@@ -232,7 +233,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(distance>(n.zone==='training'?27:isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
     const entry=warmActor(n.name);
     if(entry.state!=='ready')return false;
-    entry.seen=true;
+    entry.seen=true;entry.contact=null;
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
@@ -350,6 +351,16 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
     }
     return true;
+  }
+  function draw(room,n,pose){
+    const rendered=drawModel(room,n,pose);
+    if(!rendered||!(pose.fireAge>=0&&pose.fireAge<RESIDENT_CHEST_HIT_SECONDS))return rendered;
+    const entry=entries.get(n.name);
+    if(!entry?.seen||n.bout?.state==='recovery')return rendered;
+    if(entry.exhibition?.sample(n.activity==='sit'?'hit-seated':'hit',pose.fireAge)){
+      entry.exhibitionUsed=true;entry.contact={action:'hit_chest',age:pose.fireAge};
+    }
+    return rendered;
   }
   function begin(){for(const entry of entries.values())entry.seen=false;}
   function endFrame(){

@@ -19,7 +19,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=exterior-flight-altitude-20261217';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=nyc-weathered-roofs-01';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=hand-cast-signs-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=fire-contact-height-01';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stair-gait-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=brooklyn-training-match-reactions-20261217';
@@ -32,7 +32,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbody-tail-01';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=cmu-stair-ascent-01';
+import { createHousePopulation } from './house-population.js?v=resident-fire-recoil-01';
 import { buildWorld } from './world.js?v=round-library-terrace-05';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=freak-audio-01';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-audio-01';
@@ -47,7 +47,7 @@ import { buildLibrarySteps } from './library.js?v=round-library-terrace-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=round-library-terrace-05';
 import { buildGrandSalonSteps } from './grand-salon.js?v=hq-salon-axis-01';
-import { buildTrainingRoomSteps } from './training-room.js?v=perched-guardian-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=resident-fire-recoil-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=perched-guardian-02';
@@ -1356,7 +1356,7 @@ divineWords=createDivineWords({
   actorFireTargets:zone=>interactables.filter(n=>n.kind==='house-resident'&&n.zone===zone&&n.isAvailable?.()).map(n=>({
     kind:'actor',key:n,position:n.position,hitRadius:.51,alive:()=>n.zone===zone&&n.isAvailable(),
     chest:()=>n.chest?.()??n.position.clone().add(new THREE.Vector3(0,n.chestHeight??1.08,0)),
-    onFire:()=>housePopulation.fireHit?.(n.name),
+    onFire:()=>n.onFire?.()??housePopulation.fireHit(n.name),
   })),
   handOrigin:side=>character.getCastPalmPosition(side),
   staffMuzzle:mode=>inventory.getStaffMuzzle(mode),
@@ -1797,7 +1797,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=cmu-stair-ascent-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=walt-visible-cast-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

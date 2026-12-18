@@ -1,7 +1,7 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
 import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
-import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane} from './amax-fire.mjs?v=carter-forward-20261217b';
+import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fire-contact-height-01';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=hand-cast-signs-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
@@ -165,7 +165,11 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
       clear:(t,chest,distance)=>{
         const {along,error}=amaxLane(origin,direction,chest);
         if(along<=.12||error>(t.hitRadius??.52)||sight?.solid&&along>blocker+.06)return false;
-        if(!clear(c,t.position,t.collider??t.state?.collider))return false;
+        // The true projectile remains level. Check static envelopes along
+        // that exact lane, not a diagonal to the center of the hurt area:
+        // a padded bench box may contain the chest while the shot clears it.
+        const laneEnd=origin.clone().addScaledVector(direction,along);
+        if(!amaxSegmentClear(origin,laneEnd,colliders,t.collider??t.state?.collider))return false;
         const probe=firePick(origin,chest.clone().sub(origin).normalize(),distance);
         return !probe||(!probe.solid&&probe.point.distanceTo(chest)<.57);
       }});
@@ -192,7 +196,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(actorContactOnly){
       const close=t.chest().distanceTo(end)<.75;
       const probe=origin&&firePick(origin,end.clone().sub(origin).normalize(),origin.distanceTo(end));
-      if(!close||probe?.solid){
+      if(!close||probe?.solid||origin&&!amaxSegmentClear(origin,end,colliders,t.collider??t.state?.collider)){
         toast('A’MAX · o alvo saiu da trajetória.');return;
       }
     }

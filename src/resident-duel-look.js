@@ -4,7 +4,7 @@ export const RESIDENT_DUEL_NAMES=Object.freeze(['Nadia','Amir','Leila','Ibrahim'
 const boneKey=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 const aliases={head:'Head',neck:'Neck',hips:'Hips',pelvis:'Hips',spine:'Spine',spineone:'Spine1',spinetwo:'Spine2'};
 for(const [pre,long] of [['l','Left'],['r','Right']])for(const [suffix,target] of Object.entries({upperarm:'Arm',forearm:'ForeArm',hand:'Hand',thigh:'UpLeg',calf:'Leg',foot:'Foot',toe:'ToeBase',clavicle:'Shoulder'})){aliases[pre+suffix]=long+target;aliases[(long+suffix).toLowerCase()]=long+target;aliases[(long+target).toLowerCase()]=long+target;}
-export function attachResidentDuelLook(THREE,avatar,source,name){
+export function attachResidentDuelLook(THREE,avatar,source,name,combatRig){
  if(!source?.isGroup||!RESIDENT_DUEL_NAMES.includes(name))return null;
  const model=clone(source);model.name='Duelista · '+name;model.position.set(0,0,0);model.rotation.set(0,0,0);model.visible=true;
  const joints=[];
@@ -12,10 +12,12 @@ export function attachResidentDuelLook(THREE,avatar,source,name){
  model.traverse(n=>{if(n.isBone)joints.push({n,base:n.quaternion.clone(),id:aliases[boneKey(n.name)]??n.name});});
  if(!joints.length)return null;
  const palm=joints.find(x=>x.id==='RightHand')?.n;
+ const leftPalm=joints.find(x=>x.id==='LeftHand')?.n;
  const q=new THREE.Quaternion();
  avatar.add(model);
+ const sharedCombat=combatRig?.attach(model);
  const stairGait=createStairGait(THREE,model,1);
- return {active:true,show(on){model.visible=on;},sync(motion,dt,gesture){
+ return {active:true,sampleCombat:(mode,age)=>sharedCombat?.sample(mode,age)??false,show(on){model.visible=on;},sync(motion,dt,gesture){
   stairGait.restore();
   for(const {n,base,id} of joints){
    const bone=motion?.rig.get(id),origin=motion?.rest.get(id);
@@ -23,5 +25,5 @@ export function attachResidentDuelLook(THREE,avatar,source,name){
    n.quaternion.copy(q.copy(base).multiply(origin.inv).multiply(bone.quaternion)).normalize();
   }
   model.updateWorldMatrix(true,true);stairGait.apply(dt,{support:motion?.stairSupport,speed:motion?.speed});
- },getSpellSocket(out){return palm?palm.getWorldPosition(out):avatar.localToWorld(out.set(.25,1.05,.12));},dispose(){avatar.remove(model);}};
+ },getSpellSocket(out,side='Right'){const hand=side==='Left'?leftPalm:palm;return hand?hand.getWorldPosition(out):avatar.localToWorld(out.set(side==='Left'?-.25:.25,1.05,.12));},dispose(){avatar.remove(model);}};
 }

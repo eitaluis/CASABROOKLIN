@@ -1,6 +1,8 @@
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
+import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import {MAGE_KIT} from './shared-mage-kit.mjs?v=1';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
-import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=cmu-stair-ascent-01';
+import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=walt-visible-cast-01';
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-ritual-shabti-mini-20261217';
 import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
 import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
@@ -120,15 +122,18 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const escort=createWaltEscort({canAdvance:(_from,to)=>
     Math.abs(to.x-corridor.toTrainingX)>2 || !colliders.some(c=>cover(to,c,.13))}), rings=WALT_RINGS;
   const visual=buildVisual(T);
+  const directCombat=createExhibitionRig(T,()=>character);
+  let visibleCombat=null,npcCastAge=Infinity,npcCastId=null,ambientFireAt=-Infinity;
   const {avatar,table}=visual;
   const presentVeil=createVeilBodyFade(avatar);
   let sharedAnimator=null, appearance=null, appearanceStatus='off';
   if(sharedMotion){
     appearanceStatus='loading';
-    void import('./walt-appearance.js?v=cmu-stair-ascent-01').then(m=>m.attachWaltAppearance(T,visual)).then(a=>{appearance=a;appearanceStatus='ready';if(visitorLook)appearance?.show?.(false);}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
+    void import('./walt-appearance.js?v=walt-visible-cast-01').then(m=>m.attachWaltAppearance(T,visual,directCombat)).then(a=>{appearance=a;appearanceStatus='ready';if(visitorLook)appearance?.show?.(false);}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=stair-gait-01').then(({createWaltSharedMotion})=>{
+  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-visible-cast-01').then(({createWaltSharedMotion})=>{
     sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual});
+    void sharedAnimator.setup();
   }).catch(e=>console.warn('[Locomoção do Walt]',e));
   const v=(p)=>new T.Vector3(p.x,p.y,p.z);
   avatar.visible=false;root.add(avatar);
@@ -267,7 +272,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(phase!=='crafting'||!RESIDENT_DUEL_NAMES.includes(name)||!available()||!residents?.loadedActor)return false;
     const source=residents.loadedActor(name);
     if(!source)return 'Espere o modelo de '+name+' aparecer por inteiro e convide de novo.';
-    const look=attachResidentDuelLook(T,avatar,source,name);
+    const look=attachResidentDuelLook(T,avatar,source,name,directCombat);
     if(!look)return 'O modelo de '+name+' não está pronto para o duelo.';
     const point=source.getWorldPosition(new T.Vector3());
     const startingPose=residents.getResidentPose?.(name)??{zone:controller.zone,x:point.x,y:point.y,z:point.z,yaw:source.rotation.y};
@@ -289,6 +294,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const item={kind:'house-resident',name:ID,position:v(latestEscort.point),radius:2.35,
     isAvailable:()=>avatar.visible&&(phase==='crafting'||phase==='escorting'),
     prompt:()=>phase==='escorting'?label.escort:(talked?label.ask:label.craft),
+    onFire:()=>{if(phase!=='active')ambientFireAt=clock;return opponentName()+' recua com o impacto.';},
     onInteract:()=>{
       if(phase==='escorting')return 'Walt: Aqui, Carter. Pela escada do lado oeste.';
       if(!talked){
@@ -305,6 +311,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   item.chest=()=>item.position.clone().add(new T.Vector3(0,1.12,0));
   const carterChest=()=>v(statePos()).add(new T.Vector3(0,1.14,0));
   const sourceWalt=()=>liveLook()?.getSpellSocket(new T.Vector3())??chest();
+  const sourceEmber=()=>liveLook()?.getSpellSocket(new T.Vector3(),AMAX_DONOR.side)??chest();
   const endpoint=(from)=>()=>{
     if(from==='npc'&&!canSeeCarter())return v(carterLastSeen).add(new T.Vector3(0,1.14,0));
     if(from==='carter'&&!canSeeWalt())return v(waltLastSeen).add(new T.Vector3(0,1.12,0));
@@ -338,6 +345,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       }
       if(e.type==='hadi-mark')onHaDi('mark',v(e.mark).add(new T.Vector3(0,.94,0)),e.seconds);
       if(e.type==='cast'){
+        if(e.actor==='npc'){npcCastAge=0;npcCastId=e.spell;}
         voicePreview?.spell(e.spell,e.actor==='npc'?opponentName():'Carter',e.actor==='npc'?chest():carterChest());
         if(e.spell==='l-mun'){if(e.actor==='npc')toast(opponentName()+' se escondeu com L’MUN.');
           else character.startGrimoireMotion?.('veil',{arena:true});}
@@ -348,7 +356,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         if(e.spell==='walt-pulse'){pulseAge=0;pulseDuration=e.impactAfter;toast('O amuleto dourado de '+opponentName()+' começa a pulsar.');}
         if(e.actor==='npc'&&e.spell==='protection'){wardTell=0;guardAge=0;npcWardHitAge=Infinity;toast(opponentName()+' ergueu N’dah.');}
         if(e.actor==='npc'&&e.spell==='a-max'){
-          emberCue=.43;waltFireDelay={left:AMAX_DONOR.release,flight:e.impactAfter-AMAX_DONOR.release};onFire('conjure',{origin:sourceWalt});
+          emberCue=.43;waltFireDelay={left:AMAX_DONOR.release,flight:e.impactAfter-AMAX_DONOR.release};onFire('conjure',{origin:sourceEmber});
           toast('A chama se reúne na mão de '+opponentName()+'. Prepare N’dah.');
         }
         if(e.actor==='carter'&&e.spell==='a-max'){
@@ -458,7 +466,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const veil=stealth?.amount('walt')??0;
     if(veil>.001&&veil<.999)return;
     const a=duel.snapshot().actors, w=a?.npc, c=a?.carter;
-    if(!w||clock-npcFireHitAt<.56||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
+    if(!w||clock-npcFireHitAt<RESIDENT_CHEST_HIT_SECONDS||w.circle.hits>0||w.casting||w.protected||wardTell>0||jaguar.snapshot().phase==='tell')return;
     const distance=flat(player,npc);
     if(durationReady()&&distance>1.3){
       const danger=c.casting&&c.castingIn>.36&&c.castingIn<.70;
@@ -539,7 +547,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         }
       }else startDelay=0;
     }
+    let emberRelease=null;
     if(phase==='active'){
+      npcCastAge+=dt;
       if(canSeeCarter())carterLastSeen={x:p.x,y:p.y,z:p.z};
       if(canSeeWalt())waltLastSeen={...npc};
       const observed=canSeeCarter()?p:carterLastSeen;
@@ -550,7 +560,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         if(pose?.exact&&pose.elapsed>=pose.release){onFire('launch',{chest:endpoint('carter'),duration:fireDelay.flight});fireDelay=null;}
         else if(fireDelay.left<-.15&&!pose)fireDelay=null;
       }
-      if(waltFireDelay&&(waltFireDelay.left-=dt)<=0){onFire('launch',{origin:sourceWalt,chest:endpoint('npc'),duration:waltFireDelay.flight});waltFireDelay=null;}
+      if(waltFireDelay&&(waltFireDelay.left-=dt)<=0){emberRelease=waltFireDelay;waltFireDelay=null;}
       updateEvasion(dt,observed);duel.update(dt,ctx(),pose());events();
     }
     stage.visible=['arrived','active'].includes(phase)&&zone==='training';
@@ -605,8 +615,8 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     const resultScene=formal?.snapshot();
     const celebrating=resultScene?.phase==='outro'&&resultScene.outcome==='opponent'&&resultScene.resultReason==='ko';
     const falling=phase==='active'&&clock-npcFallAt<HA_DI_FALL_SECONDS;
-    const fireFlinch=phase==='active'&&!falling&&clock-npcFireHitAt<.56;
-    avatar.rotation.x=phase==='formal-recovery'?recoveryPitch:fireFlinch&&!sharedAnimator?.ready()?-.22*Math.sin(Math.PI*(clock-npcFireHitAt)/.56):0;
+    const fireFlinch=phase==='active'&&!falling&&clock-npcFireHitAt<RESIDENT_CHEST_HIT_SECONDS;
+    avatar.rotation.x=phase==='formal-recovery'?recoveryPitch:fireFlinch&&!sharedAnimator?.ready()?-.22*Math.sin(Math.PI*(clock-npcFireHitAt)/RESIDENT_CHEST_HIT_SECONDS):0;
     if(phase==='formal-recovery'){npcYaw=initializedYaw;avatar.rotation.y=npcYaw;}
     else avatar.rotation.y=falling?npcFallYaw:npcYaw;
     const carrying=phase==='escorting'&&(!sharedMotion||latestEscort.zone==='hall');
@@ -620,10 +630,28 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(sharedAnimator&&avatar.visible&&phase==='crafting'&&near)void sharedAnimator.setup();
     const duelMode=avatar.visible&&celebrating?'victory':avatar.visible&&phase==='active'&&!evade?(falling?'fall':fireFlinch?'hit':warding?'guard':jaguarTell?'throw':(casting||fireCasting)?'cast':'ready'):null;
     const progress=jaguarTell?Math.min(jaguar.snapshot().age/JAGUAR_RULES.windup,1):casting&&pulseDuration>0?T.MathUtils.clamp(pulseAge/pulseDuration,0,1):0;
-    const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?'walk':latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:visitorLook?visitorGrade:evade?0:latestEscort.grade,track,
-      stairSupport:moving?readStair(npc,{x:Math.sin(npcYaw),z:Math.cos(npcYaw)}):null,
-      duelMode,duelProgress:celebrating?resultScene.phaseSeconds/4:falling?(clock-npcFallAt)/HA_DI_FALL_SECONDS:fireFlinch?(clock-npcFireHitAt)/.56:warding?Math.min(guardAge/MAGE_KIT.protection.duration,1):progress});
-    if(avatar.visible)liveLook()?.sync(!visitorLook&&duelMode&&!falling&&!fireFlinch&&!celebrating?null:skeletalPose,dt);
+    const skeletalPose=sharedAnimator?.update(dt,{moving,pace:evade?(npcMoving>2.25?'run':'walk'):latestEscort.pace,carrying,speed:evade?npcMoving:latestEscort.gaitSpeed,grade:visitorLook?visitorGrade:evade?0:latestEscort.grade,track,
+      stairSupport:moving?readStair(point,{x:Math.sin(npcYaw),z:Math.cos(npcYaw)}):null,
+      duelMode,duelProgress:celebrating?resultScene.phaseSeconds/4:falling?(clock-npcFallAt)/HA_DI_FALL_SECONDS:fireFlinch?(clock-npcFireHitAt)/RESIDENT_CHEST_HIT_SECONDS:warding?Math.min(guardAge/MAGE_KIT.protection.duration,1):progress});
+    visibleCombat=null;
+    if(avatar.visible){
+      const look=liveLook();
+      look?.sync(skeletalPose,dt);
+      // Actor audio, damage and projectile remain on the existing duel
+      // resolver. Only the rig samples Carter's actual poses on the visible mesh.
+      let mode=null,age=npcCastAge;
+      if(fireFlinch){mode='hit';age=clock-npcFireHitAt;}
+      else if(phase!=='active'&&clock-ambientFireAt<RESIDENT_CHEST_HIT_SECONDS){mode='hit';age=clock-ambientFireAt;}
+      else if(phase==='active'&&!evade&&!falling&&!celebrating){
+        if(warding){mode='protection';age=guardAge;}
+        else if(npcCastId==='a-max'&&npcCastAge<AMAX_DONOR.duration){mode='a-max';}
+        else if(npcCastId==='ha-di'&&npcCastAge<AMAX_DONOR.duration){mode='ha-di-native';}
+        else if(npcCastId==='l-mun'&&npcCastAge<1.03)mode='l-mun';
+        else if(!jaguarTell&&!casting){mode='ready';age=clock;}
+      }
+      if(mode)visibleCombat={mode,age,applied:look?.sampleCombat?.(mode,age)===true};
+    }
+    if(emberRelease)onFire('launch',{origin:sourceEmber,chest:endpoint('npc'),duration:emberRelease.flight});
     if(phase==='active'){avatar.updateMatrixWorld(true);jaguar.update(dt,npc,observed);}
     const lives=avatar.visible&&casting&&view.actors?.npc?.casting!=='ha-di'&&Number.isFinite(pulseAge);
     flare.visible=lives&&progress<.78;pulse.visible=lives&&progress>=.72;
@@ -642,7 +670,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       pulse.material.opacity=.36+.58*flight;
     }
     if(avatar.visible&&emberCue>0){
-      flare.visible=true;flare.position.copy(sourceWalt());
+      flare.visible=true;flare.position.copy(sourceEmber());
       flare.material.color.setHex(0xff7546);
       flare.material.opacity=.49+Math.sin(clock*25)*.29;
       flare.scale.setScalar(.39+(1-emberCue/.43)*.60);
@@ -656,14 +684,14 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     presentVeil(veil);
     if(veil>=.999)avatar.visible=false;
     if(stealth?.isHidden('walt')){flare.visible=false;pulse.visible=false;}
-    item.position.copy(avatar.position);
+    item.position.copy(avatar.position);item.zone=viewNpc?visitorZone??'training':latestEscort.zone;
   }
   return {update,cast,castAmax,castHaDi,castLmun,leave,inviteResident,inviteWalt,tryPotionHeal,beginDefeatRecovery,recoveryStep,endDefeatRecovery,holdFormalWinner,formalReturn:()=>{if(phase==='formal-outro')goHome();else leave();},bookingCourt:()=>!['crafting','returning','visitor-return'].includes(phase),actorPosition:()=>v(npc),actorVisual:()=>avatar,leopardStep,
     canLaunchLeopard:()=>phase==='active'&&duel.canCast('carter','carter-leopard'),
     payLeopard:()=>{if(phase!=='active')return false;const result=duel.cast('carter','carter-leopard');events();return result;},
     leopardTarget:()=>phase==='active'&&!stealth?.isHidden('walt')?{position:v(npc),waltDuel:true}:null,
     leopardStrike:origin=>{const hit=duel.leopardHit(origin);events();return hit?'O leopardo encontrou '+opponentName()+'.':null;},
-    active:()=>phase==='active',carterCircle:()=>phase==='active'?duel.snapshot().actors?.carter?.circle:null,usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,opponent,visitor:visitorLook?{position:{...npc},zone:visitorZone,grade:visitorGrade,remaining:visitorPath.length}:null,escort:escort.state(),duel:duel.snapshot(),jaguar:jaguar.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
+    active:()=>phase==='active',carterCircle:()=>phase==='active'?duel.snapshot().actors?.carter?.circle:null,usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,opponent,visitor:visitorLook?{position:{...npc},zone:visitorZone,grade:visitorGrade,remaining:visitorPath.length}:null,escort:escort.state(),duel:duel.snapshot(),jaguar:jaguar.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,visibleCombat,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
     prompt:()=>{
       if(phase==='visitor-walk')return 'DUELO COM '+opponentName().toUpperCase()+' · Encontre o círculo na sala de treinamento';
       if(phase==='arrived'&&controller.zone==='training')return label.arrive;

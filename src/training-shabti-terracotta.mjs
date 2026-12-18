@@ -16,7 +16,7 @@ export function shabtiAttackReach(name){ return MOVES[name]?.reach??1.45; }
 export function shabtiClipAt(s,dt){
   const style=s.modelAttack||'sword', p=MOVES[style];
   if(s.breakTimer>0) return {name:'hit_knockback',phase:1-s.breakTimer/s.breakDuration};
-  if(s.hitAt>0) return {name:s.hitKind==='leopardo'||s.hitKind==='ember'?'hit_knockback':'hit_chest',phase:1-s.hitAt/s.hitDuration};
+  if(s.hitAt>0) return {name:s.hitKind==='leopardo'?'hit_knockback':'hit_chest',phase:1-s.hitAt/s.hitDuration};
   switch(s.aiState){
     case 'windup': return {name:p.clip,seconds:p.start+(p.contact-p.start)*.62*ease(1-s.windup/.72),armed:style==='sword'};
     case 'strike': {

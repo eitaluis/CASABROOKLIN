@@ -2,7 +2,7 @@ import {createCharacter} from './character.js?v=formal-celebration';
 
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
-export const SHARED_WALT_CLIPS=Object.freeze({idle:'idle',walk:'walk',run:'carter-moves/sprint_loop',carry:'carter-moves/sprint_shield_loop'});
+export const SHARED_WALT_CLIPS=Object.freeze({idle:'idle',walk:'walk',run:'carter-moves/sprint_loop'});
 const duelClips=Object.freeze({victory:'formal-duel/celebration',fall:'hadi-knockdown-c6',hit:'hit_front',ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point',throw:'carter-moves/overhandthrow'});
 const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
   Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
@@ -11,7 +11,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
   const {avatar,body,arms,legs,held,feet}=visual;
   const first=new T.Vector3(),v=new T.Vector3(),tmp=new T.Vector3(),down=new T.Vector3(0,-1,0);
   const q=new T.Quaternion(),inv=new T.Quaternion();
-  let actor,bones,mixer,gaitMixer,actions,duelActions,gait,armed=null,rigPose=null,bindPose=null,blend=0,duelBlend=0,gaitWeight=0;
+  let actor,bones,mixer,gaitMixer,actions,duelActions,gait,rigPose=null,bindPose=null,blend=0,duelBlend=0,gaitWeight=0;
   const data={status:'waiting',mode:null,clipName:null,weights:{},error:null,
     tested:Object.fromEntries(Object.keys(SHARED_WALT_CLIPS).map(id=>[id,{frames:0,minimumFoot:null,maximumFoot:null,maxGrip:0}]))};
   async function setup(){
@@ -79,7 +79,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
       return;
     }
     blend=0;duelBlend=Math.min(.88,duelBlend+dt*8);
-    if(gait){gait.stop();gaitMixer.stopAllAction();gait=null;armed=null;}
+    if(gait){gait.stop();gaitMixer.stopAllAction();gait=null;}
     for(const [k,a] of Object.entries(duelActions)){
       a.setEffectiveWeight(Number(k===mode));
       if(k===mode&&k!=='ready'){
@@ -110,26 +110,25 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     duelBlend=0;
     if(duelActions)for(const action of Object.values(duelActions))action.setEffectiveWeight(0);
     if(data.status!=='ready'||!track){
-      if(gait){gait.stop();gaitMixer.stopAllAction();gait=null;armed=null;}
+      if(gait){gait.stop();gaitMixer.stopAllAction();gait=null;}
       gaitWeight=0;return null;
     }
     const stair=!!stairSupport;
-    const mode=!moving?'idle':pace==='walk'||stair?'walk':carrying?'carry':'run';
-    if(!gait||armed!==Boolean(carrying)){
+    const mode=!moving?'idle':pace==='walk'||stair?'walk':'run';
+    if(!gait){
       if(gait)gait.stop();
-      armed=Boolean(carrying);
       gait=actor.ara.locomotion(gaitMixer,{idle:SHARED_WALT_CLIPS.idle,walk:SHARED_WALT_CLIPS.walk,
-        run:SHARED_WALT_CLIPS[armed?'carry':'run'],smoothing:.18});
+        run:SHARED_WALT_CLIPS.run,smoothing:.18});
     }
     gaitWeight+=(1-gaitWeight)*(1-Math.exp(-dt*16));
     const paceSpeed=Math.max(0,speed||0);
     // Actual route speeds stay unchanged; only feed the equivalent animation speed
     // into Carter’s own regular idle/walk/sprint mixer, preserving stride phase.
     gait.speed=mode==='idle'?0:mode==='walk'?gait.walkSpeed*Math.min(1,paceSpeed/(stair?1.38:1.64)):
-      gait.walkSpeed+(gait.runSpeed-gait.walkSpeed)*T.MathUtils.clamp((paceSpeed-1.64)/(3.15-1.64),0,1);
+      gait.runSpeed; // actual sprint action, not a mostly-walk blend at tactical speed
     gaitMixer.update(dt);
     actor.model.updateWorldMatrix(true,true);
-    data.weights=Object.fromEntries(Object.entries(actions).map(([id,a])=>[id,+a.getEffectiveWeight().toFixed(4)]));
+    data.weights=Object.fromEntries(Object.entries(actions).map(([id,a])=>[id,a.isRunning()?+a.getEffectiveWeight().toFixed(4):0]));
     data.mode=mode;data.clipName=data.clips[mode].id;data.terrain=stair?'stairs':'level';data.directPose=true;
     data.speed=paceSpeed;data.mixerSpeed=gait.speed;
     if(data.weights[mode]>.80)data.tested[mode].frames++;

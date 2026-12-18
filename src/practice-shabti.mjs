@@ -1,4 +1,4 @@
-import {installShabtiWarrior,loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=shabti-practice-closed-grip-01';
+import {installShabtiWarrior,loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=resident-fire-recoil-01';
 export function createPracticeShabtis(THREE){
   const models=new Map();
   let source,pending;

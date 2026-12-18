@@ -74,6 +74,24 @@ export function amaxLane(origin,direction,point){
   const offset=point.clone().sub(origin),along=offset.dot(direction);
   return {along,error:offset.addScaledVector(direction,-along).length()};
 }
+// Unlike repair sight (feet + fixed offsets), fire checks its actual height.
+// Low furniture cannot block a shot that passes above it, but solid walls do.
+export function amaxSegmentClear(start,end,colliders=[],ignore=null){
+  for(const box of colliders){
+    if(box===ignore)continue;
+    let entry=.025,exit=.995;
+    for(const axis of ['x','y','z']){
+      const capital=axis.toUpperCase(),a=start[axis],delta=end[axis]-a,lo=box['min'+capital],hi=box['max'+capital];
+      if(!Number.isFinite(lo)||!Number.isFinite(hi)){entry=2;break;}
+      if(Math.abs(delta)<1e-8){if(a<lo||a>hi){entry=2;break;}continue;}
+      const t0=(lo-a)/delta,t1=(hi-a)/delta;
+      entry=Math.max(entry,Math.min(t0,t1));exit=Math.min(exit,Math.max(t0,t1));
+      if(entry>exit)break;
+    }
+    if(entry<=exit)return false;
+  }
+  return true;
+}
 export function chooseAmaxChest({origin,direction,range,targets,clear}){
   let best=null;
   for(const target of targets){

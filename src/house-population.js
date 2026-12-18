@@ -1,3 +1,4 @@
+import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=brooklyn-fountain-clay-01';
 import {createPracticeShabtis} from './practice-shabti.mjs?v=brooklyn-shared-npcs-20261217';
 import {createResidentCourtRoute} from './resident-court-route.mjs?v=brooklyn-four-rooms-20261217';
@@ -10,8 +11,8 @@ import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library
 import {createPracticeMage} from "./practice-mage.mjs?v=brooklyn-shared-npcs-20261217";
 import {createPracticeMageView} from "./practice-mage-view.mjs?v=voice-preview-01";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=brooklyn-shared-npcs-20261217';
-import { createImportedResidents } from './imported-house-residents.js?v=cmu-stair-ascent-01';
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
+import { createImportedResidents } from './imported-house-residents.js?v=resident-fire-recoil-01';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal
 // never owns the player’s class, combat state, or physical colliders.
@@ -183,7 +184,17 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
     const room={name,group,people,batches}; rooms.set(name,room);
   }
-  const currentResidents=new Map();
+  const currentResidents=new Map(),fireHits=new Map();
+  function fireHit(name){
+    const n=currentResidents.get(name);
+    if(!n||!Number.isFinite(roomTime))return null;
+    // Only a confirmed direct fireImpact enters here; the burn/update loop
+    // cannot start a second recoil. Preserve schedules and safe locations.
+    const last=fireHits.get(name);
+    if(last===undefined||roomTime-last>=.16)fireHits.set(name,roomTime);
+    lastTick=-Infinity;
+    return name+' recua com o impacto.';
+  }
   const route=createResidentCourtRoute({readCurves,clear:routeClear});
   const held=new Map(),heldOffset=new Map();
   let externalReservation=null;
@@ -275,6 +286,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       const spar=n.activity==='spar'||sh, talk=n.activity==='talk', observing=n.activity==='observe';
       const partner=sit&&n.seatPartner?residentIndex.get(n.seatPartner):null;
       const t=time+phase;
+      const fireAge=time-(fireHits.get(n.name)??-Infinity);
+      const recoil=fireAge>=0&&fireAge<RESIDENT_CHEST_HIT_SECONDS?Math.sin(Math.PI*fireAge/RESIDENT_CHEST_HIT_SECONDS):0;
       const rehearsal=n.exhibition?null:practiceActors.get(n.name)?.frame;
       if(rehearsal?.mage.hidden&&!sh){visibleCount--;continue;}
       const bout=n.bout??rehearsal;
@@ -310,7 +323,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       function part(kind,c,x,y,z,sx,sy,sz,rotation=null){
         const mesh=batches[kind], index=counts[kind]++;
         if(index>=mesh.instanceMatrix.count) return;
-        pos.set(x*h,y*h,z*h).applyQuaternion(yawQ);
+        pos.set(x*h,y*h,(z-recoil*.21*Math.max(0,y-.45))*h).applyQuaternion(yawQ);
         pos.x+=originX;pos.y+=originY;pos.z+=originZ;
         scale.set(sx*h,sy*h,sz*h);
         q.copy(yawQ);if(rotation)q.multiply(rotation);
@@ -375,7 +388,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       }:null;
       let importedGrip=null;
       if(imported.draw(room,rehearsal?{...n,bout:rehearsal.mage}:n,{
-        x:originX,y:originY,z:originZ,yaw,time:t,distance,stair:walking?readStair?.({x:originX,y:originY,z:originZ},{x:Math.sin(yaw),z:Math.cos(yaw)}):null,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
+        x:originX,y:originY,z:originZ,yaw,time:t,distance,fireAge,stair:walking?readStair?.({x:originX,y:originY,z:originZ},{x:Math.sin(yaw),z:Math.cos(yaw)}):null,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
         paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
@@ -517,6 +530,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   function update(name,time,player,trainingStatus,hidden=false,arena={}){
     const elapsed=Number.isFinite(arena.dt)?arena.dt:0;
     roomTime=time;
+    for(const [name,hitAt] of fireHits)if(time-hitAt>=RESIDENT_CHEST_HIT_SECONDS)fireHits.delete(name);
     if(name==='archive'||name==='infirmary')ensure(name);
     exhibition.update(elapsed,{player:player&&{x:player.x,y:player.y,z:player.z,zone:name},
       blocked:!!(trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive||arena.blocked),
@@ -575,7 +589,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
     activeName=name;wasAllowed=true;
   }
-  return {ensure,update,reserveResident,getResidentPose,getResidentRoute:route.plan,
+  return {ensure,update,fireHit,reserveResident,getResidentPose,getResidentRoute:route.plan,
     duty:(person,zone)=>!held.has(person)&&!exhibition.occupants.has(person)&&getResidentPose(person)?.zone===zone,
     loadedActor:name=>imported.loadedActor?.(name)??null, exhibitionState:exhibition.state,
     exhibitionRequest:(names,player)=>exhibition.start(player,names),
@@ -585,7 +599,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     loadedRooms:rooms.size,
     scheduledResidents:plans.size,
     exhibition:exhibition.state(),
-    imported:imported.status(),
+    imported:imported.status(),fireReactions:[...fireHits.keys()],
     expression:minaCue?{Mina:{mode:minaCue.mode,row:minaCue.row,gesture:minaCue.gesture,studyTime:minaCue.studyTime}}:{},
     ambientPractice:activeName==='training'&&wasAllowed?practicePairs.map(({student,target,frame})=>({student:student.name,target:target.name,...frame})):[],
     activities:[...currentResidents.values()].map(n=>({name:n.name,activity:n.activity}))

@@ -1,3 +1,4 @@
+import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import {AMAX_DONOR,LMUN_WRAP_ID,LMUN_WRAP_RELEASE,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
 const modeAlias={fire:'a-max',force:'ha-di',veil:'l-mun',guard:'protection'};
 const clamp=x=>Math.max(0,Math.min(1,x)),ease=x=>(x=clamp(x),x*x*(3-2*x));
@@ -8,7 +9,8 @@ export const RESIDENT_SPELL_DURATIONS=Object.freeze({'a-max':AMAX_DONOR.duration
 export function residentSpellSample(mode,age,duration={}){
  mode=modeAlias[mode]??mode;
  age=Math.max(0,Number.isFinite(age)?age:0);
- if(mode==='a-max'){
+ if(mode==='hit'||mode==='hit-seated')return pick('hit',Math.min(1,age/RESIDENT_CHEST_HIT_SECONDS)*(duration.hit??0),{weight:ease(age/.06)*(1-ease((age-.36)/.16)),upperOnly:mode==='hit-seated',preserveBase:mode==='hit-seated'});
+ if(mode==='a-max'||mode==='ha-di-native'){
   if(age>=AMAX_DONOR.duration)return pick('fight_idle',age,{loop:true});
   const halfway=AMAX_DONOR.prepare+AMAX_DONOR.cast;
   const weight=ease(age/.055)*(1-ease((age-AMAX_DONOR.duration+.07)/.07));

@@ -1,6 +1,7 @@
+import {buildResidentChestHit} from './resident-chest-hit.mjs';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
-import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=brooklyn-shared-npcs-20261217';
+import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=walt-visible-cast-01';
 const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(bip\d*|mixamorig\d*|armature)+/,'');
 const aliases={pelvis:'hips',spineone:'spine1',spinetwo:'spine2'};
 for(const [short,long] of [['l','left'],['r','right']]){
@@ -32,6 +33,7 @@ export function createExhibitionRig(THREE,readCharacter){
   copy.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.pose();});
   const joints=bind(copy),mixer=new THREE.AnimationMixer(copy);
   const clips=Object.fromEntries(RESIDENT_POSE_CLIPS.map(id=>[id,actor.ara.clip(id)]));clips.fall=actor.haDiFallClip;clips.victory=actor.formalCelebrationClip;
+  clips.hit=buildResidentChestHit(THREE,copy);
   const duration=Object.fromEntries(Object.entries(clips).filter(([,clip])=>clip?.tracks.length&&clip.duration>0).map(([id,clip])=>[id,clip.duration]));
   source={joints,mixer,clips,duration};return source;
  }
@@ -75,13 +77,15 @@ export function createExhibitionRig(THREE,readCharacter){
      action.paused=true;action.time=take.loop?take.age%clip.duration:THREE.MathUtils.clamp(take.age,0,clip.duration-.0001);
      s.mixer.update(0);
      for(const [name,j] of joints){
-       j.n.position.copy(j.pos);
+       if(!take.preserveBase)j.n.position.copy(j.pos);
        const d=s.joints.get(name);
-       if(!d||(take.upperOnly&&!/^(left|right)(shoulder|arm|forearm|hand)/.test(name))){j.n.quaternion.copy(j.rest);continue;}
+       const upper=/^(left|right)(shoulder|arm|forearm|hand)/.test(name)||(take.preserveBase&&/^(spine|neck|head)/.test(name));
+       if(!d||(take.upperOnly&&!upper)){if(!take.preserveBase)j.n.quaternion.copy(j.rest);continue;}
        c.copy(d.world).invert().multiply(j.world);
        delta.copy(d.rest).invert().multiply(d.n.quaternion);
        local.copy(j.rest).multiply(temp.copy(c).invert()).multiply(delta).multiply(c);
-       j.n.quaternion.copy(j.rest).slerp(local.normalize(),take.weight??1);
+       if(!take.preserveBase)j.n.quaternion.copy(j.rest);
+       j.n.quaternion.slerp(local.normalize(),take.weight??1);
        if(take.hips&&name==='hips')j.n.position.y+=(d.n.position.y-d.pos.y)*j.pos.y/Math.max(.3,d.pos.y);
      }
      group.updateWorldMatrix(true,true);

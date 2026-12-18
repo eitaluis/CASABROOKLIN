@@ -1,7 +1,7 @@
 import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
-export async function attachWaltAppearance(T, visual){
+export async function attachWaltAppearance(T, visual,combatRig){
   const {body,head,arms,legs,feet,held,cuffs}=visual;
   const {scene}=await new GLTFLoader().loadAsync(new URL('../assets/models/house-npcs/walt.glb?v=walt-casual-06-20261215',import.meta.url).href);
   scene.name="Walt · Ara A"; const rig={};scene.traverse(o=>{if(o.isBone)rig[o.name]=o;if(o.isSkinnedMesh)o.frustumCulled=false;});
@@ -16,6 +16,7 @@ export async function attachWaltAppearance(T, visual){
   const keep=new Set([held]);
   body.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
   body.add(scene);
+  const sharedCombat=combatRig?.attach(scene);
   const stairGait=createStairGait(T,scene,1);
   const rest=limbs.map(([a,b])=>({q:a.quaternion.clone(),direction:b.position.clone().normalize()}));
   const bind=new Map(Object.entries(rig).map(([name,bone])=>[name,bone.quaternion.clone()]));
@@ -86,10 +87,11 @@ export async function attachWaltAppearance(T, visual){
     // The driver's original charm remains a pose reference, not a second model.
     held.layers.disableAll();
   }
-  function getSpellSocket(out){
+  function getSpellSocket(out,side='Right'){
+    if(side==='Left'&&rig.LeftHand){rig.LeftHand.getWorldPosition(out);return rig.LeftHandIndex1?out.lerp(rig.LeftHandIndex1.getWorldPosition(new T.Vector3()),.72):out;}
     // Read the same weighted, visible right hand carrying the charm, not a
     // hard-coded NPC position or the invisible motion donor's hand.
     return carry.getWorldPosition(out);
   }
-  return {sync,show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,stair:stairGait.snapshot(),source:'Ara The Basketball Player, 16 years'})};
+  return {sync,sampleCombat:(mode,age)=>sharedCombat?.sample(mode,age)??false,show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,stair:stairGait.snapshot(),source:'Ara The Basketball Player, 16 years'})};
 }

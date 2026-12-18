@@ -293,7 +293,7 @@ export function createInventory({
   function buildWaxLump() {
     const group = new THREE.Group();
     const waxLumpMaterial = new THREE.MeshStandardMaterial({
-      color: 0xe9dfc5, roughness: 0.93, metalness: 0.0
+      color: 0xf0ce89, emissive: 0x775125, emissiveIntensity: .11, roughness: 0.87, metalness: 0.0
     });
     const geometry = new THREE.IcosahedronGeometry(0.075, 2);
     const positions = geometry.attributes.position;
@@ -313,7 +313,7 @@ export function createInventory({
 
     const thumbMark = new THREE.Mesh(
       new THREE.SphereGeometry(0.018, 12, 8),
-      new THREE.MeshStandardMaterial({ color: 0xd9cba9, roughness: 0.98 })
+      new THREE.MeshStandardMaterial({ color: 0xd6af70, roughness: 0.91 })
     );
     thumbMark.scale.set(1.25, 0.28, 0.82);
     thumbMark.position.set(-0.018, 0.115, 0.045);

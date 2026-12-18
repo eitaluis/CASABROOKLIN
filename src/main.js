@@ -5,7 +5,7 @@ import {createVoicePreview} from './voice-preview.mjs?v=studio-jaz-counter-02';
 import {grimoireEntries} from './grimoire-layout.mjs?v=brooklyn-mage-shortcuts-01';
 import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-actual-avatar-01';
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
-import {createWaxGuardian} from './wax-guardian.mjs?v=guardian-20cm-01';
+import {createWaxGuardian} from './wax-guardian.mjs?v=guardian-wax-cycle-01';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
 import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=freak-roof-01';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
@@ -50,7 +50,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=hq-salon-axis-01';
 import { buildTrainingRoomSteps } from './training-room.js?v=resident-fire-recoil-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=perched-guardian-02';
+import { createInventory } from './inventory.js?v=guardian-wax-cycle-01';
 import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-20261217';
 import { createFreakCompanion } from './freak-bot.js?v=freak-roof-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
@@ -58,7 +58,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-roof-01';
 import { createMagicSystem } from './magic-system.js?v=brooklyn-forward-01';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=cmu-stair-ascent-01';
+import { createCharacter } from './character.js?v=guardian-wax-cycle-01';
 import { createThirdPersonController } from './third-person.js?v=cmu-stair-ascent-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1230,18 +1230,24 @@ horusAvatarButton?.addEventListener('click', event => {
 });
 
 const waxGuardian=new URL(location.href).searchParams.get('waxGuardian')!=='0'?createWaxGuardian({
-  THREE,scene,notify:toast,
+  THREE,scene,notify:toast,interactables,
+  place:onRelease=>character.startGuardianPlace({onRelease}),
+  markHand:()=>character.getCastPalmPosition('Right'),
+  steerFacing:target=>{const p=controller.getPosition();controller.placeAt(p,p.clone().set(target.x,p.y,target.z));},
   craft:()=>character.playAction('carter-lmun/wrap_shabti',{fade:.11,interruptOnMovement:false}),
   read:()=>({position:controller.getPosition(),forward:character.getForward(),zone:controller.zone,
     palm:character.getCastPalmPosition('Left').lerp(character.getCastPalmPosition('Right'),.5),
-    available:playerVitals.health>0&&!inFormalCinematic()&&!waltPilot?.active()&&!falconSpell?.active&&!freakRiverPilot?.isRiding()}),
+    grounded:controller.hasGroundContact,action:character.activeActionId,
+    available:playerVitals.health>0&&!inFormalCinematic()&&!falconSpell?.active&&!freakRiverPilot?.isRiding()}),
   targets:position=>trainingRoom.getGuardianTargets({position,zone:controller.zone}),
   hit:(target,source,hand)=>trainingRoom.hitGuardianTarget(target.id,source,hand),
-  canSummon:()=>Boolean(controller.hasGroundContact&&!activeSeat&&!inFormalCinematic()&&!waltPilot?.active()&&
+  canSummon:()=>Boolean(controller.hasGroundContact&&!activeSeat&&!inFormalCinematic()&&
     !freakRiverPilot?.isRiding()&&!falconSpell?.active&&playerVitals.health>0&&!magicSystem.isCasting&&
     !protectionSystem.isActive&&!character.activeActionId&&!character.amaxMotionStatus&&!character.isHorusAvatarActive),
   clear:(a,b,except)=>{
-    const obstacles=except?colliders.filter(c=>c!==except):colliders;
+    const zone=zones[controller.zone];
+    const basis=zone?.walkingCollisionClass?colliders.filter(c=>c.walkingCollisionClass===zone.walkingCollisionClass):colliders;
+    const obstacles=except?basis.filter(c=>c!==except):basis;
     const dx=b.x-a.x,dz=b.z-a.z,l=Math.hypot(dx,dz)||1;
     // Check both shoulders of the actual small model, not just the floor centre.
     for(const side of [0,-.11,.11]){
@@ -2228,10 +2234,10 @@ function animate() {
   // Companheiros e transportes exteriores mantêm o prompt acessível em qualquer zona.
   for (const item of interactables) {
     if((item.kind==='hall-terrace-door'||item.kind==='filipe-feed')&&controller.zone!=='hall')continue;
-    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop' && item.kind !== 'hall-terrace-door' && item.kind !== 'library-eye-door' && item.kind !== 'filipe-feed') continue;
+    if (item.kind !== 'freak-companion' && item.kind !== 'freak-papyrus-boat' && item.kind !== 'house-resident' && item.kind !== 'spell-prop' && item.kind !== 'hall-terrace-door' && item.kind !== 'library-eye-door' && item.kind !== 'wax-guardian' && item.kind !== 'filipe-feed') continue;
     if (item.kind === 'spell-prop' && (magicSystem.isCasting || !item.isAvailable())) continue;
     if (item.kind === 'house-resident' && !item.isAvailable?.()) continue;
-    if (item.kind === 'filipe-feed' && !item.isAvailable?.()) continue;
+    if ((item.kind === 'filipe-feed'||item.kind==='wax-guardian') && !item.isAvailable?.()) continue;
     if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
     const distance = controller.getPosition().distanceTo(item.position);
     if (distance <= item.radius && distance < nearbyTrainingDistance) {

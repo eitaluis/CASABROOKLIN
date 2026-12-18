@@ -1,3 +1,4 @@
+import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-place-pickup-01';
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-enclosing-01';
 import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=shared-sword-01';
@@ -758,6 +759,19 @@ export async function createCharacter({
   let horusFistGuardOn=false;
   const horusFistGuard=createHorusFistGuard(THREE,name=>findRigBone([name,`mixamorig${name}`]),hero.clip('fight_idle'));
   const stairGait=createStairGait(THREE,root,-1);
+  function getCastPalm(side,target){
+      const hand=handBone(side),knuckle=findRigBone([`${side}HandIndex1`,`mixamorig${side}HandIndex1`]);
+      if(!hand)return root.localToWorld(target.set(side === 'Right' ? 0.34 : -0.34, 1.34, 0.22));
+      hand.getWorldPosition(target);
+      if(knuckle)target.lerp(knuckle.getWorldPosition(new THREE.Vector3()),.72);
+      return target;
+  }
+  const guardianPlace=createGuardianPlaceMotion(THREE,{
+    findBone:name=>findRigBone([name,`mixamorig${name}`]),
+    bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),
+    bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),height:()=>hero.height,
+    palm:side=>getCastPalm(side,new THREE.Vector3())
+  });
   const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:isCarter,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>id===LMUN_AIR?lmunAir:hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
   const swordGrip=createSwordGrip(THREE,{root,clip:hero.clip(NATIVE_BLADE_ID),findBone:name=>findRigBone([name,`mixamorig${name}`]),socket:()=>root.getObjectByName('DuatRightHandSocket')});
   function clearKhopeshPose(){swordGrip.restore();}
@@ -1101,12 +1115,15 @@ export async function createCharacter({
       if(!wardBashPack||sitting||disposed||jumping)return false;
       return playAction(WARD_BASH_ID,{fade:.07,interruptOnMovement:false});
     },
-    startAmaxMotion(){return !disposed&&!sitting&&!currentAction&&amaxMotion.start('ember');},
-    startGrimoireMotion(mode,options){return !disposed&&!sitting&&!currentAction&&amaxMotion.start(mode,options);},
+    startAmaxMotion(){return !disposed&&!sitting&&!guardianPlace.active&&!currentAction&&amaxMotion.start('ember');},
+    startGrimoireMotion(mode,options){return !disposed&&!sitting&&!guardianPlace.active&&!currentAction&&amaxMotion.start(mode,options);},
     stopAmaxMotion(){amaxMotion.stop();},
     get amaxMotionStatus(){return amaxMotion.status();},
     hasFalconPoses() { return CARTER_FALCON_POSES.every(id=>Boolean(hero.clip(id))); },
-    get activeActionId() { return currentAction; },
+    startGuardianPlace(options){return !disposed&&!sitting&&!jumping&&!protectionPoseActive&&!currentAction&&!amaxMotion.active&&guardianPlace.start(options);},
+    stopGuardianPlace(){guardianPlace.stop();},
+    get guardianPlaceMotion(){return guardianPlace.snapshot();},
+    get activeActionId() { return currentAction??(guardianPlace.active?'guardian-place':null); },
     get activeActionElapsed() { return actionElapsed; },
     setProtectionPose,
     setProtectionPoseWeight(weight,elapsedMs=0) {
@@ -1162,13 +1179,7 @@ export async function createCharacter({
       if (hand) return hand.getWorldPosition(target);
       return root.localToWorld(target.set(side === 'Right' ? 0.34 : -0.34, 1.34, 0.22));
     },
-    getCastPalmPosition(side = 'Right', target = new THREE.Vector3()){
-      const hand=handBone(side),knuckle=findRigBone([`${side}HandIndex1`,`mixamorig${side}HandIndex1`]);
-      if(!hand)return this.getHandWorldPosition(side,target);
-      hand.getWorldPosition(target);
-      if(knuckle)target.lerp(knuckle.getWorldPosition(new THREE.Vector3()),.72);
-      return target;
-    },
+    getCastPalmPosition(side = 'Right', target = new THREE.Vector3()){return getCastPalm(side,target);},
     getHandWorldQuaternion(side = 'Right', target = new THREE.Quaternion()) {
       const hand = handBone(side);
       hero.scene.updateMatrixWorld(true);
@@ -1201,7 +1212,7 @@ export async function createCharacter({
     setHorusFistGuard(on){horusFistGuardOn=!!on;},
     get stairMotion(){return stairGait.snapshot();},
     updateFallback(dt, speed, stair) {
-      stairGait.restore();horusFistGuard.restore();
+      guardianPlace.restore();stairGait.restore();horusFistGuard.restore();
       if (disposed) return;
       amaxMotion.restore();clearKhopeshPose();
       movementSpeed = speed;
@@ -1234,9 +1245,11 @@ export async function createCharacter({
       if(!actionSequence&&!jumping&&!sitting)stairGait.apply(dt,{support:stair,speed});else stairGait.reset();
       horusFistGuard.apply(horusFistGuardOn,dt,speed,!actionSequence&&!jumping&&!sitting&&!protectionPoseActive&&!amaxMotion.active);
       setKhopeshIdleGrip(speed,dt);
+      if(guardianPlace.active){if(sitting||jumping||currentAction||protectionPoseActive)guardianPlace.stop();else guardianPlace.apply(dt);}
       accessories?.update(dt, movementSpeed);
     },
     resetFallback() {
+      guardianPlace.stop();
       stairGait.reset();
       if (disposed) return;
       amaxMotion.stop();

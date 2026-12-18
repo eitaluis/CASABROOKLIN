@@ -1,0 +1,10 @@
+import assert from 'node:assert/strict';
+import {GUARDIAN_PLACE_SECONDS,GUARDIAN_PLACE_RELEASE,guardianPlaceSample} from '../src/guardian-place-motion.mjs';
+const row=t=>guardianPlaceSample(t,[]);
+assert.equal(GUARDIAN_PLACE_SECONDS,58/30);
+assert.equal(GUARDIAN_PLACE_RELEASE,.9);
+assert(row(GUARDIAN_PLACE_RELEASE)[1]<-.43,'low authentic kneel');
+assert(Math.abs(row(0)[1])<.01&&Math.abs(row(GUARDIAN_PLACE_SECONDS)[1])<.01,'standing endpoints');
+for(const ix of [6,7,8])assert(Math.abs(row(GUARDIAN_PLACE_RELEASE)[ix]-row(0)[ix])<.01,'lead foot remains planted');
+assert(row(GUARDIAN_PLACE_RELEASE)[13]<row(0)[13]-.05,'trailing leg kneels');
+console.log('Original full kneel sequence, release time and stationary lead foot passed.');

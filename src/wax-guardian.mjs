@@ -1,28 +1,29 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeWaxSaGlyph} from './wax-sa-glyph.mjs';
-import {createGuardianCombat} from './wax-guardian-combat.mjs?v=perched-guardian-03';
+import {createGuardianCombat} from './wax-guardian-combat.mjs?v=guardian-trail-01';
 const animatedAsset=new URL('../assets/guardians/wax-guardian-animated.glb',import.meta.url).href;
-const SIZE=.20,WRAP=.667,LOWER=.32;
+const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',import.meta.url).href;
+const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
-const names={sprint:'Sprint',enter:'Entrada de escalada',climb:'Escalada',strike:'Golpe'};
-export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,canSummon,craft,notify=()=>{}}){
+const names={sprint:'Sprint',enter:'Entrada de escalada',climb:'Escalada',strike:'Golpe',lie:'Deitar',idle:'Espera'};
+export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,canSummon,craft,place,markHand,steerFacing,interactables,notify=()=>{}}){
  let root=null,kit=null,status=null,template=null,loading=null;
  const floor=(x,z,y)=>ground(x,z,y);
  function preload(){
   if(template)return Promise.resolve(template);
-  if(!loading)loading=new GLTFLoader().loadAsync(animatedAsset).then(gltf=>{
-   const actions=Object.fromEntries(Object.entries(names).map(([id,name])=>[id,gltf.animations.find(a=>a.name===name)]));
+  if(!loading){const loader=new GLTFLoader();loading=Promise.all([loader.loadAsync(animatedAsset),loader.loadAsync(restAsset)]).then(([gltf,rest])=>{
+   const actions=Object.fromEntries(Object.entries(names).map(([id,name])=>[id,[...gltf.animations,...rest.animations].find(a=>a.name===name)]));
    if(!Object.values(actions).every(Boolean))throw new Error('Guardian animation tracks are incomplete');
    return template={model:gltf.scene,actions};
-  }).catch(()=>null).finally(()=>loading=null);
+  }).catch(()=>null).finally(()=>loading=null);}
   return loading;
  }
  void preload();
  function dismiss(){
   if(!root)return false;
   kit.mixer.stopAllAction();kit.mixer.uncacheRoot(kit.model);kit.glyph.dispose();
-  scene.remove(root);root=null;kit=null;status=null;return true;
+  kit.wax.geometry.dispose();kit.wax.material.dispose();scene.remove(root);root=null;kit=null;status=null;return true;
  }
  function play(which,speed=1){
   if(kit.action===which)return;
@@ -32,9 +33,27 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
   // Fade towards the model's preserved bind silhouette when waiting.
   kit.action=which;
  }
+ function beginRest(){
+  kit.restore();kit.stage='resting';kit.timer=0;play('lie');
+ }
+ function requestRecall(){
+  if(!root||!['ground','resting','wax-on-floor'].includes(kit.stage)||root.position.distanceTo(read().position)>1.38)
+   return 'Chegue mais perto do guardião para recolher.';
+  if(!canSummon())return 'Fique de pé e termine a ação atual para recolher.';
+  const saved=root.position.clone(),prior=kit.stage,priorTime=kit.timer,fromWax=prior==='wax-on-floor';
+  steerFacing?.(saved);
+  if(!place?.(({position})=>{if(!kit||kit.stage!=='recalling')return;kit.picked=true;kit.timer=0;kit.lastHand.copy(position);kit.frozenOrigin.copy(saved);})){return 'Não consegui iniciar o gesto de recolher.';}
+  kit.stage='recalling';kit.timer=0;kit.picked=false;kit.fromWax=fromWax;kit.prior=prior;kit.priorTime=priorTime;
+  return 'Carter vai recolher o guardião.';
+ }
+ const item={kind:'wax-guardian',label:'Recolher o guardião de cera',radius:1.38,name:'Guardião de cera',
+   get position(){return root?.position??new THREE.Vector3(0,-9999,0)},
+   isAvailable:()=>Boolean(root&&['ground','resting','wax-on-floor'].includes(kit.stage)),
+   onInteract:requestRecall};
+ interactables?.push(item);
  return {
   use(){
-   if(root){dismiss();notify('O guardião voltou à cera.');return true;}
+   if(root){notify(requestRecall());return true;}
    if(!canSummon()){notify('Fique de pé e termine a ação atual para chamar o guardião.');return false;}
    if(!template){void preload();notify('O guardião está sendo preparado. Tente novamente.');return false;}
    const {position:origin,forward:f,palm}=read();
@@ -46,12 +65,15 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     root=new THREE.Group();root.name='WaxGuardianAnimado';
     const model=clone(template.model);model.scale.setScalar(.67);
     model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.frustumCulled=false;}});
+    const wax=new THREE.Mesh(new THREE.IcosahedronGeometry(.065,2),new THREE.MeshStandardMaterial({color:0xf0ce89,roughness:.88}));
+    wax.name='Cera em transformação';wax.position.y=.057;wax.castShadow=true;root.add(wax);model.visible=false;
     const glyph=makeWaxSaGlyph(THREE,model);glyph.mesh.scale.setScalar(SIZE/.67);model.scale.setScalar(SIZE);root.add(model,glyph.mesh);
     const mixer=new THREE.AnimationMixer(model),actions={};
     for(const[id,clip] of Object.entries(template.actions)){
      const act=mixer.clipAction(clip);
-     act.setLoop(id==='sprint'?THREE.LoopRepeat:THREE.LoopOnce,id==='sprint'?Infinity:1);
-     act.clampWhenFinished=id!=='sprint';actions[id]=act;
+     const loop=id==='sprint'||id==='idle';
+     act.setLoop(loop?THREE.LoopRepeat:THREE.LoopOnce,loop?Infinity:1);
+     act.clampWhenFinished=!loop;actions[id]=act;
     }
     const hand=model.getObjectByName('RightHand'),hitPoint=new THREE.Vector3();
     const arm=model.getObjectByName('RightUpperArm'),elbow=model.getObjectByName('RightLowerArm'),chest=model.getObjectByName('Spine');
@@ -82,7 +104,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
       return hit(target,source,hitPoint);
     };
     const combat=createGuardianCombat({floor,clear,targets,hit:strike,clips:Object.fromEntries(Object.entries(template.actions).map(([key,a])=>[key,a.duration]))});
-    kit={mixer,model,glyph,actions,combat,action:null,adapt,restore,stage:'shaping',timer:0,
+    kit={mixer,model,wax,glyph,actions,combat,action:null,adapt,restore,stage:'shaping',timer:0,
       floor:new THREE.Vector3(x,y,z),lastHand:palm.clone(),frozenOrigin:origin.clone()};
     root.position.copy(palm).add(new THREE.Vector3(0,-.086,0));root.rotation.y=Math.atan2(-f.x,-f.z);
     scene.add(root);notify('Carter começou a moldar o guardião de cera.');return true;
@@ -92,22 +114,63 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
   tick(dt){
    if(!root||!Number.isFinite(dt)||dt<=0)return;
    const ctx=read();
-   if(!ctx.available){dismiss();return;}
+   const delta=Math.min(dt,.05);
+   if(!ctx.available&&['shaping','settling','placing','recalling'].includes(kit.stage)){dismiss();return;}
+   if(kit.stage==='resting'){
+    kit.timer+=delta;kit.mixer.update(delta);
+    const start=kit.actions.lie.getClip().duration+REST;
+    if(kit.timer>=start){
+     const t=ease((kit.timer-start)/TRANSFORM);
+     kit.model.visible=t<1;kit.model.scale.setScalar(SIZE*(1-.87*t));
+     kit.wax.visible=true;kit.wax.scale.setScalar(Math.max(.01,t));kit.wax.material.color.lerp(new THREE.Color(0xf0ce89),t*.12);
+     kit.glyph.fade(1-t);
+     if(t>=1){kit.stage='wax-on-floor';notify('O guardião voltou à cera.');}
+    }
+    return;
+   }
+   if(kit.stage==='wax-on-floor')return;
+   if(kit.stage==='recalling'){
+    kit.timer+=delta;
+    if(!kit.picked){if(!ctx.action&&kit.timer>.40){kit.stage=kit.prior;kit.timer=kit.priorTime;}return;}
+    const t=ease(kit.timer/.32),hand=markHand?.()??kit.lastHand;
+    root.position.lerpVectors(kit.frozenOrigin,hand,t);
+    kit.wax.visible=true;kit.wax.scale.setScalar(kit.fromWax?1:Math.max(t,.01));
+    kit.model.visible=!kit.fromWax&&t<1;kit.model.scale.setScalar(SIZE*(1-.87*t));kit.glyph.fade(1-t);
+    if(kit.timer>.40){dismiss();notify('Carter recolheu a cera.');}
+    return;
+   }
    if(kit.stage!=='ground'){
-    kit.timer+=Math.min(dt,.05);
-    if(ctx.position.distanceTo(kit.frozenOrigin)>.9||!clear(ctx.position,kit.floor)){dismiss();notify('A modelagem foi interrompida.');return;}
-    if(kit.stage==='shaping'){
-     kit.lastHand.copy(ctx.palm).y-=.086;root.position.copy(kit.lastHand);
-     kit.glyph.fade(.15+kit.timer);
-     if(kit.timer>=WRAP){kit.stage='placing';kit.timer=0;}
+    kit.timer+=delta;
+    if(ctx.position.distanceTo(kit.frozenOrigin)>.78){dismiss();notify('A modelagem foi interrompida.');return;}
+    if(kit.stage==='shaping'||kit.stage==='settling'){
+     const blend=ease((kit.timer-.19)/TRANSFORM);
+     root.position.copy(ctx.palm).y-=.075;
+     kit.model.visible=blend>.01;kit.model.scale.setScalar(SIZE*Math.max(.06,blend));
+     kit.wax.visible=blend<.99;kit.wax.scale.setScalar(Math.max(.01,1-blend));
+     kit.glyph.fade(blend);
+     if(kit.timer>=WRAP){kit.stage='settling';
+      if(!ctx.action&&place?.(({position})=>{
+       if(!kit||kit.stage!=='placing')return;
+       const floorY=floor(position.x,position.z,kit.frozenOrigin.y);
+       if(Number.isFinite(floorY)&&Math.abs(floorY-kit.frozenOrigin.y)<.25&&clear(kit.frozenOrigin,{x:position.x,y:floorY,z:position.z}))kit.floor.set(position.x,floorY,position.z);
+       kit.lastHand.copy(position).y-=.08;kit.released=true;kit.timer=0;
+      })){
+       kit.stage='placing';kit.timer=0;kit.released=false;
+      }else if(kit.timer>3.5){dismiss();notify('O guardião não pôde ser colocado no chão.');}
+     }
     }else{
-     root.position.lerpVectors(kit.lastHand,kit.floor,ease(kit.timer/LOWER));
-     kit.glyph.fade(.82+kit.timer*2);
-     if(kit.timer>=LOWER){kit.stage='ground';root.position.copy(kit.floor);kit.glyph.fade(2);notify('O guardião despertou no chão.');}
+     if(!kit.released){
+      const hand=markHand?.();if(hand)root.position.copy(hand).y-=.08;
+      if(!ctx.action&&kit.timer>.44)dismiss();
+     }else{
+      root.position.lerpVectors(kit.lastHand,kit.floor,ease(kit.timer/.43));
+      if(kit.timer>=.43){kit.stage='ground';root.position.copy(kit.floor);kit.glyph.fade(2);notify('O guardião despertou no chão.');}
+     }
     }
     return;
    }
    const step=kit.combat.step(dt,ctx,root.position);
+   if(step.expire){root.position.copy(step.position);beginRest();return;}
    if(step.dismiss){dismiss();return;}
    status=kit.combat.status();
    root.position.copy(step.position);
@@ -117,7 +180,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     root.rotation.y+=error*Math.min(1,dt*18);
    }
    kit.restore();
-   const mode=step.moving?'sprint':{enter:'enter',climb:'climb',strike:'strike'}[step.phase]??null;
+   const mode=step.moving?'sprint':{enter:'enter',climb:'climb',strike:'strike'}[step.phase]??'idle';
    play(mode,step.phase==='follow'?.82:1);
    kit.mixer.update(Math.min(dt,.05));kit.adapt(step);
   },

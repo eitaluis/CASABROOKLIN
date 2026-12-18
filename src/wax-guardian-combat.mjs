@@ -4,7 +4,7 @@ const planar=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const point=(x,y,z)=>({x,y,z});
 const easing=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
 export function createGuardianCombat({floor,clear,targets,hit,clips}){
- let phase='follow',age=0,time=0,lock=null,base=null,offset=null,spent=false,success=0,lift=0,body=null,releaseFrom=null,over=null,perchTop=null,lastImpact=null;
+ let phase='follow',age=0,time=0,lock=null,base=null,offset=null,spent=false,success=0,lift=0,body=null,releaseFrom=null,over=null,perchTop=null,lastImpact=null,expiration=false,trail=[],lastTrail=null;
  const retry=new Map();
  function go(next){if(next!==phase){phase=next;time=0;}}
  function release(delay=.85){
@@ -32,16 +32,25 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
    clear(aside,point(aside.x,highest,aside.z),target.obstacle)&&
    clear(point(aside.x,highest,aside.z),point(target.crown.x,highest,target.crown.z),target.obstacle);
  }
- function walk(a,b,speed,dt,except=null){
+ function walk(a,b,speed,dt,except=null,availableStep=.19){
   const d=planar(a,b);if(d<.018)return null;
   const f=Math.min(d,speed*dt)/d,x=a.x+(b.x-a.x)*f,z=a.z+(b.z-a.z)*f,y=floor(x,z,a.y);
-  if(!Number.isFinite(y)||Math.abs(y-a.y)>.19)return null;
+  if(!Number.isFinite(y)||Math.abs(y-a.y)>availableStep)return null;
   const p=point(x,y,z);return clear(a,p,except)?p:null;
  }
  function step(dt,ctx,p){
   if(!base){base=point(p.x,p.y,p.z);body=base;}
   dt=Math.min(.05,dt); age+=dt;time+=dt;
-  if(!ctx.available||age>=LIFETIME||Math.abs(ctx.position.y-base.y)>4||planar(ctx.position,base)>15)return {dismiss:true};
+  if(!ctx.available||age>=LIFETIME||planar(ctx.position,base)>24)expiration=true;
+  if(expiration){
+   if(lift>.025&&phase!=='release')release();
+   else if(phase!=='release')return {expire:true,position:base};
+  }else if(ctx.grounded!==false&&(!lastTrail||planar(ctx.position,lastTrail)>.27||Math.abs(ctx.position.y-lastTrail.y)>.23)){
+   const mark=point(ctx.position.x,ctx.position.y,ctx.position.z);
+   if(lastTrail&&planar(mark,lastTrail)>10)trail=[];
+   trail.push(mark);lastTrail=mark;
+   if(trail.length>270)trail.shift();
+  }
   const list=ctx.zone==='training'?targets(base):[];
   let t=lock&&list.find(row=>row.id===lock.id);
   if(lock&&!valid(t,ctx.position))release();
@@ -53,7 +62,7 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
    lift=position.y-base.y;
    if(time>=.62){lift=0;position=base;go('follow');}
   }else if(phase==='follow'){
-   if(success<LIMIT&&ctx.zone==='training'){
+   if(!expiration&&success<LIMIT&&ctx.zone==='training'){
     const eligible=list.filter(row=>valid(row,ctx.position)&&!row.recoiling&&(retry.get(row.id)||0)<=age&&planar(row.position,base)<SEEK)
       .sort((a,b)=>planar(a.position,base)-planar(b.position,base));
     for(const row of eligible){
@@ -62,9 +71,19 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
      lock=row;offset=delta;t=row;go('approach');break;
     }
    }
-   if(phase==='follow'&&planar(ctx.position,base)>1.38){
-    const next=walk(base,ctx.position,planar(ctx.position,base)>3.6?2.35:1.52,dt);
-    if(next){facing=ctx.position;base=next;moving=true;}
+   if(phase==='follow'&&!expiration){
+    while(trail.length&&planar(trail[0],base)<.30&&Math.abs(trail[0].y-base.y)<.27)trail.shift();
+    if(planar(ctx.position,base)>1.15||Math.abs(ctx.position.y-base.y)>.32){
+     const speed=planar(ctx.position,base)>3.4?3.45:2.2;
+     const directAllowed=Math.abs(ctx.position.y-base.y)<.26&&clear(base,ctx.position);
+     let dest=directAllowed?ctx.position:trail[0];
+     if(!directAllowed){
+      // A turn may reveal several safe marks at once. Never skip a wall or floor.
+      for(const p of trail.slice(0,8)){if(Math.abs(p.y-base.y)<.28&&clear(base,p))dest=p;else break;}
+     }
+     const next=dest&&walk(base,dest,speed,dt,null,.30);
+     if(next){facing=dest;base=next;moving=true;}
+    }
    }
   }
   if(t&&lock&&phase==='approach'){

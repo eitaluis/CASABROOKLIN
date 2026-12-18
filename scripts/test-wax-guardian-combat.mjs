@@ -28,5 +28,19 @@ const c=test({zone:'hall',travel:4});assert.equal(c.clicks,0);assert.ok(c.sample
 const d=test({disappearAt:'climb'});assert.equal(d.clicks,0);assert.ok(d.phase.includes('release'));
 const e=test({open:false});assert.equal(e.clicks,0);assert.ok(!e.phase.includes('climb'));
 let g=createGuardianCombat({floor:()=>0,clear:()=>true,targets:()=>[],hit:()=>{throw Error('unexpected hit')},clips:{}});
-assert.deepEqual(g.step(.04,{position:P(0),available:false},P(0)),{dismiss:true});
+assert.deepEqual(g.step(.04,{position:P(0),available:false},P(0)),{expire:true,position:P(0)});
 console.log('guardian: phase chain, exactly one contact, targeted defeat/release, blocked path, missing floor, no-target ground follow, context cancellation');
+
+const stair=createGuardianCombat({floor:x=>x<1?0:Math.floor((x-1)/.45)*.16,clear:()=>true,targets:()=>[],hit:()=>0,clips:{}});
+let body=P(0), leader=P(0);
+for(let i=0;i<620;i++){
+ const x=Math.min(10,i/60*1.35),y=x<1?0:Math.floor((x-1)/.45)*.16;
+ leader=P(x,y);
+ const step=stair.step(1/60,{position:leader,zone:i<300?'hall':'archive',available:true,grounded:true},body);
+ assert(!step.expire&&step.position);body=step.position;
+}
+assert(body.y>2.5&&Math.abs(leader.x-body.x)<1.4);
+for(let i=620;i<1920;i++){const r=stair.step(1/60,{position:leader,zone:'archive',available:true},body);if(r.expire){body=r.position;break;}body=r.position;}
+const rest=stair.step(.04,{position:leader,zone:'archive',available:true},body);
+assert(rest.expire&&rest.position.y>2.5);
+console.log('guardian: room and level changes do not end follow; expiration preserves grounded location');

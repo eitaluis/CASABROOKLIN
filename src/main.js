@@ -1,6 +1,6 @@
 import {clearGuardianLane} from './guardian-lane.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
-import {stairBelow} from './stair-gait.mjs?v=stair-gait-01';
+import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {createVoicePreview} from './voice-preview.mjs?v=studio-jaz-counter-02';
 import {grimoireEntries} from './grimoire-layout.mjs?v=brooklyn-mage-shortcuts-01';
 import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-actual-avatar-01';
@@ -32,7 +32,7 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbody-tail-01';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=round-library-terrace-05';
+import { createHousePopulation } from './house-population.js?v=cmu-stair-ascent-01';
 import { buildWorld } from './world.js?v=round-library-terrace-05';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=freak-audio-01';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-audio-01';
@@ -58,8 +58,8 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-roof-01';
 import { createMagicSystem } from './magic-system.js?v=brooklyn-forward-01';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=brooklyn-forward-01';
-import { createThirdPersonController } from './third-person.js?v=round-library-portal-03';
+import { createCharacter } from './character.js?v=cmu-stair-ascent-01';
+import { createThirdPersonController } from './third-person.js?v=cmu-stair-ascent-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -1797,7 +1797,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=brooklyn-forward-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=cmu-stair-ascent-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

@@ -1,4 +1,4 @@
-import {createStairGait} from './stair-gait.mjs?v=stair-gait-01';
+import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const RESIDENT_DUEL_NAMES=Object.freeze(['Nadia','Amir','Leila','Ibrahim','Omar','Hana','Salim','Rami','Tariq','Zara','Farid','Nabil','Jaz','Yasmin','Layla','Maya','Mina','Sami','Nour','Samir']);
 const boneKey=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');

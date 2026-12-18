@@ -1,4 +1,4 @@
-import { createResidentMotionBank } from './resident-locomotion.js?v=stair-gait-01';
+import { createResidentMotionBank } from './resident-locomotion.js?v=cmu-stair-ascent-01';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. Training residents use the existing drill timings.
 const PILOT = {

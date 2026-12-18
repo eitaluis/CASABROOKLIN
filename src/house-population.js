@@ -11,7 +11,7 @@ import {createPracticeMage} from "./practice-mage.mjs?v=brooklyn-shared-npcs-202
 import {createPracticeMageView} from "./practice-mage-view.mjs?v=voice-preview-01";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
 import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=brooklyn-shared-npcs-20261217';
-import { createImportedResidents } from './imported-house-residents.js?v=stair-gait-01';
+import { createImportedResidents } from './imported-house-residents.js?v=cmu-stair-ascent-01';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal
 // never owns the player’s class, combat state, or physical colliders.

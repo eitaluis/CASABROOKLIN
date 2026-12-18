@@ -1,5 +1,5 @@
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-enclosing-01';
-import {createStairGait} from './stair-gait.mjs?v=stair-gait-01';
+import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=shared-sword-01';
 import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
 import {createCarterSpellMotion,loadLmunAir,LMUN_AIR} from './carter-spell-motion.mjs?v=brooklyn-forward-01';

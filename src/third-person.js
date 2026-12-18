@@ -1,4 +1,4 @@
-import {stairBelow} from './stair-gait.mjs?v=stair-gait-01';
+import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 
@@ -505,7 +505,12 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       : 0;
     const currentPosition = getPosition();
     const initialStair=!airborne?stairBelow(currentPosition,direction,stairRamps,walkableCurves):null;
-    if(initialStair)speedTarget=Math.min(speedTarget,walkSpeed*1.10);
+    // Purposeful Shift/touch ascent gets a faster cadence, not the full flat
+    // sprint. Descent keeps its old safe cap and support/collision logic.
+    if(initialStair){
+      const quickAscent=initialStair.grade>0&&(keyboardSprint||touch.sprint);
+      speedTarget=Math.min(speedTarget,walkSpeed*(quickAscent?1.50:1.10));
+    }
     limitToZone(currentPosition, direction, Math.max(speedTarget, 2.25) * dt * 1.35);
 
     if (character.human) {

@@ -1,4 +1,4 @@
-import {createStairGait} from './stair-gait.mjs?v=stair-gait-01';
+import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 export async function attachWaltAppearance(T, visual){

@@ -1,4 +1,4 @@
-import {createStairGait} from './stair-gait.mjs?v=stair-gait-01';
+import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 // Motion-only samples of the actual shared Carter clips. No donor avatar loaded.
 const url = new URL('../assets/animations/resident-carter-gait.json?v=resident-shared-gait-20261217a', import.meta.url);
 const modes = {walk:'walk',run:'carter-moves/sprint_loop'};

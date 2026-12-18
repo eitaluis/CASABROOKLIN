@@ -1581,7 +1581,7 @@ falconSpell=createCarterFalconSpell({
   dudeconPreview:new URLSearchParams(location.search).get('falconDudeconBody')!=='0',
   dudeconFullBody:new URLSearchParams(location.search).get('falconDudeconBody')!=='0',
   assetUrl:new URL(new URLSearchParams(location.search).get('falconDudeconBody')!=='0'
-    ?'../assets/models/carter-peregrine-pigeon-fullbody.glb?v=pigeon-fullbody-01'
+    ?'../assets/models/carter-peregrine-pigeon-fullbody.glb?v=pigeon-slim-torso-01'
     :'../assets/models/carter-peregrine-restore50.glb?v=restore50-rig-20261211a',import.meta.url).href,
   isAllowed:()=>!freakRiverPilot?.isRiding()&&controller.zone==='dock'&&document.getElementById('inventoryPanel')?.hidden!==false
     &&!character.isSitting&&!character.isProtectionPoseActive&&!character.isHorusAvatarActive&&!(character.horusVisual?.fit > .045)&&!(staffLeopard?.active),

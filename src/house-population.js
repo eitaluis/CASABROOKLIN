@@ -1,3 +1,4 @@
+import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
 import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=brooklyn-fountain-clay-01';
 import {createPracticeShabtis} from './practice-shabti.mjs?v=brooklyn-shared-npcs-20261217';
@@ -12,7 +13,7 @@ import {createPracticeMage} from "./practice-mage.mjs?v=brooklyn-shared-npcs-202
 import {createPracticeMageView} from "./practice-mage-view.mjs?v=voice-preview-01";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
 import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
-import { createImportedResidents } from './imported-house-residents.js?v=resident-fire-recoil-01';
+import { createImportedResidents } from './imported-house-residents.js?v=kinemiq-social-and-fire-01';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal
 // never owns the player’s class, combat state, or physical colliders.
@@ -32,7 +33,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     ink:0x302b24, paper:0xe6cc95, bronze:0x876b43, clay:0x387c78
   };
   const p = palette;
-  const converse=createConversationAudio(onCombatSound);
+  let directSocial=null,ambientSocial=null;
+  const converse=createConversationAudio(onCombatSound,turn=>{ambientSocial=turn;});
   let samiReplies=0;
   const samiLines=[
     'A Layla disse que primeiro a gente aprende a acertar o alvo. Depois vem a magia de verdade.',
@@ -252,7 +254,10 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         return new THREE.Vector3(item.position.x,pose.y+(hip+body.torso*.76)*body.scale,item.position.z);
       },
       onInteract:()=>{
-        const activity=currentResidents.get(npc.name)?.activity;
+        const live=currentResidents.get(npc.name),activity=live?.activity;
+        if(canSocialGesture(live)){
+          directSocial={room:activeName,start:roomTime,speaker:npc.name,listener:live.seatPartner,duration:2.60};
+        }
         if(npc.name==='Sami'&&activeName==='hall')return 'Sami: '+samiLines[samiReplies++%samiLines.length];
         if(npc.name==='Layla'&&activity==='talk'){
           const cue=turnAnnouncement(practiceActors.get('Tariq')?.frame);
@@ -308,6 +313,12 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         yaw+=Math.max(-.35,Math.min(.35,turn))*(.6+.4*speaking);
       }
       if(observing&&child){yaw-=.52+Math.sin(t*.63)*.12;}
+      const cue=readSocialGesture(n,directSocial,time,room.name)??readSocialGesture(n,ambientSocial,time,room.name);
+      if(cue&&player&&directSocial?.room===room.name&&directSocial.speaker===n.name&&time-directSocial.start<directSocial.duration&&!partner){
+        const towards=Math.atan2(player.x-n.x,player.z-n.z);
+        const angle=Math.atan2(Math.sin(towards-yaw),Math.cos(towards-yaw));
+        yaw+=Math.max(-.48,Math.min(.48,angle))*cue.weight;
+      }
       yawQ.setFromAxisAngle(up,yaw);
       const placement=rehearsal&&(sh?rehearsal.shabti:rehearsal.human);
       const opponent=rehearsal&&(sh?rehearsal.human:rehearsal.shabti);
@@ -389,7 +400,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       let importedGrip=null;
       if(imported.draw(room,rehearsal?{...n,bout:rehearsal.mage}:n,{
         x:originX,y:originY,z:originZ,yaw,time:t,distance,fireAge,stair:walking?readStair?.({x:originX,y:originY,z:originZ},{x:Math.sin(yaw),z:Math.cos(yaw)}):null,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
-        paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
+        socialCue:fireAge==null||fireAge>=RESIDENT_CHEST_HIT_SECONDS?cue:null,paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
         if(importedGrip){
@@ -564,8 +575,9 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
     practiceView?.update(practiceActive?.frame,practiceActive?.student.name,elapsed,practiceLastGeneration);
     for(const [key,r] of rooms)r.group.visible=key===name&&allowed;
-    if(!allowed){converse(null,[],null,time);imported.begin();imported.endFrame();currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
+    if(!allowed){directSocial=ambientSocial=null;converse(null,[],null,time);imported.begin();imported.endFrame();currentResidents.clear();visibleCount=0;activeName=name;wasAllowed=false;return;}
     if(!wasAllowed || activeName!==name || time-lastTick>=1/(isTouchDevice?12:20)){
+      if(activeName!==name){if(directSocial?.room!==name)directSocial=null;if(ambientSocial?.room!==name)ambientSocial=null;}
       room.people=roster.filter(n=>!held.has(n.name)&&!exhibition.occupants.has(n.name)
         &&!held.has(practiceActors.get(n.name)?.student?.name))
         .map(n=>readPose(n,time)).filter(n=>n&&n.zone===name);

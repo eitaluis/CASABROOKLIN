@@ -26,12 +26,12 @@ export function nearbyConversation(people,player){
    const pos={x:(a.x+b.x)*.5,y:(ay+by)*.5+1.12,z:(a.z+b.z)*.5};
    if(Math.abs(player.y-(ay+by)*.5)>.92)continue;
    const distance=Math.hypot(pos.x-player.x,pos.z-player.z);
-   if(distance<=4.25&&(!nearest||distance<nearest.distance))nearest={key,pos,distance,speakers:[{x:a.x,y:ay+(a.age==='child'?.92:1.14),z:a.z},{x:b.x,y:by+(b.age==='child'?.92:1.14),z:b.z}],child:a.age==='child'||b.age==='child'};
+   if(distance<=4.25&&(!nearest||distance<nearest.distance))nearest={key,pos,distance,people:[a.name,b.name],speakers:[{x:a.x,y:ay+(a.age==='child'?.92:1.14),z:a.z},{x:b.x,y:by+(b.age==='child'?.92:1.14),z:b.z}],child:a.age==='child'||b.age==='child'};
   }
  }
  return nearest;
 }
-export function createConversationAudio(emit){
+export function createConversationAudio(emit,onTurn=()=>{}){
  let next=0,lastRoom=null,enter=0,count=0;
  return (room,people,player,t)=>{
   if(!Number.isFinite(t))return false;
@@ -40,6 +40,9 @@ export function createConversationAudio(emit){
   const pair=nearbyConversation(people,player);
   if(!pair)return false;
   next=t+(pair.child?4.9:5.65)+(count%3)*.93;
-  emit('murmur',pair.speakers[count++%2],.98-.43*pair.distance/4.25);return true;
+  const index=count++%2;
+  emit('murmur',pair.speakers[index],.98-.43*pair.distance/4.25);
+  onTurn({room,start:t,speaker:pair.people[index],listener:pair.people[1-index],duration:2.40});
+  return true;
  };
 }

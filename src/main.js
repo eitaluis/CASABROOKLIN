@@ -32,11 +32,11 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbody-tail-01';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
-import { createHousePopulation } from './house-population.js?v=resident-fire-recoil-01';
+import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
 import { buildWorld } from './world.js?v=round-library-terrace-05';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=freak-audio-01';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-audio-01';
-import {createCombatSound} from './combat-audio.mjs?v=combat-sfx-01';
+import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
 import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
 import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=exterior-flight-altitude-20261217';

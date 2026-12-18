@@ -1,3 +1,4 @@
+import {sampleSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
 import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
 import { createResidentMotionBank } from './resident-locomotion.js?v=cmu-stair-ascent-01';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
@@ -223,6 +224,35 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(allowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
     return entry;
   }
+  const socialRow=[],socialAt=V(),socialEnd=V(),socialAxis=V(),socialGoal=V();
+  function socialPose(entry,pose){
+    const cue=pose.socialCue,source=sampleSocialGesture(cue,socialRow);
+    if(!source)return;
+    const g=entry.group,b=entry.bones;
+    entry.socialRest=[];
+    if(cue.mode!=='listen'){
+      for(const [side,j] of [['l',0],['r',6]])for(const [before,after,i] of [
+        [b[side+'Upper'],b[side+'Elbow'],j],[b[side+'Elbow'],b[side+'Hand'],j+3]]){
+        if(!before||!after)continue;
+        entry.socialRest.push([before,before.quaternion.clone()]);
+        g.worldToLocal(before.getWorldPosition(socialAt));
+        g.worldToLocal(after.getWorldPosition(socialEnd));
+        const length=socialAt.distanceTo(socialEnd);
+        socialAxis.set(socialRow[i],socialRow[i+1],socialRow[i+2]);
+        socialGoal.copy(socialAt).addScaledVector(socialAxis,length);
+        socialEnd.lerp(socialGoal,cue.weight*(cue.mode==='seat'?.71:.78));
+        aim(g,before,after,socialEnd.x,socialEnd.y,socialEnd.z);
+      }
+    }
+    if(b.head?.parent){
+      entry.socialRest.push([b.head,b.head.quaternion.clone()]);
+      g.getWorldQuaternion(worldQ);forward.copy(axisX).applyQuaternion(worldQ);
+      headQ.setFromAxisAngle(forward,THREE.MathUtils.clamp(socialRow[cue.mode==='listen'?0:12],-.43,.43)*cue.weight);
+      b.head.getWorldQuaternion(worldQ);b.head.parent.getWorldQuaternion(parentQ);
+      b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
+    }
+    entry.contact={...entry.contact,social:source,socialRole:cue.mode,weight:+cue.weight.toFixed(3)};
+  }
   function drawModel(room,n,pose){
     if(!enabled)return false;
     const spec=PILOT[n.name];
@@ -234,6 +264,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     const entry=warmActor(n.name);
     if(entry.state!=='ready')return false;
     entry.seen=true;entry.contact=null;
+    if(entry.socialRest){for(const [joint,rest] of entry.socialRest)joint.quaternion.copy(rest);entry.socialRest=null;}
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
@@ -268,8 +299,10 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry.mixer.update(entry.lastT===undefined?0:Math.max(0,Math.min(.05, t-entry.lastT)));
       entry.lastT=t;
       entry.contact={action:name};
+      if(!moving)socialPose(entry,pose);
       return true;
     }
+    entry.contact=null;
     const walking=moving,reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
     const layla=n.name==='Layla'&&talk;
     const phase=t*(walking?6.5:1.6),swing=walking?Math.sin(phase):0;
@@ -350,6 +383,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       b.head.getWorldQuaternion(worldQ);b.head.parent.getWorldQuaternion(parentQ);
       b.head.quaternion.copy(parentQ.invert().multiply(headQ).multiply(worldQ));
     }
+    if(!walking&&!reading&&!practice)socialPose(entry,pose);
     return true;
   }
   function draw(room,n,pose){

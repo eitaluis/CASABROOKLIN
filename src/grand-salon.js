@@ -1,3 +1,4 @@
+import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-axis-01';
 import {restoreCedarRafters} from './great-hall-skylight.mjs?v=glass-01';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
@@ -852,10 +853,7 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
   const loader=new GLTFLoader();
   loader.setMeshoptDecoder(MeshoptDecoder);
   const source=assetUrl('models/polyhaven-sofa-03.glb');
-  const placements=[
-    {x:-4.85,z:-4.6,rotation:Math.PI/2,side:'oeste'},
-    {x:4.85,z:-4.6,rotation:-Math.PI/2,side:'leste'}
-  ];
+  const placements=HALL_LOUNGE.sofas;
 
   if(!lightBuild)loader.load(source,gltf=>{
     try {
@@ -923,7 +921,7 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
   });
 
   placements.forEach(place=>{
-    addBoxCollider(colliders,place.x,13.68,place.z,2.05,1.2,4.25);
+    addBoxCollider(colliders,place.x,13.68,place.z,place.width,1.2,place.depth);
     interactables.push({
       name:'Sofá de couro '+place.side,
       kind:'inspect',
@@ -1005,7 +1003,7 @@ function* createRug(scene) {
 function centerTable(scene,wood,brass) {
   const group=new THREE.Group();
   group.name='mesa baixa circular de nogueira e bronze do Grande Salão';
-  group.position.set(0,13.175,-4.6);
+  group.position.set(HALL_LOUNGE.table.x,13.175,HALL_LOUNGE.table.z);
   group.scale.set(1.82,1,1.82);
 
   const base=new THREE.Mesh(new THREE.LatheGeometry([
@@ -3058,22 +3056,19 @@ function* buildHall({
 
   // Fallback sofa proportions match the physical Poly Haven model. It disappears only
   // after the local GLB has loaded successfully.
-  const sofaFallbacks=[
-    createSofa(scene,lightBuild?-4.85:-4.35,-4.6,Math.PI/2,upholstery,darkWood,brass),
-    createSofa(scene,lightBuild?4.85:4.35,-4.6,-Math.PI/2,upholstery,darkWood,brass)
-  ];
+  const sofaFallbacks=HALL_LOUNGE.sofas.map(({x,z,rotation})=>createSofa(scene,x,z,rotation,upholstery,darkWood,brass));
   loadSofaAssets(scene,sofaFallbacks,colliders,interactables);
 
   yield 'hall-sofas';
   const rug=yield* createRug(scene);
   const table=centerTable(scene,walnut,brass);
-  addBoxCollider(colliders,0,13.47,-4.6,2.75,.72,2.75);
+  addBoxCollider(colliders,HALL_LOUNGE.table.x,13.47,HALL_LOUNGE.table.z,HALL_LOUNGE.table.span,.72,HALL_LOUNGE.table.span);
   interactables.push({
     name:'Mesa de centro de nogueira',
     kind:'inspect',
     label:'Mesa de centro entalhada',
     description:'Mesa circular baixa de nogueira, com medalhão solar e filetes de bronze',
-    position:new T.Vector3(0,13.62,-4.6),
+    position:new T.Vector3(HALL_LOUNGE.table.x,13.62,HALL_LOUNGE.table.z),
     radius:2.1
   });
 

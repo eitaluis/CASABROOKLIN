@@ -29,6 +29,11 @@ export function createStaffLeopard({
   let loadError = null;
   let state = 'idle';
   let stateTime = 0;
+  const maxHealth = 3;
+  const vulnerable = () => Boolean(leopard && ['hunting','sniffing','lying','pouncing'].includes(state));
+  let health = 0;
+  let hitGrace = 0;
+  let returnToHand = false;
   let staff = null;
   let staffInteractable = null;
   let flight = null;
@@ -390,6 +395,7 @@ export function createStaffLeopard({
       onMessage('O modelo do leopardo falhou antes. Tentando carregar novamente.');
       loadLeopardAsset();
     }
+    health = maxHealth; hitGrace = 0; returnToHand = false;
     staff = staffObject;
     staffReveal.value = 1;
     reveal.value = 1;
@@ -447,11 +453,37 @@ export function createStaffLeopard({
     play('roar', 0.12);
   }
 
+  function receiveHit({attacker, zone, reach} = {}) {
+    if (!vulnerable() || hitGrace > 0 || !attacker || zone !== summonZone ||
+        !Number.isFinite(reach) || Math.abs(attacker.y-leopard.position.y) > 1.05 ||
+        Math.hypot(attacker.x-leopard.position.x,attacker.z-leopard.position.z) > reach) return false;
+    health--; hitGrace=.55;
+    if (health <= 0) {
+      returnToHand=true;
+      leopardCastsShadow(false); state='transforming-back';stateTime=0;target=null;
+      onMessage('O leopardo cedeu. O cajado está voltando à sua mão.');
+    } else {
+      onMessage('O leopardo foi atingido · vitalidade '+health+'/'+maxHealth);
+    }
+    return true;
+  }
+
   function update(dt, playerPosition, forward, zone) {
     if (disposed || state === 'idle') return;
     if(target&&!targetVisible(target)&&(state==='hunting'||state==='pouncing'))beginSniffing();
     stateTime += dt;
     attackCooldown = Math.max(0, attackCooldown - dt);
+    hitGrace=Math.max(0,hitGrace-dt);
+    if (state === 'returning-to-hand') {
+      // Inventory may still be finishing another equip/store operation.
+      if (onPickup()) {
+        staff=null;state='idle';stateTime=0;summonZone=null;summonBounds=null;duelSummon=false;
+        returnToHand=false;
+        onMessage('O cajado voltou para a mão de Carter.');
+      }
+      return;
+    }
+
     // Hold the skeletal pose while the leopard dissolves back into the staff.
     if (state !== 'transforming-back') mixer?.update(dt);
 
@@ -597,7 +629,7 @@ export function createStaffLeopard({
           const message = attackTarget(target.state || target, lastDirection.clone(),leopard.position.clone());
           if (message) onMessage(message);
         }
-        attackCooldown = 0.9;
+        attackCooldown = duelSummon ? .9 : 2.30;
       }
       if (attackTime >= 0.46) {
         leopard.position.y = floorY;
@@ -640,7 +672,8 @@ export function createStaffLeopard({
         activeAction = null;
         staff.position.copy(dropPosition);
         staff.quaternion.setFromUnitVectors(up, lastDirection);
-        makeStaffPickable();
+        if(returnToHand){ hideSpellVfx();state='returning-to-hand';stateTime=0;staff.visible=false; }
+        else makeStaffPickable();
       }
       return;
     }
@@ -650,11 +683,13 @@ export function createStaffLeopard({
   return {
     summon,
     update,
+    receiveHit,
+    combatPosition(zone){return summonZone===zone&&vulnerable()?leopard.position.clone():null;},
     get pickupInteractable() {
       return state === 'staff-dropped' ? staffInteractable : null;
     },
     get status() {
-      return { state, loadState, loadError, modelUrl: LEOPARD_URLS[loadAttemptIndex], credit: LEOPARD_CREDIT };
+      return { state, health, maxHealth, loadState, loadError, modelUrl: LEOPARD_URLS[loadAttemptIndex], credit: LEOPARD_CREDIT };
     },
     get active() {
       return state !== 'idle' && state !== 'staff-dropped';

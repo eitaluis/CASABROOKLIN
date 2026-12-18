@@ -47,11 +47,11 @@ import { buildLibrarySteps } from './library.js?v=round-library-terrace-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=round-library-terrace-05';
 import { buildGrandSalonSteps } from './grand-salon.js?v=hq-salon-axis-01';
-import { buildTrainingRoomSteps } from './training-room.js?v=resident-fire-recoil-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=staff-feline-life-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=guardian-wax-cycle-01';
-import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-20261217';
+import { createInventory } from './inventory.js?v=staff-feline-life-01';
+import { createStaffLeopard } from './staff-leopard.js?v=staff-feline-life-01';
 import { createFreakCompanion } from './freak-bot.js?v=freak-roof-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-roof-01';
@@ -736,6 +736,8 @@ function* buildRoomSteps(name) {
       zones, groundSurfaces, colliders, interactables, animated, camera,
       walkableDoor:walkableHouseEnabled,walkableEndDoors:walkableHouseEnabled?TRAINING_NEW_OPENINGS:null,
       onPlayerHit: handlePlayerHit,onCombatSound:combatSound,
+      leopardPosition:()=>staffLeopard?.combatPosition('training')??null,
+      onLeopardHit:(hit)=>staffLeopard?.receiveHit({...hit,zone:'training'})??false,
       onChallengeStart: retryDefeatedCarter,
       getPlayerHealth:getCarterHealth,
       readRepairCaster:()=>({position:controller.getPosition(),zone:controller.zone,

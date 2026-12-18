@@ -1,6 +1,6 @@
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs';
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=resident-fire-recoil-01';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=staff-feline-life-01';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
@@ -61,6 +61,7 @@ export function* buildTrainingRoomSteps({
   THREE, scene, legacyScene = scene, portalScene = scene, zones, groundSurfaces, colliders, interactables, animated, camera=null,
   walkableDoor = false,
   walkableEndDoors = null,
+  leopardPosition = () => null, onLeopardHit = () => false,
   onPlayerHit = () => {}, onCombatSound = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
   readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false,
   wordVeiled = () => false, wordSanctuary = () => false
@@ -2291,10 +2292,17 @@ export function* buildTrainingRoomSteps({
         }
         const conceal=wordVeiled();
         const peace=word?.peace>0;
-        const sanctuary=wordSanctuary(playerPosition);
-        const dx=playerPosition.x-enemyPosition.x, dz=playerPosition.z-enemyPosition.z;
-        const distance=Math.hypot(dx,dz), faceYaw=Math.atan2(dx,dz);
-        if(!conceal)state.group.rotation.y=faceYaw;
+        const cat=leopardPosition();
+        const catDistance=cat?Math.hypot(cat.x-enemyPosition.x,cat.z-enemyPosition.z):Infinity;
+        const playerDistance=Math.hypot(playerPosition.x-enemyPosition.x,playerPosition.z-enemyPosition.z);
+        const striking=['windup','strike'].includes(state.aiState);
+        const versusCat=striking?state.attackTarget==='leopard':catDistance<5.2&&(conceal||catDistance+.18<playerDistance);
+        const combatTarget=versusCat?cat:playerPosition;
+        const sanctuary=Boolean(combatTarget&&wordSanctuary(combatTarget));
+        const dx=(combatTarget?.x??enemyPosition.x)-enemyPosition.x, dz=(combatTarget?.z??enemyPosition.z)-enemyPosition.z;
+        const distance=combatTarget?Math.hypot(dx,dz):Infinity;
+        const faceYaw=combatTarget?Math.atan2(dx,dz):(state.strikeHeading??state.group.rotation.y);
+        if(combatTarget&&(!conceal||versusCat))state.group.rotation.y=faceYaw;
         const warriorPose=THREE.MathUtils.smoothstep(state.spawnProgress,.22,.9);
         state.swordArm.rotation.set(0,0,THREE.MathUtils.lerp(-.78,-.18,warriorPose));
         state.shieldArm.rotation.set(0,0,THREE.MathUtils.lerp(.78,.18,warriorPose));
@@ -2306,7 +2314,7 @@ export function* buildTrainingRoomSteps({
           const progress=THREE.MathUtils.clamp(1-state.hitAt/state.hitDuration,0,1);
           const recoil=Math.sin(progress*Math.PI);
           const leopardHit=state.hitKind==='leopardo';
-          const shove=(leopardHit?.48:state.hitKind==='fire-contact'?.17:.28)*recoil;
+          const shove=(leopardHit?(rigged?0:.48):state.hitKind==='fire-contact'?.17:.28)*recoil;
           state.group.position.copy(state.hitStartPosition).addScaledVector(state.hitDirection,shove);
           state.group.position.y=floorY+Math.sin(progress*Math.PI)*.035;
           state.group.rotation.y=state.hitYaw;
@@ -2341,13 +2349,14 @@ export function* buildTrainingRoomSteps({
             message=completeShabti(state,'O shabti errou o golpe, bateu de cabeça na parede e se desfez em fragmentos de faiança.');
           }
           if(state.stumbleTimer<=0&&state.active)message=completeShabti(state,'O shabti perdeu o equilíbrio e se despedaçou ao atingir a parede.');
-        } else if(word?.hush>0||(conceal&&state.aiState!=='strike')){
+        } else if(word?.hush>0||(conceal&&!versusCat&&state.aiState!=='strike')){
           if(state.aiState!=='stumble')state.aiState='approach';
           state.attackCooldown=Math.max(state.attackCooldown,.35);
         } else if((peace||sanctuary)&&(state.aiState==='windup'||state.aiState==='strike')){
           state.aiState='approach';state.attackCooldown=.32;
         } else if(state.aiState==='approach'){
-          if(distance>startReach&&state.spawnProgress>=1&&!(word?.bind>0)){
+          const engageReach=startReach+(versusCat?.48:0);
+          if(distance>engageReach&&state.spawnProgress>=1&&!(word?.bind>0)){
             const step=Math.min(distance-(rigged?startReach-.02:1.95),state.moveSpeed*dt);
             if(distance>.001){
               const nextX=enemyPosition.x+(dx/distance)*step,nextZ=enemyPosition.z+(dz/distance)*step;
@@ -2365,10 +2374,10 @@ export function* buildTrainingRoomSteps({
             state.shieldForearm.rotation.set(.18+Math.cos(gaitPhase)*.08,0,0);
             state.group.rotation.x=Math.sin(gaitPhase*2)*.018;
             state.group.position.y=floorY+Math.abs(Math.sin(gaitPhase))*.035;
-          } else if(distance<=startReach&&state.attackCooldown<=0&&state.spawnProgress>=1&&!peace&&!sanctuary){state.aiState='windup';state.windup=.72;state.strikeResolved=false;}
+          } else if(distance<=engageReach&&state.attackCooldown<=0&&state.spawnProgress>=1&&!peace&&!sanctuary){state.aiState='windup';state.windup=.72;state.strikeResolved=false;state.attackTarget=versusCat?'leopard':'carter';state.strikeHeading=faceYaw;}
           else state.attackCooldown=Math.max(0,state.attackCooldown-dt);
         } else if(state.aiState==='windup'){
-          state.windup=Math.max(0,state.windup-dt);
+          state.windup=Math.max(0,state.windup-dt*(versusCat?1.5:1));
           const charge=1-state.windup/.72;
           const pullback=charge*charge*(3-2*charge);
           state.group.rotation.x=-.035-.15*pullback;
@@ -2377,7 +2386,7 @@ export function* buildTrainingRoomSteps({
           state.swordForearm.rotation.set(-.25-.72*pullback,0,.06);
           state.shieldArm.rotation.set(.2+.55*pullback,0,.12);
           state.shieldForearm.rotation.set(.22+.24*pullback,0,0);
-          if(state.windup<=0){state.aiState='strike';state.strike=SHABTI_STRIKE_SECONDS;state.strikeResolved=false;state.strikeHeading=faceYaw;}
+          if(state.windup<=0){state.aiState='strike';state.strike=SHABTI_STRIKE_SECONDS;state.strikeResolved=false;}
         } else if(state.aiState==='strike'){
           state.strike=Math.max(0,state.strike-dt);
           const phase=1-state.strike/SHABTI_STRIKE_SECONDS;
@@ -2387,11 +2396,16 @@ export function* buildTrainingRoomSteps({
           state.shieldArm.rotation.set(...pose.guard);
           state.shieldForearm.rotation.set(...pose.guardElbow);
           state.group.rotation.x=pose.torsoPitch;
-          const strikeHeading=conceal?(state.strikeHeading??state.group.rotation.y):faceYaw;
+          const strikeHeading=versusCat||conceal?(state.strikeHeading??faceYaw):faceYaw;
           state.group.rotation.y=strikeHeading+pose.torsoYaw;
           if(!state.strikeResolved&&state.strike<.25){
             state.strikeResolved=true;
-            if(distance<(rigged?attackReach:2.8)&&playerInvulnerability<=0&&(!conceal||Math.cos(faceYaw-strikeHeading)>.54)){
+            const reach=(rigged?attackReach:2.8)+(versusCat?.45:0);
+            if(versusCat){
+              if(distance<reach&&Math.cos(faceYaw-strikeHeading)>.54&&onLeopardHit({attacker:enemyPosition.clone(),reach})){
+                onCombatSound('impact',cat);
+              }
+            }else if(distance<reach&&playerInvulnerability<=0&&(!conceal||Math.cos(faceYaw-strikeHeading)>.54)){
               const fallbackHealth=Math.max(0,playerHealth-1);
               playerInvulnerability=1.35;
               const strikeCue=rigged?(state.modelAttack==='kick'?'kick':state.modelAttack==='fist'?'punch':'clay'):'clay';

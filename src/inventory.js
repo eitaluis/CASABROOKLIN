@@ -928,6 +928,7 @@ export function createInventory({
     reclaimStaff() {
       const item = items.get('staff');
       if (!item || !staffWorldDropped || transition) return false;
+      if(activeItem&&activeItem!=='staff')items.get(activeItem).visible=false;
       socket.attach(item);
       item.position.copy(item.userData.restPosition);
       item.quaternion.copy(item.userData.restQuaternion);

@@ -1,3 +1,4 @@
+import {shabtiStomachClip} from './training-shabti-stomach.mjs';
 import {addClaySwordSculpt,claySwordPalm} from './clay-sword-hand.mjs?v=clay-closed-sword-01';
 import {createSwordGrip} from './sword-grip.mjs?v=shared-sword-01';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
@@ -16,7 +17,7 @@ export function shabtiAttackReach(name){ return MOVES[name]?.reach??1.45; }
 export function shabtiClipAt(s,dt){
   const style=s.modelAttack||'sword', p=MOVES[style];
   if(s.breakTimer>0) return {name:'hit_knockback',phase:1-s.breakTimer/s.breakDuration};
-  if(s.hitAt>0) return {name:s.hitKind==='leopardo'?'hit_knockback':'hit_chest',phase:1-s.hitAt/s.hitDuration};
+  if(s.hitAt>0) return {name:s.hitKind==='leopardo'?'hit_stomach':'hit_chest',phase:1-s.hitAt/s.hitDuration};
   switch(s.aiState){
     case 'windup': return {name:p.clip,seconds:p.start+(p.contact-p.start)*.62*ease(1-s.windup/.72),armed:style==='sword'};
     case 'strike': {
@@ -78,6 +79,7 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
   state.group.add(root);
   const mixer=new THREE.AnimationMixer(root);
   const clips=new Map(source.animations.map(c=>[c.name,c]));
+  clips.set('hit_stomach',shabtiStomachClip(THREE));
   let previous=null, old=null, elapsed=.1;
   return {root, step(s,dt,override){
     swordGrip.restore();

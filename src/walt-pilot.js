@@ -8,7 +8,7 @@ import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-202
 import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';
-import {createCircleDuel,DUEL_SPELLS} from './walt-circle-duel.mjs?v=brooklyn-shared-npcs-20261217';
+import {createCircleDuel,DUEL_SPELLS} from './walt-circle-duel.mjs?v=guardian-duel-01';
 import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
 
@@ -400,6 +400,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
           npc={...e.to};
           if(e.knockdown&&!e.terminal){npcFallAt=clock;npcFallYaw=Math.atan2(e.from.x-e.to.x,e.from.z-e.to.z);evadeUntil=-1;npcMoving=0;}
           if(e.spell==='a-max'){if(!e.terminal)npcFireHitAt=clock;npcMoving=0;evadeUntil=-1;onFire('impact',{chest,alive:()=>phase==='active'});}
+          if(e.spell==='wax-guardian'&&!e.terminal){npcFireHitAt=clock;npcMoving=0;evadeUntil=-1;}
         }
         // Only hit displacement moves Carter, after the arena's swept collision check.
         else if(controller.zone==='training'&&canStand(e.to)){
@@ -691,6 +692,19 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     payLeopard:()=>{if(phase!=='active')return false;const result=duel.cast('carter','carter-leopard');events();return result;},
     leopardTarget:()=>phase==='active'&&!stealth?.isHidden('walt')?{position:v(npc),waltDuel:true}:null,
     leopardStrike:origin=>{const hit=duel.leopardHit(origin);events();return hit?'O leopardo encontrou '+opponentName()+'.':null;},
+    guardianTarget(){
+      if(phase!=='active'||stealth?.isHidden('walt'))return null;
+      const a=duel.snapshot().actors?.npc;if(!a||a.circle?.hits>0||a.health<=0||clock-npcFireHitAt<RESIDENT_CHEST_HIT_SECONDS)return null;
+      const position=v(npc),skull=avatar.getObjectByName('Head')??avatar.getObjectByName('mixamorigHead');
+      const crown=skull?.getWorldPosition(new T.Vector3())?.add(new T.Vector3(0,.11,0))??position.clone().add(new T.Vector3(0,1.75,0));
+      return {id:'duel-rival',position,crown,health:a.health??100,recoiling:false,grip:.53};
+    },
+    guardianStrike(source,hand){
+      const target=this.guardianTarget();
+      if(!target||Math.hypot(target.crown.x-source.x,target.crown.z-source.z)>.18||Math.abs(source.y-target.crown.y)>.09||
+        Math.hypot(target.crown.x-hand.x,target.crown.z-hand.z)>.20||Math.abs(hand.y-target.crown.y)>.17)return null;
+      const result=duel.guardianHit(target.position.clone().set(source.x,target.position.y,source.z));events();return result;
+    },
     active:()=>phase==='active',carterCircle:()=>phase==='active'?duel.snapshot().actors?.carter?.circle:null,usingCourt:()=>phase==='active'||phase==='arrived',canCast:spell=>duel.canCast('carter',spell),snapshot:()=>({phase,opponent,visitor:visitorLook?{position:{...npc},zone:visitorZone,grade:visitorGrade,remaining:visitorPath.length}:null,escort:escort.state(),duel:duel.snapshot(),jaguar:jaguar.snapshot(),motion:sharedAnimator?.snapshot()??null,appearanceStatus,appearance:appearance?.snapshot()??null,visibleCombat,spell:{charging:flare.visible,traveling:pulse.visible,contact:flash.visible?flashKind:null}}),
     prompt:()=>{
       if(phase==='visitor-walk')return 'DUELO COM '+opponentName().toUpperCase()+' · Encontre o círculo na sala de treinamento';

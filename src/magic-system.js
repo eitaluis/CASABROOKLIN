@@ -1,3 +1,4 @@
+import {createParticleFXShockwave,SHOCKWAVE_SECONDS} from './hadi-particlefx.mjs?v=pfx-original-01';
 import {HA_DI,makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs';
 import * as THREE from 'three';
 
@@ -231,6 +232,8 @@ export function createMagicSystem({
   impactGroup.name = 'HA-DI · explosão de poeira original';
   impactGroup.visible = false;
   scene.add(impactGroup);
+  const officialShockwave=createParticleFXShockwave(THREE);impactGroup.add(officialShockwave.sprite);
+  let officialImpact=false;
 
   const impactFlash = new THREE.Mesh(
     new THREE.SphereGeometry(0.25, 24, 16),
@@ -381,6 +384,11 @@ export function createMagicSystem({
     impactGroup.visible = true;
     impactAge = 0;
     impactActive = true;
+    officialImpact=officialShockwave.ready();
+    officialShockwave.sprite.position.set(0,floorHeight-position.y+.05,0);
+    for(const layer of [impactFlash,impactCoreSprite,groundWave,sparkInstances,smokeInstances])layer.visible=!officialImpact;
+    if(officialImpact){officialShockwave.update(0);return;}
+    officialShockwave.sprite.visible=false;
 
     impactFlash.scale.setScalar(0.18);
     impactFlash.material.opacity = 0.98;
@@ -433,6 +441,11 @@ export function createMagicSystem({
   function updateImpact(dt) {
     if (!impactActive) return;
     impactAge += dt;
+    if(officialImpact){
+      officialShockwave.update(impactAge);
+      if(impactAge>=SHOCKWAVE_SECONDS){impactActive=false;impactGroup.visible=false;}
+      return;
+    }
     updateOrganicMaskTime(impactAge);
     const t = Math.min(1, impactAge / 1.42);
     const fade = 1 - t;
@@ -520,6 +533,7 @@ export function createMagicSystem({
         warmScene.add(object);
       }
       await renderer.compileAsync(warmScene, warmCamera);
+      if(officialShockwave.ready())renderer.initTexture?.(officialShockwave.texture);
       return true;
     } catch (error) {
       console.warn('HA-DI: pré-compilação indisponível; o feitiço continuará com compilação normal.', error);
@@ -657,7 +671,7 @@ export function createMagicSystem({
   }
 
   return {
-    castHaDi,duelHaDi,
+    castHaDi,duelHaDi,impactDiagnostics:()=>({original:officialImpact,assetReady:officialShockwave.ready(),frame:officialShockwave.frame()}),
     canCastHaDi,
     cloneHiNehmGoldSpark() {
       const mat = sparkMaterial.clone();

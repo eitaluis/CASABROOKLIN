@@ -236,7 +236,7 @@ export function createCircleDuel({
   }
   function damage(target,spell){
     const a=actors[target];if(a.hp==null)return false;
-    const amount=spell.includes('hadi')||spell==='ha-di'?28:spell==='a-max'||spell==='walt-ember'?24:spell.includes('leopard')||spell.includes('jaguar')?22:18;
+    const amount=spell.includes('hadi')||spell==='ha-di'?28:spell==='a-max'||spell==='walt-ember'?24:spell.includes('leopard')||spell.includes('jaguar')?22:spell==='wax-guardian'?9:18;
     a.hp=Math.max(0,a.hp-amount);return a.hp===0;
   }
   function checkKnockout(){
@@ -258,6 +258,19 @@ export function createCircleDuel({
       poses.npc.position=xyz(final);const terminal=damage('npc','carter-leopard');emit('push',{actor:'carter',target:'npc',spell:'carter-leopard',from:xyz(pos),to:xyz(final),terminal});checkKnockout();
     }
     return true;
+  }
+  function guardianHit(origin){
+    const a=actors?.npc,pos=poses?.npc?.position;
+    if(phase!=='active'||!point(origin)||!a||!pos||concealed('npc')||a.circleHits>0||
+      Math.abs(origin.y-pos.y)>.28||distance(origin,pos)>.24)return null;
+    if(a.wardUntil>t&&frontWard('npc',pos,poses.npc.forward,origin)){
+      emit('blocked',{actor:'carter',target:'npc',spell:'wax-guardian',source:xyz(origin)});
+      return null;
+    }
+    const terminal=damage('npc','wax-guardian');
+    emit('push',{actor:'carter',target:'npc',spell:'wax-guardian',from:xyz(pos),to:xyz(pos),terminal});
+    checkKnockout();
+    return {remaining:a.hp??100,kind:'wax-guardian'};
   }
   function resolveHit(from,s,before,action){
     const target=other(from), state=actors[target];
@@ -363,5 +376,5 @@ export function createCircleDuel({
     if(phase!=='idle')emit('cleanup',{npcId});
     clearSession();
   }
-  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,canCast,cast,update,snapshot,potionHeal,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
+  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,guardianHit,canCast,cast,update,snapshot,potionHeal,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
 }

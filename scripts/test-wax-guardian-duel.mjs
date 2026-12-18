@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createCircleDuel} from '../src/walt-circle-duel.mjs';
+const q=(x,z)=>({x,y:0,z}),rings={carter:{center:q(0,4),radius:1.4},npc:{center:q(0,-4),radius:1.4}};
+const pose={carter:{position:rings.carter.center,forward:q(0,-1)},npc:{position:rings.npc.center,forward:q(0,1)}};
+const ctx={zone:'training',alive:true};let concealed=false;
+const core=createCircleDuel({arenaAvailable:()=>true,npcEligible:()=>true,ringLayoutClear:()=>true,insideArena:()=>true,lineOfSight:()=>true,npcAI:false,circleShields:true,formalHealth:()=>true,sharedMage:true,hidden:id=>id==='npc'&&concealed});
+assert(core.invite('Walt',rings,ctx)&&core.reply('Walt',true,ctx)&&core.ready(ctx,pose));
+const guardianContact=q(.13,-4);
+assert.equal(core.guardianHit(guardianContact),null);
+assert.equal(core.snapshot().actors.npc.health,100);
+for(let i=0;i<2052;i++)core.update(1/60,ctx,pose);
+assert.equal(core.guardianHit(q(.7,-4)),null);
+concealed=true;assert.equal(core.guardianHit(guardianContact),null);concealed=false;
+assert.equal(core.guardianHit(guardianContact)?.remaining,91);
+assert(core.drainEvents().some(e=>e.type==='push'&&e.spell==='wax-guardian'&&e.from.x===e.to.x));
+console.log('Guardian uses duel health, never bypasses an active circle, ignores invisible rivals, and recoils without a push.');

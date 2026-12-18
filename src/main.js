@@ -55,11 +55,11 @@ import { createStaffLeopard } from './staff-leopard.js?v=brooklyn-duel-veil-2026
 import { createFreakCompanion } from './freak-bot.js?v=freak-roof-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-roof-01';
-import { createMagicSystem } from './magic-system.js?v=hadi-native-dust-01';
+import { createMagicSystem } from './magic-system.js?v=pfx-original-01';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=amax-staff-tip-01';
-import { createThirdPersonController } from './third-person.js?v=cmu-stair-ascent-01';
+import { createThirdPersonController } from './third-person.js?v=duel-lock-camera-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -915,6 +915,30 @@ duelCircleBar.track.setAttribute('aria-label','Tempo do círculo de proteção d
 duelCircleBar.track.setAttribute('aria-valuemin','0');
 duelCircleBar.track.setAttribute('aria-valuemax','34');
 duelCircleBar.value.style.width='54px';
+const duelLockButton=document.createElement('button');
+duelLockButton.type='button';duelLockButton.hidden=true;
+duelLockButton.style.cssText='margin-top:3px;padding:3px 6px;pointer-events:auto;touch-action:manipulation;border:1px solid #af9365;border-radius:7px;background:#211b16;color:#eed7a7;font:600 10px DM Sans,sans-serif';
+duelLockButton.setAttribute('aria-label','Travar a câmera no rival');
+duelLockButton.title='Alternar câmera travada no rival (L)';
+vitalsHud.appendChild(duelLockButton);
+let duelLockEnabled=true,duelLockContext=false,duelLockReadout='';
+function toggleDuelLock(){if(!duelLockContext)return false;duelLockEnabled=!duelLockEnabled;return true;}
+duelLockButton.addEventListener('click',toggleDuelLock);
+document.addEventListener('keydown',e=>{
+  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&toggleDuelLock())e.preventDefault();
+});
+function updateDuelLock(){
+  const active=controller.zone==='training'&&Boolean(waltPilot?.active())&&!inFormalCinematic();
+  if(active&&!duelLockContext)duelLockEnabled=true;
+  if(active!==duelLockContext){duelLockContext=active;duelLockButton.hidden=!active;}
+  const targetVisible=active&&!stealth?.isHidden('walt');
+  controller.setDuelTarget(targetVisible&&duelLockEnabled?waltPilot.actorPosition():null);
+  if(active){
+    const label=duelLockEnabled?(targetVisible?'Mira travada [L]':'Rival oculto [L]'):'Câmera livre [L]';
+    if(label!==duelLockReadout){duelLockReadout=label;duelLockButton.textContent=label;
+      duelLockButton.setAttribute('aria-pressed',String(duelLockEnabled));}
+  }
+}
 function updateDuelCircleHud(){
   const circle=waltPilot?.carterCircle();
   duelCircleBar.row.style.display=circle?'flex':'none';
@@ -1240,8 +1264,8 @@ const waxGuardian=new URL(location.href).searchParams.get('waxGuardian')!=='0'?c
     palm:character.getCastPalmPosition('Left').lerp(character.getCastPalmPosition('Right'),.5),
     grounded:controller.hasGroundContact,action:character.activeActionId,
     available:playerVitals.health>0&&!inFormalCinematic()&&!falconSpell?.active&&!freakRiverPilot?.isRiding()}),
-  targets:position=>trainingRoom.getGuardianTargets({position,zone:controller.zone}),
-  hit:(target,source,hand)=>trainingRoom.hitGuardianTarget(target.id,source,hand),
+  targets:position=>waltPilot?.active()?[waltPilot.guardianTarget()].filter(Boolean):trainingRoom.getGuardianTargets({position,zone:controller.zone}),
+  hit:(target,source,hand)=>target.id==='duel-rival'?waltPilot?.guardianStrike(source,hand):trainingRoom.hitGuardianTarget(target.id,source,hand),
   canSummon:()=>Boolean(controller.hasGroundContact&&!activeSeat&&!inFormalCinematic()&&
     !freakRiverPilot?.isRiding()&&!falconSpell?.active&&playerVitals.health>0&&!magicSystem.isCasting&&
     !protectionSystem.isActive&&!character.activeActionId&&!character.amaxMotionStatus&&!character.isHorusAvatarActive),
@@ -1805,7 +1829,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=amax-staff-tip-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=guardian-duel-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -2113,6 +2137,7 @@ function animate() {
     for(const button of [falconAirBoost,falconClimbButton,falconDiveButton])if(button)button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
   controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
+  updateDuelLock();
   let movementState;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){

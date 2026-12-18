@@ -8,6 +8,12 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   const position = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   const desiredCamera = new THREE.Vector3();
+  const duelFocus=new THREE.Vector3(), duelCamera=new THREE.Vector3(), duelAnchor=new THREE.Vector3();
+  let duelTarget=null, duelBlend=0, duelFocusReady=false;
+  function setDuelTarget(target,immediate=false){
+    duelTarget=target;
+    if(immediate){duelBlend=0;duelFocusReady=false;}
+  }
   const smoothVelocity = new THREE.Vector3();
   let zoneName = 'dock';
   let cameraYaw = 0;
@@ -227,6 +233,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     resetJoystick();
     character.resumeLocomotion?.();
     zoneName = name;
+    setDuelTarget(null,true);
     cameraCue = null;
     airborne = false;
     verticalVelocity = 0;
@@ -288,6 +295,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   document.addEventListener('mousemove', (event) => {
     if (!pointerLocked) return;
     if(falconView){adjustFalconView(falconView,event.movementX,event.movementY,false);return;}
+    if(duelTarget)return;
     cameraYaw -= event.movementX * 0.0027;
     cameraPitch = THREE.MathUtils.clamp(cameraPitch + event.movementY * 0.0018, -Math.PI / 2 + 0.01, Math.PI / 2 - 0.01);
   });
@@ -300,6 +308,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   });
   canvas.addEventListener('pointermove', (event) => {
     if (!touchLook || touchLook.id !== event.pointerId) return;
+    if(duelTarget){touchLook.x=event.clientX;touchLook.y=event.clientY;return;}
     const dx = event.clientX - touchLook.x;
     const dy = event.clientY - touchLook.y;
     cameraYaw -= dx * 0.006;
@@ -474,6 +483,13 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
 
   function update(dt) {
     const input = inputDirection();
+    if(duelTarget&&!cameraCue&&zoneName==='training'){
+      const at=getPosition(),dx=duelTarget.x-at.x,dz=duelTarget.z-at.z;
+      if(dx*dx+dz*dz>.14){
+        const aim=Math.atan2(-dx,-dz),turn=Math.atan2(Math.sin(aim-cameraYaw),Math.cos(aim-cameraYaw));
+        cameraYaw+=turn*(1-Math.exp(-15*dt));
+      }
+    }
     // A câmera fica atrás do Carter; o eixo frontal do personagem aponta para -Z.
     const forward = new THREE.Vector3(-Math.sin(cameraYaw), 0, -Math.cos(cameraYaw));
     const right = new THREE.Vector3(Math.cos(cameraYaw), 0, -Math.sin(cameraYaw));
@@ -669,6 +685,22 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       lookTarget.y+Math.sin(renderPitch)*renderDistance+0.15,
       lookTarget.z+Math.cos(renderYaw)*horizontalDistance
     );
+    const duelLive=Boolean(duelTarget&&!cameraCue&&!fitting&&zoneName==='training');
+    duelBlend=THREE.MathUtils.damp(duelBlend,duelLive?1:0,duelLive?12:9,dt);
+    if(duelLive){
+      if(!duelFocusReady){duelFocus.copy(duelTarget);duelFocus.y+=1.13;duelFocusReady=true;}
+      else {const k=1-Math.exp(-20*dt);duelFocus.x+=(duelTarget.x-duelFocus.x)*k;duelFocus.z+=(duelTarget.z-duelFocus.z)*k;
+       duelFocus.y+=(duelTarget.y+1.13-duelFocus.y)*k;}
+    }else if(duelBlend<.008)duelFocusReady=false;
+    if(duelFocusReady&&duelBlend>.008){
+      const gap=Math.hypot(duelFocus.x-p.x,duelFocus.z-p.z),near=1-THREE.MathUtils.smoothstep(gap,.65,3.25);
+      const offset=(camera.aspect<.82?.49:.86)+.94*near;
+      const trailing=3.52-.79*near;
+      duelCamera.set(p.x+Math.sin(renderYaw)*trailing+Math.cos(renderYaw)*offset,
+        p.y+1.94+.24*near,p.z+Math.cos(renderYaw)*trailing-Math.sin(renderYaw)*offset);
+      desiredCamera.lerp(duelCamera,duelBlend);
+      lookTarget.lerp(duelFocus,duelBlend);
+    }
     const floorY = getWalkingSurface(p.x, p.z, airborne ? jumpFloorHeight : p.y).height;
     desiredCamera.y = Math.max(desiredCamera.y, floorY + 0.28);
     if(fitting)limitHorusCamera(lookTarget,desiredCamera,zoneName,zones,colliders,walkablePlatforms,p.y);
@@ -701,6 +733,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       if(Math.abs(camera.fov-horusPreviousFov)<.1){camera.fov=horusPreviousFov;horusPreviousFov=null;}
       camera.updateProjectionMatrix();
     }
+    if(duelBlend>.008&&zoneName==='training'&&!cameraCue&&!fitting){
+      duelAnchor.set(p.x,p.y+cameraFocusHeight,p.z);
+      limitHorusCamera(duelAnchor,camera.position,zoneName,zones,colliders,walkablePlatforms,p.y);
+      camera.position.y=Math.max(camera.position.y,floorY+.28);
+    }
     camera.lookAt(lookTarget);
     return { position: p, speed: character.human ? character.human.speed : fallbackSpeed, zone: zoneName };
   }
@@ -722,6 +759,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     teleport,
     placeAt,
     setLocked,
+    setDuelTarget,
     setCastBraced(on){
       const next=Boolean(on);
       if(next&&!castBraced){smoothVelocity.set(0,0,0);fallbackSpeed=0;}

@@ -1,6 +1,6 @@
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs';
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=staff-feline-life-01';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=guardian-fast-contact-01';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
@@ -2058,7 +2058,7 @@ export function* buildTrainingRoomSteps({
       if(state.cracksFirst)state.cracksFirst.visible=true;
       return 'O calor abriu uma rachadura na faiança.';
     }
-    startShabtiRecoil(state,direction,impactKind,impactKind==='leopardo'?.88:.72);
+    startShabtiRecoil(state,direction,impactKind,impactKind==='leopardo'?.88:impactKind==='wax-guardian'?.52:.72);
     if(state.cracksFirst)state.cracksFirst.visible=true;
     if(impactKind==='wax-guardian')return 'O guardião atingiu o shabti com o punho de cera.';
     return impactKind==='leopardo'
@@ -2314,7 +2314,7 @@ export function* buildTrainingRoomSteps({
           const progress=THREE.MathUtils.clamp(1-state.hitAt/state.hitDuration,0,1);
           const recoil=Math.sin(progress*Math.PI);
           const leopardHit=state.hitKind==='leopardo';
-          const shove=(leopardHit?(rigged?0:.48):state.hitKind==='fire-contact'?.17:.28)*recoil;
+          const shove=(rigged&&state.hitKind==='wax-guardian'?0:leopardHit?(rigged?0:.48):state.hitKind==='fire-contact'?.17:.28)*recoil;
           state.group.position.copy(state.hitStartPosition).addScaledVector(state.hitDirection,shove);
           state.group.position.y=floorY+Math.sin(progress*Math.PI)*.035;
           state.group.rotation.y=state.hitYaw;

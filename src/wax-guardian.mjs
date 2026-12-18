@@ -1,7 +1,7 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeWaxSaGlyph} from './wax-sa-glyph.mjs';
-import {createGuardianCombat} from './wax-guardian-combat.mjs?v=guardian-trail-01';
+import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=guardian-fast-contact-01';
 const animatedAsset=new URL('../assets/guardians/wax-guardian-animated.glb',import.meta.url).href;
 const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',import.meta.url).href;
 const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45;
@@ -28,8 +28,9 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
  function play(which,speed=1){
   if(kit.action===which)return;
   const old=kit.action&&kit.actions[kit.action];const next=kit.actions[which];
-  if(old)old.fadeOut(.13);
-  if(next){next.reset().setEffectiveTimeScale(speed).setEffectiveWeight(1);next.fadeIn(.13).play();}
+  const fade=['enter','climb','strike'].includes(which)?.065:.13;
+  if(old)old.fadeOut(fade);
+  if(next){next.reset().setEffectiveTimeScale(speed).setEffectiveWeight(1);next.fadeIn(fade).play();}
   // Fade towards the model's preserved bind silhouette when waiting.
   kit.action=which;
  }
@@ -91,16 +92,20 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     }
     function adapt(step){
      if(!step.over||!['perch','strike'].includes(step.phase))return;
-     const a=step.phase==='strike'?ease(step.time/.13)*(1-ease((step.time-.18)/.51)):0;
+     const a=step.phase==='strike'?ease((step.time-.075)/.14)*(1-ease((step.time-.255)/.28)):0;
      if(chest){saved.set(chest,chest.quaternion.clone());chest.rotateX(.31+.55*a);}
      if(a>.02){
-      const goal=new THREE.Vector3(step.over.x,step.over.y+.024,step.over.z);
+      const goal=new THREE.Vector3(step.over.x,step.over.y+.017,step.over.z);
       aim(arm,elbow,.9*a,goal);aim(elbow,hand,.95*a,goal);
      }
     }
-    const strike=(target,source)=>{
+    const strike=(target,source,pose)=>{
       if(!hand)return null;
-      hand.getWorldPosition(hitPoint);
+      // Sample the native punch and downward aim on this contact frame, not
+      // the previous tick's skeleton (which can still be winding up).
+      restore();root.position.copy(source);
+      actions.strike.time=pose.time;mixer.update(0);adapt(pose);
+      hand.getWorldPosition(hitPoint);kit.sampledStrike=true;
       return hit(target,source,hitPoint);
     };
     const combat=createGuardianCombat({floor,clear,targets,hit:strike,clips:Object.fromEntries(Object.entries(template.actions).map(([key,a])=>[key,a.duration]))});
@@ -169,6 +174,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     }
     return;
    }
+   kit.sampledStrike=false;
    const step=kit.combat.step(dt,ctx,root.position);
    if(step.expire){root.position.copy(step.position);beginRest();return;}
    if(step.dismiss){dismiss();return;}
@@ -181,8 +187,9 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
    }
    kit.restore();
    const mode=step.moving?'sprint':{enter:'enter',climb:'climb',strike:'strike'}[step.phase]??'idle';
-   play(mode,step.phase==='follow'?.82:1);
-   kit.mixer.update(Math.min(dt,.05));kit.adapt(step);
+   play(mode,step.phase==='follow'?.82:['enter','climb'].includes(mode)?GUARDIAN_CLIMB_RATE:1);
+   if(!kit.sampledStrike)kit.mixer.update(Math.min(dt,.05));
+   kit.adapt(step);
   },
   dismiss,
   status:()=>({ready:!!template,active:!!root,animation:kit?.action??null,...status,...(kit&&kit.stage!=='ground'?{phase:kit.stage,hits:0,lift:0}:{}),height:root?SIZE:null}),

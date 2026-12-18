@@ -1,5 +1,6 @@
 // The short grounded training prototype has its own bounded combat behavior.
-const LIFETIME=32, SEEK=6.2, TETHER=7.2, RELEASE=.133, LIMIT=3;
+const LIFETIME=32, SEEK=6.2, TETHER=7.2, RELEASE=.233, LIMIT=3;
+export const GUARDIAN_CLIMB_RATE=2, GUARDIAN_PERCH_SECONDS=.12;
 const planar=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const point=(x,y,z)=>({x,y,z});
 const easing=x=>{const t=Math.max(0,Math.min(1,x));return t*t*(3-2*t);};
@@ -103,7 +104,7 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
     // Only then can the short last step settle vertically onto the crown.
     over=point(crown.x+offset.x*.035,crown.y+.010,crown.z+offset.z*.035);
     facing=point(crown.x-offset.x,crown.y,crown.z-offset.z);
-    const enter=clips.enter,climb=clips.climb,strike=clips.strike;
+    const enter=clips.enter/GUARDIAN_CLIMB_RATE,climb=clips.climb/GUARDIAN_CLIMB_RATE,strike=clips.strike;
     if(phase==='enter'){
      lift=.24*easing(time/enter);
      position=point(base.x,base.y+lift,base.z);
@@ -116,14 +117,14 @@ export function createGuardianCombat({floor,clear,targets,hit,clips}){
      lift=y-base.y;
      if(time>=climb)go('perch');
     }else if(phase==='perch'){
-     position=point(over.x,over.y+.139*(1-easing(time/.19)),over.z);lift=position.y-base.y;
+     position=point(over.x,over.y+.139*(1-easing(time/GUARDIAN_PERCH_SECONDS)),over.z);lift=position.y-base.y;
      perchTop=crown.y;
-     if(time>=.19)go('strike');
+     if(time>=GUARDIAN_PERCH_SECONDS)go('strike');
     }else{
      position=over;lift=position.y-base.y;perchTop=crown.y;
      if(!spent&&time>=RELEASE){
       spent=true;
-      const result=!t.recoiling&&headLane(base,t)&&hit(t,position);
+      const result=!t.recoiling&&headLane(base,t)&&hit(t,position,{phase,time,over});
       if(result){success++;lastImpact={age,target:t.id,remaining:result.remaining,top:crown.y,foot:position.y};}
       if(result?.remaining<=0){body=position;release(2.2);}
      }

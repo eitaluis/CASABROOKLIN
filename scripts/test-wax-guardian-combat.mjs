@@ -1,5 +1,5 @@
 import assert from 'node:assert/strict';
-import {createGuardianCombat} from '../src/wax-guardian-combat.mjs';
+import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from '../src/wax-guardian-combat.mjs';
 const P=(x,y=0,z=0)=>({x,y,z});
 function test({blocked=false,zone='training',initialHealth=2,travel=0,disappearAt=null,open=true}={}){
  const t={id:1,position:P(2.4),crown:P(2.4,1.62),health:initialHealth,grip:.51,gripHeight:.91,obstacle:{}};
@@ -7,7 +7,9 @@ function test({blocked=false,zone='training',initialHealth=2,travel=0,disappearA
  let clicks=0,phase=[],samples=[],p=P(0);
  const g=createGuardianCombat({floor:(x,z)=>open?0:x<.4?0:undefined,
    clear:(a,b)=>!blocked||Math.max(a.x,b.x)<.42,targets:()=>t.health>0?[t]:[],
-   hit:(who,source)=>{
+   hit:(who,source,pose)=>{
+     assert.equal(pose.phase,'strike');assert.ok(pose.time>=.233&&pose.time<.25+.00001);
+     assert.equal(pose.over,source);
      assert.equal(who.id,t.id);assert.ok(Math.abs(source.y-who.crown.y)<.03);assert.ok(Math.abs(who.position.x-source.x)<.08);
      clicks++;return {remaining:--t.health};
    },clips:{enter:1.5,climb:1.3,strike:.9}});
@@ -22,6 +24,9 @@ function test({blocked=false,zone='training',initialHealth=2,travel=0,disappearA
 const a=test({initialHealth:1});
 assert.deepEqual(a.phase,['approach','enter','climb','perch','strike','release','follow']);
 assert.equal(a.clicks,1);
+assert.equal(GUARDIAN_CLIMB_RATE,2);
+const climbTime=a.samples.filter(([phase])=>['enter','climb'].includes(phase)).length/60;
+assert.ok(climbTime>=1.36&&climbTime<=1.43,climbTime);
 assert.ok(a.samples.filter(r=>r[0]==='follow').every(r=>r[1]===0));
 const b=test({blocked:true});assert.equal(b.clicks,0);assert.ok(!b.phase.includes('climb'));
 const c=test({zone:'hall',travel:4});assert.equal(c.clicks,0);assert.ok(c.samples.every(r=>r[1]===0));

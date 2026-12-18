@@ -59,7 +59,7 @@ import { createMagicSystem } from './magic-system.js?v=pfx-original-01';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=amax-staff-tip-01';
-import { createThirdPersonController } from './third-person.js?v=duel-lock-camera-01';
+import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -920,8 +920,8 @@ duelCircleBar.value.style.width='54px';
 const duelLockButton=document.createElement('button');
 duelLockButton.type='button';duelLockButton.hidden=true;
 duelLockButton.style.cssText='margin-top:3px;padding:3px 6px;pointer-events:auto;touch-action:manipulation;border:1px solid #af9365;border-radius:7px;background:#211b16;color:#eed7a7;font:600 10px DM Sans,sans-serif';
-duelLockButton.setAttribute('aria-label','Travar a câmera no rival');
-duelLockButton.title='Alternar câmera travada no rival (L)';
+duelLockButton.setAttribute('aria-label','Ativar câmera lateral de duelo');
+duelLockButton.title='Alternar câmera lateral de duelo (L)';
 vitalsHud.appendChild(duelLockButton);
 let duelLockEnabled=true,duelLockContext=false,duelLockReadout='';
 function toggleDuelLock(){if(!duelLockContext)return false;duelLockEnabled=!duelLockEnabled;return true;}
@@ -936,7 +936,7 @@ function updateDuelLock(){
   const targetVisible=active&&!stealth?.isHidden('walt');
   controller.setDuelTarget(targetVisible&&duelLockEnabled?waltPilot.actorPosition():null);
   if(active){
-    const label=duelLockEnabled?(targetVisible?'Mira travada [L]':'Rival oculto [L]'):'Câmera livre [L]';
+    const label=duelLockEnabled?(targetVisible?'Visão de duelo [L]':'Rival oculto [L]'):'Câmera livre [L]';
     if(label!==duelLockReadout){duelLockReadout=label;duelLockButton.textContent=label;
       duelLockButton.setAttribute('aria-pressed',String(duelLockEnabled));}
   }

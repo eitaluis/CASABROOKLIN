@@ -9,7 +9,7 @@ import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara3d';
 import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
-import { createCarterAccessories } from './character-accessories.js?v=carter-satchel-surface-20261211a';
+import { createCarterAccessories } from './character-accessories.js?v=mobile-boot-budget-20261219';
 
 export const FORMAL_CELEBRATION_ID='formal-duel/celebration';
 const FORMAL_CELEBRATION_PACK=new URL('../assets/animations/formal-duel-celebration.ara-pack.json?v=official-4s',import.meta.url).href;
@@ -241,6 +241,7 @@ export async function createCharacter({
   characterSource = CARTER_SHARE_URL,
   characterName = 'Carter Kane',
   attachCarterAccessories = true,
+  lowMemory = false,
   extraMotionPacks = [],
   extraMotionIds = [],
   onModeChange = () => {},
@@ -639,7 +640,7 @@ export async function createCharacter({
   // Acessórios originais: bolsa no quadril direito, alça cruzada e medalhão.
   const accessories = attachCarterAccessories ? createCarterAccessories({
     characterRoot: hero.scene,
-    height: hero.height || 1.75
+    height: hero.height || 1.75, lowMemory
   }) : null;
 
   function clearJumpListener() {

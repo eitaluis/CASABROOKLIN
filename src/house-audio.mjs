@@ -27,17 +27,44 @@ export function createFootfalls(emit){
   previous={x:p.x,y:p.y,z:p.z};wasGrounded=ground&&!flight;
  };
 }
-export function createHouseAudio(){
+export function createHouseAudio({lowMemory=false}={}){
  let context,master,fx,music,bed,enabled=false,listener,ticket=0,nextPage=0,lastZone='';
  const desired={},layers={},loading={},fading={},decoded={},pending={};
+ // Stereo PCM is much larger than the downloaded AAC. On touch devices,
+ // stage the entire fetch/decode pipeline rather than retaining all clips.
+ let audioTail=Promise.resolve(),cacheBytes=0;
+ const cacheUse=new Map(),fxBudget=6*1024*1024;
+ function schedule(task){
+  if(!lowMemory)return task();
+  const job=audioTail.then(task);
+  audioTail=job.catch(()=>{});
+  return job;
+ }
+ function cache(id,buffer){
+  if(lowMemory){
+   const size=buffer.length*buffer.numberOfChannels*4;
+   if(size>fxBudget)return buffer;
+   while(cacheBytes+size>fxBudget&&cacheUse.size){
+    const oldest=cacheUse.keys().next().value;
+    cacheBytes-=cacheUse.get(oldest);cacheUse.delete(oldest);delete decoded[oldest];
+   }
+   cacheUse.set(id,size);cacheBytes+=size;
+  }
+  return decoded[id]=buffer;
+ }
  const saved=(key,fallback)=>{try{const value=localStorage.getItem('brooklyn.audio.'+key);return value==null?fallback:Number(value);}catch{return fallback;}};
  const volume={fx:saved('fx',.65),music:saved('music',.32),bed:saved('bed',.53)};
  function gain(node,value,rate=.13){if(node)node.gain.setTargetAtTime(value,context.currentTime,rate);}
  function load(id){
   if(!AUDIO_ASSETS[id])return Promise.resolve(null);
-  return pending[id]??=(fetch(new URL(AUDIO_ASSETS[id],root))
-   .then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error('missing audio')))
-   .then(b=>context.decodeAudioData(b)).then(b=>(decoded[id]=b)).catch(()=>null));
+  if(decoded[id])return Promise.resolve(decoded[id]);
+  if(lowMemory&&!pending[id]&&Object.keys(pending).length>=8)return Promise.resolve(null);
+  return pending[id]??=schedule(async()=>{
+   if(lowMemory&&!enabled)return null;
+   const r=await fetch(new URL(AUDIO_ASSETS[id],root));
+   if(!r.ok)throw Error('missing audio');
+   return cache(id,await context.decodeAudioData(await r.arrayBuffer()));
+  }).catch(()=>null).finally(()=>{delete pending[id];});
  }
  // FX are short and cached. Room/score layers decode only the selected file.
  // Keep at most the playing track, its one crossfade tail, and one incoming decode.
@@ -61,9 +88,13 @@ export function createHouseAudio(){
   if(!enabled||!id||loading[channel]||layers[channel]?.id===id)return;
   const job={id,abort:new AbortController()};
   loading[channel]=job;
-  void fetch(new URL(AUDIO_ASSETS[id],root),{signal:job.abort.signal})
-   .then(r=>r.ok?r.arrayBuffer():Promise.reject(new Error('missing audio layer')))
-   .then(bytes=>job.abort.signal.aborted?null:context.decodeAudioData(bytes))
+  void schedule(async()=>{
+   if(job.abort.signal.aborted)return null;
+   const r=await fetch(new URL(AUDIO_ASSETS[id],root),{signal:job.abort.signal});
+   if(!r.ok)throw Error('missing audio layer');
+   const bytes=await r.arrayBuffer();
+   return job.abort.signal.aborted?null:context.decodeAudioData(bytes);
+  })
    .then(buffer=>{
     if(!buffer||job.abort.signal.aborted||!enabled||desired[channel]!==id)return;
     retire(channel,layers[channel],2.2);
@@ -111,14 +142,30 @@ export function createHouseAudio(){
    if(context.state!=='running')await context.resume();
    if(token!==ticket)return false;
    enabled=context.state==='running';
-   if(enabled){gain(master,.8);if(new URLSearchParams(globalThis.location?.search??'').get('voices')!=='0')Object.keys(AUDIO_ASSETS).filter(key=>/^(voice-preview-|voice-studio-)/.test(key)).forEach(load);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|khufu-|freak-|latch$|page$|amax-|lmun-whoosh$|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
+   if(enabled)gain(master,.8);
+   if(enabled&&!lowMemory){if(new URLSearchParams(globalThis.location?.search??'').get('voices')!=='0')Object.keys(AUDIO_ASSETS).filter(key=>/^(voice-preview-|voice-studio-)/.test(key)).forEach(load);Object.keys(AUDIO_ASSETS).filter(key=>/^(step-|door-|khufu-|freak-|latch$|page$|amax-|lmun-whoosh$|spell-|clay-contact$|shabti-break$|melee-(punch|kick)-contact$|nearby-murmur$)/.test(key)).forEach(load);}
    return enabled;
   }catch{return false;}
  }
  function play(id,p,strength=1){
   if(!enabled||context.state!=='running')return;
   const variant=id==='step-wood'&&Math.random()<.5?'step-wood-alt':id;
-  const buffer=decoded[variant]||decoded[id];if(!buffer){void load(id);return;}
+  const key=decoded[variant]?variant:id,buffer=decoded[key];
+  if(!buffer){
+   // Loop/repeated cues should not pile up delayed sounds behind a cold load.
+   if(!lowMemory||pending[id]){void load(id);return;}
+   const requested=context.currentTime;
+   const origin=p&&{x:p.x,y:p.y,z:p.z};
+   void load(id).then(next=>{
+    if(next&&enabled&&context.state==='running'&&context.currentTime-requested<.45)
+     playBuffer(id,next,origin,strength);
+   });
+   return;
+  }
+  if(cacheUse.has(key)){const size=cacheUse.get(key);cacheUse.delete(key);cacheUse.set(key,size);}
+  playBuffer(id,buffer,p,strength);
+ }
+ function playBuffer(id,buffer,p,strength){
   const src=context.createBufferSource(),g=context.createGain();
   const amax=id.startsWith('amax-'),freakVoice=id==='freak-call'||id==='freak-chuff',freakWing=id.startsWith('freak-wing'),stableRate=freakVoice||freakWing||/^(voice-preview-|voice-studio-)/.test(id)||amax||id==='lmun-whoosh'||id.startsWith('spell-')||id==='nearby-murmur';
   src.buffer=buffer;src.playbackRate.value=stableRate?1:.93+Math.random()*.14;

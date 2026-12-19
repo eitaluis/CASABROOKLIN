@@ -192,7 +192,7 @@ function makeFitStrip(count) {
   return geometry;
 }
 
-export function createCarterAccessories({ characterRoot, height = 1.75 }) {
+export function createCarterAccessories({ characterRoot, height = 1.75, lowMemory = false }) {
   const unit = height / 1.75;
 
   // Innerscene's approved body dimensions at the agreed 0.88 scale:
@@ -384,7 +384,7 @@ export function createCarterAccessories({ characterRoot, height = 1.75 }) {
   // A bolsa aprovada da Innerscene entra como malha PBR real; sua alça original
   // é desligada porque a fita do Carter é refeita em duas partes, projetada no
   // tórax e na lateral do quadril, e presa aos ossos correspondentes.
-  const approvedBagUrl = new URL('../assets/models/carter/innerscene-crossbody-bag.glb', import.meta.url).href;
+  const approvedBagUrl = new URL(lowMemory ? '../assets/models/carter/innerscene-crossbody-bag-mobile.glb?v=1024-01' : '../assets/models/carter/innerscene-crossbody-bag.glb', import.meta.url).href;
   const bagLoader = new GLTFLoader();
   bagLoader.load(
     approvedBagUrl,
@@ -434,7 +434,7 @@ export function createCarterAccessories({ characterRoot, height = 1.75 }) {
         node.receiveShadow = true;
         if (node.material) {
           const map = node.material.map;
-          if (map) map.anisotropy = Math.max(map.anisotropy || 1, 8);
+          if (map) map.anisotropy = Math.max(map.anisotropy || 1, lowMemory?2:8);
         }
       });
       bagPivot.add(sourceBag);

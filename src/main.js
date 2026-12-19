@@ -34,7 +34,7 @@ import { renderWithOccludedBridge } from './training-view-culling.js?v=training-
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
 import { buildWorld } from './world.js?v=round-library-terrace-05';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=freak-audio-01';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
 import { buildExterior } from './exterior.js?v=mobile-scene-20261219';
@@ -59,7 +59,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-0
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=shared-carter-donor-20261219';
+import { createCharacter } from './character.js?v=mobile-boot-budget-20261219';
 import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -86,7 +86,9 @@ const lightHall=isTouchDevice && new URLSearchParams(location.search).get('hall'
 const cinematicQuality = !isTouchDevice && new URLSearchParams(location.search).get('quality') === 'high';
 let graphicsDegraded = false;
 let graphicsContextLost = false;
-const mobileResolution = isTouchDevice ? createAdaptiveResolution({initialTier:'fallback'}) : null;
+const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
+  (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const mobileResolution = isTouchDevice && !appleTouch ? createAdaptiveResolution({initialTier:'fallback'}) : null;
 // A persistent breadcrumb distinguishes a browser/process restart from a JS exception.
 let entryStorage;
 try { entryStorage = window.sessionStorage; } catch {}
@@ -122,7 +124,7 @@ window.addEventListener('unhandledrejection', event => {
   }
 });
 const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
-  graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+  graphicsDegraded || appleTouch ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
@@ -211,7 +213,7 @@ const world = buildWorld({
 });
 const { zones, groundSurfaces, water, mansionRevealGroup, magicalInteriorGroup, skylightTop,industrialVisuals } = world;
 let hiddenIndustrialVisuals=null;
-const houseAudio=createHouseAudio();
+const houseAudio=createHouseAudio({lowMemory:isTouchDevice});
 const combatSound=createCombatSound(houseAudio.play);
 const freakSounds=createFreakAudio(houseAudio.play);
 const voicePreview=createVoicePreview({enabled:new URLSearchParams(location.search).get('voices')!=='0',play:houseAudio.play});
@@ -334,7 +336,7 @@ const housePopulation = createHousePopulation({
       toast(names[0]+': '+names[1]+', vamos treinar no pátio?');
     else if(type==='round'&&controller.zone==='training')toast(names.join(' e ')+' iniciaram um duelo de prática.');
   },
-  allowMobileMaya:()=>!graphicsDegraded&&(mobileResolution?.tier==='balanced'||mobileResolution?.tier==='sharp')
+  allowMobileMaya:()=>!graphicsDegraded&&(appleTouch||mobileResolution?.tier==='balanced'||mobileResolution?.tier==='sharp')
 });
 let revealCameraCue=()=>{};
 let mansionPerceived=false;
@@ -358,7 +360,7 @@ window.brooklynPerformance = () => ({
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
   pixelRatio: renderer.getPixelRatio(),
-  renderProfile: graphicsDegraded ? "recovery" : mobileResolution?.tier ?? "desktop",
+  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? "ios-stable" : mobileResolution?.tier ?? "desktop",
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
@@ -1021,7 +1023,7 @@ function toast(message) {
 }
 
 const character = await createCharacter({
-  scene,
+  scene, lowMemory:isTouchDevice,
   ground: groundSurfaces,
   onModeChange: (mode) => {
     const status = document.getElementById('status');
@@ -1841,7 +1843,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=shared-carter-donor-20261219').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=mobile-boot-budget-20261219').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -2458,12 +2460,13 @@ try {
   animate();
   if(isTouchDevice){
     const warmStaff=()=>{if(!document.hidden)void inventory.preloadStaff();};
-    if(typeof requestIdleCallback==='function')requestIdleCallback(warmStaff,{timeout:2500});
+    if(appleTouch)setTimeout(warmStaff,12000);
+    else if(typeof requestIdleCallback==='function')requestIdleCallback(warmStaff,{timeout:2500});
     else setTimeout(warmStaff,1200);
   }
   // Do not make shader compilation a prerequisite for entering the house.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    if(graphicsContextLost||(isTouchDevice&&!renderer.extensions.has('KHR_parallel_shader_compile')))return;
+    if(graphicsContextLost||appleTouch||(isTouchDevice&&!renderer.extensions.has('KHR_parallel_shader_compile')))return;
     void magicSystem.prepare(renderer).catch(error=>console.warn('Pré-aquecimento de HA-DI indisponível:',error));
     void divineWords?.prepare(renderer,()=>!graphicsContextLost&&!character.amaxMotionStatus&&!waltPilot?.active()).catch(error=>console.warn('Pré-aquecimento dos efeitos de magia indisponível:',error));
   }));

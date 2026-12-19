@@ -423,7 +423,7 @@
       "directDownload": "https://files.innerscene.com/library/crossbody-bag-42a4ebf2/14c278501b0655fa74c6/crossbody-bag.glb",
       "repositoryPath": "assets/models/carter/innerscene-crossbody-bag.glb",
       "author": "Innerscene (original model)",
-      "version": "GLB 3,687,552 bytes",
+      "version": "GLB 3,687,552 bytes; mobile derivative: innerscene-crossbody-bag-mobile.glb (same meshes, 1024 px textures)",
       "license": "CC0-1.0",
       "format": "GLB",
       "runtimeImported": true,

@@ -55,7 +55,7 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
     }
   }
 
-  function update(time) {
+  function update(time, {distanceLimit=Infinity} = {}) {
     if (!root || !camera) return;
     if (cursor < pending.length) indexChildren();
     camera.updateMatrixWorld(true);
@@ -67,7 +67,7 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
       const distance = cell.bounds.distanceToPoint(cameraPosition);
       // Near cells stay ready in every direction, and the padded bounds avoid
       // popping at the edges of the screen during rapid turns.
-      const visible = distance < 80 || frustum.intersectsBox(cell.padded);
+      const visible = distance <= distanceLimit && (distance < 80 || frustum.intersectsBox(cell.padded));
       cell.group.visible = visible;
       if (visible) {
         cell.lastVisible = time;
@@ -112,6 +112,7 @@ export function createVisibilityStreaming({ THREE, camera, root, cellSize = 64 }
 
   return {
     update,
+    get indexed(){return cursor>=pending.length;},
     getStatus: () => ({
       spatialCells: cells.size, pendingMeshes: pending.length - cursor, visibleCells: visibleCount,
       hiddenCells: cells.size - visibleCount, gpuGeometryEvictions: evictions

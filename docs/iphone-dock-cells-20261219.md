@@ -1,0 +1,4 @@
+# Falha de Safari: doca em lotes, quadro 37
+O aparelho registrou a última marca no quadro 37 com a resolução fixa já publicada. Essa marca antecede a entrada jogável; não é evidência de que alterar a resolução corrigiria o erro, nem identifica o objeto que provocou a falha.
+
+A versão anterior iniciava a classificação espacial das peças estáticas durante o jogo, depois de submeter o cenário em lotes. O perfil iOS agora classifica as peças antes de qualquer quadro do cenário. As peças estáticas distantes da doca ficam fora da fila de desenho quando Carter está a pé. Células são revistas com a posição da câmera; o recorte não se aplica aos voos nem ao desktop. Céu, planos de água, grandes estruturas, geometria de jogo, colisões, luzes e controles não são substituídos. Continua em resolução fixa; cada quadro de preparação admite menos custo novo.

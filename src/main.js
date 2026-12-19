@@ -45,7 +45,7 @@ import { HALL_DISTANT_FEATURE } from './static-scenery-batches.mjs?v=mobile-scen
 import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=mobile-scene-20261219';
 import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=freak-flex-tow-01';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
-import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
+import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
 import { buildLibrarySteps } from './library.js?v=round-library-terrace-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
@@ -526,7 +526,10 @@ if(realCity||manhattanDistrict){
   if(credit){credit.hidden=false;if(realCity){credit.textContent='Lower East Side · NYC Open Data / OTI';if(credit.tagName==='A')credit.href='https://data.cityofnewyork.us/d/5zhs-2jue';}}
 }
 const realFlightSolids=realCity?[...manhattanFlight.solids,...(williamsburgFlight?.obstacles??[])]:null;
-const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment });
+const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: waterfrontEnvironment,cellSize:appleTouch?32:64 });
+// On foot the scenery budget is local to the Brooklyn waterfront. Do not
+// shorten the camera itself: sky, river, large silhouettes and flight remain.
+const iosGroundScenery={distanceLimit:88};
 const walkableCurves = [];
 function connectedRoomReady(name){
   if(!walkableHouseEnabled||!roomWarmProgressive||graphicsDegraded)return true;
@@ -2454,13 +2457,13 @@ function animate(now) {
   // Avoid creating a new 2D canvas backing image on every presented frame.
   if(!appleTouch||now>=nextTouchMap){drawMap();nextTouchMap=now+125;}
   manhattanDistrict?.update(ridingFreak?freakRiverPilot.snapshot().pose?.hull:null);
-  if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   const actualAirPosition=activeRoomName==='dock'
     ? (ridingFreak?freakRiverPilot.snapshot().pose?.hull:falconSpell?.active?falconSpell.getFlightState()?.position:null):null;
   if(appleTouch){
     const far=iosVisibleDistance(Boolean(actualAirPosition));
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
   }
+  if(waterfrontEnvironment.visible)visibilityStreaming.update(time,appleTouch&&activeRoomName==='dock'&&!actualAirPosition?iosGroundScenery:undefined);
   if(realCity){
     if(appleTouch&&actualAirPosition?.x>380)prepareCityStreetDetail();
     if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);
@@ -2576,7 +2579,7 @@ function startIOSDock(){
   controller.setLocked(true,{haltMomentum:true});
   const newWarmup=()=>createIOSDockWarmup({
     collect:()=>collectIOSDrawables(scene,camera,frustum,projection,point,character.model),
-    draw:renderScene,
+    draw:renderScene,ticketsPerFrame:12,maxFrames:180,
     canWarm:()=>!graphicsContextLost&&!document.hidden
   });
   iosWarmup=newWarmup();
@@ -2604,8 +2607,16 @@ function startIOSDock(){
       if(stage==='view'){
         markIOS('Posicionando a câmera da doca');
         controller.update(1/60);
-        stage='scene';
+        stage='index';
+        markIOS('Separando cenário próximo da doca');
         document.getElementById('loadingMessage').textContent='Preparando a doca em partes…';
+        return requestAnimationFrame(frame);
+      }
+      if(stage==='index'){
+        // Do not warm even one world frame until the static-cell filter covers
+        // all indexed scenery; otherwise a late cell still floods the GPU.
+        visibilityStreaming.update(0,iosGroundScenery);
+        if(visibilityStreaming.indexed)stage='scene';
         return requestAnimationFrame(frame);
       }
       let prior=iosWarmup.snapshot();

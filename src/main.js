@@ -55,10 +55,10 @@ import { createStaffLeopard } from './staff-leopard.js?v=staff-feline-life-01';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-01';
-import { createMagicSystem } from './magic-system.js?v=pfx-original-01';
+import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=horus-grand-fists-bright-01';
+import { createCharacter } from './character.js?v=mobile-entry-20261219';
 import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -125,12 +125,17 @@ const applySceneResolution = () => applyRenderPixelRatio(renderer, window.device
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
-const renderer=new THREE.WebGLRenderer({
-  canvas,
-  antialias:cinematicQuality,
-  powerPreference:cinematicQuality?'high-performance':'default',
-  precision:isTouchDevice?'mediump':'highp'
-});
+let renderer;
+try {
+  renderer=new THREE.WebGLRenderer({
+    canvas,
+    antialias:cinematicQuality,
+    powerPreference:cinematicQuality?'high-performance':'default',
+    precision:isTouchDevice?'mediump':'highp'
+  });
+} catch (cause) {
+  throw Object.assign(new Error('Contexto WebGL indisponível.',{cause}),{code:'BROOKLYN_WEBGL_UNAVAILABLE'});
+}
 applySceneResolution();
 renderer.setSize(window.innerWidth,window.innerHeight);
 renderer.shadowMap.enabled=cinematicQuality;
@@ -2004,10 +2009,6 @@ document.getElementById('enter').addEventListener('click', () => {
   document.getElementById('startscreen').classList.add('hidden');
   controller.capturePointer();
 });
-if (window.__brooklynStartRequested) {
-  document.getElementById('startscreen').classList.add('hidden');
-  controller.capturePointer();
-}
 canvas.addEventListener('click', () => {
   if (document.getElementById('startscreen').classList.contains('hidden')) controller.capturePointer();
 });
@@ -2424,11 +2425,13 @@ window.addEventListener('resize', () => {
 });
 
 try {
-  await magicSystem.prepare(renderer);
+  // Establish the first drawable frame before committing to the game screen.
+  renderScene();
+  document.getElementById('startscreen').classList.add('hidden');
   document.getElementById('zoneName').textContent = zones.dock.label;
   document.getElementById('status').innerHTML = 'TERCEIRA PESSOA<br>' + character.locomotionName.toUpperCase();
   document.documentElement.dataset.appReady = 'true';
-  void divineWords?.prepare(renderer,()=>!graphicsContextLost&&!character.amaxMotionStatus&&!waltPilot?.active()).catch(error=>console.warn('Pré-aquecimento dos efeitos de magia indisponível:',error));
+
   if (window.__brooklynWatchdog) clearTimeout(window.__brooklynWatchdog);
   document.getElementById('loading').classList.add('done');
   if (roomEntry.previous && roomEntry.previous.room !== 'dock') {
@@ -2447,9 +2450,17 @@ try {
       document.getElementById('bottomMessages').appendChild(tray);
     }
   }
-  if(walkableHouseEnabled&&roomWarmProgressive&&!previousTrainingEntry?.active)for(const name of CONNECTED_INTERIORS)requestRoomWarmup(name);
+  // Touch clients warm interiors via existing proximity rules, not all at once on the dock.
+  if(!isTouchDevice&&walkableHouseEnabled&&roomWarmProgressive&&!previousTrainingEntry?.active)
+    for(const name of CONNECTED_INTERIORS)requestRoomWarmup(name);
   animate();
+  // Do not make shader compilation a prerequisite for entering the house.
+  requestAnimationFrame(()=>requestAnimationFrame(()=>{
+    if(graphicsContextLost)return;
+    void magicSystem.prepare(renderer).catch(error=>console.warn('Pré-aquecimento de HA-DI indisponível:',error));
+    void divineWords?.prepare(renderer,()=>!graphicsContextLost&&!character.amaxMotionStatus&&!waltPilot?.active()).catch(error=>console.warn('Pré-aquecimento dos efeitos de magia indisponível:',error));
+  }));
 } catch (error) {
-  document.getElementById('loading').textContent = 'ERRO AO INICIAR O AMBIENTE: ' + error.message;
   console.error(error);
+  throw error;
 }

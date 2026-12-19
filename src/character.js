@@ -246,7 +246,7 @@ export async function createCharacter({
   onModeChange = () => {},
   onActionChange = () => {}
 }) {
-  const loading = document.getElementById('loading');
+  const loading = document.getElementById('loadingMessage');
   const [injuryPack,falconPosePack,wardBashPack,incantations,lmunWrap,nativeBlade,lmunAir] = characterSource === CARTER_SHARE_URL
     ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations(),loadLmunWrap(),loadNativeBlade(),Promise.resolve(loadLmunAir(THREE))]) : [null,null,null,null,null,null,null];
   const isCarter = characterSource === CARTER_SHARE_URL;
@@ -271,7 +271,7 @@ export async function createCharacter({
     ])],
     detail: 'medium',
     onProgress: (label, fraction) => {
-      if (!loading || loading.classList.contains('done')) return;
+      if (!loading || loading.closest('#loading')?.classList.contains('done')) return;
       const percent = Number.isFinite(fraction) ? Math.round(fraction * 100) : null;
       loading.textContent = percent === null
         ? 'BROOKLYN HOUSE — CARREGANDO CARTER KANE'

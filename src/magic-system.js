@@ -524,26 +524,19 @@ export function createMagicSystem({
     const warmCamera = new THREE.PerspectiveCamera(55, 1, 0.1, 50);
     warmCamera.position.set(0, 0, 5);
     warmCamera.lookAt(0, 0, 0);
-    const warmObjects = [glyphGroup, impactGroup];
+    for (const live of [glyphGroup, impactGroup]) {
+      const object=live.clone(true);
+      object.visible=true;
+      object.position.set(0, 0, 0);
+      warmScene.add(object);
+    }
     try {
-      for (const object of warmObjects) {
-        scene.remove(object);
-        object.visible = true;
-        object.position.set(0, 0, 0);
-        warmScene.add(object);
-      }
       await renderer.compileAsync(warmScene, warmCamera);
       if(officialShockwave.ready())renderer.initTexture?.(officialShockwave.texture);
       return true;
     } catch (error) {
       console.warn('HA-DI: pré-compilação indisponível; o feitiço continuará com compilação normal.', error);
       return false;
-    } finally {
-      for (const object of warmObjects) {
-        warmScene.remove(object);
-        object.visible = false;
-        scene.add(object);
-      }
     }
   }
 

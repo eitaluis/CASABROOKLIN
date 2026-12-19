@@ -39,15 +39,15 @@
       entry.card.classList.toggle('bk-featured',entry.id===featuredId);
       if(entry.unlocked)entry.card.setAttribute('aria-pressed',String(entry.id===selectionId));
     }
-    if(isNew&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
-      // Animate only the promoted card; the stable grid never scales or moves.
-      item.card.getAnimations().forEach(animation=>animation.cancel());
-      item.card.animate([{opacity:.64,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],
-        {duration:260,easing:'cubic-bezier(.17,.78,.34,1)'});
-    }
     const canEnter=gameActors.has(id);
     nativeEnter.disabled=!canEnter;
     status.textContent=canEnter?item.name+' selecionado.':item.name+' em destaque. Entrada ainda indisponível.';
+    if(isNew&&!window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      // Optional UI animation must never prevent activating the entry button.
+      item.card.getAnimations?.().forEach(animation=>animation.cancel());
+      item.card.animate?.([{opacity:.64,transform:'scale(.94)'},{opacity:1,transform:'scale(1)'}],
+        {duration:260,easing:'cubic-bezier(.17,.78,.34,1)'});
+    }
   };
   for(const [index,[id,name,klass,aptitude,unlocked,image]] of rows.entries()){
     const card=el('button','bk-card'+(id===featuredId?' bk-featured':''));card.type='button';card.dataset.character=id;
@@ -73,7 +73,7 @@
     if(select){selectTitle.focus({preventScroll:true});}
     else{open.focus({preventScroll:true});}
   };
-  open.addEventListener('click',()=>toggle(true));
+  open.addEventListener('click',()=>{toggle(true);if(!selectionId&&featuredId)selectCard(featuredId);});
   back.addEventListener('click',()=>toggle(false));
   nativeEnter.addEventListener('click',(event)=>{
     if(!cards.get(selectionId)?.unlocked||!gameActors.has(selectionId)){

@@ -3,7 +3,7 @@ import {createCharacter} from './character.js?v=ios-graphics-budget-20261219';
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;
 export const SHARED_WALT_CLIPS=Object.freeze({idle:'idle',walk:'walk',run:'carter-moves/sprint_loop'});
-const duelClips=Object.freeze({victory:'formal-duel/celebration',fall:'hadi-knockdown-c6',hit:'hit_front',ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point',throw:'carter-moves/overhandthrow'});
+const duelClips=Object.freeze({victory:'formal-duel/celebration',fall:'hadi-knockdown-c6',hit:'hit_front',ready:'fight_idle',guard:'carter-moves/protection_block',cast:'point',summon:'carter-incantations/spell_cast',throw:'carter-moves/overhandthrow'});
 const sides={Right:['RightArm','RightForeArm','RightHand','RightUpLeg','RightLeg','RightFoot','RightToeBase'],
   Left:['LeftArm','LeftForeArm','LeftHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase']};
 export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacter}){
@@ -83,7 +83,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     for(const [k,a] of Object.entries(duelActions)){
       a.setEffectiveWeight(Number(k===mode));
       if(k===mode&&k!=='ready'){
-        const sample=k==='victory'?T.MathUtils.clamp(progress,0,.999):k==='fall'||k==='hit'?T.MathUtils.clamp(progress,0,1):k==='throw'?.03+.43*T.MathUtils.clamp(progress,0,1):k==='guard'?.20+.42*T.MathUtils.smoothstep(progress,0,.5):.18+.53*T.MathUtils.smoothstep(progress,0,.8);
+        const sample=k==='victory'?T.MathUtils.clamp(progress,0,.999):k==='fall'||k==='hit'?T.MathUtils.clamp(progress,0,1):k==='summon'?T.MathUtils.clamp(progress,0,.999):k==='throw'?.03+.43*T.MathUtils.clamp(progress,0,1):k==='guard'?.20+.42*T.MathUtils.smoothstep(progress,0,.5):.18+.53*T.MathUtils.smoothstep(progress,0,.8);
         a.time=a.getClip().duration*sample;
       }
     }
@@ -94,7 +94,7 @@ export function createWaltSharedMotion({THREE:T,scene,visual,load=createCharacte
     const saved=blend;
     // Keep the procedural arena stance planted and preserve a clear fallback
     // silhouette under the real Carter arm directions.
-    blend=duelBlend*(mode==='guard'?.53:mode==='cast'?.55:mode==='throw'?.92:.72);
+    blend=duelBlend*(mode==='guard'?.53:mode==='summon'?.90:mode==='cast'?.55:mode==='throw'?.92:.72);
     for(const [side,i] of [['Right',0],['Left',1]]){
       const [upper,fore,hand]=sides[side].map(k=>bones[k]);
       aim(arms[i],upper,fore,down);

@@ -44,7 +44,7 @@ function validSpell(s) {
 }
 export function createCircleDuel({
   arenaAvailable, npcEligible, ringLayoutClear, lineOfSight, sweepPush,
-  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true
+  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true
 } = {}) {
   const kit=Object.freeze(Object.fromEntries(Object.values(spells).filter(validSpell).map(s=>[s.id,Object.freeze({...s})])));
   let phase='idle', t=0, deadline=Infinity, npcId=null, rings=null, actors=null, poses=null, result=null, nextNpcThink=0;
@@ -117,9 +117,10 @@ export function createCircleDuel({
     const actor=actors?.[id],s=kit[spell];
     if(phase!=='active'||!IDS.includes(id)||!actor||!s||actor.energy+1e-8<s.cost||t+1e-8<actor.busyUntil)return false;
     if(s.kind==='veil')return present(id,poses[id].position)&&t>=actor.veilReady&&t>=actor.veilUntil&&!concealed(id);
-    if(sharedMage&&['walt-jaguar','walt-pulse'].includes(spell)&&!uniqueWalt())return false;
+    if(sharedMage&&['walt-jaguar','walt-pulse','walt-skeletons'].includes(spell)&&!uniqueWalt())return false;
     if(s.kind==='summon'&&spell==='walt-veil')return id==='npc'&&t>=veilReady&&!hidden('npc');
     if(s.kind==='summon'&&spell==='carter-leopard')return id==='carter';
+    if(s.kind==='summon'&&spell==='walt-skeletons')return id==='npc'&&uniqueWalt()&&!actor.skeletonUsed&&npcSkeletonReady()&&aimOK(id,s);
     if(s.kind==='summon')return id==='npc'&&!actor.summonUsed&&npcSummonReady()&&aimOK(id,s);
     return s.kind==='ward'?present(id,poses[id].position)&&t+1e-8>=actor.wardReady:aimOK(id,s);
   }
@@ -131,7 +132,9 @@ export function createCircleDuel({
       actor.veilRelease=t+(s.release??0);actor.veilSince=actor.veilRelease+(s.acquire??0);actor.veilUntil=actor.veilSince+s.duration;actor.veilReady=t+s.cooldown;actor.busyUntil=t+s.recover;
     }else if(s.kind==='summon'){
       reveal(id,'attack');
-      if(spell==='walt-jaguar')actor.summonUsed=true;actor.busyUntil=t+s.recover;
+      if(spell==='walt-jaguar')actor.summonUsed=true;
+      if(spell==='walt-skeletons')actor.skeletonUsed=true;
+      actor.busyUntil=t+s.recover;
     }else if(s.kind==='ward'){
       actor.wardUntil=t+s.duration;actor.wardReady=t+s.duration+s.cooldown;
     }else{
@@ -178,6 +181,7 @@ export function createCircleDuel({
     if(danger||t<nextAttack||actors.npc.wardUntil>t+cfg.minWardTime||concealed('carter'))return;
     if(sharedMage){
       const gap=distance(poses.npc.position,poses.carter.position);
+      if(turn>=2&&cast('npc','walt-skeletons')){turn++;nextAttack=t+5.4;return;}
       if(!actors.npc.circleHits&&gap>2.2&&gap<9.8&&turn%4===2&&cast('npc','l-mun')){turn++;nextAttack=t+2;return;}
       const options=uniqueWalt()&&turn%5===4?['walt-pulse','ha-di','a-max']:gap<=5.55?['ha-di','a-max']:['a-max','ha-di'];
       for(const pick of options)if(cast('npc',pick)){turn++;nextAttack=t+kit[pick].recover+1.1;return;}
@@ -212,9 +216,9 @@ export function createCircleDuel({
     if(actors.carter.wardUntil>t+(kit[npcSpell]?.impact??0)) return;
     if(cast('npc',npcSpell))nextNpcThink=t+.73;
   }
-  function animalContact(owner,from,to){
+  function animalContact(owner,from,to,summonSpell){
     if(phase!=='active'||!IDS.includes(owner))return null;
-    const target=other(owner),a=actors[target],spell=owner==='npc'?'walt-jaguar':'carter-leopard';
+    const target=other(owner),a=actors[target],spell=summonSpell??(owner==='npc'?'walt-jaguar':'carter-leopard');
     if(a.circleHits<=0)return null;
     const contact=circleEntry(from,to,{...rings[target],radius:rings[target].radius+.32});
     if(!contact)return null;
@@ -225,6 +229,22 @@ export function createCircleDuel({
     return contact;
   }
   const jaguarContact=(from,to)=>animalContact('npc',from,to);
+  function skeletonStrike(origin){
+    if(phase!=='active'||!point(origin)||concealed('carter'))return false;
+    const a=actors.carter,pos=poses.carter.position,spell='walt-skeletons';
+    if(!actors.npc.skeletonUsed)return false;
+    if(a.circleHits>0){
+      const edge=circleEntry(origin,pos,{...rings.carter,radius:rings.carter.radius+.32});
+      return Boolean(edge&&distance(origin,edge)<=1.18&&animalContact('npc',origin,pos,spell));
+    }
+    if(distance(origin,pos)>1.18||lineOfSight?.(origin,pos,'npc','carter')!==true)return false;
+    if(a.wardUntil>t&&frontWard('carter',pos,poses.carter.forward,origin)){
+      emit('blocked',{actor:'npc',target:'carter',spell,source:xyz(origin)});return true;
+    }
+    const terminal=damage('carter',spell);
+    emit('push',{actor:'npc',target:'carter',spell,from:xyz(pos),to:xyz(pos),terminal});
+    checkKnockout();return true;
+  }
   function leopardApproach(origin){
     if(phase!=='active'||actors.npc.circleHits>0||concealed('npc')||actors.npc.wardUntil>t||
       distance(origin,poses.npc.position)>2.6||actors.npc.energy<20||actors.npc.busyUntil>t||!canCast('npc',npcWard))return false;
@@ -236,7 +256,7 @@ export function createCircleDuel({
   }
   function damage(target,spell){
     const a=actors[target];if(a.hp==null)return false;
-    const amount=spell.includes('hadi')||spell==='ha-di'?28:spell==='a-max'||spell==='walt-ember'?24:spell.includes('leopard')||spell.includes('jaguar')?22:spell==='wax-guardian'?9:18;
+    const amount=spell==='walt-skeletons'?7:spell.includes('hadi')||spell==='ha-di'?28:spell==='a-max'||spell==='walt-ember'?24:spell.includes('leopard')||spell.includes('jaguar')?22:spell==='wax-guardian'?9:18;
     a.hp=Math.max(0,a.hp-amount);return a.hp===0;
   }
   function checkKnockout(){
@@ -376,5 +396,5 @@ export function createCircleDuel({
     if(phase!=='idle')emit('cleanup',{npcId});
     clearSession();
   }
-  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,guardianHit,canCast,cast,update,snapshot,potionHeal,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
+  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,guardianHit,skeletonStrike,canCast,cast,update,snapshot,potionHeal,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
 }

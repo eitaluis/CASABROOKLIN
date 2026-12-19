@@ -3,6 +3,19 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "kaykit-skeleton-minion-walt",
+      "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+      "directDownload": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/main/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Minion.glb",
+      "author": "Kay Lousberg (KayKit)",
+      "license": "CC0 1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "localPath": "assets/models/house-npcs/walt-skeleton-minion.glb",
+      "format": "GLB; rig humanoide KayKit e seis clipes; textura embutida",
+      "sha256": "7450c1a39dfd79cd7cff2f0942a911b10d82ca03b84069c66372fee6530ad573",
+      "runtimeImported": true,
+      "role": "Invocação exclusiva de Walt: três clones com materiais compartilhados e clipes nativos, sem carga na abertura."
+    },
+    {
       "id": "cheapwater-water-normal",
       "source": "https://github.com/mqnc/cheapwater",
       "directDownload": "https://raw.githubusercontent.com/mqnc/cheapwater/main/water_normal.png",

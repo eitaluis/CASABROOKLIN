@@ -105,4 +105,18 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
    beam('balizador âmbar do acesso',[x,y-.58,z],[x,y+.04,z],rail,.09);
    beam('placa de luz âmbar da escada',[x,y-.03,z],[x,y+.17,z],amber,.11);
  }
+ // Amber stair markers read as a single walking route from the actual pier.
+ // One unlit instanced draw; no additional light or shadow uniforms.
+ const guide=new THREE.InstancedMesh(new THREE.BoxGeometry(.087,.095,.19),amber,36);
+ guide.name='Luzes rasantes dos três lances da escada industrial';
+ let marker=0;
+ for(let i=0;i<3;i++){
+  const x=i===1?B:A,start=i===1?Z1:Z0,end=i===1?Z0:Z1;
+  for(const sign of [-1,1])for(let j=0;j<6;j++){
+   const t=(j+.5)/6,x0=x+sign*.99,y=HEIGHTS[i]+(HEIGHTS[i+1]-HEIGHTS[i])*t+.16,z=start+(end-start)*t;
+   mat.makeTranslation(x0,y,z);guide.setMatrixAt(marker++,mat);
+  }
+ }
+ guide.computeBoundingSphere();root.add(guide);
+
 }

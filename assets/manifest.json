@@ -9,8 +9,8 @@
       "license": "CC BY 4.0",
       "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
       "localPath": "assets/models/house-npcs/walt-skeleton-duznot.glb",
-      "format": "GLB, 5.623 triângulos aprox., rig humanoide, um material e seis clipes retargetados; dois golpes desarmados do shabti",
-      "sha256": "736aaa95366c407cd486737e280014288519d083ab01a39c816da55dde2b5723",
+      "format": "GLB, 5.623 triângulos aprox., rig humanoide, um material e nove clipes retargetados; golpes, guarda e reações do shabti",
+      "sha256": "c19dc99a70e3be9c1f4f6fecf6c780b3faf69bdc975b5ac6eab7c195df448e31",
       "runtimeImported": true,
       "role": "Esqueleto visível de Walt; rig restaurado, escala, retarget de animação KayKit CC0, olhos em roxo do Shadow Step."
     },

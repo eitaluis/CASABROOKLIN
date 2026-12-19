@@ -1,3 +1,4 @@
+import {dressDockArrival} from './dock-arrival-dressing.mjs?v=dock-visual-01';
 import {installGreatHallSkylight} from './great-hall-skylight.mjs?v=glass-01';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
@@ -136,6 +137,7 @@ for(const z of [-7,5,17,29,41]){
 // A proteção da margem agora é construída no módulo de waterfront, com enrocamento contínuo e um vão curto para a doca.
 
 // A mansão está no telhado, mas sua leitura depende da percepção mágica.
+void dressDockArrival(THREE,scene,industrialBegin);
 const mansionRevealStart=scene.children.length;
 const industrialVisuals=scene.children.slice(industrialBegin,mansionRevealStart);
 // Mansão oculta no telhado: cinco pavimentos, blocos de calcário e caixilhos de aço.
@@ -368,7 +370,7 @@ for(let x of [-8,0,8])for(let z of [-6,5]){const lamp=new THREE.PointLight(0xffd
  // A geometria e os colisores do quarto são registrados por src/bedroom.js.
  
  const zones={
- dock:{label:'DOCA · BROOKLYN',pos:[0,0,31],yaw:0,bounds:[-34,34,-14,58],base:0},
+ dock:{label:'DOCA · BROOKLYN',pos:[24.52,.30,29.45],yaw:0,bounds:[-34,34,-14,58],base:0},
  hall:{label:'GRANDE SALÃO',pos:[0,13.175,7.0],yaw:0,bounds:[-21,21,-15,32],base:13.175},
  library:{label:'BIBLIOTECA SUBTERRÂNEA',pos:[0,-17.4,2.5],yaw:0,bounds:[-15.15,15.15,-15.65,14.65],base:-17.4},
  bedroom:{label:'QUARTO DE CARTER',pos:[25,20.625,2.5],yaw:0,bounds:[18.15,39.0,-6.55,5.45],base:20.625}

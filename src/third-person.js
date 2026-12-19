@@ -1,4 +1,4 @@
-import {cameraWalkDistance,shoulderDuelPose} from './shoulder-camera.mjs?v=shoulder-combat-01';
+import {cameraWalkDistance,shoulderDuelPose} from './shoulder-camera.mjs?v=high-behind-duel-01';
 import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';

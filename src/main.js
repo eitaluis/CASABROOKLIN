@@ -24,7 +24,7 @@ import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=freak-flex-tow
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=freak-flex-tow-01';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
-import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=stair-gait-01';
+import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=dock-amber-guide-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=brooklyn-training-match-reactions-20261217';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=freak-flex-tow-01';
 import * as THREE from 'three';
@@ -36,7 +36,7 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbod
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
-import { buildWorld } from './world.js?v=round-library-terrace-05';
+import { buildWorld } from './world.js?v=dock-visual-20261219';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
@@ -63,7 +63,7 @@ import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=guardian-kneel-alignment-20261219';
-import { createThirdPersonController } from './third-person.js?v=shoulder-combat-01';
+import { createThirdPersonController } from './third-person.js?v=high-behind-duel-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';

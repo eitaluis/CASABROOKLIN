@@ -8,7 +8,11 @@ for(const aim of [{x:0,z:10},{x:10,z:0},{x:0,z:-10},{x:-10,z:0},{x:4,z:-7}]){
   const hit=shoulderDuelPose(p,q,{aspect,zoom:cameraWalkDistance(aspect)});
   const d=Math.hypot(aim.x,aim.z),x=hit.camera.x-p.x,z=hit.camera.z-p.z;
   const along=(x*aim.x+z*aim.z)/d;const lateral=(z*aim.x-x*aim.z)/d;
-  assert(along<-2&&along>-3);assert(lateral>0&&lateral<.49);assert.deepEqual(hit.focus,q);
+  assert(along<-3&&along>-3.5);assert(lateral>0&&lateral<.31);
+  assert(hit.camera.y-p.y>3.0&&hit.focus.y<p.y+1);
+  const bend=(hit.focus.x-p.x)*aim.z-(hit.focus.z-p.z)*aim.x;assert(Math.abs(bend)<1e-7);
+  const tilt=Math.atan2(hit.camera.y-hit.focus.y,Math.hypot(hit.focus.x-hit.camera.x,hit.focus.z-hit.camera.z))*180/Math.PI;
+  assert(tilt>16&&tilt<32,'a raised rear view, not top-down');
   assert.equal(hit.pivot.y,4.3);
  }
 }

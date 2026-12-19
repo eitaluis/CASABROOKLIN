@@ -1,5 +1,6 @@
 import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
 import {RESIDENT_CHEST_HIT_SECONDS,RESIDENT_SUMMON_HITS,residentImpactSeconds} from './resident-chest-hit.mjs';
+import {haDiTargetInMark} from './hadi-impact.mjs';
 import {MAGE_KIT} from './shared-mage-kit.mjs?v=1';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
 import {attachResidentDuelLook,RESIDENT_DUEL_NAMES} from './resident-duel-look.js?v=walt-visible-cast-01';
@@ -8,8 +9,8 @@ import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-202
 import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';
-import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=walt-bones-01';
-import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=duznot-shabti-unarmed-01';
+import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=walt-bones-parity-02';
+import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=duznot-shabti-parity-02';
 import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
 
@@ -119,7 +120,7 @@ function buildVisual(T){
 }
 
 export function createWaltPilot({THREE:T,root,roomRoots,controller,character,colliders,interactables,trainingStatus,
-    playerVitals,readStair=()=>null,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{},voicePreview,onCombatSound=()=>{},onHaDi=()=>{},stealth=null,residents=null,formal=null}){
+    playerVitals,readStair=()=>null,sharedMotion=false,available=()=>true,toast=()=>{},onFire=()=>{},voicePreview,onCombatSound=()=>{},onHaDi=()=>{},leopardPosition=()=>null,leopardReceive=()=>false,stealth=null,residents=null,formal=null}){
   const escort=createWaltEscort({canAdvance:(_from,to)=>
     Math.abs(to.x-corridor.toTrainingX)>2 || !colliders.some(c=>cover(to,c,.13))}), rings=WALT_RINGS;
   const visual=buildVisual(T);
@@ -132,7 +133,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     appearanceStatus='loading';
     void import('./walt-appearance.js?v=walt-visible-cast-01').then(m=>m.attachWaltAppearance(T,visual,directCombat)).then(a=>{appearance=a;appearanceStatus='ready';if(visitorLook)appearance?.show?.(false);}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-bones-01').then(({createWaltSharedMotion})=>{
+  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-bones-parity-02').then(({createWaltSharedMotion})=>{
     sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual,
       load:character.createSharedMotionDonor?({scene})=>character.createSharedMotionDonor(scene):undefined});
     void sharedAnimator.setup();
@@ -223,9 +224,35 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     allowed:point=>flat(point,rings.carter.center)>rings.carter.radius+.53,
     intercept:(a,b)=>duel.snapshot().actors?.carter?.circle?.hits>0?
       circleEntry(a,b,{...rings.carter,radius:rings.carter.radius+.32}):null,
-    hit:point=>duel.skeletonStrike(point)});
+    hit:(point,style)=>{if(duel.skeletonStrike(point))onCombatSound(style==='kick'?'kick':'punch',point);},
+    onHit:(point,kind)=>{if(kind!=='fire'&&kind!=='ember')onCombatSound(kind==='fist'||kind==='wax-guardian'?'punch':'impact',point);},
+    leopard:leopardPosition,hitLeopard:(point,reach)=>leopardReceive({attacker:point,reach,zone:'training'})});
+  const rivalDistance=(from,to,edge)=>flat(from.position,edge??to.position);
+  function alternateTarget(id,sample,poses,edge){
+    if(id!=='carter'||!['ha-di','a-max'].includes(sample.id))return null;
+    const from=poses.carter,to=poses.npc;
+    const target=bones.targetAlong(from.position,from.forward,{...sample,radius:sample.id==='ha-di'?.88:.60,
+      limit:canSeeWalt()?rivalDistance(from,to,edge):Infinity});
+    return target?{id:target.id,position:target.position.clone()}:null;
+  }
+  function alternateImpact(id,sample,before,action){
+    if(id!=='carter')return false;
+    if(sample.id==='ha-di'&&action.mark&&action.source){
+      const hits=bones.blast(action.mark,action.source,haDiTargetInMark);
+      if(hits.length&&action.alternate)onHaDi('impact',v(action.mark).add(new T.Vector3(0,.94,0)));
+      return hits.length>0;
+    }
+    if(sample.id!=='a-max'||!action.alternate)return false;
+    const target=bones.targets().find(b=>b.id===action.alternate.id),from=before.carter.position;
+    if(target&&flat(target.position,action.alternate.position)<1.55&&lineOfSight(from,target.position)){
+      bones.affect(target.id,'fire',from);
+      onFire('impact',{chest:target.chest,key:'walt-bone-'+target.id,alive:target.alive});
+    }
+    // Never damage Walt with a projectile that was aimed at a minion.
+    return true;
+  }
   const duel=createCircleDuel({
-    formalHealth:()=>formal?.snapshot().phase==='active',sharedMage:true,uniqueWalt:()=>opponent===ID,arenaAvailable,npcEligible:(id)=>id===opponent,ringLayoutClear:ringOK,lineOfSight,sweepPush:sweep,
+    formalHealth:()=>formal?.snapshot().phase==='active',sharedMage:true,uniqueWalt:()=>opponent===ID,alternateTarget,alternateImpact,arenaAvailable,npcEligible:(id)=>id===opponent,ringLayoutClear:ringOK,lineOfSight,sweepPush:sweep,
     npcSpell:'a-max',npcWard:'protection',hidden:id=>Boolean(stealth?.isHidden(id==='npc'?'walt':'carter')),tactical:true,npcSummonReady:()=>jaguar.ready(),npcSkeletonReady:()=>bones.canSummon(npc,statePos()),circleShields:true,
     insideArena:p=>insideCourt(p,.14)&&Math.abs(p.y-rings.carter.center.y)<1.1,
     spells:{
@@ -370,7 +397,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
           toast('A chama se reúne na mão de '+opponentName()+'. Prepare N’dah.');
         }
         if(e.actor==='carter'&&e.spell==='a-max'){
-          character.startGrimoireMotion?.('ember');fireDelay={left:AMAX_DONOR.release,flight:e.impactAfter-AMAX_DONOR.release};onFire('conjure',{});
+          character.startGrimoireMotion?.('ember');fireDelay={left:AMAX_DONOR.release,flight:e.impactAfter-AMAX_DONOR.release,alternate:e.alternate};onFire('conjure',{});
         }
         if(e.actor==='carter'&&e.spell==='protection'){carterWardAge=0;wardHitAge=Infinity;character.playProtectionBash?.();}
         if(e.actor==='carter'&&e.spell==='ha-di'){
@@ -571,7 +598,11 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       if(fireDelay){
         fireDelay.left-=dt;
         const pose=character.amaxMotionStatus;
-        if(pose?.exact&&pose.elapsed>=pose.release){onFire('launch',{chest:endpoint('carter'),duration:fireDelay.flight});fireDelay=null;}
+        if(pose?.exact&&pose.elapsed>=pose.release){
+          const t=fireDelay.alternate, target=t&&bones.targets().find(b=>b.id===t.id);
+          const hitPoint=target?.chest()??(t?v(t.position).add(new T.Vector3(0,.97,0)):null);
+          onFire('launch',{chest:hitPoint?()=>hitPoint:endpoint('carter'),duration:fireDelay.flight});fireDelay=null;
+        }
         else if(fireDelay.left<-.15&&!pose)fireDelay=null;
       }
       if(waltFireDelay&&(waltFireDelay.left-=dt)<=0){emberRelease=waltFireDelay;waltFireDelay=null;}
@@ -706,6 +737,15 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   return {update,cast,castAmax,castHaDi,castLmun,leave,inviteResident,inviteWalt,tryPotionHeal,beginDefeatRecovery,recoveryStep,endDefeatRecovery,holdFormalWinner,formalReturn:()=>{if(phase==='formal-outro')goHome();else leave();},bookingCourt:()=>!['crafting','returning','visitor-return'].includes(phase),actorPosition:()=>v(npc),actorVisual:()=>avatar,leopardStep,
     canLaunchLeopard:()=>phase==='active'&&duel.canCast('carter','carter-leopard'),
     payLeopard:()=>{if(phase!=='active')return false;const result=duel.cast('carter','carter-leopard');events();return result;},
+    boneLeopardTargets:()=>phase==='active'?bones.targets().map(a=>({position:a.position,skeletonDuel:a.id})):[],
+    boneLeopardStrike:(id,origin)=>{const a=bones.targets().find(x=>x.id===id);if(a&&flat(a.position,origin)<=1.85&&lineOfSight(origin,a.position)&&bones.affect(id,'leopardo',origin))return 'O leopardo acertou o esqueleto.';return null;},
+    canMeleeBones:()=>phase==='active'&&bones.targets().length>0,
+    meleeBones:(type,position,forward)=>{const a=bones.targetAlong(position,forward,{maxRange:type==='khopesh'?1.75:1.16,minFacing:.48,radius:.95});
+      return a&&bones.affect(a.id,type,position)?'O esqueleto recuou com o golpe.':null;},
+    boneGuardianTargets:()=>phase==='active'?bones.targets().map(a=>({...a,id:'duel-bone-'+a.id})):[],
+    boneGuardianStrike:(id,source,hand)=>{const a=bones.targets().find(x=>'duel-bone-'+x.id===id);
+      if(!a||flat(a.crown,source)>.18||Math.abs(source.y-a.crown.y)>.12||flat(a.crown,hand)>.20||Math.abs(hand.y-a.crown.y)>.18)return null;
+      return bones.affect(a.id,'wax-guardian',source);},
     leopardTarget:()=>phase==='active'&&!stealth?.isHidden('walt')?{position:v(npc),waltDuel:true}:null,
     leopardStrike:origin=>{const hit=duel.leopardHit(origin);events();return hit?'O leopardo encontrou '+opponentName()+'.':null;},
     guardianTarget(){

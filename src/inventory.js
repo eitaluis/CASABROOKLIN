@@ -16,7 +16,7 @@ export function createInventory({
   onMeleeEffort = () => {},
   healPotion = () => ({ok:false,amount:0,reason:'blocked'}),
   notify = () => {},
-  onUnarmedAttack = () => false,
+  onUnarmedAttack = () => false, onUnarmedContact = () => {},
   clayScout = null,
   waxGuardian = null,
   deferStaff = false,
@@ -863,12 +863,16 @@ export function createInventory({
     beginStore();
   };
 
+  let pendingUnarmed=null;
   const use = () => {
     if (transition || pendingStaffThrow || pendingKhopesh || wardPresentation) return;
     if (activeItem==='wax_lump'&&waxGuardian){waxGuardian.use();return;}
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     if (!armed) {
-      if(canUse(null)&&(onUnarmedAttack()||character.attack?.(false)))onMeleeEffort();
+      if(canUse(null)){
+        if(onUnarmedAttack())onMeleeEffort();
+        else if(character.attack?.(false)){onMeleeEffort();pendingUnarmed=character.activeActionId;}
+      }
       return;
     }
     // Bloqueia o uso antes do gesto corporal, evitando arremessos em ambientes internos.
@@ -967,6 +971,10 @@ export function createInventory({
       clayScout?.tick(dt);refreshClay();
       waxGuardian?.tick(dt);
       if(waxGuardian&&activeItem==='wax_lump'&&!transition)items.get('wax_lump').visible=!waxGuardian.active;
+      if(pendingUnarmed){
+        if(character.activeActionId!==pendingUnarmed)pendingUnarmed=null;
+        else if(character.activeActionElapsed>=6/30){pendingUnarmed=null;if(canUse(null))onUnarmedContact();}
+      }
       if(pendingKhopesh){
         if(character.activeActionId!==pendingKhopesh.action||activeItem!=='khopesh'||wardPresentation){
           pendingKhopesh=null;if(!transition)setControlsLocked(false);

@@ -107,7 +107,7 @@ if len(sys.argv)>5:
        'thigh_r':'Right leg_038','calf_r':'Right knee_039','foot_r':'Right ankle_040','ball_r':'Right toe_041'}
  torso=snames['spine_02']
  for clip in sj['animations']:
-  if clip['name'] not in {'punch_jab','kick'}:continue
+  if clip['name'] not in {'punch_jab','kick','sword_block','hit_chest','hit_knockback'}:continue
   channels=[];samplers=[];times={}
   rotations={c['target']['node']:clip['samplers'][c['sampler']] for c in clip['channels'] if c['target']['path']=='rotation'}
   for name,target in smap.items():
@@ -129,7 +129,7 @@ if len(sys.argv)>5:
    channels.append({'sampler':sampler,'target':{'node':ti,'path':'rotation'}})
   assert len(channels)>=19
   dst['animations'].append({'name':clip['name'],'channels':channels,'samplers':samplers})
-assert len(dst['animations'])==(6 if len(sys.argv)>5 else 5)
+assert len(dst['animations'])==(9 if len(sys.argv)>5 else 5)
 # Re-map the eye emission, not the bone albedo, normals or authored intensity.
 orig=Image.open(sys.argv[3]).convert('RGBA')
 purple=Counter((r,g,b) for r,g,b,a in orig.getdata() if a>142 and b>100 and r>g*1.2 and b>g*1.35).most_common(1)[0][0]

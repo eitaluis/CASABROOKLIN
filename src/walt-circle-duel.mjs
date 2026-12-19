@@ -44,7 +44,7 @@ function validSpell(s) {
 }
 export function createCircleDuel({
   arenaAvailable, npcEligible, ringLayoutClear, lineOfSight, sweepPush,
-  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true
+  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true,alternateTarget=()=>null,alternateImpact=()=>false
 } = {}) {
   const kit=Object.freeze(Object.fromEntries(Object.values(spells).filter(validSpell).map(s=>[s.id,Object.freeze({...s})])));
   let phase='idle', t=0, deadline=Infinity, npcId=null, rings=null, actors=null, poses=null, result=null, nextNpcThink=0;
@@ -122,7 +122,8 @@ export function createCircleDuel({
     if(s.kind==='summon'&&spell==='carter-leopard')return id==='carter';
     if(s.kind==='summon'&&spell==='walt-skeletons')return id==='npc'&&uniqueWalt()&&!actor.skeletonUsed&&npcSkeletonReady()&&aimOK(id,s);
     if(s.kind==='summon')return id==='npc'&&!actor.summonUsed&&npcSummonReady()&&aimOK(id,s);
-    return s.kind==='ward'?present(id,poses[id].position)&&t+1e-8>=actor.wardReady:aimOK(id,s);
+    return s.kind==='ward'?present(id,poses[id].position)&&t+1e-8>=actor.wardReady:
+      (aimOK(id,s)||Boolean(alternateTarget(id,s,poses,perimeter(id))));
   }
   function cast(id,spell){
     if(!canCast(id,spell))return false;
@@ -139,9 +140,9 @@ export function createCircleDuel({
       actor.wardUntil=t+s.duration;actor.wardReady=t+s.duration+s.cooldown;
     }else{
       reveal(id,'attack');
-      actor.action={id:s.id,at:t+s.impact,started:t,release:s.fixedImpact?t+s.release:null,marked:false,mark:null,source:null};actor.busyUntil=t+s.recover;
+      actor.action={id:s.id,at:t+s.impact,started:t,release:s.fixedImpact?t+s.release:null,marked:false,mark:null,source:null,alternate:alternateTarget(id,s,poses,perimeter(id))};actor.busyUntil=t+s.recover;
     }
-    emit('cast',{actor:id,spell,impactAfter:s.impact??null,duration:s.duration??null});return true;
+    emit('cast',{actor:id,spell,impactAfter:s.impact??null,duration:s.duration??null,alternate:actor.action?.alternate??null});return true;
   }
   function tryVeil(){
     const npc=actors.npc;
@@ -294,6 +295,8 @@ export function createCircleDuel({
   }
   function resolveHit(from,s,before,action){
     const target=other(from), state=actors[target];
+    const diverted=alternateImpact(from,s,before,action);
+    if(!s.fixedImpact&&diverted)return;
     if(s.fixedImpact?(!action?.source||concealed(target)||!haDiTargetInMark(before[target].position,action.mark)||lineOfSight?.(action.source,action.mark,from,target)!==true):!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
     const contact=circleShields?(s.fixedImpact&&state.circleHits>0?circleEntry(action.source,before[target].position,rings[target]):perimeter(from,before)):null;
     if(contact){
@@ -346,8 +349,9 @@ export function createCircleDuel({
         const s=kit[action.id];
         if(s.fixedImpact&&!action.marked&&t>=action.release){
           action.marked=true;
-          if(aimOK(id,s,before)){
-            action.source=xyz(before[id].position);action.mark=makeHaDiMark(action.source,before[other(id)].position);
+          const extra=action.alternate;
+          if(extra||aimOK(id,s,before)){
+            action.source=xyz(before[id].position);action.mark=makeHaDiMark(action.source,extra?.position??before[other(id)].position);
             if(action.mark)emit('hadi-mark',{actor:id,spell:s.id,mark:action.mark,seconds:Math.max(0,action.at-t)});
           }
         }

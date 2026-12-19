@@ -54,7 +54,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01'
 import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=duat-hand-visible-01';
+import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
@@ -1301,8 +1301,8 @@ const waxGuardian=new URL(location.href).searchParams.get('waxGuardian')!=='0'?c
     palm:character.getCastPalmPosition('Left').lerp(character.getCastPalmPosition('Right'),.5),
     grounded:controller.hasGroundContact,action:character.activeActionId,
     available:playerVitals.health>0&&!inFormalCinematic()&&!falconSpell?.active&&!freakRiverPilot?.isRiding()}),
-  targets:position=>waltPilot?.active()?[waltPilot.guardianTarget()].filter(Boolean):trainingRoom.getGuardianTargets({position,zone:controller.zone}),
-  hit:(target,source,hand)=>target.id==='duel-rival'?waltPilot?.guardianStrike(source,hand):trainingRoom.hitGuardianTarget(target.id,source,hand),
+  targets:position=>waltPilot?.active()?[...waltPilot.boneGuardianTargets(),waltPilot.guardianTarget()].filter(Boolean):trainingRoom.getGuardianTargets({position,zone:controller.zone}),
+  hit:(target,source,hand)=>String(target.id).startsWith('duel-bone-')?waltPilot?.boneGuardianStrike(target.id,source,hand):target.id==='duel-rival'?waltPilot?.guardianStrike(source,hand):trainingRoom.hitGuardianTarget(target.id,source,hand),
   canSummon:()=>Boolean(controller.hasGroundContact&&!activeSeat&&!inFormalCinematic()&&
     !freakRiverPilot?.isRiding()&&!falconSpell?.active&&playerVitals.health>0&&!magicSystem.isCasting&&
     !protectionSystem.isActive&&!character.activeActionId&&!character.amaxMotionStatus&&!character.isHorusAvatarActive),
@@ -1339,7 +1339,7 @@ const horusFists=createHorusFists({
 });
 let staffLeopard = null;
 const inventory = createInventory({
-  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), waxGuardian,deferStaff:isTouchDevice,
+  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,
   onMeleeEffort:()=>voicePreview.breath('effort','Carter',carterVoicePoint()),
   healPotion: amount=>{
     if(inFormalCinematic()||freakRiverPilot?.isRiding()||falconSpell?.active||
@@ -1366,7 +1366,7 @@ const inventory = createInventory({
   },
   canUse: weapon => {
     if(inFormalCinematic())return false;
-    if((waltPilot?.active()&&(weapon!=='staff'||!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded'))||protectionSystem.isActive||character.isProtectionPoseActive||character.amaxMotionStatus||controller.isAirborne)return false;
+    if((waltPilot?.active()&&(weapon==='staff'?(!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded'):!waltPilot.canMeleeBones()))||protectionSystem.isActive||character.isProtectionPoseActive||character.amaxMotionStatus||controller.isAirborne)return false;
     if (freakRiverPilot?.isRiding()||falconSpell?.active) return false;
     if (weapon !== 'staff') return true;
     return Boolean(zones[controller.zone]);
@@ -1376,6 +1376,10 @@ const inventory = createInventory({
   },
   onUse: (weapon) => {
     divineWords?.breakVeil();
+    if(waltPilot?.active()&&weapon!=='staff'){
+      const result=waltPilot.meleeBones(weapon,readBodyCaster().position,readBodyCaster().forward);
+      if(result)toast(result);return;
+    }
     const practice = trainingRoom.getStatus();
     if (weapon === 'staff' && controller.zone === 'training' && practice.targetPracticeActive && !practice.challengeActive) {
       const spellCost = 12;
@@ -1547,10 +1551,10 @@ staffLeopard = createStaffLeopard({
     const index = interactables.indexOf(item);
     if (index >= 0) interactables.splice(index, 1);
   },
-  getTargets: ({ position, zone, duelSummon }) => duelSummon?[waltPilot?.leopardTarget()].filter(Boolean):
+  getTargets: ({ position, zone, duelSummon }) => duelSummon?[...(waltPilot?.boneLeopardTargets()??[]),waltPilot?.leopardTarget()].filter(Boolean):
     waltPilot?.active()?[]:trainingRoom.getLeopardTargets({ position, zone }),
   onDuelMotion:(a,b,options)=>waltPilot?.leopardStep(a,b,options)??null,
-  attackTarget: (target, direction, origin) => target.waltDuel?waltPilot?.leopardStrike(origin):trainingRoom.hitLeopardTarget(target, direction),
+  attackTarget: (target, direction, origin) => target.skeletonDuel!=null?waltPilot?.boneLeopardStrike(target.skeletonDuel,origin):target.waltDuel?waltPilot?.leopardStrike(origin):trainingRoom.hitLeopardTarget(target, direction),
   targetVisible:target=>!stealth.isHidden(target.actorId??target.state?.actorId??(target.waltDuel?'walt':undefined)),
   onPickup: () => inventory.reclaimStaff(),
   onMessage: message => toast(message)
@@ -1885,9 +1889,9 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=duznot-shabti-unarmed-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=duznot-shabti-parity-02').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      trainingStatus:trainingRoom.getStatus,leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }

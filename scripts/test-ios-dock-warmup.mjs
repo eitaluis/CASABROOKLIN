@@ -1,0 +1,44 @@
+import assert from 'node:assert/strict';
+import {createIOSDockWarmup,withIOSLocalLights} from '../src/ios-dock-warmup.mjs';
+
+const nodes=Array.from({length:12},(_,i)=>({i,layers:{mask:i%2?1:3}}));
+const base=nodes.map(n=>n.layers.mask);
+const drawn=[];
+let allowed=false;
+const w=createIOSDockWarmup({
+ collect:()=>nodes.map(n=>({node:n,rank:n.i,cost:n.i===11?100:1})),
+ draw:()=>drawn.push(nodes.filter(n=>n.layers.mask).map(n=>n.i)),
+ canWarm:()=>allowed,ticketsPerFrame:4
+});
+assert.equal(w.step().paused,true);
+assert.equal(drawn.length,0);allowed=true;
+let result=w.step();
+assert.deepEqual(drawn[0],[0,1,2,3]);
+assert.deepEqual(nodes.map(n=>n.layers.mask),base);
+assert.equal(result.done,false);
+for(let i=0;i<20&&!result.done;i++)result=w.step();
+assert.equal(result.done,true);
+assert.deepEqual(drawn.at(-1),nodes.map(x=>x.i));
+assert.deepEqual(nodes.map(n=>n.layers.mask),base);
+const f=createIOSDockWarmup({
+ collect:()=>nodes.map(n=>({node:n,rank:n.i,cost:1})),ticketsPerFrame:1,
+ draw(){throw Error('simulated rendering exception');}
+});
+assert.throws(()=>f.step(),/rendering exception/);
+assert.deepEqual(nodes.map(n=>n.layers.mask),base);
+console.log('Dock warmup admits bounded cohorts, preserves dry-run scene masks and restores masks on render error.');
+
+const lights=Array.from({length:12},(_,i)=>({
+ layers:{mask:1,test:()=>true},isPointLight:i<9,isSpotLight:i>=9,intensity:i===0?0:1,distance:12,
+ getWorldPosition(v){v.d=i;}
+}));
+const scene={traverseVisible:fn=>lights.forEach(fn)};
+const cam={layers:{mask:1},position:{}};
+const pt={distanceTo(){return this.d}};
+withIOSLocalLights(scene,cam,pt,stat=>{
+ assert.deepEqual(stat,{available:12,active:8});
+ assert(!lights[0].layers.mask&&!lights[7].layers.mask&&!lights[11].layers.mask);
+ assert(lights[1].layers.mask&&lights[9].layers.mask);
+});
+assert(lights.every(l=>l.layers.mask===1));
+console.log('WebKit local light budget caps without changing the scene.');

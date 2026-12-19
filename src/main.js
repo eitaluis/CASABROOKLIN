@@ -1,3 +1,4 @@
+import {collectIOSDrawables,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-first-frame-20261219';
 import {IOS_RENDER_RATIO,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
@@ -92,6 +93,7 @@ const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgen
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 const iosFrameGate=appleTouch?createIOSFrameGate():null;
 const iosEntryGate=appleTouch?createIOSEntryGate():null;
+let iosWarmup=null,iosLightBudget=null;
 const markIOS=stage=>window.brooklynMarkEntry?.(stage);
 if(appleTouch)markIOS('Preparando a cena 3D');
 const mobileResolution = isTouchDevice && !appleTouch ? createAdaptiveResolution({initialTier:'fallback'}) : null;
@@ -367,7 +369,7 @@ const hallWindowDetail=lightHall?waterfrontEnvironment.children
   .map(node=>({node,mask:node.layers.mask})):[];
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
-  ...(appleTouch?{carterTextureBudget:character.textureBudget,cameraFar:camera.far}:{}),
+  ...(appleTouch?{carterTextureBudget:character.textureBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
@@ -2102,6 +2104,12 @@ function drawMap() {
 let wasSteeringFreak=false;
 let lastTrainingHeartbeat = -Infinity;
 let lastTrainingPhase = '';
+const iosLightPoint=new THREE.Vector3();
+const submitScene=()=>appleTouch
+  ? withIOSLocalLights(scene,camera,iosLightPoint,stats=>{
+    iosLightBudget=stats;renderer.render(scene,camera);
+  })
+  : renderer.render(scene,camera);
 const renderScene = () => {
   if(appleTouch)simplifyIOSTransmission(scene);
   if (roomRoots.hall.visible) grandSalon?.prepareRender?.(camera,canvas.height);
@@ -2127,11 +2135,11 @@ const renderScene = () => {
       camera.lookAt(mid.add(new THREE.Vector3(0,1.05,0)));
     }
     camera.quaternion.copy(savedDuelOrientation.clone().slerp(camera.quaternion,formalCameraBlend));
-    try{renderer.render(scene,camera);}finally{
+    try{submitScene();}finally{
       camera.position.copy(savedDuelCamera);camera.quaternion.copy(savedDuelOrientation);
       if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     }
-  }else renderer.render(scene, camera);
+  }else submitScene();
 };
 
 const khufuMode=new URLSearchParams(location.search).get('khufuPrototype');
@@ -2412,7 +2420,7 @@ function animate(now) {
   } else renderScene();
   if(iosEntryGate){
     const entry=iosEntryGate.advance(now);
-    if(entry.ready){markIOS('Primeiros quadros concluídos');finishEntry();}
+    if(entry.ready)markIOS('Primeiros quadros jogáveis');
     if(entry.optional)markIOS('Jogo rodando');
     // A duel cannot happen on the initial dock. Start the follower assets
     // on approaching play that needs them, not during the startup burst.
@@ -2497,13 +2505,71 @@ function finishEntry(){
     }
   }
 }
+function startIOSDock(){
+  const emptyScene=new THREE.Scene();
+  const frameGate=createIOSFrameGate(20);
+  const frustum=new THREE.Frustum(),projection=new THREE.Matrix4(),point=new THREE.Vector3();
+  let stage='probe';
+  controller.setLocked(true,{haltMomentum:true});
+  const newWarmup=()=>createIOSDockWarmup({
+    collect:()=>collectIOSDrawables(scene,camera,frustum,projection,point,character.model),
+    draw:renderScene,
+    canWarm:()=>!graphicsContextLost&&!document.hidden
+  });
+  iosWarmup=newWarmup();
+  const reset=()=>{frameGate.reset();stage='probe';iosWarmup=newWarmup();};
+  canvas.addEventListener('webglcontextrestored',reset);
+  const fail=()=>{
+    canvas.removeEventListener('webglcontextrestored',reset);
+    markIOS('Erro ao preparar a doca em lotes');
+    clearTimeout(window.__brooklynWatchdog);
+    const explain=document.getElementById('loadingMessage');
+    explain.textContent='Não foi possível preparar a doca. Você pode tentar novamente.';
+    document.getElementById('bootRetry').hidden=false;
+  };
+  function frame(now){
+    if(document.hidden||graphicsContextLost||!frameGate.run(now)){requestAnimationFrame(frame);return;}
+    try{
+      if(stage==='probe'){
+        // Separate low-level GPU creation/clear from scene shaders and textures.
+        markIOS('Teste do motor 3D sem cenário');
+        renderer.render(emptyScene,camera);
+        if(renderer.getContext().isContextLost())return requestAnimationFrame(frame);
+        markIOS('Motor 3D desenhou sem cenário');
+        stage='view';return requestAnimationFrame(frame);
+      }
+      if(stage==='view'){
+        markIOS('Posicionando a câmera da doca');
+        controller.update(1/60);
+        stage='scene';
+        document.getElementById('loadingMessage').textContent='Preparando a doca em partes…';
+        return requestAnimationFrame(frame);
+      }
+      let prior=iosWarmup.snapshot();
+      if(prior.frames===0)markIOS('Primeiro lote da doca');
+      else if(prior.frames%6===0)markIOS('Doca em lotes · quadro '+(prior.frames+1));
+      const next=iosWarmup.step();
+      if(renderer.getContext().isContextLost())return requestAnimationFrame(frame);
+      if(next.stalled){fail();return;}
+      if(next.done){
+        markIOS('Doca carregada em partes');
+        canvas.removeEventListener('webglcontextrestored',reset);
+        controller.setLocked(false);
+        finishEntry();
+        requestAnimationFrame(animate);
+      }else requestAnimationFrame(frame);
+    }catch{
+      fail();
+    }
+  }
+  requestAnimationFrame(frame);
+}
 try {
-  markIOS('Primeiro quadro da doca');
-  if(!appleTouch){renderScene();finishEntry();}
+  if(appleTouch){startIOSDock();}
+  else {renderScene();finishEntry();requestAnimationFrame(animate);}
   // Touch clients warm interiors via existing proximity rules, not all at once on the dock.
   if(!isTouchDevice&&walkableHouseEnabled&&roomWarmProgressive&&!previousTrainingEntry?.active)
     for(const name of CONNECTED_INTERIORS)requestRoomWarmup(name);
-  requestAnimationFrame(animate);
   if(isTouchDevice&&!appleTouch){
     const warmStaff=()=>{if(!document.hidden)void inventory.preloadStaff();};
     if(typeof requestIdleCallback==='function')requestIdleCallback(warmStaff,{timeout:2500});

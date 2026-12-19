@@ -1,0 +1,6 @@
+# iOS Safari: isolate the first dock frame
+The owner supplied the prior public build's local checkpoint “Primeiro quadro da doca”. The checkpoint was written immediately before scheduling the first gameplay frame, and the next checkpoint (after four renders) was never recorded on that run. This narrows the problem to that startup window; it does not identify the exact driver failure.
+
+On iOS, render an empty scene once before positioning the camera. Submit the regular dock by small, ordered cohorts of visible drawables before running the full gameplay loop. Restore layer masks after every submission; no object is removed and no collision, room, game rules or input binding is changed. Texture-heavy draws and skinning are admitted incrementally; the loading UI remains until the complete visible dock has been submitted twice. Context restoration restarts the progressive sequence if still loading.
+
+During iOS renders only, the nearest six point lights and two spotlights can participate in the shader; other lights keep their original state and are reconsidered as Carter moves. The global sky/fill lights and all light fixtures remain. This reduces shader variants/work for zero-intensity or far-away rooftop/river lights.

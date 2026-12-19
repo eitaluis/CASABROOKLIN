@@ -6,8 +6,8 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const source=html.match(/<script id="brooklynBootstrap">([\s\S]*?)<\/script>/)[1];
 assert.ok(Number(html.match(/#loading\{[^}]*z-index:(\d+)/)[1]) >
     Number(readFileSync(new URL('../menu/menu.css',import.meta.url),'utf8').match(/#startscreen\.bk-approval:not\(\.hidden\)\{[^}]*z-index:(\d+)/)[1]));
-assert.match(main,/if\(!appleTouch\)\{renderScene\(\);finishEntry\(\);\}/);
-assert.match(main,/if\(entry\.ready\)\{markIOS\([^)]*\);finishEntry\(\);\}/);
+assert.match(main,/if\(appleTouch\)\{startIOSDock\(\);\}/);
+assert.match(main,/if\(next\.done\)\{[\s\S]*?finishEntry\(\);/);
 assert.ok(main.lastIndexOf('magicSystem.prepare(renderer)') > main.lastIndexOf("dataset.appReady = 'true'"));
 for (const code of ['BROOKLYN_WEBGL_UNAVAILABLE','MODULE_LOAD',null]) {
   const createNode=()=>({listener:null, addEventListener(_,fn){this.listener=fn;}});

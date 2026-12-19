@@ -24,7 +24,7 @@
  body[data-touch-mode="exploration"]:not(.touch-equipment-ready) #mobile #inventoryMobileUse{display:none!important}
  body[data-touch-mode="exploration"]:not(.falcon-active) #mobile [data-action="run"]{display:grid!important}
  body[data-touch-mode="duel"] #mobile .actions #touchDuelGrimoire{display:grid!important}
- body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #mobile .actions #touchSpellRow{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;order:-1;width:100%}
+ body[data-duel-shortcuts]:not([data-formal-duel-cinematic]) #mobile .actions #touchSpellRow{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;order:-1;width:100%}
  #mobile .actions #touchSpellRow button{background:#3b2d49;border-color:#ae8dd0;padding:0 6px}
  #desktopSpellRow{display:none!important}
  body[data-touch-mode="duel"] #mobile .actions :is([data-action],#falconCast){display:none!important}
@@ -67,6 +67,47 @@
 }
 
 #desktopSpellRow{display:none;position:fixed;z-index:8;right:24px;bottom:82px;gap:5px}
-html[data-app-ready="true"] body:is([data-touch-mode="exploration"],[data-touch-mode="duel"]):not([data-formal-duel-cinematic]):not(.falcon-active) #desktopSpellRow{display:flex}
+html[data-app-ready="true"] body[data-duel-shortcuts]:not([data-formal-duel-cinematic]):not(.falcon-active) #desktopSpellRow{display:flex}
 #desktopSpellRow button{padding:8px 10px;border:1px solid #8f70ab;border-radius:6px;background:#30263be8;color:#f3e5ff;font:650 11px system-ui}
 body.falcon-active #touchSpellRow{display:none!important}
+
+/* Keep the playable view clear. The corner is a stack, not overlapping banners. */
+html[data-app-ready="true"] body:not([data-formal-duel-cinematic]) #playerVitalsHud{
+ left:max(12px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important;
+ width:min(210px,40vw)!important;top:calc(68px + env(safe-area-inset-top))!important;
+ padding:5px 7px!important;gap:3px!important;box-sizing:border-box;border-radius:7px;
+ -webkit-backdrop-filter:none!important;backdrop-filter:none!important;background:#0d171be8!important
+}
+html[data-app-ready="true"] body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #playerVitalsHud{top:calc(49px + env(safe-area-inset-top))!important}
+html[data-app-ready="true"] body #playerVitalsHud>div>span:first-child{width:58px!important}
+html[data-app-ready="true"] body:has(.fd-vitals:not([hidden])) #playerVitalsHud>div:has(#healthFill){display:none!important}
+html[data-app-ready="true"] body #trainingHud{
+ left:max(12px,env(safe-area-inset-left))!important;right:auto!important;transform:none!important;
+ width:max-content;max-width:min(220px,44vw);box-sizing:border-box
+}
+html[data-app-ready="true"] body[data-duel-shortcuts] #trainingHud{display:none!important}
+html[data-app-ready="true"] body #bottomMessages{
+ left:auto;right:max(12px,env(safe-area-inset-right));top:calc(79px + env(safe-area-inset-top));
+ bottom:auto;transform:none;width:min(250px,42vw);justify-items:end;gap:4px
+}
+html[data-app-ready="true"] body #bottomMessages :is(#interactionPrompt,#toast){margin:0!important;text-align:left!important;overflow-wrap:anywhere;padding:6px 8px!important;border-radius:6px}
+html[data-app-ready="true"] body[data-touch-mode="duel"] #bottomMessages{top:calc(49px + env(safe-area-inset-top))}
+html[data-app-ready="true"] body[data-formal-duel-cinematic] :is(#playerVitalsHud,#trainingHud,#bottomMessages){display:none!important}
+html[data-app-ready="true"] body .fd-objective{
+ top:calc(49px + env(safe-area-inset-top));left:auto;right:max(12px,env(safe-area-inset-right));transform:none;
+ max-width:min(250px,42vw);box-sizing:border-box;padding:7px 9px;gap:7px;
+}
+html[data-app-ready="true"] body:has(.fd-objective:not([hidden])) #bottomMessages{top:calc(122px + env(safe-area-inset-top))}
+html[data-app-ready="true"] body .fd-vitals{
+ left:max(12px,env(safe-area-inset-left));right:max(12px,env(safe-area-inset-right));width:auto;transform:none;
+ top:calc(8px + env(safe-area-inset-top));grid-template-columns:min(220px,38vw) 1fr min(220px,38vw);
+ align-items:end;gap:6px;justify-content:stretch
+}
+html[data-app-ready="true"] body .fd-vitals>.fd-vs{visibility:hidden}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:1100px){
+ html[data-app-ready="true"] body[data-touch-mode="exploration"]:not([data-formal-duel-cinematic]) #playerVitalsHud{top:calc(83px + env(safe-area-inset-top))!important}
+}
+
+#inventoryToggle{align-items:center;gap:7px;padding:7px 10px!important}
+@media(pointer:fine),(min-width:1101px){#inventoryToggle:not([hidden]){display:flex}}
+#desktopDuelProtection{border-color:#bd9d68!important;background:#3d3021!important}

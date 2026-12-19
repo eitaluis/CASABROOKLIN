@@ -347,7 +347,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 .house-audio button{border:1px solid #756340;border-radius:5px;padding:6px 10px;background:#1a211f;color:#f0d7a0;cursor:pointer}
 .house-audio label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.house-audio input{width:55%;accent-color:#d0ad69}.house-audio a{color:inherit}
 </style>
-<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=duel-only-spells-20261219">
+<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=edge-duel-hud-20261219">
 </head>
 <body>
 <canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="vignette"></div>
@@ -378,7 +378,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 <aside id="minimap"><div class="maptitle">PLANTA DE EXPLORAÇÃO</div><canvas id="map" width="264" height="216"></canvas><div class="mapfoot">NAVEGAÇÃO · ACESSO RÁPIDO</div></aside>
 <nav id="mobileShortcuts" aria-label="Atalhos de exploração">
   <button id="touchGrimoire" type="button" aria-haspopup="dialog">Grimório</button>
-  <button id="inventoryMobileToggle" type="button" aria-controls="inventoryPanel">Mochila</button>
+  <button id="inventoryMobileToggle" type="button" aria-controls="inventoryPanel" aria-label="Mochila" title="Mochila"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 10V9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1m-3 11H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2ZM8 16h8v5M8 16v5m-3-6H3v4h2m14-4h2v4h-2"/></svg></button>
   <button id="mobileMapToggle" type="button" aria-controls="minimap" aria-expanded="false">Mapa</button>
   <button id="mobileWorldMenu" type="button" aria-controls="leftpanel" aria-expanded="false">Ambientes</button>
 </nav>
@@ -405,13 +405,13 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <button id="inventoryMobileUse" aria-label="Atacar">ATACAR</button>
     <button id="falconCast" type="button" aria-label="Transformar-se em falcão" hidden>Falcão</button>
     <button id="interactButton" type="button" hidden aria-label="Interagir com objeto próximo">INTERAGIR</button>
-    <button id="protectionButton" type="button" aria-label="Ativar proteção com varinha" title="Proteção · Q">Proteger</button>
+    <button id="protectionButton" type="button" aria-label="Ativar proteção com varinha" title="Proteção · Q" aria-keyshortcuts="Q">Proteger</button>
     <button id="haDiButton" type="button" hidden aria-label="Conjurar HA-DI no Shabti">HA-DI</button>
   </div>
   <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconBoost" type="button" aria-label="Segure para acelerar o falcão" hidden>Impulso</button><button id="falconClimb" type="button" aria-label="Subir no voo" hidden>Subir</button><button id="falconDive" type="button" aria-label="Descer no voo" hidden>Descer</button><button id="falconLand" type="button">POUSAR</button></div>
 </div>
-<div id="desktopSpellRow" role="group" aria-label="Feitiços rápidos"><button type="button" data-quick-spell="a-max" aria-label="Conjurar A’MAX">A’MAX</button><button type="button" data-quick-spell="ha-di" aria-label="Conjurar HA-DI">HA-DI</button><button type="button" data-quick-spell="l-mun" aria-label="Conjurar L’MUN">L’MUN</button></div>
-<button id="inventoryToggle" type="button">INVENTÁRIO <span>· I</span></button>
+<div id="desktopSpellRow" role="group" aria-label="Feitiços rápidos"><button type="button" data-quick-spell="a-max" aria-label="Conjurar A’MAX">A’MAX</button><button type="button" data-quick-spell="ha-di" aria-label="Conjurar HA-DI">HA-DI</button><button type="button" data-quick-spell="l-mun" aria-label="Conjurar L’MUN">L’MUN</button><button id="desktopDuelProtection" type="button" aria-keyshortcuts="Q" title="Proteção frontal">Proteger · Q</button></div>
+<button id="inventoryToggle" type="button" aria-controls="inventoryPanel" aria-label="Mochila" aria-keyshortcuts="I" title="Mochila (I)"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2M7 10V9a3 3 0 0 1 3-3h4a3 3 0 0 1 3 3v1m-3 11H7a2 2 0 0 1-2-2v-7a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2v7a2 2 0 0 1-2 2ZM8 16h8v5M8 16v5m-3-6H3v4h2m14-4h2v4h-2"/></svg><span aria-hidden="true">I</span></button>
 <aside id="inventoryPanel" hidden aria-label="Inventário do Carter">
   <div class="inventory-head"><div><div class="inventory-kicker">DUAT · ARTEFATOS</div><h2>Inventário</h2></div><button id="inventoryClose" type="button" aria-label="Fechar inventário">×</button></div>
   <div id="inventoryStatus">MÃOS LIVRES · OBJETOS NO DUAT</div>
@@ -420,7 +420,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <a style="color:inherit" href="https://vinish.dev/free-3d-models/usa-cities/new-york-midtown#limestone-office-building" target="_blank" rel="noopener noreferrer">Limestone Office Building</a>
     por Vinish.dev · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · escala e implantação adaptadas.</p>
   <button class="inventory-item" data-equip="staff" type="button"><span class="inventory-symbol">⌁</span><span><strong>Cajado mágico</strong><small>Rune Staff · madeira, ferro e pedra azul</small></span><em>EQUIPAR</em></button>
-  <p style="font-size:8px;color:#a6afa8;margin:2px 0 7px">Cajado: <a style="color:inherit" href="https://vinish.dev/free-3d-models/wands-and-staffs" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
+  <button class="inventory-item" data-equip="wax_lump" type="button"><span class="inventory-symbol">●</span><span><strong>Massinha de cera</strong><small>Molde o guardião de cera</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="khopesh" type="button"><span class="inventory-symbol">𓆣</span><span><strong>Khopesh egípcio</strong><small>Espada curva de bronze ou ferro</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="wax_shabti" type="button"><span class="inventory-symbol">𓀀</span><span><strong>Shabti de terracota</strong><small>Miniatura mumiforme para invocação</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="magic_box" type="button"><span class="inventory-symbol">▣</span><span><strong>Caixa de magia</strong><small>Estojo portátil de instrumentos</small></span><em>NO DUAT</em></button>
@@ -428,10 +428,10 @@ body.freak-manual-air #mobile .actions{display:none!important}
   <button class="inventory-item" data-equip="reed_pen" type="button"><span class="inventory-symbol">✒</span><span><strong>Cálamo</strong><small>Caneta de cana para desenhar</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="ink" type="button"><span class="inventory-symbol">◉</span><span><strong>Tinta</strong><small>Recipiente para inscrições mágicas</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="protective_amulet" type="button"><span class="inventory-symbol">𓂀</span><span><strong>Amuleto de proteção</strong><small>Faiança azul com olho wedjat</small></span><em>NO DUAT</em></button>
-  <button class="inventory-item" data-equip="wax_lump" type="button"><span class="inventory-symbol">●</span><span><strong>Cera branca</strong><small>Material para modelar shabtis</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="scribe_palette" type="button"><span class="inventory-symbol">▰</span><span><strong>Paleta de escriba</strong><small>Madeira com poços de pigmento</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="brown_twine" type="button"><span class="inventory-symbol">◎</span><span><strong>Cordão marrom</strong><small>Rolo de fio para amarrações</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="ebony_cat" type="button"><span class="inventory-symbol">♟</span><span><strong>Estátua de gato em ébano</strong><small>Pequena escultura negra</small></span><em>NO DUAT</em></button>
+  <p style="font-size:8px;color:#a6afa8;margin:2px 0 7px">Cajado: <a style="color:inherit" href="https://vinish.dev/free-3d-models/wands-and-staffs" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   <p style="font-size:11px;color:#b8c3bf">Efeito Shadow Step: <a style="color:inherit" href="https://vinish.dev/free-vfx/dark-and-shadow#shadow-step" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   <div class="inventory-footer"><button id="inventoryUse" type="button"><span id="inventoryUseLabel">Atacar</span><kbd aria-hidden="true"> · F</kbd></button><button id="inventoryUnequip" type="button">GUARDAR NO DUAT</button></div>
 </aside>
@@ -515,7 +515,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=shoulder-combat-20261219');
+        await import('./src/main.js?v=edge-hud-guardian-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

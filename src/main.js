@@ -62,7 +62,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-0
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=iphone-skin-geometry-20261219';
+import { createCharacter } from './character.js?v=guardian-kneel-alignment-20261219';
 import { createThirdPersonController } from './third-person.js?v=shoulder-combat-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -1202,6 +1202,7 @@ protectionSystem = createProtectionSystem({
 });
 let freakRiverPilot = null;
 const protectionButton = document.getElementById('protectionButton');
+document.getElementById('desktopDuelProtection')?.addEventListener('click',activateProtection);
 function activateProtection() {
   if(inFormalCinematic())return;
   if(waltPilot?.active()){
@@ -2354,6 +2355,7 @@ function animate(now) {
   const touchLayout=touchHud.matches;
   const readyToBoard=freakRiverPilot.isBoardingAvailable();
   const waltDuel=Boolean(waltPilot?.active());
+  if(document.body.hasAttribute('data-duel-shortcuts')!==waltDuel)document.body.toggleAttribute('data-duel-shortcuts',waltDuel);
   const touchMode=steeringFreak||falconSpell?.phase==='flight'||falconSpell?.phase==='landing'||falconSpell?.phase==='reverting'?'flight':
     ridingFreak?'boarding':waltDuel||trainingStatus.challengeActive||trainingStatus.targetPracticeActive?'duel':'exploration';
   if(document.body.dataset.touchMode!==touchMode){

@@ -1,6 +1,6 @@
 import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=iphone-skin-geometry-20261219';
 import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
-import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-place-pickup-01';
+import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-kneel-alignment-02';
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-grand-fists-bright-01';
 import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=shared-sword-01';

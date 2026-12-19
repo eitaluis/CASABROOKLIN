@@ -18,6 +18,7 @@ export function createGuardianPlaceMotion(T,{findBone,bodyForward,bodyOrigin,pal
  const hip=findBone('Hips'),head=findBone('Head');
  const V=()=>new T.Vector3(),Q=()=>new T.Quaternion();
  const axis=V(),along=V(),vert=V().set(0,1,0),side=V(),origin=V(),ahead=V(),source=V(),target=V(),knee=V(),ankle=V(),h=V(),p=V(),g=V(),e=V(),d=V(),dir=V();
+ const pole=V(),sole=V(),baseToe=V();
  const parent=Q(),rot=Q(),saved=new Map(),row=new Float32Array(51),putAt=V(),toWrist=V(),solved=V();
  let active=null,releasePoint=null;
  const usable=Boolean(hip?.parent&&legs.every(l=>l.every(Boolean))&&bones[5].every(Boolean));
@@ -40,17 +41,23 @@ export function createGuardianPlaceMotion(T,{findBone,bodyForward,bodyOrigin,pal
   const w=smooth(t/.13)*(1-smooth((t-GUARDIAN_PLACE_SECONDS+.15)/.15));
   const scale=Math.max(.76,Math.min(1.12,(height()||1.58)/1.62));
   origin.copy(bodyOrigin());ahead.copy(bodyForward()).setY(0).normalize();side.copy(ahead).cross(vert);
-  hip.getWorldPosition(h);worldVector(0,scale,source);source.x*=.57;source.z*=.57;
+  hip.getWorldPosition(h);worldVector(0,scale,source);source.x*=.57;source.y*=.90;source.z*=.57;
   h.addScaledVector(source,w);remember(hip,true);hip.position.copy(hip.parent.worldToLocal(h));hip.updateWorldMatrix(false,true);
   for(let s=0;s<legs.length;s++){
    const [upper,lower,foot]=legs[s],offset=3+s*6;
    upper.getWorldPosition(h);lower.getWorldPosition(knee);foot.getWorldPosition(ankle);
    const l1=h.distanceTo(knee),l2=knee.distanceTo(ankle);
    worldVector(offset+3,scale,target).add(origin);target.y=Math.max(origin.y+.026*scale,target.y);
+   // Keep the donor's footfall and depth, but keep each knee lined up
+   // with its own toes instead of copying the donor's lateral twist.
+   target.addScaledVector(side,(s===0?1:-1)*.15*scale-target.clone().sub(origin).dot(side));
    worldVector(offset,scale,source).add(origin);
+   source.addScaledVector(side,target.clone().sub(source).dot(side));
    axis.subVectors(target,h);const dist=Math.max(Math.abs(l1-l2)+.007,Math.min(l1+l2-.006,axis.length()));axis.normalize();
    along.subVectors(source,h).addScaledVector(axis,-along.dot(axis)).normalize();
-   if(along.lengthSq()<.8)along.copy(ahead).addScaledVector(axis,-ahead.dot(axis)).normalize();
+   pole.copy(ahead).addScaledVector(axis,-ahead.dot(axis)).normalize();
+   if(along.lengthSq()<.8||along.dot(pole)<.22)along.copy(pole);
+   else along.lerp(pole,.48).normalize();
    const x=(l1*l1-l2*l2+dist*dist)/(2*dist);
    knee.copy(h).addScaledVector(axis,x).addScaledVector(along,Math.sqrt(Math.max(0,l1*l1-x*x)));
    ankle.copy(h).addScaledVector(axis,dist);
@@ -59,6 +66,12 @@ export function createGuardianPlaceMotion(T,{findBone,bodyForward,bodyOrigin,pal
   for(let j=0;j<bones.length;j++){
    const [b,other]=bones[j];if(!b||!other)continue;
    worldVector(15+j*3,1,source);b.getWorldPosition(h);other.getWorldPosition(e);
+   if(j===7||j===11){
+    // Preserve readable shoe orientation and a little rollover in the rear
+    // foot. The donor rig's toe vector nearly pointing down twisted this rig.
+    baseToe.copy(ahead);sole.copy(baseToe).addScaledVector(vert,j===11?Math.max(-.38,Math.min(.15,source.dot(vert))):0).normalize();
+    source.copy(sole);
+   }
    target.copy(h).addScaledVector(source,h.distanceTo(e));aim(b,other,target,w*(j<4?.82:.94));
   }
   const handBlend=smooth((t-.62)/.25)*(1-smooth((t-.94)/.23));

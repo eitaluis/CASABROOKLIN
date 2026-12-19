@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import {createIOSAdaptiveClarity,boundedIOSRatio} from '../src/ios-adaptive-clarity.mjs';
+let flags=[], q=createIOSAdaptiveClarity({onTrial:()=>flags.push('trial'),onSettled:()=>flags.push('done')});
+const drive=(guard,count=182,ms=33.34,eligible=true)=>{for(let i=0;i<count;i++)guard.sample(ms,{eligible});};
+assert.equal(q.ratio,.5);
+drive(q,182,33.34,false);assert.equal(q.ratio,.5);
+drive(q);assert.equal(q.ratio,.75);
+assert.deepEqual(flags,['trial']);
+drive(q,320);assert.equal(q.ratio,.75);assert.deepEqual(flags,['trial','done']);
+drive(q,160);assert.equal(q.ratio,1);
+drive(q,92,56);assert.equal(q.ratio,.75);
+drive(q,600);assert.equal(q.ratio,.75);
+q.fallback();drive(q,600);assert.equal(q.ratio,.5);
+q=createIOSAdaptiveClarity({blocked:true});drive(q,600);assert.equal(q.ratio,.5);
+assert.equal(boundedIOSRatio(1,844,390),1);
+assert(boundedIOSRatio(1,1024,768)<.77);
+assert.equal(boundedIOSRatio(.5,844,390),.5);
+console.log('iPhone clarity: startup, delayed increase, slow-frame fallback, restart guard and pixel cap passed.');

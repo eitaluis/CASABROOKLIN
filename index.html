@@ -216,8 +216,6 @@ html[data-ios-play] :is(#startscreen,.startcard,.nav,#minimap,.joystick-ring,#mo
  #mobile #inventoryMobileUse:after{content:"⚔";font:19px Cinzel,serif;color:#e8d4aa}
  #mobile [data-action="jump"]{font-size:0}
  #mobile [data-action="jump"]:after{content:"↑";font:22px "DM Sans",sans-serif;color:#f0d7a0}
- #inventoryMobileToggle{display:grid!important;place-items:center;position:fixed;left:50%;bottom:calc(18px + env(safe-area-inset-bottom));z-index:10;width:42px;height:42px;padding:0;border:1px solid rgba(208,173,105,.58);border-radius:50%;background:rgba(10,17,19,.8);color:#e7d2a5;transform:translateX(-50%);font-size:0;pointer-events:auto}
- #inventoryMobileToggle:after{content:"𓂀";font:18px Cinzel,serif}
  #protectionButton{right:15px!important;bottom:calc(166px + env(safe-area-inset-bottom))!important}
  #horusAvatarButton{right:15px;bottom:calc(112px + env(safe-area-inset-bottom));min-width:44px;width:44px;height:44px;padding:0;font-size:0;border-radius:50%}
  #horusAvatarButton:after{content:"𓅃";font:19px Cinzel,serif}
@@ -349,7 +347,8 @@ body.freak-manual-air #mobile .actions{display:none!important}
 .house-audio button{border:1px solid #756340;border-radius:5px;padding:6px 10px;background:#1a211f;color:#f0d7a0;cursor:pointer}
 .house-audio label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.house-audio input{width:55%;accent-color:#d0ad69}.house-audio a{color:inherit}
 </style>
-<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"></head>
+<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=mobile-context-controls-20261219">
+</head>
 <body>
 <canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="vignette"></div>
 <div id="loading" class="done"><div class="loading-card"><img class="loading-emblem" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt=""><div class="loading-title">BROOKLYN HOUSE</div><div class="loading-message" id="loadingMessage">Preparando o ambiente…</div><div class="loading-track" aria-hidden="true"></div><button id="bootRetry" type="button" hidden>Tentar novamente</button></div></div>
@@ -377,7 +376,13 @@ body.freak-manual-air #mobile .actions{display:none!important}
   </details>
 </aside>
 <aside id="minimap"><div class="maptitle">PLANTA DE EXPLORAÇÃO</div><canvas id="map" width="264" height="216"></canvas><div class="mapfoot">NAVEGAÇÃO · ACESSO RÁPIDO</div></aside>
-<button id="mobileWorldMenu" type="button" aria-label="Abrir ambientes" title="Ambientes">𓂀</button><button id="mobileMapToggle" type="button" aria-label="Abrir mapa" title="Mapa">⌖</button>
+<nav id="mobileShortcuts" aria-label="Atalhos de exploração">
+  <button id="touchGrimoire" type="button" aria-haspopup="dialog">Grimório</button>
+  <button id="inventoryMobileToggle" type="button" aria-controls="inventoryPanel">Mochila</button>
+  <button id="mobileMapToggle" type="button" aria-controls="minimap" aria-expanded="false">Mapa</button>
+  <button id="mobileWorldMenu" type="button" aria-controls="leftpanel" aria-expanded="false">Ambientes</button>
+</nav>
+<div id="mobilePlace" aria-hidden="true">Doca</div>
 <button id="divineWordsToggle" type="button" aria-haspopup="dialog" aria-controls="grimoire">GRIMÓRIO <span>· B</span></button>
 <dialog id="grimoire" aria-labelledby="grimoireTitle">
   <div class="grimoireHead"><h2 id="grimoireTitle">Grimório</h2><button id="closeGrimoire" type="button" aria-label="Fechar grimório">✕</button></div>
@@ -392,17 +397,18 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <div class="joystick-ring"><div class="joystick-knob" id="joystickKnob"></div></div>
   </div>
   <div class="actions">
-    <button data-action="run" aria-label="Correr">CORRER</button>
-    <button data-action="jump" aria-label="Saltar">SALTAR</button>
+    <button data-action="run" aria-label="Correr">Correr</button>
+    <button data-action="jump" aria-label="Saltar">Saltar</button>
     <button id="horusAvatarButton" type="button" aria-label="Invocar Avatar de Hórus" aria-pressed="false">HÓRUS</button>
-    <button id="inventoryMobileToggle" aria-label="Abrir inventário">MOCHILA</button>
+    <button id="touchQuickSpell" type="button">A’MAX</button>
+    <button id="touchSpellChoice" type="button" aria-haspopup="dialog">Trocar magia</button>
     <button id="inventoryMobileUse" aria-label="Atacar">ATACAR</button>
-    <button id="falconCast" type="button" aria-label="Transformar-se em falcão" hidden>FALCÃO</button>
+    <button id="falconCast" type="button" aria-label="Transformar-se em falcão" hidden>Falcão</button>
     <button id="interactButton" type="button" hidden aria-label="Interagir com objeto próximo">INTERAGIR</button>
-    <button id="protectionButton" type="button" aria-label="Ativar proteção com varinha" title="Proteção · Q">PROTEGER</button>
+    <button id="protectionButton" type="button" aria-label="Ativar proteção com varinha" title="Proteção · Q">Proteger</button>
     <button id="haDiButton" type="button" hidden aria-label="Conjurar HA-DI no Shabti">HA-DI</button>
   </div>
-  <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconBoost" type="button" aria-label="Segure para acelerar o falcão" hidden>IMPULSO</button><button id="falconClimb" type="button" aria-label="Subir no voo" hidden>SUBIR</button><button id="falconDive" type="button" aria-label="Descer no voo" hidden>DESCER</button><button id="falconLand" type="button">POUSAR</button></div>
+  <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconBoost" type="button" aria-label="Segure para acelerar o falcão" hidden>Impulso</button><button id="falconClimb" type="button" aria-label="Subir no voo" hidden>Subir</button><button id="falconDive" type="button" aria-label="Descer no voo" hidden>Descer</button><button id="falconLand" type="button">POUSAR</button></div>
 </div>
 <button id="inventoryToggle" type="button">INVENTÁRIO <span>· I</span></button>
 <aside id="inventoryPanel" hidden aria-label="Inventário do Carter">
@@ -425,7 +431,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   <button class="inventory-item" data-equip="scribe_palette" type="button"><span class="inventory-symbol">▰</span><span><strong>Paleta de escriba</strong><small>Madeira com poços de pigmento</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="brown_twine" type="button"><span class="inventory-symbol">◎</span><span><strong>Cordão marrom</strong><small>Rolo de fio para amarrações</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="ebony_cat" type="button"><span class="inventory-symbol">♟</span><span><strong>Estátua de gato em ébano</strong><small>Pequena escultura negra</small></span><em>NO DUAT</em></button>
-  <div class="inventory-footer"><button id="inventoryUse" type="button">ATACAR · F</button><button id="inventoryUnequip" type="button">GUARDAR NO DUAT</button></div>
+  <div class="inventory-footer"><button id="inventoryUse" type="button"><span id="inventoryUseLabel">Atacar</span><kbd aria-hidden="true"> · F</kbd></button><button id="inventoryUnequip" type="button">GUARDAR NO DUAT</button></div>
 </aside>
 <div id="rotateNotice"><div class="rotate-card"><span class="phone">▱</span><h2>Gire seu celular</h2><p>A Brooklyn House foi preparada para explorar em modo paisagem. Vire o aparelho de lado para continuar.</p></div></div>
 <div id="startscreen"><div class="startcard"><img class="start-symbol" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt="Olho de Hórus"><div class="kicker">As Crônicas dos Kane · Uma experiência em terceira pessoa</div><h2>BROOKLYN<br><span>HOUSE</span></h2><p>À margem do East River, um antigo armazém esconde muito mais do que aparenta. Atravesse a doca, descubra a entrada e explore a casa dos Kane.</p><div class="startmeta"><span>Brooklyn, New York</span><span>Exploração · Mistério · Magia</span></div><button id="enter">Explorar em terceira pessoa&nbsp; ↗</button>
@@ -507,7 +513,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=ios-first-frame-20261219');
+        await import('./src/main.js?v=mobile-context-controls-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

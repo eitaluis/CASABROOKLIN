@@ -1,0 +1,5 @@
+# Casa Brooklyn — interface de toque e resolução adaptativa
+- Escopo aprovado: exploração / duelo / voo, numa única versão; sem alteração de assets, mapa ou regras do combate.
+- Ações do toque usam os mesmos handlers do teclado. Interação contextual usa o mesmo resolvedor da tecla E. Mochila e Grimório mantêm os itens e feitiços da versão desktop. Durante combate, Trocar magia só altera o atalho (A’MAX, HA-DI e L’MUN), sem conjurar; toque no atalho conjura. Mochila continua acessível para o cajado e a cera. O convite Aceitar/Recusar e as vidas continuam no duelo formal.
+- Subir e Descer são botões de pressão contínua; usam a mesma entrada vertical da movimentação de voo. O falcão exibe Pousar quando a checagem de terreno e volume autoriza. O retorno ao ninho é a ação existente de Freak.
+- O iOS conserva a inicialização em 0,5×. Após janelas estáveis tenta 0,75× e 1×, com até 460 mil pixels. A perda de contexto trava a qualidade leve para a sessão; um aumento de qualidade interrompido impede nova tentativa automática logo após a recarga. Não reativa o buffer de pós-processamento, reflexos ou texturas grandes.

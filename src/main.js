@@ -1,4 +1,5 @@
 import {collectIOSDrawables,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-first-frame-20261219';
+import {createIOSAdaptiveClarity,boundedIOSRatio} from './ios-adaptive-clarity.mjs?v=mobile-context-controls-20261219';
 import {IOS_RENDER_RATIO,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
@@ -54,7 +55,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01'
 import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=ios-entry-pacing-20261219';
+import { createInventory } from './inventory.js?v=mobile-context-controls-20261219';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
@@ -92,6 +93,13 @@ let graphicsContextLost = false;
 const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 const iosFrameGate=appleTouch?createIOSFrameGate():null;
+const clarityKey='brooklyn.ios.clarityTrial';
+let clarityBlocked=false;
+if(appleTouch)try{clarityBlocked=Date.now()-Number(localStorage.getItem(clarityKey))<30*60*1000;}catch{}
+const iosClarity=appleTouch?createIOSAdaptiveClarity({ratios:[IOS_RENDER_RATIO,.75,1],blocked:clarityBlocked,
+  onTrial:()=>{try{localStorage.setItem(clarityKey,String(Date.now()));}catch{}},
+  onSettled:()=>{if(!clarityBlocked)try{localStorage.removeItem(clarityKey);}catch{}}
+}):null;
 const iosEntryGate=appleTouch?createIOSEntryGate():null;
 let iosWarmup=null,iosLightBudget=null;
 const markIOS=stage=>window.brooklynMarkEntry?.(stage);
@@ -132,7 +140,7 @@ window.addEventListener('unhandledrejection', event => {
   }
 });
 const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
-  appleTouch ? IOS_RENDER_RATIO : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+  appleTouch ? boundedIOSRatio(iosClarity.ratio,window.innerWidth,window.innerHeight) : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
@@ -375,7 +383,7 @@ window.brooklynPerformance = () => ({
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
   pixelRatio: renderer.getPixelRatio(),
-  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? "ios-stable" : mobileResolution?.tier ?? "desktop",
+  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? (iosClarity.ratio>IOS_RENDER_RATIO?"ios-adaptive":"ios-stable") : mobileResolution?.tier ?? "desktop",
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
@@ -964,7 +972,8 @@ function updateDuelLock(){
   controller.setDuelTarget(targetVisible&&duelLockEnabled?waltPilot.actorPosition():null);
   if(active){
     const label=duelLockEnabled?(targetVisible?'Visão de duelo [L]':'Rival oculto [L]'):'Câmera livre [L]';
-    if(label!==duelLockReadout){duelLockReadout=label;duelLockButton.textContent=label;
+    const copy=touchHud.matches?label.replace(' [L]',''):label;
+    if(copy!==duelLockReadout){duelLockReadout=copy;duelLockButton.textContent=copy;
       duelLockButton.setAttribute('aria-pressed',String(duelLockEnabled));}
   }
 }
@@ -974,7 +983,7 @@ function updateDuelCircleHud(){
   if(!circle)return;
   const seconds=Math.max(0,Math.min(34,circle.seconds)), whole=Math.ceil(seconds);
   duelCircleBar.track.setAttribute('aria-valuenow',String(whole));
-  const label=seconds>0?whole+'s · '+circle.hits+'/'+circle.maxHits:'Quebrado';
+  const label=seconds>0?(touchHud.matches?circle.hits+' de '+circle.maxHits+' · '+whole+' s':whole+'s · '+circle.hits+'/'+circle.maxHits):'Quebrado';
   if(duelCircleBar.value.textContent!==label)duelCircleBar.value.textContent=label;
   duelCircleBar.fill.style.width=seconds/34*100+'%';
   duelCircleBar.fill.style.opacity=seconds>0&&seconds<7?.63:1;
@@ -1442,16 +1451,30 @@ const grimoire=document.getElementById('grimoire');
 const wordToggle=document.getElementById('divineWordsToggle');
 const wordsFeedback=document.getElementById('wordsFeedback');
 const wordButtons=document.getElementById('divineWordCards');
-function openGrimoire(){
+const touchHud=matchMedia('(pointer: coarse) and (max-width: 1100px)');
+const quickSpell=document.getElementById('touchQuickSpell');
+const touchSpellChoice=document.getElementById('touchSpellChoice');
+const touchGrimoire=document.getElementById('touchGrimoire');
+const touchPlace=document.getElementById('mobilePlace');
+const zoneLabel={dock:'Doca',hall:'Grande Salão',training:'Sala de treinamento',library:'Biblioteca',bedroom:'Ala dos quartos',infirmary:'Enfermaria',arsenal:'Arsenal',terrace:'Varanda'};
+const duelWords=new Set(['a-max','ha-di','l-mun']);
+let pinnedTouchWord='a-max', chooseTouchWord=false, grimoireTrigger=wordToggle;
+function openGrimoire(pick=false, trigger=wordToggle){
   if(grimoire.open){grimoire.close();return;}
   if(appleTouch)void inventory.preloadStaff();
   if(!document.getElementById('startscreen').classList.contains('hidden'))return;
   if(document.pointerLockElement)document.exitPointerLock?.();
-  wordsFeedback.textContent='Olhe na direção do alvo antes de conjurar.';
+  chooseTouchWord=pick;
+  grimoireTrigger=trigger;
+  grimoire.dataset.pick=String(pick);
+  wordsFeedback.textContent=pick?'Escolha a magia que ficará no atalho.':'Olhe na direção do alvo antes de conjurar.';
   grimoire.showModal();
 }
-grimoire.addEventListener('close',()=>wordToggle.focus({preventScroll:true}));
-wordToggle.addEventListener('click',openGrimoire);
+grimoire.addEventListener('close',()=>grimoireTrigger.focus({preventScroll:true}));
+wordToggle.addEventListener('click',()=>openGrimoire());
+touchGrimoire.addEventListener('click',()=>openGrimoire(false,touchGrimoire));
+touchSpellChoice.addEventListener('click',()=>openGrimoire(true,touchSpellChoice));
+quickSpell.addEventListener('click',()=>castWord(GRIMOIRE_WORDS.find(w=>w.id===pinnedTouchWord)));
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
 const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS);
 void horusFists.warm();
@@ -1514,7 +1537,15 @@ for(const spell of GRIMOIRE_WORDS){
     key.setAttribute('aria-label','Atalho '+key.textContent);heading.prepend(key);
   }
   card.append(heading,detail,price);
-  if(!spell.reserved)card.addEventListener('click',()=>castWord(spell));
+  if(duelWords.has(spell.id))card.dataset.duelShortcut='';
+  if(!spell.reserved)card.addEventListener('click',()=>{
+    if(!chooseTouchWord)return castWord(spell);
+    if(!duelWords.has(spell.id))return;
+    pinnedTouchWord=spell.id;
+    quickSpell.textContent=spell.name;
+    quickSpell.setAttribute('aria-label','Conjurar '+spell.name);
+    grimoire.close();
+  });
   wordButtons.append(card);
 }
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGrimoire=()=>({
@@ -1550,7 +1581,7 @@ const falconAirBoost=document.getElementById('falconBoost');
 const falconSpeedFX=document.getElementById('falconSpeedFx');
 const falconClimbButton=document.getElementById('falconClimb');
 const falconDiveButton=document.getElementById('falconDive');
-let boostTouch=null,speedBlur=0,nearFalconMapEdge=false;
+let boostTouch=null,speedBlur=0,nearFalconMapEdge=false,nextTouchLanding=0,canTouchLand=false;
 const verticalTouches=new Map();
 function clearAirBoost(){
   boostTouch=null;verticalTouches.clear();if(falconAirBoost)falconAirBoost.dataset.pressing='0';
@@ -1600,7 +1631,8 @@ function falconControlState(){
 }
 function freakAirControlState(){
   const {yaw,pitch}=controller.getFalconView();
-  return {...movementControlState(freakAirKeys),cameraYaw:yaw,cameraPitch:pitch,cameraRelative:true};
+  return {...movementControlState(freakAirKeys),cameraYaw:yaw,cameraPitch:pitch,cameraRelative:true,
+    vertical:Number(freakAirKeys.has('Space')||verticalTouches.has(1))-Number(freakAirKeys.has('ControlLeft')||freakAirKeys.has('ControlRight')||verticalTouches.has(-1))};
 }
 function toggleFalconInteraction(){
   if(!character.hasFalconPoses()){
@@ -1651,7 +1683,7 @@ falconSpell=createCarterFalconSpell({
     document.body.classList.toggle('falcon-active',active);
     document.body.classList.toggle('falcon-in-flight',flying);
     if(falconPager)falconPager.hidden=!flying;
-    if(falconTouch)falconTouch.textContent=active?'CANCELAR':'FALCÃO';
+    if(falconTouch)falconTouch.textContent=active?'Cancelar':'Falcão';
     if(stage!=='flight')clearAirBoost();
     if(!active)falconKeys.clear();
   }
@@ -1673,7 +1705,7 @@ for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
 }
 for(const [button,dir] of [[falconClimbButton,1],[falconDiveButton,-1]]){
   button?.addEventListener('pointerdown',event=>{
-    if(falconSpell?.phase!=='flight'||event.button!==0)return;
+    if((falconSpell?.phase!=='flight'&&!freakRiverPilot?.isManual())||event.button!==0)return;
     event.preventDefault();verticalTouches.set(dir,event.pointerId);
     button.setPointerCapture?.(event.pointerId);
   });
@@ -1683,7 +1715,7 @@ for(const [button,dir] of [[falconClimbButton,1],[falconDiveButton,-1]]){
 }
 const flightKeys=new Set(['KeyW','KeyS','KeyA','KeyD','Space','ShiftLeft','ShiftRight','ControlLeft','ControlRight','ArrowUp','ArrowDown','ArrowLeft','ArrowRight']);
 window.addEventListener('keydown',event=>{
-  const flightCtrl=falconSpell?.active&&(event.code==='ControlLeft'||event.code==='ControlRight');
+  const flightCtrl=(falconSpell?.active||freakRiverPilot?.isManual())&&(event.code==='ControlLeft'||event.code==='ControlRight');
   if((event.ctrlKey&&!flightCtrl)||event.altKey||event.metaKey||document.activeElement?.matches('input,textarea,[contenteditable="true"]'))return;
   if(event.code==='KeyT'&&document.documentElement.dataset.appReady==='true'){
     event.preventDefault();event.stopImmediatePropagation();
@@ -1874,6 +1906,23 @@ function ensureWalt(zone){
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
 let lastResidentOffer=null;
+function nearestInteraction(){
+  const p = controller.getPosition();
+  let nearest = null;
+  let nearestDistance = Infinity;
+  for (const item of interactables) {
+    if (item.isAvailable?.() === false) continue;
+    if((item.kind==='hall-terrace-door'||item.kind==='filipe-feed')&&controller.zone!=='hall')continue;
+    if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
+    if ((item.kind==='spell-prop'||item.kind==='training-shabti-rubble')&&magicSystem.isCasting)continue;
+    const distance = p.distanceTo(item.position);
+    if (distance <= item.radius && distance < nearestDistance) {
+      nearest = item;
+      nearestDistance = distance;
+    }
+  }
+  return nearest;
+}
 function interactWithNearby() {
   if(inFormalCinematic())return;
   if(waltPilot?.active()){waltPilot.leave();return;}
@@ -1899,21 +1948,8 @@ function interactWithNearby() {
     return;
   }
 
-  const p = controller.getPosition();
   if(freakRiverPilot.isBoardingAvailable()) return toast(freakRiverPilot.interact());
-  let nearest = null;
-  let nearestDistance = Infinity;
-  for (const item of interactables) {
-    if (item.isAvailable?.() === false) continue;
-    if((item.kind==='hall-terrace-door'||item.kind==='filipe-feed')&&controller.zone!=='hall')continue;
-    if (item.kind === 'freak-companion' && freakRiverPilot.isPreviewing()) continue;
-    if ((item.kind==='spell-prop'||item.kind==='training-shabti-rubble')&&magicSystem.isCasting)continue;
-    const distance = p.distanceTo(item.position);
-    if (distance <= item.radius && distance < nearestDistance) {
-      nearest = item;
-      nearestDistance = distance;
-    }
-  }
+  const nearest=nearestInteraction();
   if (!nearest) {
     character.lookAt?.(null);
     lookingAtInspectedObject = false;
@@ -1937,7 +1973,7 @@ function interactWithNearby() {
     controller.setLocked(true);
     character.lookAt?.(nearest.sitFacing, { amount: 0.58, smoothing: 0.34 });
     lookingAtInspectedObject = false;
-    toast('Carter se acomoda no banco. Pressione E ou INTERAGIR novamente para levantar.');
+    toast(touchHud.matches?'Carter se sentou. Toque em Levantar para continuar.':'Carter se acomoda no banco. Pressione E novamente para levantar.');
     return;
   }
 
@@ -1994,14 +2030,16 @@ document.getElementById('interactButton')?.addEventListener('click', interactWit
 
 const mobileWorldMenu = document.getElementById('mobileWorldMenu');
 const mobileMapToggle = document.getElementById('mobileMapToggle');
-mobileWorldMenu?.addEventListener('click', () => {
-  document.getElementById('leftpanel')?.classList.toggle('portrait-open');
-  document.getElementById('minimap')?.classList.remove('portrait-open');
+const touchDrawers=[[mobileWorldMenu,document.getElementById('leftpanel')],[mobileMapToggle,document.getElementById('minimap')]];
+function closeTouchDrawers(){
+  for(const [button,panel] of touchDrawers){panel.classList.remove('portrait-open');button.setAttribute('aria-expanded','false');}
+}
+for(const [button,panel] of touchDrawers)button.addEventListener('click',()=>{
+  const show=!panel.classList.contains('portrait-open');
+  closeTouchDrawers();
+  if(show){panel.classList.add('portrait-open');button.setAttribute('aria-expanded','true');}
 });
-mobileMapToggle?.addEventListener('click', () => {
-  document.getElementById('minimap')?.classList.toggle('portrait-open');
-  document.getElementById('leftpanel')?.classList.remove('portrait-open');
-});
+for(const id of ['touchGrimoire','inventoryMobileToggle','scene'])document.getElementById(id)?.addEventListener('click',closeTouchDrawers);
 function travelToRoom(target,after){
   if(!target||!zones[target])return false;
   pendingTravel=null;
@@ -2019,7 +2057,7 @@ document.querySelectorAll('.nav button').forEach(button => {
   button.addEventListener('click', () => {
     if (freakRiverPilot.isRiding()) {
       if (button.dataset.zone==='dock' && freakRiverPilot.cancelAtDock()) {
-        document.getElementById('leftpanel')?.classList.remove('portrait-open');
+        closeTouchDrawers();
         return toast('Carter desembarcou na margem.');
       }
       return toast('Desembarque antes de trocar de ambiente.');
@@ -2029,7 +2067,7 @@ document.querySelectorAll('.nav button').forEach(button => {
     } else {
       travelToRoom(button.dataset.zone);
     }
-    document.getElementById('leftpanel')?.classList.remove('portrait-open');
+    closeTouchDrawers();
     document.getElementById('startscreen').classList.add('hidden');
   });
 });
@@ -2163,11 +2201,14 @@ function animate(now) {
   if (iosFrameGate&&!iosFrameGate.run(now))return;
   const frameDelta = clock.getDelta();
   const dt = Math.min(frameDelta, 0.04);
-  if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
+  if(!graphicsDegraded&&(mobileResolution?.sample(frameDelta*1000)||iosClarity?.sample(frameDelta*1000,{
+    eligible:!pendingTravel&&!iosWarmup?.snapshot()?.remaining&&!falconSpell?.active&&!freakRiverPilot.isRiding()&&!character.amaxMotionStatus
+  })))applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
   const steeringFreak = freakRiverPilot.isManual();
   if(steeringFreak!==wasSteeringFreak){
     freakAirKeys.clear();
+    clearAirBoost();
     controller.setFalconView(steeringFreak,freakRiverPilot.snapshot().pose?.yaw);
     document.body.classList.toggle('freak-manual-air',steeringFreak);
     wasSteeringFreak=steeringFreak;
@@ -2175,9 +2216,20 @@ function animate(now) {
   if(falconPager){
     const falconFlying=['flight','landing','reverting'].includes(falconSpell?.phase);
     falconPager.hidden=!steeringFreak&&!falconFlying;
-    falconPager.setAttribute('aria-label',steeringFreak?'Controles da canoa':'Controles do falcão');
-    if(airLandButton)airLandButton.textContent=steeringFreak?'VOLTAR':'POUSAR';
-    for(const button of [falconAirBoost,falconClimbButton,falconDiveButton])if(button)button.hidden=steeringFreak||falconSpell?.phase!=='flight';
+    if(airLandButton){
+      const label=steeringFreak?'Voltar ao ninho':falconSpell?.phase==='landing'?'Pousando…':'Pousar';
+      if(airLandButton.textContent!==label)airLandButton.textContent=label;
+      if(touchHud.matches&&!steeringFreak&&falconSpell?.phase==='flight'&&now>=nextTouchLanding){
+        nextTouchLanding=now+300;
+        const state=falconSpell.getFlightState();
+        const p=state.position,q=p&&{x:p.x,y:0,z:p.z};
+        canTouchLand=Boolean(q&&falconSafeDock(q,state.zone)&&falconPointClear(p,q));
+      }
+      airLandButton.hidden=touchHud.matches&&!steeringFreak&&falconSpell?.phase==='flight'&&!canTouchLand;
+      airLandButton.disabled=!steeringFreak&&falconSpell?.phase!=='flight';
+    }
+    falconAirBoost.hidden=steeringFreak||falconSpell?.phase!=='flight';
+    for(const button of [falconClimbButton,falconDiveButton])button.hidden=!steeringFreak&&falconSpell?.phase!=='flight';
   }
   controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
   updateDuelLock();
@@ -2316,11 +2368,21 @@ function animate(now) {
     }
   }
   const interactButton = document.getElementById('interactButton');
-  const touchLayout=window.matchMedia('(pointer: coarse)').matches;
+  const touchLayout=touchHud.matches;
   const readyToBoard=freakRiverPilot.isBoardingAvailable();
+  const waltDuel=Boolean(waltPilot?.active());
+  const touchMode=steeringFreak||falconSpell?.phase==='flight'||falconSpell?.phase==='landing'||falconSpell?.phase==='reverting'?'flight':
+    ridingFreak?'boarding':waltDuel||trainingStatus.challengeActive||trainingStatus.targetPracticeActive?'duel':'exploration';
+  if(document.body.dataset.touchMode!==touchMode){
+    document.body.dataset.touchMode=touchMode;
+    if(touchMode!=='exploration')closeTouchDrawers();
+  }
+  const place=zoneLabel[controller.zone]||'Casa Brooklyn';
+  if(touchPlace.textContent!==place)touchPlace.textContent=place;
   document.body.classList.toggle('freak-riding',ridingFreak);
+  if(touchLayout&&!ridingFreak&&!activeSeat)nearbyTrainingItem=nearestInteraction();
   if (readyToBoard) nearbyTrainingItem=freakPapyrusBoat.interactable;
-  let actionText='INTERAGIR';
+  let actionText=activeSeat&&touchLayout?'Levantar':'INTERAGIR';
   let showAction=Boolean(activeSeat);
   let prompt='';
   if(ridingFreak){
@@ -2339,11 +2401,22 @@ function animate(now) {
   if(!prompt&&falconSpell?.phase==='flight')prompt=touchLayout?'FALCÃO · joystick para dirigir · deslize para olhar':'FALCÃO · W/S avançar ou recuar · A/D virar · Espaço/Ctrl subir/descer · Shift impulso';
   if(!prompt)prompt=waltPilot?.prompt()||'';
   if(waltPilot?.active()){actionText='SAIR';showAction=true;prompt=waltPilot.prompt();}
-  if(touchLayout&&prompt){
-    prompt=actionText!=='INTERAGIR'&&prompt.startsWith('E / INTERAGIR')
-      ? 'CANOA DE FREAK · toque em '+actionText
-      : String(prompt).replaceAll('E / INTERAGIR','TOQUE · INTERAGIR')
-        .replaceAll(/\bE ·/g,'TOQUE ·').replaceAll('F / USAR','BOTÃO USAR').replaceAll(' · G · HA-DI','');
+  if(touchLayout){
+    if(waltDuel)actionText='Sair do duelo';
+    else if(actionText!=='INTERAGIR')actionText=actionText.charAt(0)+actionText.slice(1).toLowerCase();
+    if(ridingFreak)prompt=steeringFreak?'Use o joystick para guiar Freak. Segure Subir ou Descer.':'';
+    else if(waltDuel){const c=waltPilot.carterCircle();prompt=c?.hits?'':'Seu círculo caiu. Mova-se e use Proteger.';}
+    else if(falconSpell?.phase==='flight')prompt='Segure Subir ou Descer. Use o joystick para dirigir.';
+    else if(prompt){
+      const directive=String(prompt).match(/(?:E \/ INTERAGIR|\bE) · ([^·]+)/i)?.[1]?.trim();
+      if(directive&&showAction&&actionText==='INTERAGIR'){
+        actionText=directive.charAt(0).toUpperCase()+directive.slice(1);
+        if(actionText==='Abrir as portas da Biblioteca')actionText='Abrir biblioteca';
+        if(actionText.length>30){prompt=actionText;actionText='Interagir';}
+        else prompt='';
+      }else if(actionText!=='INTERAGIR'&&showAction)prompt='';
+      else prompt=String(prompt).replace(/(?:E \/ INTERAGIR|\bE) · /g,'').replace(/ · G · HA-DI/g,'').replace(/F \/ USAR/g,'Atacar');
+    }
   }
   if(interactionPrompt.textContent!==prompt)interactionPrompt.textContent=prompt;
   interactionPrompt.hidden=!prompt;
@@ -2381,7 +2454,7 @@ function animate(now) {
   if (showTrainingHud) {
 
     trainingHudInfo.textContent = trainingStatus.challengeActive
-      ? 'SHABTI · ' + trainingStatus.shabtiRemaining + '/' + trainingStatus.totalShabti + ' · G / HA-DI'
+      ? 'Shabtis: ' + trainingStatus.shabtiRemaining + '/' + trainingStatus.totalShabti + (touchLayout?' · HA-DI no Grimório':' · G / HA-DI')
       : 'ALVOS · ' + trainingStatus.targetHits + ' ACERTOS';
   }
   inventory.setWardPresentation(protectionSystem.isActive);
@@ -2443,6 +2516,7 @@ canvas.addEventListener('webglcontextlost', event => {
   graphicsContextLost = true;
   markIOS('Contexto 3D interrompido');
   graphicsDegraded = true;
+  iosClarity?.fallback();
   mobileResolution?.resetSamples();
   roomEntry.record(activeRoomName, 'webgl-context-lost');
   if (activeRoomName === 'training') {
@@ -2463,11 +2537,11 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  mobileResolution?.resetSamples();iosFrameGate?.reset();if(document.hidden)clock.getDelta();
+  mobileResolution?.resetSamples();iosClarity?.reset();iosFrameGate?.reset();if(document.hidden)clock.getDelta();
 });
 
 window.addEventListener('resize', () => {
-  mobileResolution?.resetSamples();
+  mobileResolution?.resetSamples();iosClarity?.reset();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.fov = window.innerHeight > window.innerWidth ? 70 : 58;
   camera.updateProjectionMatrix();

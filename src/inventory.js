@@ -775,7 +775,14 @@ export function createInventory({
     const armed = activeItem === 'staff' || activeItem === 'khopesh';
     character.setHeldCombatItem?.(transition?null:activeItem);
     character.setSprintArmed?.(armed);
-    [document.getElementById('inventoryUse'), document.getElementById('inventoryMobileUse')]
+    const wax=activeItem==='wax_lump'&&waxGuardian;
+    const itemAction=wax?'Criar guardião':'Atacar';
+    const label=document.getElementById('inventoryUseLabel');
+    if(label)label.textContent=itemAction;
+    const touchAction=document.getElementById('inventoryMobileUse');
+    if(touchAction)touchAction.textContent=itemAction;
+    document.body.classList.toggle('touch-equipment-ready',Boolean(wax||armed));
+    [document.getElementById('inventoryUse'), touchAction]
       .forEach((button) => {
         if (!button) return;
         button.disabled = Boolean(transition);

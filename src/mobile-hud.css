@@ -1,0 +1,65 @@
+/* The shared game uses this presentation only for phone/tablet touch controls. */
+#mobileShortcuts,#mobilePlace,#touchQuickSpell,#touchSpellChoice{display:none}
+@media(pointer:coarse) and (max-width:1100px){
+ :root{--touch-top:calc(7px + env(safe-area-inset-top));--touch-left:max(12px,env(safe-area-inset-left));--touch-right:max(12px,env(safe-area-inset-right))}
+ #topbar,#coordinates,#divineWordsToggle,#inventoryToggle{display:none!important}
+ html[data-app-ready="true"] #mobileShortcuts{position:fixed;z-index:11;right:var(--touch-right);top:var(--touch-top);display:flex;gap:5px;pointer-events:none}
+ html[data-app-ready="true"] #mobilePlace{display:block;position:fixed;z-index:6;top:var(--touch-top);left:var(--touch-left);padding:12px 10px;background:#101c20ed;border-radius:9px;color:#fbebc7;font:700 13px system-ui;pointer-events:none}
+ #mobileShortcuts button,#mobile .actions button,#mobile #falconAirControls button{
+  position:static!important;display:grid;place-items:center;transform:none!important;min-height:44px;width:auto;height:auto;min-width:44px;
+  box-sizing:border-box;white-space:normal;padding:0 10px;border-radius:13px;border:1px solid #ac925f;
+  background:#15272eee;color:#f8eac8;font:650 12px/1.1 system-ui;text-transform:none;letter-spacing:0;pointer-events:auto;
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important;touch-action:manipulation;
+ }
+ #mobileShortcuts button{box-shadow:none}
+ #mobileShortcuts #inventoryMobileToggle::after,#mobile #inventoryMobileUse::after,#mobile [data-action="jump"]::after{content:none}
+ #mobileShortcuts [aria-expanded="true"],#mobile .actions #interactButton,#mobile .actions #touchQuickSpell{background:#694d32;border-color:#e1c488}
+ #mobile{left:var(--touch-left);right:var(--touch-right);bottom:calc(10px + env(safe-area-inset-bottom))}
+ html:not([data-app-ready="true"]) #mobile{display:none}
+ #mobile .actions{display:flex;flex-wrap:wrap;width:auto;max-width:min(64vw,300px);gap:6px;pointer-events:none;margin:0}
+ #mobile .actions button:disabled{opacity:.45}
+ #mobile #falconAirControls button{touch-action:none}
+ #mobile #falconAirControls button[hidden],#mobile .actions [hidden]{display:none!important}
+ #mobile .actions #horusAvatarButton,#mobile .actions #haDiButton,#mobile .actions #touchQuickSpell,#mobile .actions #touchSpellChoice{display:none!important}
+ body[data-touch-mode="exploration"]:not(.touch-equipment-ready) #mobile #inventoryMobileUse{display:none!important}
+ body[data-touch-mode="exploration"]:not(.falcon-active) #mobile [data-action="run"]{display:grid!important}
+ body[data-touch-mode="duel"] #mobile .actions #touchQuickSpell,body[data-touch-mode="duel"] #mobile .actions #touchSpellChoice{display:grid!important}
+ body[data-touch-mode="duel"] #mobile .actions :is([data-action],#falconCast){display:none!important}
+ body:is([data-touch-mode="flight"],[data-touch-mode="boarding"],[data-touch-mode="duel"],[data-formal-duel-cinematic]) :is(#mobileShortcuts,#mobilePlace){display:none}
+ html[data-app-ready="true"] body:is([data-touch-mode="flight"],[data-touch-mode="boarding"],[data-touch-mode="duel"],[data-formal-duel-cinematic]) :is(#mobileShortcuts,#mobilePlace){display:none}
+ body[data-touch-mode="duel"] #mobileShortcuts #inventoryMobileToggle{display:grid}
+ html[data-app-ready="true"] body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #mobileShortcuts{display:flex;top:auto;bottom:calc(64px + env(safe-area-inset-bottom));left:var(--touch-left);right:auto}
+ body[data-touch-mode="duel"] #mobileShortcuts > :not(#inventoryMobileToggle){display:none}
+ body[data-touch-mode="duel"] #playerVitalsHud{top:calc(59px + env(safe-area-inset-top))!important}
+ body[data-touch-mode="duel"] #playerVitalsHud button{min-height:38px;min-width:44px}
+ .fd-offer{box-sizing:border-box}
+ #mobile #interactButton{max-width:148px}
+ #inventoryUse kbd{display:none}
+ #inventoryPanel{box-sizing:border-box;top:calc(56px + env(safe-area-inset-top));right:var(--touch-right);bottom:auto;
+  width:min(345px,calc(100vw - 2 * var(--touch-right)));max-height:calc(100dvh - 65px - env(safe-area-inset-top) - env(safe-area-inset-bottom));
+  overflow:auto;overscroll-behavior:contain;touch-action:pan-y}
+ #inventoryPanel .inventory-head{position:sticky;top:-12px;margin-top:-3px;padding:5px 0;background:#101a1e;z-index:1}
+ #inventoryClose{min-width:44px}
+ #inventoryPanel .inventory-item strong,#inventoryPanel .inventory-footer button{font-size:13px}
+ #inventoryPanel .inventory-item small,#inventoryPanel .inventory-item em,#inventoryStatus{font-size:11px}
+ #leftpanel,#minimap{display:none;top:calc(58px + env(safe-area-inset-top));right:var(--touch-right);left:auto;max-height:calc(100dvh - 120px);overflow:auto;z-index:12}
+ #leftpanel.portrait-open,#minimap.portrait-open{display:block;background:#101c20}
+ #leftpanel .nav button,#inventoryPanel button{min-height:44px}
+ #bottomMessages #interactionPrompt,#bottomMessages #toast{font-size:12px!important}
+ #grimoire[data-pick="true"] #divineWordCards > :not([data-duel-shortcut]){display:none}
+ #divineWordCards button strong,#divineWordCards button small{font-size:13px}
+}
+@media(pointer:coarse) and (orientation:portrait) and (max-width:1100px){
+ html[data-app-ready="true"] #mobilePlace{top:calc(52px + env(safe-area-inset-top));padding:7px 9px}
+ html[data-app-ready="true"] #mobileShortcuts{left:var(--touch-left);justify-content:flex-end}
+ #leftpanel,#minimap{top:calc(57px + env(safe-area-inset-top))}
+ body[data-touch-mode="duel"] #playerVitalsHud{top:calc(82px + env(safe-area-inset-top))!important}
+ body[data-touch-mode="exploration"] #playerVitalsHud{top:calc(92px + env(safe-area-inset-top))!important}
+ body[data-touch-mode="duel"] #mobile .actions{max-width:min(66vw,250px)}
+ html[data-app-ready="true"] body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #mobileShortcuts{bottom:calc(110px + env(safe-area-inset-bottom));justify-content:flex-start}
+ #mobile #falconAirControls{max-width:calc(100vw - 118px);flex-wrap:wrap;justify-content:flex-end}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:430px){
+ html[data-app-ready="true"] body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #mobileShortcuts{bottom:calc(103px + env(safe-area-inset-bottom))}
+ #bottomMessages{width:min(440px,max(140px,calc(100vw - 430px)));bottom:calc(16px + env(safe-area-inset-bottom))}
+}

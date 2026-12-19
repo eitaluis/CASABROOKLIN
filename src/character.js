@@ -1,3 +1,4 @@
+import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=iphone-skin-geometry-20261219';
 import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-place-pickup-01';
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-grand-fists-bright-01';
@@ -295,6 +296,7 @@ export async function createCharacter({
       mesh.material.name='Carter · punho bege';
     });
   }
+  const indexedSkinBudget=limitActorTextures?compactIOSSkinnedMeshes(THREE,hero.scene):null;
   const mixer = new THREE.AnimationMixer(hero.scene);
   const limpClip = injuryPack ? hero.clip(CARTER_INJURY_WALK) : null;
   let injured = false;
@@ -1127,7 +1129,7 @@ export async function createCharacter({
   }
 
   state = {
-    model: root, textureBudget,
+    model: root, textureBudget, indexedSkinBudget,
     human: null,
     ara: hero,
     createSharedMotionDonor,

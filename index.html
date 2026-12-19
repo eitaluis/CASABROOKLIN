@@ -431,6 +431,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   <button class="inventory-item" data-equip="scribe_palette" type="button"><span class="inventory-symbol">▰</span><span><strong>Paleta de escriba</strong><small>Madeira com poços de pigmento</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="brown_twine" type="button"><span class="inventory-symbol">◎</span><span><strong>Cordão marrom</strong><small>Rolo de fio para amarrações</small></span><em>NO DUAT</em></button>
   <button class="inventory-item" data-equip="ebony_cat" type="button"><span class="inventory-symbol">♟</span><span><strong>Estátua de gato em ébano</strong><small>Pequena escultura negra</small></span><em>NO DUAT</em></button>
+  <p style="font-size:11px;color:#b8c3bf">Efeito Shadow Step: <a style="color:inherit" href="https://vinish.dev/free-vfx/dark-and-shadow#shadow-step" target="_blank" rel="noopener noreferrer">Vinish.Dev</a> · <a style="color:inherit" href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a></p>
   <div class="inventory-footer"><button id="inventoryUse" type="button"><span id="inventoryUseLabel">Atacar</span><kbd aria-hidden="true"> · F</kbd></button><button id="inventoryUnequip" type="button">GUARDAR NO DUAT</button></div>
 </aside>
 <div id="rotateNotice"><div class="rotate-card"><span class="phone">▱</span><h2>Gire seu celular</h2><p>A Brooklyn House foi preparada para explorar em modo paisagem. Vire o aparelho de lado para continuar.</p></div></div>
@@ -466,7 +467,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     if(ios)document.documentElement.setAttribute('data-ios-play','');
     const mark=stage=>{
       if(!ios)return;
-      const value=JSON.stringify({stage,at:Date.now(),build:"walt-bones-20261219"});
+      const value=JSON.stringify({stage,at:Date.now(),build:"iphone-skin-geometry-20261219"});
       try{sessionStorage.setItem('brooklyn.ios-entry',value);}catch{}
       try{localStorage.setItem('brooklyn.ios-entry',value);}catch{}
     };
@@ -513,7 +514,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=walt-bones-20261219');
+        await import('./src/main.js?v=iphone-skin-geometry-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

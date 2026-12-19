@@ -1,13 +1,12 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
+import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-original-20261219';
 
 export const BONES=Object.freeze({id:'walt-skeletons',cost:32,windup:1.65,recover:2.55,lifetime:12,damage:7});
 const clips={idle:'Idle_Combat',rise:'Spawn_Ground_Skeletons',walk:'Walking_D_Skeletons',
  attack:'Unarmed_Melee_Attack_Punch_A',death:'Death_C_Skeletons'};
 const ROOT=/^(root|armature)\.(?:position|quaternion)$/i;
 const asset=new URL('../assets/models/house-npcs/walt-skeleton-minion.glb?v=kaykit-duel-bones-01',import.meta.url);
-const portalAsset=new URL('../assets/vfx/kenney-circle-03.png.b64',import.meta.url);
-const smokeAsset=new URL('../assets/vfx/kenney-smoke-03.png.b64',import.meta.url);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function skeletonSpawns(origin,opponent,canStand,allowed=()=>true){
  const yaw=Math.atan2(opponent.x-origin.x,opponent.z-origin.z);
@@ -29,19 +28,15 @@ export function skeletonSpawns(origin,opponent,canStand,allowed=()=>true){
 export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept=()=>null,lineOfSight=()=>true}){
  let preparation=null,party=[],age=0,maxActive=0,source=null,status='idle',windup=0;
  const shell=new T.Group();shell.name='Invocação do Walt · três esqueletos';shell.visible=false;
- let buffer=null,portalMap=null,smokeMap=null,loaded=null,donor=null;
+ let loaded=null,donor=null;
  const v0=new T.Vector3(),v1=new T.Vector3(),dir=new T.Vector3(),down=new T.Vector3(0,-1,0),axisY=new T.Vector3(0,1,0);
  const parentQ=new T.Quaternion(),aimQ=new T.Quaternion();
  const key=name=>String(name).toLowerCase().replace(/[^a-z]/g,'');
- async function texture(url){
-  const response=await fetch(url);if(!response.ok)throw Error('Portal indisponível.');
-  return new T.TextureLoader().loadAsync('data:image/png;base64,'+(await response.text()).trim());
- }
  function prepare(){
   if(preparation)return preparation;
   status='loading';
-  preparation=Promise.all([new GLTFLoader().loadAsync(asset.href),texture(portalAsset),texture(smokeAsset)]).then(([model,ring,smoke])=>{
-   loaded=model;portalMap=ring;smokeMap=smoke;buffer=new T.PlaneGeometry(1,1);
+  preparation=new GLTFLoader().loadAsync(asset.href).then(async model=>{
+   loaded=model;
    const byName=new Map(model.animations.map(c=>[c.name,c]));
    const native=Object.fromEntries(Object.entries(clips).map(([name,id])=>{
     const c=byName.get(id);if(!c?.tracks.length)throw Error('Clipe ausente: '+id);
@@ -66,12 +61,10 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
     body.visible=false;
     modelGroup.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;if(n.isSkinnedMesh)n.frustumCulled=false;}});
     const mixer=new T.AnimationMixer(modelGroup),actions=Object.fromEntries(Object.entries(native).map(([k,c])=>[k,mixer.clipAction(c)]));
-    const fxMat=(map,color)=>new T.MeshBasicMaterial({map,color,transparent:true,depthWrite:false,toneMapped:false,blending:T.AdditiveBlending,side:T.DoubleSide});
-    const portal=new T.Mesh(buffer,fxMat(portalMap,0xb985ff));portal.rotation.x=-Math.PI/2;
-    const smoke=new T.Mesh(buffer,fxMat(smokeMap,0x9f77cc));smoke.rotation.x=-Math.PI/2;
-    portal.renderOrder=2;smoke.renderOrder=3;shell.add(portal,smoke);
-    party.push({body,modelGroup,mixer,actions,portal,smoke,phase:'idle',clock:0,attackHit:false,strikes:0});
+    const portal=createDuatShadowStep(T,shell,1.84,{ground:true});
+    party.push({body,modelGroup,mixer,actions,portal,portalStarted:false,phase:'idle',clock:0,attackHit:false,strikes:0});
    }
+   if(!(await Promise.all(party.map(a=>a.portal.prepare()))).every(Boolean))throw Error('Shadow Step indisponível');
    root.add(shell);status='ready';return true;
   }).catch(()=>{status='unavailable';return false;});
   return preparation;
@@ -96,7 +89,7 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
   for(const [i,a] of party.entries()){
    const p=source[i];a.mixer.stopAllAction();a.phase='waiting';a.clock=a.strikes=0;a.attackHit=false;
    a.body.visible=false;a.body.position.set(p.x,p.y,p.z);a.modelGroup.position.y=0;
-   a.portal.visible=a.smoke.visible=false;a.portal.position.set(p.x,p.y+.022,p.z);a.smoke.position.set(p.x,p.y+.038,p.z);
+   a.portal.stop();a.portalStarted=false;a.portal.object.position.set(p.x,p.y+.022,p.z);
    a.body.rotation.y=Math.atan2(carter.x-p.x,carter.z-p.z);
   }
   return true;
@@ -104,19 +97,16 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
  function reset(){
   shell.visible=false;source=null;age=0;
   if(status==='active')status='ready';
-  for(const a of party){a.body.visible=a.portal.visible=a.smoke.visible=false;a.mixer.stopAllAction();a.phase='waiting';}
+  for(const a of party){a.body.visible=false;a.portal.stop();a.mixer.stopAllAction();a.phase='waiting';}
  }
  function update(dt,carter,visible){
   if(status!=='active')return;
   age+=dt;
   if(age>BONES.lifetime+2){reset();return;}
   for(const [i,a] of party.entries()){
-   const lift=windup+.23+i*.16, local=age-lift, opening=clamp((local+.32)/.28,0,1);
-   const pp=opening*clamp((2.1-local)/.56,0,1);
-   a.portal.visible=a.smoke.visible=pp>.01;
-   if(a.portal.visible){a.portal.material.opacity=pp*.88;a.smoke.material.opacity=pp*.31;
-    a.portal.scale.setScalar((.18+opening*1.48)*(1+.05*Math.sin(age*10+i)));
-    a.smoke.scale.setScalar(.4+opening*1.65);a.smoke.rotation.z=age*(i%2?-.7:.6);}
+   const lift=windup+.40+i*.16,local=age-lift;
+   if(local>=-.43&&!a.portalStarted){a.portalStarted=true;a.portal.play();}
+   a.portal.advance(dt);
    if(local<0)continue;
    if(a.phase==='waiting'){play(a,'rise');a.body.visible=true;}
    a.clock+=dt;a.mixer.update(dt);

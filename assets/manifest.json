@@ -3,6 +3,19 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "vinish-shadow-step-original",
+      "source": "https://vinish.dev/free-vfx/dark-and-shadow#shadow-step",
+      "directDownload": "https://vinish-vfx.pages.dev/dark-and-shadow/shadow_step_sheet_512.png",
+      "author": "Vinish.Dev",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "localPath": "assets/vfx/duat-shadow-step-vinish-512.png",
+      "format": "PNG RGBA, 512×512, 8×8 atlas (64 frames)",
+      "sha256": "9aec7b0c558f6fe66b013e10e1aab8b5ca4f89bf3d745e802529e0ba505d9411",
+      "runtimeImported": true,
+      "role": "Shadow Step original, sem recolor ou inversão; usado ao retirar equipamentos. Reaproveitado como plano horizontal nos portais de Walt quando a invocação for reativada."
+    },
+    {
       "id": "kaykit-skeleton-minion-walt",
       "source": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
       "directDownload": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/main/addons/kaykit_character_pack_skeletons/Characters/gltf/Skeleton_Minion.glb",

@@ -54,7 +54,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01'
 import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=mobile-context-controls-20261219';
+import { createInventory } from './inventory.js?v=duat-original-20261219';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
@@ -62,7 +62,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-0
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=ios-graphics-budget-20261219';
+import { createCharacter } from './character.js?v=iphone-skin-geometry-20261219';
 import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -369,7 +369,7 @@ const hallWindowDetail=lightHall?waterfrontEnvironment.children
   .map(node=>({node,mask:node.layers.mask})):[];
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
-  ...(appleTouch?{carterTextureBudget:character.textureBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
+  ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
@@ -1894,7 +1894,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=walt-bones-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=walt-shadow-step-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

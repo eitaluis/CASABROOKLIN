@@ -1,3 +1,4 @@
+import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-original-20261219';
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {swordHiltOrientation} from './sword-grip.mjs?v=shared-sword-01';
 import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=jaz-infirmary-potion-01';
@@ -632,6 +633,7 @@ export function createInventory({
   portal.add(portalArc);
   portal.visible = false;
   portalAnchor.add(portal);
+  const shadowStep=createDuatShadowStep(THREE,portalAnchor,duatUnit);
 
   let activeItem = null;
   let transition = null;
@@ -743,7 +745,7 @@ export function createInventory({
   const toggle = (force) => {
     const open = typeof force === 'boolean' ? force : Boolean(panel?.hidden);
     if (panel) panel.hidden = !open;
-    if(open&&deferStaff)void loadApprovedStaff();
+    if(open){void shadowStep.prepare();if(deferStaff)void loadApprovedStaff();}
   };
 
   const refresh = () => {
@@ -790,13 +792,14 @@ export function createInventory({
       });
   };
 
-  function beginDuatReach() {
+  function beginDuatReach(retrieve=false) {
     pendingKhopesh = null;
     socket.rotation.copy(restRotation);
     // The interaction is locked for the full body clip on desktop and mobile.
     setControlsLocked(true);
     character.playAction?.('use_press', { fade: 0.18 });
-    portal.visible = true;
+    if(retrieve)shadowStep.play();else shadowStep.stop();
+    portal.visible = !retrieve;
     portal.scale.setScalar(0.2);
     portalGold.opacity = 0;
     portalBlue.opacity = 0;
@@ -806,7 +809,7 @@ export function createInventory({
   function beginRetrieve(name) {
     const group = items.get(name);
     if (!group || transition) return;
-    beginDuatReach();
+    beginDuatReach(true);
     group.visible = true;
     group.scale.setScalar(0.025);
     group.position.copy(group.userData.restPosition).add(new THREE.Vector3(0, 0, 0.19));
@@ -952,6 +955,7 @@ export function createInventory({
       return true;
     },
     update(dt) {
+      shadowStep.advance(dt);
       potion.advance(dt);
       clayScout?.tick(dt);refreshClay();
       waxGuardian?.tick(dt);
@@ -986,11 +990,13 @@ export function createInventory({
         const portalStrength = opening * closing;
         const item = items.get(transition.name);
 
-        portal.scale.set(0.62 + opening * 0.38, 0.76 + opening * 0.24, 1);
-        portal.rotation.z += dt * (transition.mode === 'retrieve' ? 0.72 : -0.62);
-        portalGold.opacity = portalStrength * 0.92;
-        portalBlue.opacity = portalStrength * 0.78;
-        portalCoreMaterial.opacity = portalStrength * 0.3;
+        if(transition.mode==='store'){
+          portal.scale.set(0.62 + opening * 0.38, 0.76 + opening * 0.24, 1);
+          portal.rotation.z -= dt * 0.62;
+          portalGold.opacity = portalStrength * 0.92;
+          portalBlue.opacity = portalStrength * 0.78;
+          portalCoreMaterial.opacity = portalStrength * 0.3;
+        }
 
         if (item) {
           const itemProgress = smoothstep(0.52, 0.94, progress);

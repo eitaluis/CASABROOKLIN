@@ -3,6 +3,18 @@
   "version": "0.4.22",
   "runtimeAssets": [
     {
+      "id": "duznot-skeleton-on-the-run-walt",
+      "source": "https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5",
+      "author": "Duznot (@duz_vr)",
+      "license": "CC BY 4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "localPath": "assets/models/house-npcs/walt-skeleton-duznot.glb",
+      "format": "GLB, 5.623 triângulos aprox., rig humanoide, um material e cinco clipes retargetados",
+      "sha256": "f66289fc3652f12d21f9dff4a0b2bfb5882e9328ab2a4fdb12fdb139cbc627b7",
+      "runtimeImported": true,
+      "role": "Esqueleto visível de Walt; rig restaurado, escala, retarget de animação KayKit CC0, olhos em roxo do Shadow Step."
+    },
+    {
       "id": "vinish-shadow-step-original",
       "source": "https://vinish.dev/free-vfx/dark-and-shadow#shadow-step",
       "directDownload": "https://vinish-vfx.pages.dev/dark-and-shadow/shadow_step_sheet_512.png",
@@ -26,7 +38,7 @@
       "format": "GLB; rig humanoide KayKit e seis clipes; textura embutida",
       "sha256": "7450c1a39dfd79cd7cff2f0942a911b10d82ca03b84069c66372fee6530ad573",
       "runtimeImported": true,
-      "role": "Invocação exclusiva de Walt: três clones com materiais compartilhados e clipes nativos, sem carga na abertura."
+      "role": "Fonte invisível da conjuração de Walt; não é o modelo visível. Carregada apenas no duelo."
     },
     {
       "id": "cheapwater-water-normal",

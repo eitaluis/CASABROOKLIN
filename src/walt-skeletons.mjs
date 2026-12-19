@@ -6,7 +6,9 @@ export const BONES=Object.freeze({id:'walt-skeletons',cost:32,windup:1.65,recove
 const clips={idle:'Idle_Combat',rise:'Spawn_Ground_Skeletons',walk:'Walking_D_Skeletons',
  attack:'Unarmed_Melee_Attack_Punch_A',death:'Death_C_Skeletons'};
 const ROOT=/^(root|armature)\.(?:position|quaternion)$/i;
-const asset=new URL('../assets/models/house-npcs/walt-skeleton-minion.glb?v=kaykit-duel-bones-01',import.meta.url);
+const asset=new URL('../assets/models/house-npcs/walt-skeleton-duznot.glb?v=duznot-violet-01',import.meta.url);
+// KayKit now supplies only the hidden caster motion, not the visible enemies.
+const casterAsset=new URL('../assets/models/house-npcs/walt-skeleton-minion.glb?v=kaykit-duel-bones-01',import.meta.url);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
 export function skeletonSpawns(origin,opponent,canStand,allowed=()=>true){
  const yaw=Math.atan2(opponent.x-origin.x,opponent.z-origin.z);
@@ -35,7 +37,7 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
  function prepare(){
   if(preparation)return preparation;
   status='loading';
-  preparation=new GLTFLoader().loadAsync(asset.href).then(async model=>{
+  preparation=Promise.all([new GLTFLoader().loadAsync(asset.href),new GLTFLoader().loadAsync(casterAsset.href).catch(()=>null)]).then(async ([model,casterModel])=>{
    loaded=model;
    const byName=new Map(model.animations.map(c=>[c.name,c]));
    const native=Object.fromEntries(Object.entries(clips).map(([name,id])=>{
@@ -43,9 +45,9 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
     // Keep the authored hips/joints; AI alone controls world root travel.
     return [name,new T.AnimationClip(c.name,c.duration,name==='rise'?c.tracks:c.tracks.filter(t=>!ROOT.test(t.name)))];
    }));
-   const summonClip=byName.get('Spellcast_Summon');
+   const summonClip=casterModel?.animations?.find(c=>c.name==='Spellcast_Summon');
    if(summonClip?.tracks.length){
-    const caster=clone(loaded.scene),joints=new Map();
+    const caster=clone(casterModel.scene),joints=new Map();
     caster.traverse(node=>{if(node.isBone)joints.set(key(node.name),node);});
     caster.updateMatrixWorld(true);
     const foot=joints.get('footl'),toe=joints.get('toesl');
@@ -57,7 +59,7 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
    }
    for(let i=0;i<3;i++){
     const body=new T.Group(),modelGroup=clone(loaded.scene);
-    modelGroup.scale.setScalar(.84);body.add(modelGroup);shell.add(body);
+    body.add(modelGroup);shell.add(body);
     body.visible=false;
     modelGroup.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;if(n.isSkinnedMesh)n.frustumCulled=false;}});
     const mixer=new T.AnimationMixer(modelGroup),actions=Object.fromEntries(Object.entries(native).map(([k,c])=>[k,mixer.clipAction(c)]));

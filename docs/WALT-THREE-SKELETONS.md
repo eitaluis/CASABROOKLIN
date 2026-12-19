@@ -8,3 +8,6 @@ Poder de jogo exclusivo de Walt. É uma adaptação inspirada no caminho de Anú
 
 ## Revisão visual
 O dono rejeitou a aparência cabeçuda do modelo inicial. A conjuração fica desabilitada na versão pública até aprovarmos um esqueleto de proporções mais humanas. O novo chão já aponta para o `Shadow Step` original do Duat, sem inverter ou recolorir; o PNG do autor é compartilhado pelas três superfícies. Efeito [Vinish.Dev](https://vinish.dev/free-vfx/dark-and-shadow#shadow-step), CC BY 4.0. A ação de guardar itens preserva seu efeito anterior; Shadow Step é a retirada/invocação.
+
+## Duznot aprovado
+O modelo visível agora é [Skeleton on the Run! (Rigged DL)](https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5), de Duznot (CC BY 4.0). A exportação GLB de 1K do autor tem cerca de 5.623 triângulos, um material e rig humanoide sem clipes. O script `scripts/pack-duznot-skeleton.py` restaura a pose de vínculo original, normaliza o tamanho, retargeta os cinco clipes CC0 KayKit e muda apenas o mapa emissivo dos olhos. O roxo `#8839E2` é uma amostra opaca recorrente do próprio PNG Shadow Step. O modelo original de Duznot é a malha visível; o modelo KayKit usado antes já não aparece e serve apenas como fonte invisível da conjuração de Walt.

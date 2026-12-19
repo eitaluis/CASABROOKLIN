@@ -9,13 +9,10 @@ import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';
 import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=walt-bones-01';
-import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=walt-shadow-step-01';
+import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=duznot-violet-01';
 import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
 
-// The owner rejected the placeholder proportions. Do not load or cast it
-// until the replacement skeleton mesh is approved; keep normal Walt combat.
-const WALT_SKELETON_LOOK_APPROVED=false;
 const ID='Walt Stone', tint={carter:0x7bf3dd,npc:0xffbe65,shield:0x8bf4fc,force:0xffcc6a};
 const flat=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const cover=(p,b,r,h=1.62)=>p.x+r>b.minX&&p.x-r<b.maxX&&p.z+r>b.minZ&&p.z-r<b.maxZ&&p.y+.14<b.maxY&&p.y+h>b.minY;
@@ -229,7 +226,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     hit:point=>duel.skeletonStrike(point)});
   const duel=createCircleDuel({
     formalHealth:()=>formal?.snapshot().phase==='active',sharedMage:true,uniqueWalt:()=>opponent===ID,arenaAvailable,npcEligible:(id)=>id===opponent,ringLayoutClear:ringOK,lineOfSight,sweepPush:sweep,
-    npcSpell:'a-max',npcWard:'protection',hidden:id=>Boolean(stealth?.isHidden(id==='npc'?'walt':'carter')),tactical:true,npcSummonReady:()=>jaguar.ready(),npcSkeletonReady:()=>WALT_SKELETON_LOOK_APPROVED&&bones.canSummon(npc,statePos()),circleShields:true,
+    npcSpell:'a-max',npcWard:'protection',hidden:id=>Boolean(stealth?.isHidden(id==='npc'?'walt':'carter')),tactical:true,npcSummonReady:()=>jaguar.ready(),npcSkeletonReady:()=>bones.canSummon(npc,statePos()),circleShields:true,
     insideArena:p=>insideCourt(p,.14)&&Math.abs(p.y-rings.carter.center.y)<1.1,
     spells:{
       ...MAGE_KIT,
@@ -434,7 +431,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     }
   }
   function begin(){
-    if(WALT_SKELETON_LOOK_APPROVED&&opponent===ID)void bones.prepare();
+    if(opponent===ID)void bones.prepare();
     void jaguar.prepare();
     if(duel.snapshot().phase==='resolved')duel.reset();
     if(duel.snapshot().phase==='idle'&&(!duel.invite(opponent,rings,ctx())||!duel.reply(opponent,true,ctx())))return false;

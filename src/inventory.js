@@ -815,6 +815,7 @@ export function createInventory({
   }
 
   const equip = (name) => {
+    if(name==='wax_lump')void waxGuardian?.prepare();
     if (!items.has(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus) return;
     if (name === 'staff') {
       if (staffWorldDropped) return;

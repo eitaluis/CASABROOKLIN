@@ -1,3 +1,4 @@
+import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
 import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
@@ -5,7 +6,7 @@ import {createVoicePreview} from './voice-preview.mjs?v=studio-jaz-counter-02';
 import {grimoireEntries} from './grimoire-layout.mjs?v=brooklyn-mage-shortcuts-01';
 import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists-bright-01';
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
-import {createWaxGuardian} from './wax-guardian.mjs?v=guardian-fast-contact-01';
+import {createWaxGuardian} from './wax-guardian.mjs?v=ios-entry-pacing-20261219';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
 import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=freak-roof-01';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
@@ -51,8 +52,8 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01'
 import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=mobile-scene-20261219';
-import { createStaffLeopard } from './staff-leopard.js?v=staff-feline-life-01';
+import { createInventory } from './inventory.js?v=ios-entry-pacing-20261219';
+import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-01';
@@ -88,6 +89,10 @@ let graphicsDegraded = false;
 let graphicsContextLost = false;
 const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const iosFrameGate=appleTouch?createIOSFrameGate():null;
+const iosEntryGate=appleTouch?createIOSEntryGate():null;
+const markIOS=stage=>window.brooklynMarkEntry?.(stage);
+if(appleTouch)markIOS('Preparando a cena 3D');
 const mobileResolution = isTouchDevice && !appleTouch ? createAdaptiveResolution({initialTier:'fallback'}) : null;
 // A persistent breadcrumb distinguishes a browser/process restart from a JS exception.
 let entryStorage;
@@ -232,7 +237,8 @@ async function unlockSound(){
 }
 if(window.brooklynStartupAudio)void unlockSound();
 const deferredSoundUnlock=event=>{
-  if(!event.isTrusted||audioMuted()||houseAudio.enabled||event.target?.closest?.('#houseAudio'))return;
+  if(!event.isTrusted||audioMuted()||houseAudio.enabled||event.target?.closest?.('#houseAudio')||
+    (appleTouch&&document.documentElement.dataset.appReady!=='true'))return;
   document.removeEventListener('pointerdown',deferredSoundUnlock);
   document.removeEventListener('keydown',deferredSoundUnlock);
   void unlockSound();
@@ -490,8 +496,10 @@ const manhattanFlight=wantsRealNYC||williamsburgQuery.get('manhattanFlight')==='
     flightBounds:wantsRealNYC?NYC_LIMITS:undefined})
   : null;
 const realCity=wantsRealNYC&&manhattanFlight?createNYCFlyover({THREE,waterfront:waterfrontEnvironment,isTouchDevice}):null;
-let cityStreetFurniture=null;
-if(realCity){
+let cityStreetFurniture=null,cityStreetDetailRequested=false;
+function prepareCityStreetDetail(){
+  if(!realCity||cityStreetDetailRequested)return;
+  cityStreetDetailRequested=true;
   import('./nyc-street-depth.mjs?v=street-paint-sidewalks-01').then(({installNYCStreetDepth})=>{
     const depth=installNYCStreetDepth({THREE,parent:realCity.root,isTouchDevice});
     realCity.root.userData.streetDepth=depth.stats();
@@ -502,6 +510,7 @@ if(realCity){
     realCity.root.userData.streetFurniture=cityStreetFurniture;
   }).catch(error=>console.warn('[Brooklyn NYC] Street furniture unavailable.',error));
 }
+if(!appleTouch)prepareCityStreetDetail();
 const manhattanDistrict=manhattanFlight&&!realCity?createApprovedManhattanDistrict({THREE,waterfront:waterfrontEnvironment}):null;
 if(realCity||manhattanDistrict){
   const credit=document.getElementById('manhattanCredits');
@@ -1266,7 +1275,7 @@ horusAvatarButton?.addEventListener('click', event => {
 });
 
 const waxGuardian=new URL(location.href).searchParams.get('waxGuardian')!=='0'?createWaxGuardian({
-  THREE,scene,notify:toast,interactables,
+  THREE,scene,notify:toast,interactables,deferAssets:appleTouch,
   place:onRelease=>character.startGuardianPlace({onRelease}),
   markHand:()=>character.getCastPalmPosition('Right'),
   steerFacing:target=>{const p=controller.getPosition();controller.placeAt(p,p.clone().set(target.x,p.y,target.z));},
@@ -1368,6 +1377,9 @@ const inventory = createInventory({
       if(inDuel&&(!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded')){
         toast('O cajado precisa estar pronto e Carter precisa de energia para invocar.');return;
       }
+      if(appleTouch&&staffLeopard.status.loadState!=='loaded'){
+        staffLeopard.prepare(true);toast('Preparando o leopardo. Tente lançar o cajado de novo em instantes.');return;
+      }
       const staffObject = inventory.releaseStaff();
       if (!staffObject) return;
       const launched = staffLeopard?.summon({
@@ -1421,6 +1433,7 @@ const wordsFeedback=document.getElementById('wordsFeedback');
 const wordButtons=document.getElementById('divineWordCards');
 function openGrimoire(){
   if(grimoire.open){grimoire.close();return;}
+  if(appleTouch)void inventory.preloadStaff();
   if(!document.getElementById('startscreen').classList.contains('hidden'))return;
   if(document.pointerLockElement)document.exitPointerLock?.();
   wordsFeedback.textContent='Olhe na direção do alvo antes de conjurar.';
@@ -1500,7 +1513,7 @@ if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGr
 staffLeopard = createStaffLeopard({
   THREE,
   scene,
-  colliders,
+  colliders,deferAssets:appleTouch,
   addInteractable: item => interactables.push(item),
   removeInteractable: item => {
     const index = interactables.indexOf(item);
@@ -2125,9 +2138,11 @@ const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
 }) : null;
 if(khufuPreview&&khufuDiagnostic)window.brooklynKhufuPreview={status:khufuPreview.snapshot,request:khufuPreview.request};
 
-function animate() {
+let nextTouchMap=0;
+function animate(now) {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
+  if (iosFrameGate&&!iosFrameGate.run(now))return;
   const frameDelta = clock.getDelta();
   const dt = Math.min(frameDelta, 0.04);
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
@@ -2355,12 +2370,14 @@ function animate() {
   inventory.update(dt);horusFists.update(dt);
   exterior.update(dt, time);
   if (!ridingFreak) freakPapyrusBoat.update(time);
-  drawMap();
+  // Avoid creating a new 2D canvas backing image on every presented frame.
+  if(!appleTouch||now>=nextTouchMap){drawMap();nextTouchMap=now+125;}
   manhattanDistrict?.update(ridingFreak?freakRiverPilot.snapshot().pose?.hull:null);
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   const actualAirPosition=activeRoomName==='dock'
     ? (ridingFreak?freakRiverPilot.snapshot().pose?.hull:falconSpell?.active?falconSpell.getFlightState()?.position:null):null;
   if(realCity){
+    if(appleTouch&&actualAirPosition?.x>380)prepareCityStreetDetail();
     if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);
     realCity.update(camera.position,waterfrontEnvironment.visible);
     cityStreetFurniture?.update(camera.position,waterfrontEnvironment.visible);
@@ -2379,6 +2396,14 @@ function animate() {
   else if (activeRoomName === 'training' && trainingRoomImpl?.canCullExteriorBridge(camera)) {
     renderWithOccludedBridge(exterior.bridgeGroup, true, renderScene);
   } else renderScene();
+  if(iosEntryGate){
+    const entry=iosEntryGate.advance(now);
+    if(entry.ready){markIOS('Primeiros quadros concluídos');finishEntry();}
+    if(entry.optional)markIOS('Jogo rodando');
+    // A duel cannot happen on the initial dock. Start the follower assets
+    // on approaching play that needs them, not during the startup burst.
+    if(activeRoomName!=='dock')staffLeopard.prepare();
+  }
   if (!roomEntry.latest() || ['room-built', 'context-restored'].includes(roomEntry.latest().stage)) {
     roomEntry.rendered(activeRoomName, { calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
       geometries:renderer.info.memory.geometries, textures:renderer.info.memory.textures });
@@ -2394,6 +2419,7 @@ function animate() {
 canvas.addEventListener('webglcontextlost', event => {
   event.preventDefault();
   graphicsContextLost = true;
+  markIOS('Contexto 3D interrompido');
   graphicsDegraded = true;
   mobileResolution?.resetSamples();
   roomEntry.record(activeRoomName, 'webgl-context-lost');
@@ -2405,6 +2431,8 @@ canvas.addEventListener('webglcontextlost', event => {
 });
 canvas.addEventListener('webglcontextrestored', () => {
   graphicsContextLost = false;
+  markIOS('Contexto 3D recuperado');
+  iosFrameGate?.reset();
   renderer.shadowMap.enabled = false;
   applySceneResolution();
   renderer.setSize(window.innerWidth, window.innerHeight);
@@ -2412,7 +2440,9 @@ canvas.addEventListener('webglcontextrestored', () => {
   toast('Contexto 3D recuperado. Qualidade reduzida para manter a estabilidade.');
 });
 
-document.addEventListener('visibilitychange', () => mobileResolution?.resetSamples());
+document.addEventListener('visibilitychange', () => {
+  mobileResolution?.resetSamples();iosFrameGate?.reset();if(document.hidden)clock.getDelta();
+});
 
 window.addEventListener('resize', () => {
   mobileResolution?.resetSamples();
@@ -2428,9 +2458,7 @@ window.addEventListener('resize', () => {
   }
 });
 
-try {
-  // Establish the first drawable frame before committing to the game screen.
-  renderScene();
+function finishEntry(){
   document.getElementById('startscreen').classList.add('hidden');
   document.getElementById('zoneName').textContent = zones.dock.label;
   document.getElementById('status').innerHTML = 'TERCEIRA PESSOA<br>' + character.locomotionName.toUpperCase();
@@ -2454,14 +2482,17 @@ try {
       document.getElementById('bottomMessages').appendChild(tray);
     }
   }
+}
+try {
+  markIOS('Primeiro quadro da doca');
+  if(!appleTouch){renderScene();finishEntry();}
   // Touch clients warm interiors via existing proximity rules, not all at once on the dock.
   if(!isTouchDevice&&walkableHouseEnabled&&roomWarmProgressive&&!previousTrainingEntry?.active)
     for(const name of CONNECTED_INTERIORS)requestRoomWarmup(name);
-  animate();
-  if(isTouchDevice){
+  requestAnimationFrame(animate);
+  if(isTouchDevice&&!appleTouch){
     const warmStaff=()=>{if(!document.hidden)void inventory.preloadStaff();};
-    if(appleTouch)setTimeout(warmStaff,12000);
-    else if(typeof requestIdleCallback==='function')requestIdleCallback(warmStaff,{timeout:2500});
+    if(typeof requestIdleCallback==='function')requestIdleCallback(warmStaff,{timeout:2500});
     else setTimeout(warmStaff,1200);
   }
   // Do not make shader compilation a prerequisite for entering the house.

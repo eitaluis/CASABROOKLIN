@@ -12,6 +12,7 @@ export function createStaffLeopard({
   THREE,
   scene,
   colliders = [],
+  deferAssets = false,
   addInteractable = () => {},
   removeInteractable = () => {},
   getTargets = () => [],
@@ -25,7 +26,7 @@ export function createStaffLeopard({
   const up = new THREE.Vector3(0, 1, 0);
   let sourceScene = null;
   let sourceClips = [];
-  let loadState = 'loading';
+  let loadState = 'unloaded';
   let loadError = null;
   let state = 'idle';
   let stateTime = 0;
@@ -232,8 +233,12 @@ export function createStaffLeopard({
     );
   }
 
-  // Pré-carrega o modelo aprovado e tenta a URL alternativa do mesmo asset se necessário.
-  loadLeopardAsset();
+  function prepare(retry=false){
+    if(loadState==='unloaded'||(retry&&loadState==='error')){
+      loadAttemptIndex=0;loadLeopardAsset();
+    }
+  }
+  if(!deferAssets)prepare();
   // Warm the approved, already-local smoke and sparks before the first throw.
   ensureSpellVfx();
 
@@ -390,6 +395,7 @@ export function createStaffLeopard({
 
   function summon({ staff: staffObject, position, forward, zone, floor, bounds, duel=false }) {
     if (state !== 'idle' || !staffObject || !zone) return false;
+    if (loadState === 'unloaded') prepare();
     if (loadState === 'error') {
       loadAttemptIndex = 0;
       onMessage('O modelo do leopardo falhou antes. Tentando carregar novamente.');
@@ -682,6 +688,7 @@ export function createStaffLeopard({
 
   return {
     summon,
+    prepare,
     update,
     receiveHit,
     combatPosition(zone){return summonZone===zone&&vulnerable()?leopard.position.clone():null;},

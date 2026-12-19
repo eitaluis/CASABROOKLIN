@@ -41,6 +41,13 @@
 #crosshair{position:fixed;z-index:4;left:50%;top:50%;width:5px;height:5px;border:1px solid rgba(244,226,184,.8);border-radius:50%;transform:translate(-50%,-50%);pointer-events:none;opacity:.65}
 #startscreen{position:fixed;inset:0;z-index:10;display:flex;align-items:center;justify-content:center;background:linear-gradient(105deg,rgba(5,10,12,.94),rgba(8,14,16,.72) 54%,rgba(8,13,14,.28)),radial-gradient(ellipse at 70% 40%,#9a744533,transparent 48%);transition:opacity .6s}
 #startscreen.hidden{opacity:0;pointer-events:none}
+/* On iOS, don't keep a full-screen blurred layer composited over live WebGL.
+   Controls keep their existing layout, tint, contrast and hit targets. */
+html[data-ios-play] #startscreen.hidden{display:none}
+html[data-ios-play] :is(#startscreen,.startcard,.nav,#minimap,.joystick-ring,#mobile .actions button,#mobileWorldMenu,#mobileMapToggle,#horusAvatarButton,#inventoryToggle,#inventoryPanel,#falconSpeedFx,#playerVitalsHud,#trainingHud,#interactionPrompt){
+  -webkit-backdrop-filter:none!important;backdrop-filter:none!important
+}
+
 .startcard{width:min(610px,calc(100% - 40px));padding:36px 40px;border:1px solid var(--line);background:rgba(10,16,18,.68);backdrop-filter:blur(18px);box-shadow:0 22px 90px #0008;position:relative}
 .startcard:before,.startcard:after{content:"";position:absolute;width:32px;height:32px;border-color:var(--gold);opacity:.7}
 .startcard:before{top:9px;left:9px;border-top:1px solid;border-left:1px solid}.startcard:after{bottom:9px;right:9px;border-bottom:1px solid;border-right:1px solid}
@@ -448,6 +455,25 @@ body.freak-manual-air #mobile .actions{display:none!important}
     const message = document.getElementById('loadingMessage');
     const retry = document.getElementById('bootRetry');
     let starting = false;
+    const agent=navigator.userAgent;
+    const ios=/iPhone|iPad|iPod/i.test(agent)||(/Macintosh/i.test(agent)&&navigator.maxTouchPoints>1);
+    if(ios)document.documentElement.setAttribute('data-ios-play','');
+    const mark=stage=>{
+      if(!ios)return;
+      try{sessionStorage.setItem('brooklyn.ios-entry',JSON.stringify({stage,at:Date.now()}));}catch{}
+    };
+    window.brooklynMarkEntry=mark;
+    if(ios&&new URLSearchParams(location.search).get('diagnostico')==='1'){
+      try{
+        const last=JSON.parse(sessionStorage.getItem('brooklyn.ios-entry')||'null');
+        if(last){
+          const line=document.createElement('small');
+          line.textContent='Última etapa registrada: '+last.stage;
+          line.style.cssText='display:block;margin:.5rem;color:#ffdfa5';
+          enter.parentNode.insertBefore(line,enter);
+        }
+      }catch{}
+    }
     retry.addEventListener('click', () => location.reload());
     const showBootIssue = (text) => {
       if (document.documentElement.dataset.appReady === 'true') return;
@@ -460,7 +486,8 @@ body.freak-manual-air #mobile .actions{display:none!important}
       event.preventDefault();
       starting = true;
       window.__brooklynStartRequested = true;
-      if(event.isTrusted){
+      mark('Entrada solicitada');
+      if(event.isTrusted&&!ios){
         let muted=false;try{muted=localStorage.getItem('brooklyn.audio.muted')==='1';}catch{}
         try{
           const C=window.AudioContext||window.webkitAudioContext;
@@ -478,9 +505,10 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=mobile-boot-budget-20261219');
+        await import('./src/main.js?v=ios-entry-pacing-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
+        mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);
         showBootIssue(error?.code === 'BROOKLYN_WEBGL_UNAVAILABLE'
           ? 'O navegador não conseguiu abrir a cena 3D. Feche outras abas de jogos e tente novamente.'

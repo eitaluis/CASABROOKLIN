@@ -6,7 +6,8 @@ const main=readFileSync(new URL('../src/main.js',import.meta.url),'utf8');
 const source=html.match(/<script id="brooklynBootstrap">([\s\S]*?)<\/script>/)[1];
 assert.ok(Number(html.match(/#loading\{[^}]*z-index:(\d+)/)[1]) >
     Number(readFileSync(new URL('../menu/menu.css',import.meta.url),'utf8').match(/#startscreen\.bk-approval:not\(\.hidden\)\{[^}]*z-index:(\d+)/)[1]));
-assert.ok(main.lastIndexOf('renderScene();') < main.lastIndexOf("dataset.appReady = 'true'"));
+assert.match(main,/if\(!appleTouch\)\{renderScene\(\);finishEntry\(\);\}/);
+assert.match(main,/if\(entry\.ready\)\{markIOS\([^)]*\);finishEntry\(\);\}/);
 assert.ok(main.lastIndexOf('magicSystem.prepare(renderer)') > main.lastIndexOf("dataset.appReady = 'true'"));
 for (const code of ['BROOKLYN_WEBGL_UNAVAILABLE','MODULE_LOAD',null]) {
   const createNode=()=>({listener:null, addEventListener(_,fn){this.listener=fn;}});
@@ -17,7 +18,7 @@ for (const code of ['BROOKLYN_WEBGL_UNAVAILABLE','MODULE_LOAD',null]) {
   let reloads=0, imports=0, watchdog;
   const context={
     document:{documentElement:{dataset:{}},getElementById:id=>nodes[id]},
-    window:{}, console:{error(){}},location:{reload(){reloads++;}},
+    navigator:{userAgent:'Desktop'}, window:{}, console:{error(){}},location:{reload(){reloads++;}},
     requestAnimationFrame(fn){queueMicrotask(fn);},
     setTimeout(fn){watchdog=fn;return 1;},clearTimeout(){},
     importGame:async ()=>{

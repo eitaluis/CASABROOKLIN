@@ -7,7 +7,7 @@ const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',impor
 const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const names={sprint:'Sprint',enter:'Entrada de escalada',climb:'Escalada',strike:'Golpe',lie:'Deitar',idle:'Espera'};
-export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,canSummon,craft,place,markHand,steerFacing,interactables,notify=()=>{}}){
+export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,canSummon,craft,place,markHand,steerFacing,interactables,deferAssets=false,notify=()=>{}}){
  let root=null,kit=null,status=null,template=null,loading=null;
  const floor=(x,z,y)=>ground(x,z,y);
  function preload(){
@@ -19,7 +19,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
   }).catch(()=>null).finally(()=>loading=null);}
   return loading;
  }
- void preload();
+ if(!deferAssets)void preload();
  function dismiss(){
   if(!root)return false;
   kit.mixer.stopAllAction();kit.mixer.uncacheRoot(kit.model);kit.glyph.dispose();
@@ -53,6 +53,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
    onInteract:requestRecall};
  interactables?.push(item);
  return {
+  prepare:preload,
   use(){
    if(root){notify(requestRecall());return true;}
    if(!canSummon()){notify('Fique de pé e termine a ação atual para chamar o guardião.');return false;}

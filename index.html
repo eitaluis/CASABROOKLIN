@@ -478,7 +478,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=mobile-scene-20261219');
+        await import('./src/main.js?v=mobile-scene-20261219b');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         console.error('[Brooklyn House] Falha ao carregar o jogo:', error);

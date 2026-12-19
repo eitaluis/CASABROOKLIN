@@ -335,6 +335,30 @@ export async function createCharacter({
   root.add(hero.scene);
   scene.add(root);
   hero.scene.rotation.y = Math.PI;
+  // Save the bind transforms once. NPC donors share the existing clips and
+  // GPU assets, but each gets independent bones and animation mixers.
+  const motionRest=new Map();
+  hero.scene.traverse(node=>{
+    if(node.isBone)motionRest.set(node.name,{position:node.position.clone(),quaternion:node.quaternion.clone(),scale:node.scale.clone()});
+  });
+  const motionRootRest={position:hero.scene.position.clone(),quaternion:hero.scene.quaternion.clone(),scale:hero.scene.scale.clone()};
+  function createSharedMotionDonor(scene){
+    const model=new THREE.Group(),rig=cloneSkeleton(hero.scene);
+    model.visible=false;model.add(rig);scene.add(model);
+    rig.position.copy(motionRootRest.position);rig.quaternion.copy(motionRootRest.quaternion);rig.scale.copy(motionRootRest.scale);
+    rig.traverse(node=>{
+      const rest=node.isBone?motionRest.get(node.name):null;
+      if(rest){node.position.copy(rest.position);node.quaternion.copy(rest.quaternion);node.scale.copy(rest.scale);}
+    });
+    // Ara stores expression-track targets outside the Three scene schema.
+    // SkeletonUtils clones the bones, but not this custom array.
+    if(Array.isArray(hero.scene.araFace))rig.araFace=hero.scene.araFace.map(()=>0);
+    const donorMixer=new THREE.AnimationMixer(rig);
+    return {model,mixer:donorMixer,ara:{scene:rig,clip:id=>hero.clip(id),locomotion:(mix,opts)=>hero.locomotion(mix,opts)},
+      haDiFallClip:haDiFall,formalCelebrationClip:hero.clip(FORMAL_CELEBRATION_ID),
+      dispose(){donorMixer.stopAllAction();model.removeFromParent();}};
+  }
+
 
   function normalizedBoneName(name) {
     return String(name || '').toLowerCase().replace(/[^a-z0-9]/g, '');
@@ -1102,6 +1126,7 @@ export async function createCharacter({
     model: root,
     human: null,
     ara: hero,
+    createSharedMotionDonor,
     mixer,
     locomotion,
     jump,

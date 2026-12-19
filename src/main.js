@@ -48,7 +48,7 @@ import { buildLibrarySteps } from './library.js?v=round-library-terrace-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=round-library-terrace-05';
 import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01';
-import { buildTrainingRoomSteps } from './training-room.js?v=guardian-fast-contact-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=mobile-scene-20261219';
@@ -59,7 +59,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-0
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=mobile-entry-20261219';
+import { createCharacter } from './character.js?v=shared-carter-donor-20261219';
 import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -354,6 +354,7 @@ const hallWindowDetail=lightHall?waterfrontEnvironment.children
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   zone: activeRoomName,
+  ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
   pixelRatio: renderer.getPixelRatio(),
@@ -1840,7 +1841,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=summon-reactions-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=shared-carter-donor-20261219').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

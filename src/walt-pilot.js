@@ -131,8 +131,9 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     appearanceStatus='loading';
     void import('./walt-appearance.js?v=walt-visible-cast-01').then(m=>m.attachWaltAppearance(T,visual,directCombat)).then(a=>{appearance=a;appearanceStatus='ready';if(visitorLook)appearance?.show?.(false);}).catch(e=>{appearanceStatus='fallback';console.warn('[Walt Ara A]',e);});
   }
-  if(sharedMotion)void import('./walt-shared-motion.js?v=walt-visible-cast-01').then(({createWaltSharedMotion})=>{
-    sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual});
+  if(sharedMotion)void import('./walt-shared-motion.js?v=shared-carter-donor-20261219').then(({createWaltSharedMotion})=>{
+    sharedAnimator=createWaltSharedMotion({THREE:T,scene:root,visual,
+      load:character.createSharedMotionDonor?({scene})=>character.createSharedMotionDonor(scene):undefined});
     void sharedAnimator.setup();
   }).catch(e=>console.warn('[Locomoção do Walt]',e));
   const v=(p)=>new T.Vector3(p.x,p.y,p.z);

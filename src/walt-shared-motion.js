@@ -1,4 +1,4 @@
-import {createCharacter} from './character.js?v=formal-celebration';
+import {createCharacter} from './character.js?v=shared-carter-donor-20261219';
 
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;

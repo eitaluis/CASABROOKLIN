@@ -31,14 +31,15 @@ import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbody-tail-01';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
-import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=training-clarity-20261211a';
+import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
 import { buildWorld } from './world.js?v=round-library-terrace-05';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=freak-audio-01';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
-import { buildExterior } from './exterior.js?v=cheapwater-brooklyn-02';
-import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=city-road-depth-02';
+import { buildExterior } from './exterior.js?v=mobile-scene-20261219';
+import { HALL_DISTANT_FEATURE } from './static-scenery-batches.mjs?v=mobile-scene-20261219';
+import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=mobile-scene-20261219';
 import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=freak-flex-tow-01';
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=camera-cells-20261210d';
@@ -50,7 +51,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01'
 import { buildTrainingRoomSteps } from './training-room.js?v=guardian-fast-contact-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=staff-feline-life-01';
+import { createInventory } from './inventory.js?v=mobile-scene-20261219';
 import { createStaffLeopard } from './staff-leopard.js?v=staff-feline-life-01';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
@@ -85,7 +86,7 @@ const lightHall=isTouchDevice && new URLSearchParams(location.search).get('hall'
 const cinematicQuality = !isTouchDevice && new URLSearchParams(location.search).get('quality') === 'high';
 let graphicsDegraded = false;
 let graphicsContextLost = false;
-const mobileResolution = isTouchDevice ? createAdaptiveResolution() : null;
+const mobileResolution = isTouchDevice ? createAdaptiveResolution({initialTier:'fallback'}) : null;
 // A persistent breadcrumb distinguishes a browser/process restart from a JS exception.
 let entryStorage;
 try { entryStorage = window.sessionStorage; } catch {}
@@ -348,7 +349,7 @@ const waterfrontEnvironment = buildWaterfrontEnvironment({
 });
 const groundFogDensity=scene.fog.density;
 const hallWindowDetail=lightHall?waterfrontEnvironment.children
-  .filter(node=>node.isMesh&&/^(?:janela|friso|rebaixo|quebra-sol|beiral|cornija|marcação de faixa|pilastra vertical da fachada|embasamento de cantaria|escada vertical de incêndio|corrimão da escada de incêndio|patamar de escada de incêndio|guarda-corpo .*escada de incêndio)/i.test(node.name))
+  .filter(node=>node.isMesh&&(node.userData.hallDistantFeature||HALL_DISTANT_FEATURE.test(node.name)))
   .map(node=>({node,mask:node.layers.mask})):[];
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
@@ -1309,7 +1310,7 @@ const horusFists=createHorusFists({
 });
 let staffLeopard = null;
 const inventory = createInventory({
-  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), waxGuardian,
+  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), waxGuardian,deferStaff:isTouchDevice,
   onMeleeEffort:()=>voicePreview.breath('effort','Carter',carterVoicePoint()),
   healPotion: amount=>{
     if(inFormalCinematic()||freakRiverPilot?.isRiding()||falconSpell?.active||
@@ -2454,9 +2455,14 @@ try {
   if(!isTouchDevice&&walkableHouseEnabled&&roomWarmProgressive&&!previousTrainingEntry?.active)
     for(const name of CONNECTED_INTERIORS)requestRoomWarmup(name);
   animate();
+  if(isTouchDevice){
+    const warmStaff=()=>{if(!document.hidden)void inventory.preloadStaff();};
+    if(typeof requestIdleCallback==='function')requestIdleCallback(warmStaff,{timeout:2500});
+    else setTimeout(warmStaff,1200);
+  }
   // Do not make shader compilation a prerequisite for entering the house.
   requestAnimationFrame(()=>requestAnimationFrame(()=>{
-    if(graphicsContextLost)return;
+    if(graphicsContextLost||(isTouchDevice&&!renderer.extensions.has('KHR_parallel_shader_compile')))return;
     void magicSystem.prepare(renderer).catch(error=>console.warn('Pré-aquecimento de HA-DI indisponível:',error));
     void divineWords?.prepare(renderer,()=>!graphicsContextLost&&!character.amaxMotionStatus&&!waltPilot?.active()).catch(error=>console.warn('Pré-aquecimento dos efeitos de magia indisponível:',error));
   }));

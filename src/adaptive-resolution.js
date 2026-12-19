@@ -7,8 +7,8 @@ const MAX_SAMPLE_MS = 100;
 const TRAINING_SLOW_MS = 52;
 const TRAINING_RECOVER_MS = 34;
 
-export function createAdaptiveResolution() {
-  let tier = 'balanced';
+export function createAdaptiveResolution({ initialTier = 'balanced' } = {}) {
+  let tier = Object.hasOwn(MOBILE_PIXEL_RATIOS,initialTier) ? initialTier : 'balanced';
   let previousRoomTier = null;
   let samples = 0;
   let duration = 0;

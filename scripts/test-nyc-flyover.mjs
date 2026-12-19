@@ -10,7 +10,7 @@ const THREE=await import(pathToFileURL(process.argv[2]).href);
 const src=new URL('../src/waterfront-environment.js',import.meta.url);
 const sky=new URL('../src/east-river-sky.js',import.meta.url).href;
 const body=readFileSync(src,'utf8').replace(/import \{ GLTFLoader \}[^\n]+/,'class GLTFLoader { load() {} }')
- .replace(/\.\/east-river-sky\.js\?v=[^']+/,sky).replace(/import.meta.url/g,JSON.stringify(src.href));
+ .replace(/\.\/east-river-sky\.js\?v=[^']+/,sky).replace(/\.\/static-scenery-batches\.mjs\?v=[^"']+/,new URL('../src/static-scenery-batches.mjs',import.meta.url).href).replace(/import.meta.url/g,JSON.stringify(src.href));
 const {buildWaterfrontEnvironment}=await import('data:text/javascript;base64,'+Buffer.from(body).toString('base64'));
 assert(NYC_COLLISIONS.boxes.length>=100);
 const height=66,maxRoof=Math.max(...NYC_COLLISIONS.boxes.filter(b=>b.minZ<86&&b.maxZ>13).map(b=>b.maxY));

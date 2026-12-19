@@ -1,3 +1,4 @@
+import {createStaticBoxBatches} from './static-scenery-batches.mjs?v=mobile-scene-20261219';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import { buildPapyrusArrivalBoat } from './papyrus-boat.js?v=papyrus-arrival-20261126a';
 
@@ -142,6 +143,10 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
   const bridgeGroup = new THREE.Group();
   bridgeGroup.name = 'Williamsburg Bridge — reconstrução em escala';
   scene.add(bridgeGroup);
+  const deckDetails=isTouchDevice?createStaticBoxBatches(THREE,bridgeGroup,{cellSize:64}):null;
+  function deckBox(name,pos,size,material){
+    if(!deckDetails?.enqueue(name,pos,size,material,false))addBox(name,pos,size,material,false);
+  }
   const towerXs = [86, 526];
   const deckY = 41.2;
   const deckZ = 28;
@@ -154,7 +159,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
   for (const z of [22.0, 34.0]) {
     addBox('pavimento das vias rodoviárias da Williamsburg Bridge', [306, deckY + 0.055, z], [562, 0.08, 7.2], bridgePavement, false);
     for (let x = 42; x < 570; x += 24) {
-      addBox('faixa tracejada da via rodoviária', [x, deckY + 0.11, z], [9, 0.035, 0.16], wornConcrete, false);
+      deckBox('faixa tracejada da via rodoviária', [x, deckY + 0.11, z], [9, 0.035, 0.16], wornConcrete);
     }
   }
   addBox('berço central das duas vias do metrô', [306, deckY + 0.09, deckZ], [562, 0.16, 5.8], railBed, false);
@@ -164,7 +169,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
     addBox('separador entre metrô e rodovia', [306, deckY + 0.28, z], [562, 0.40, 0.18], wornConcrete, false);
   }
   for (let x = 30; x < 584; x += 3.2) {
-    addBox('dormente das duas vias centrais do metrô', [x, deckY + 0.205, deckZ], [0.9, 0.12, 5.35], sleepersMat, false);
+    deckBox('dormente das duas vias centrais do metrô', [x, deckY + 0.205, deckZ], [0.9, 0.12, 5.35], sleepersMat);
   }
   // Dois pares de trilhos, posicionados no mesmo nível estrutural das pistas.
   for (const z of [26.2, 27.6, 28.4, 29.8]) {
@@ -255,6 +260,7 @@ export function buildExterior({ THREE, scene, world, interactables, isTouchDevic
     scene.remove(child);
     bridgeGroup.add(child);
   }
+  deckDetails?.flush();
   // O vão permanece acima do East River e fora da projeção do galpão/mansão.
   bridgeGroup.position.set(0,0,112);
 

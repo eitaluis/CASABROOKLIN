@@ -18,6 +18,7 @@ export function createInventory({
   onUnarmedAttack = () => false,
   clayScout = null,
   waxGuardian = null,
+  deferStaff = false,
   canUse = () => true,
   staffSpellContext = () => 'spell',
   onBlockedUse = () => {},
@@ -543,7 +544,7 @@ export function createInventory({
     approvedStaffItem.userData.assetState = 'loading';
     refresh();
     const abort = new AbortController();
-    const timer = setTimeout(() => abort.abort(), 12000);
+    const timer = setTimeout(() => abort.abort(), deferStaff ? 22000 : 12000);
     try {
       const response = await fetch(approvedStaffUrl, { signal: abort.signal });
       if (!response.ok) throw Error('GLB HTTP ' + response.status);
@@ -565,7 +566,8 @@ export function createInventory({
       approvedStaffItem.userData.assetSource = approvedStaffUrl.href;
     } catch (error) {
       approvedStaffItem.userData.assetState = 'unavailable';
-      console.warn('CASABROOKLIN: cajado rúnico local indisponível; toque no item para tentar de novo.', error);
+      // Timeout is recoverable through inventory UI; keep non-timeout failures diagnosable.
+      if(!abort.signal.aborted)console.warn('CASABROOKLIN: cajado rúnico local indisponível; toque no item para tentar de novo.', error);
     } finally {
       clearTimeout(timer);
       refresh();
@@ -741,6 +743,7 @@ export function createInventory({
   const toggle = (force) => {
     const open = typeof force === 'boolean' ? force : Boolean(panel?.hidden);
     if (panel) panel.hidden = !open;
+    if(open&&deferStaff)void loadApprovedStaff();
   };
 
   const refresh = () => {
@@ -892,9 +895,10 @@ export function createInventory({
   });
 
   refresh();
-  void loadApprovedStaff();
+  if(!deferStaff)void loadApprovedStaff();
 
   return {
+    preloadStaff:loadApprovedStaff,
     toggle, equip, unequip, use,
     takeJazPotion:()=>potion.give(),
     hasJazPotion:()=>potion.has(),

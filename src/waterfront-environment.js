@@ -4,10 +4,13 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { createEastRiverSkyMaterial } from './east-river-sky.js?v=industrial-pano-01';
 
-export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture, realNYC=false }) {
+import {createStaticBoxBatches} from "./static-scenery-batches.mjs?v=mobile-scene-20261219";
+
+export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture, realNYC=false, batchDecor=isTouchDevice }) {
   const env = new THREE.Group();
   env.name = 'East River — waterfront Brooklyn e Manhattan';
   scene.add(env);
+  const staticBoxes=batchDecor?createStaticBoxBatches(THREE,env):null;
 
   // Desliga apenas o antigo skyline genérico em cubos: ele é substituído por
   // fachadas industriais, ruas, margens e marcos arquitetônicos mais legíveis.
@@ -66,7 +69,10 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
   const limestone = new THREE.MeshStandardMaterial({ color: 0xc2b7a4, roughness: 0.9 });
   const blueFacade = new THREE.MeshStandardMaterial({ color: 0x91a9b1, roughness: 0.48, metalness: 0.12 });
 
+  // Keep exact named meshes used by the flight bounds, collision and routes.
+  const physicalBox=/cais|pilastra de cantaria|fábrica de tijolo|platibanda|deck de madeira|estaca|defensas|tabuleiro|pilar retangular|base de ancoragem|solo urbano/i;
   function addBox(name, position, size, material, cast = true) {
+    if(!physicalBox.test(name)&&staticBoxes?.enqueue(name,position,size,material,cast))return null;
     const mesh = new THREE.Mesh(new THREE.BoxGeometry(...size), material);
     mesh.name = name;
     mesh.position.set(...position);
@@ -723,5 +729,6 @@ export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false
     });
   }
 
+  staticBoxes?.flush();
   return env;
 }

@@ -1,3 +1,4 @@
+import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-place-pickup-01';
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-grand-fists-bright-01';
 import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
@@ -242,6 +243,7 @@ export async function createCharacter({
   characterName = 'Carter Kane',
   attachCarterAccessories = true,
   lowMemory = false,
+  limitActorTextures = false,
   extraMotionPacks = [],
   extraMotionIds = [],
   onModeChange = () => {},
@@ -280,6 +282,7 @@ export async function createCharacter({
     }
   });
 
+  const textureBudget=limitActorTextures?trimIOSActorTextures(hero.scene):null;
   const haDiFall = await buildHaDiFall(THREE,hero.scene);
   if (isCarter) {
     const fittedTrouser=await trouserAsset;
@@ -1124,7 +1127,7 @@ export async function createCharacter({
   }
 
   state = {
-    model: root,
+    model: root, textureBudget,
     human: null,
     ara: hero,
     createSharedMotionDonor,

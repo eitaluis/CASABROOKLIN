@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Casa Brooklyn · Entrada no iPhone</title>
+<style>
+ body{margin:0;background:#102225;color:#f4e8ce;font:16px system-ui,sans-serif}
+ main{margin:14vh auto;padding:24px;width:min(30rem,calc(100% - 64px));border:1px solid #9b8051;border-radius:12px}
+ output{display:block;padding:12px;background:#061316;border-radius:5px;color:#f8dc9b;font-weight:700}
+ p{line-height:1.5}a{color:#f8dc9b}
+</style>
+<main>
+<h1>Entrada no iPhone</h1>
+<p>Última etapa registrada pela Casa Brooklyn neste navegador:</p>
+<output id="stage">Nenhuma etapa registrada nesta aba ou navegador.</output>
+<p>Esta página não abre o jogo nem envia nenhum dado. Se a entrada falhou, o texto acima ajuda a descobrir em que ponto o navegador parou.</p>
+<a href="./?diagnostico=1">Voltar à Casa Brooklyn</a>
+</main>
+<script>
+ try {
+   const entry=JSON.parse(sessionStorage.getItem('brooklyn.ios-entry')||localStorage.getItem('brooklyn.ios-entry')||'null');
+   if(typeof entry?.stage==='string')document.getElementById('stage').textContent=entry.stage;
+ } catch {}
+</script>
+</html>

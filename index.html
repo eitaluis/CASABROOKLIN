@@ -460,12 +460,14 @@ body.freak-manual-air #mobile .actions{display:none!important}
     if(ios)document.documentElement.setAttribute('data-ios-play','');
     const mark=stage=>{
       if(!ios)return;
-      try{sessionStorage.setItem('brooklyn.ios-entry',JSON.stringify({stage,at:Date.now()}));}catch{}
+      const value=JSON.stringify({stage,at:Date.now()});
+      try{sessionStorage.setItem('brooklyn.ios-entry',value);}catch{}
+      try{localStorage.setItem('brooklyn.ios-entry',value);}catch{}
     };
     window.brooklynMarkEntry=mark;
     if(ios&&new URLSearchParams(location.search).get('diagnostico')==='1'){
       try{
-        const last=JSON.parse(sessionStorage.getItem('brooklyn.ios-entry')||'null');
+        const last=JSON.parse(sessionStorage.getItem('brooklyn.ios-entry')||localStorage.getItem('brooklyn.ios-entry')||'null');
         if(last){
           const line=document.createElement('small');
           line.textContent='Última etapa registrada: '+last.stage;
@@ -505,7 +507,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=ios-entry-pacing-20261219');
+        await import('./src/main.js?v=ios-graphics-budget-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

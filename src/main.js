@@ -1,3 +1,4 @@
+import {IOS_RENDER_RATIO,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
@@ -60,7 +61,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-0
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=mobile-boot-budget-20261219';
+import { createCharacter } from './character.js?v=ios-graphics-budget-20261219';
 import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -129,16 +130,21 @@ window.addEventListener('unhandledrejection', event => {
   }
 });
 const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
-  graphicsDegraded || appleTouch ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+  appleTouch ? IOS_RENDER_RATIO : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
 let renderer;
 try {
+  const attrs={alpha:false,depth:true,stencil:false,antialias:false,
+    preserveDrawingBuffer:false,powerPreference:'low-power',failIfMajorPerformanceCaveat:false};
+  const context=appleTouch?canvas.getContext('webgl2',attrs):undefined;
+  if(appleTouch&&!context)throw new Error('Contexto WebGL2 não disponível.');
+  if(appleTouch)markIOS('Motor 3D iniciado');
   renderer=new THREE.WebGLRenderer({
-    canvas,
+    canvas,context,...(appleTouch?attrs:{}),
     antialias:cinematicQuality,
-    powerPreference:cinematicQuality?'high-performance':'default',
+    powerPreference:appleTouch?'low-power':cinematicQuality?'high-performance':'default',
     precision:isTouchDevice?'mediump':'highp'
   });
 } catch (cause) {
@@ -150,7 +156,7 @@ renderer.shadowMap.enabled=cinematicQuality;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x83949a);scene.fog=new THREE.FogExp2(0x87979a,.0048);
-const camera=new THREE.PerspectiveCamera(window.innerHeight > window.innerWidth ? 70 : 58,window.innerWidth/window.innerHeight,.1,1200);
+const camera=new THREE.PerspectiveCamera(window.innerHeight > window.innerWidth ? 70 : 58,window.innerWidth/window.innerHeight,.1,appleTouch?iosVisibleDistance(false):1200);
 
 camera.rotation.order='YXZ';
 
@@ -361,6 +367,7 @@ const hallWindowDetail=lightHall?waterfrontEnvironment.children
   .map(node=>({node,mask:node.layers.mask})):[];
 window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
+  ...(appleTouch?{carterTextureBudget:character.textureBudget,cameraFar:camera.far}:{}),
   zone: activeRoomName,
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
@@ -1031,8 +1038,9 @@ function toast(message) {
   toast.timer = setTimeout(() => element.classList.remove('show'), 2600);
 }
 
+markIOS('Carregando Carter');
 const character = await createCharacter({
-  scene, lowMemory:isTouchDevice,
+  scene, lowMemory:isTouchDevice, limitActorTextures:appleTouch,
   ground: groundSurfaces,
   onModeChange: (mode) => {
     const status = document.getElementById('status');
@@ -1040,6 +1048,7 @@ const character = await createCharacter({
   }
 });
 character.model.position.set(...zones.dock.pos);
+markIOS('Carter pronto');
 const carterVeilGhost=createVeilRefraction(THREE,character.model);
 const stealth=createVeilStealth({
  smoke(actor){
@@ -1856,7 +1865,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=mobile-boot-budget-20261219').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=ios-graphics-budget-20261219').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -2094,6 +2103,7 @@ let wasSteeringFreak=false;
 let lastTrainingHeartbeat = -Infinity;
 let lastTrainingPhase = '';
 const renderScene = () => {
+  if(appleTouch)simplifyIOSTransmission(scene);
   if (roomRoots.hall.visible) grandSalon?.prepareRender?.(camera,canvas.height);
   if(formalCameraBlend>.002&&controller.zone==='training'&&waltPilot){
     savedDuelCamera.copy(camera.position);savedDuelOrientation.copy(camera.quaternion);
@@ -2253,7 +2263,7 @@ function animate(now) {
   updateFormal(dt);
   duelRecovery.update(dt);
   wardShabtiAide.update(duelRecovery.snapshot(),roomRoots.infirmary?.visible===true);
-  carterVeilGhost.update(stealth.amount('carter'),!graphicsDegraded&&mobileResolution?.tier!=='fallback'&&renderer.capabilities.isWebGL2);
+  carterVeilGhost?.update(stealth.amount('carter'),!graphicsDegraded&&!appleTouch&&mobileResolution?.tier!=='fallback'&&renderer.capabilities.isWebGL2);
   updateDuelCircleHud();
   khufuPreview?.update(dt);
   housePopulation.update(activeRoomName,time,controller.getPosition(),waltPilot?.active()
@@ -2376,6 +2386,10 @@ function animate(now) {
   if (waterfrontEnvironment.visible) visibilityStreaming.update(time);
   const actualAirPosition=activeRoomName==='dock'
     ? (ridingFreak?freakRiverPilot.snapshot().pose?.hull:falconSpell?.active?falconSpell.getFlightState()?.position:null):null;
+  if(appleTouch){
+    const far=iosVisibleDistance(Boolean(actualAirPosition));
+    if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
+  }
   if(realCity){
     if(appleTouch&&actualAirPosition?.x>380)prepareCityStreetDetail();
     if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);

@@ -1,4 +1,4 @@
-import {collectIOSDrawables,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-first-frame-20261219';
+import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
 import {IOS_RENDER_RATIO,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
@@ -2574,8 +2574,9 @@ function finishEntry(){
 function startIOSDock(){
   const emptyScene=new THREE.Scene();
   const frameGate=createIOSFrameGate(20);
+  const traceDock=new URLSearchParams(location.search).get('diagnostico')==='1';
   const frustum=new THREE.Frustum(),projection=new THREE.Matrix4(),point=new THREE.Vector3();
-  let stage='probe';
+  let stage='probe',skinTextures=[],skinTextureIndex=0;
   controller.setLocked(true,{haltMomentum:true});
   const newWarmup=()=>createIOSDockWarmup({
     collect:()=>collectIOSDrawables(scene,camera,frustum,projection,point,character.model),
@@ -2583,7 +2584,7 @@ function startIOSDock(){
     canWarm:()=>!graphicsContextLost&&!document.hidden
   });
   iosWarmup=newWarmup();
-  const reset=()=>{frameGate.reset();stage='probe';iosWarmup=newWarmup();};
+  const reset=()=>{frameGate.reset();stage='probe';skinTextureIndex=0;skinTextures=[];iosWarmup=newWarmup();};
   canvas.addEventListener('webglcontextrestored',reset);
   const fail=()=>{
     canvas.removeEventListener('webglcontextrestored',reset);
@@ -2616,14 +2617,28 @@ function startIOSDock(){
         // Do not warm even one world frame until the static-cell filter covers
         // all indexed scenery; otherwise a late cell still floods the GPU.
         visibilityStreaming.update(0,iosGroundScenery);
-        if(visibilityStreaming.indexed)stage='scene';
+        if(visibilityStreaming.indexed){
+          skinTextures=collectIOSSkinnedTextures(character.model);
+          stage='skin';
+        }
         return requestAnimationFrame(frame);
       }
+      if(stage==='skin'){
+        if(skinTextureIndex<skinTextures.length){
+          markIOS('Preparando Carter · textura '+(skinTextureIndex+1)+' de '+skinTextures.length);
+          renderer.initTexture(skinTextures[skinTextureIndex++]);
+          return requestAnimationFrame(frame);
+        }
+        stage='scene';
+        markIOS('Desenhando Carter antes do cenário');
+      }
       let prior=iosWarmup.snapshot();
-      if(prior.frames===0)markIOS('Primeiro lote da doca');
+      if(traceDock)markIOS('Doca · antes do quadro '+(prior.frames+1));
+      else if(prior.frames===0)markIOS('Carter · primeiro desenho 3D');
       else if(prior.frames%6===0)markIOS('Doca em lotes · quadro '+(prior.frames+1));
       const next=iosWarmup.step();
       if(renderer.getContext().isContextLost())return requestAnimationFrame(frame);
+      if(traceDock)markIOS('Doca · quadro '+next.frames+' enviado');
       if(next.stalled){fail();return;}
       if(next.done){
         markIOS('Doca carregada em partes');

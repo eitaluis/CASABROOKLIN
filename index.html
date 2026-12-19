@@ -466,7 +466,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     if(ios)document.documentElement.setAttribute('data-ios-play','');
     const mark=stage=>{
       if(!ios)return;
-      const value=JSON.stringify({stage,at:Date.now()});
+      const value=JSON.stringify({stage,at:Date.now(),build:"iphone-skin-first-20261219"});
       try{sessionStorage.setItem('brooklyn.ios-entry',value);}catch{}
       try{localStorage.setItem('brooklyn.ios-entry',value);}catch{}
     };
@@ -513,7 +513,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=iphone-dock-cells-20261219');
+        await import('./src/main.js?v=iphone-skin-first-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

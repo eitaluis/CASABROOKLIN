@@ -14,9 +14,9 @@ export function createIOSDockWarmup({
   lastNew=0;
   for(const {node,cost} of waiting){
    const weight=Math.max(1,Math.min(ticketsPerFrame,Math.ceil(cost)||1));
-   if(lastNew&&budget<weight)break;
+   if(lastNew&&(budget<weight||node.isSkinnedMesh))break;
    budget-=weight;admitted.add(node);lastNew++;
-   if(budget<=0)break;
+   if(budget<=0||node.isSkinnedMesh)break;
   }
   remaining=waiting.length-lastNew;
   const restore=[];
@@ -56,7 +56,11 @@ export function collectIOSDrawables(scene,camera,frustum,projection,point,actor)
   const radius=node.boundingSphere?.radius??g?.boundingSphere?.radius??0;
   const distance=Math.max(0,point.distanceTo(camera.position)-radius);
   const cost=parts+(mapped?2:0)+(actorMesh?3:0)+Math.floor(vertices*(node.count||1)/9000);
-  out.push({node,cost,rank:(actorMesh?12:0)+(mapped?5:0)+distance*.12+Math.min(cost,30)*2});
+  // Skinning first, one rigged mesh per submit. The largest actor draw is
+  // tested with an otherwise almost empty framebuffer, not at peak load.
+  const rank=node.isSkinnedMesh&&actorMesh ? -1000-Math.min(vertices,100000)/1000 :
+    (actorMesh?12:0)+(mapped?5:0)+distance*.12+Math.min(cost,30)*2;
+  out.push({node,cost,rank});
  });
  return out;
 }
@@ -84,4 +88,18 @@ export function withIOSLocalLights(scene,camera,point,draw,{points=6,spots=2}={}
  }finally{
   for(const [light,mask] of muted)light.layers.mask=mask;
  }
+}
+
+// Separate texture uploads from the first skinned draw. Deduplicate exact
+// texture objects (not sources, since sampler settings can differ).
+export function collectIOSSkinnedTextures(root){
+ const found=new Set();
+ root.traverseVisible(node=>{
+  if(!node.isSkinnedMesh)return;
+  const mats=Array.isArray(node.material)?node.material:[node.material];
+  for(const mat of mats)for(const texture of Object.values(mat||{})){
+   if(texture?.isTexture&&texture.image?.width>0&&texture.image?.height>0&&!texture.isRenderTargetTexture)found.add(texture);
+  }
+ });
+ return [...found];
 }

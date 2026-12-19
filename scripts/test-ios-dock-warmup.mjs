@@ -42,3 +42,22 @@ withIOSLocalLights(scene,cam,pt,stat=>{
 });
 assert(lights.every(l=>l.layers.mask===1));
 console.log('WebKit local light budget caps without changing the scene.');
+
+const skinned=[{isSkinnedMesh:true,layers:{mask:1}},{isSkinnedMesh:true,layers:{mask:1}},{layers:{mask:1}}];
+const counts=[];
+const isolated=createIOSDockWarmup({
+ collect:()=>skinned.map((node,rank)=>({node,rank,cost:1})),
+ draw:()=>counts.push(skinned.filter(n=>n.layers.mask).length)
+});
+isolated.step();isolated.step();isolated.step();
+assert.deepEqual(counts,[1,2,3]);
+const {collectIOSSkinnedTextures}=await import('../src/ios-dock-warmup.mjs');
+const texture={isTexture:true,image:{width:512,height:256}};
+const unread={isTexture:true,image:{width:0,height:256}};
+assert.deepEqual(collectIOSSkinnedTextures({
+ traverseVisible(fn){
+   fn({isSkinnedMesh:true,material:{map:texture,roughnessMap:texture,normalMap:unread}});
+   fn({material:{map:{isTexture:true,image:{width:512,height:512}}}});
+ }
+}),[texture]);
+console.log('Skin upload path: unique initialized textures and one rigged mesh admitted per frame.');

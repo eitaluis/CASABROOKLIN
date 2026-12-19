@@ -13,13 +13,25 @@
 <h1>Entrada no iPhone</h1>
 <p>Última etapa registrada pela Casa Brooklyn neste navegador:</p>
 <output id="stage">Nenhuma etapa registrada nesta aba ou navegador.</output>
+<p id="when" hidden></p>
 <p>Esta página não abre o jogo nem envia nenhum dado. Se a entrada falhou, o texto acima ajuda a descobrir em que ponto o navegador parou.</p>
 <a href="./?diagnostico=1">Voltar à Casa Brooklyn</a>
 </main>
 <script>
- try {
-   const entry=JSON.parse(sessionStorage.getItem('brooklyn.ios-entry')||localStorage.getItem('brooklyn.ios-entry')||'null');
-   if(typeof entry?.stage==='string')document.getElementById('stage').textContent=entry.stage;
- } catch {}
+ const recent=[];
+ for(const key of ['sessionStorage','localStorage'])try{
+   const x=JSON.parse(window[key].getItem('brooklyn.ios-entry')||'null');
+   if(typeof x?.stage==='string')recent.push(x);
+ }catch{}
+ const entry=recent.sort((a,b)=>(Number(b.at)||0)-(Number(a.at)||0))[0];
+ if(entry){
+   document.getElementById('stage').textContent=entry.stage;
+   const label=document.getElementById('when');
+   const parts=[];
+   if(Number.isFinite(entry.at))parts.push(new Date(entry.at).toLocaleString('pt-BR'));
+   if(typeof entry.build==='string')parts.push('Versão: '+entry.build);
+   label.textContent=parts.join(' · ');
+   label.hidden=!parts.length;
+ }
 </script>
 </html>

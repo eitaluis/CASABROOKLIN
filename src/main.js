@@ -36,7 +36,7 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbod
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
-import { buildWorld } from './world.js?v=dock-visual-20261219';
+import { buildWorld } from './world.js?v=dock-solid-pier-20261219';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
@@ -474,6 +474,7 @@ function updateHouseRenderFocus(focus){
 // caminhos e portais quando cada sala for criada, sem reconstruir o controlador.
 const stairRamps = [];
 const walkablePlatforms = [
+  ...world.dockWalkingPlatforms,
   // Patamares do caracol antigo não podem cobrir a escada física.
   ...(walkableHouseEnabled?[]:[
     { minX: 22.3, maxX: 27.7, minZ: 10.3, maxZ: 15.7, height: 0.16 },

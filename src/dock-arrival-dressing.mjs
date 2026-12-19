@@ -1,8 +1,13 @@
 /* A lightweight coat on the existing route. Sources: docs/DOCK-ARRIVAL-ASSETS.md. */
+export const DOCK_SPAWN=Object.freeze([24.52,.30,29.45]);
+export const DOCK_WALK=Object.freeze([
+ Object.freeze({minX:21,maxX:31,minZ:25,maxZ:33,height:.295}),
+ Object.freeze({minX:21.475,maxX:24.525,minZ:24.42,maxZ:25.02,height:.12})
+]);
 const recipe={
  brick:['red-brick.webp',0xb1a398,1.40,.94,['massa do armazém','parede lateral armazém']],
  paving:['gravel-concrete.webp',0x9a9387,2.10,.97,['pátio industrial']],
- planks:['weathered-planks.webp',0xb59c82,1.75,.91,['plataforma compacta da doca do Brooklyn','tábua individual da pequena doca','tábua na janela','caixote industrial de madeira','longarina sob a doca','travessa do caixote']],
+ planks:['weathered-planks.webp',0xb59c82,1.75,.91,['plataforma compacta da doca do Brooklyn','tábua individual da pequena doca','tábua na janela','degrau de madeira da doca','caixote industrial de madeira','longarina sob a doca','travessa do caixote']],
  steel:['rusty-metal-sheet.webp',0x9fa8a4,1.6,.86,['portão de carga','ripas do portão','viga vertical industrial','viga de reforço lateral','chapa de metal descartada','caixa de ferramentas','estrutura de guindaste','braço do guindaste']]
 };
 export function dressDockArrival(T,scene,first){

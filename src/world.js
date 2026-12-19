@@ -1,4 +1,4 @@
-import {dressDockArrival} from './dock-arrival-dressing.mjs?v=dock-visual-01';
+import {dressDockArrival,DOCK_SPAWN,DOCK_WALK} from './dock-arrival-dressing.mjs?v=dock-solid-pier-02';
 import {installGreatHallSkylight} from './great-hall-skylight.mjs?v=glass-01';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
@@ -25,6 +25,9 @@ const dockBase=new THREE.Mesh(new THREE.BoxGeometry(10,.22,8),cedarMat);
 dockBase.name='plataforma compacta da doca do Brooklyn';
 dockBase.position.set(26,.14,29);
 dockBase.castShadow=true;dockBase.receiveShadow=true;scene.add(dockBase);groundSurfaces.push(dockBase);
+const dockTransition=box('degrau de madeira da doca',[23.0,.045,24.72],[3.05,.15,.60],cedarMat,false);
+groundSurfaces.push(dockTransition);
+const dockWalkingPlatforms=DOCK_WALK;
 for(let x=21.25;x<=30.75;x+=.48){
  const plank=new THREE.Mesh(new THREE.BoxGeometry(.40,.09,7.72),woodMat);
  plank.name='tábua individual da pequena doca';
@@ -370,7 +373,7 @@ for(let x of [-8,0,8])for(let z of [-6,5]){const lamp=new THREE.PointLight(0xffd
  // A geometria e os colisores do quarto são registrados por src/bedroom.js.
  
  const zones={
- dock:{label:'DOCA · BROOKLYN',pos:[24.52,.30,29.45],yaw:0,bounds:[-34,34,-14,58],base:0},
+ dock:{label:'DOCA · BROOKLYN',pos:[...DOCK_SPAWN],yaw:0,bounds:[-34,34,-14,58],base:0},
  hall:{label:'GRANDE SALÃO',pos:[0,13.175,7.0],yaw:0,bounds:[-21,21,-15,32],base:13.175},
  library:{label:'BIBLIOTECA SUBTERRÂNEA',pos:[0,-17.4,2.5],yaw:0,bounds:[-15.15,15.15,-15.65,14.65],base:-17.4},
  bedroom:{label:'QUARTO DE CARTER',pos:[25,20.625,2.5],yaw:0,bounds:[18.15,39.0,-6.55,5.45],base:20.625}
@@ -390,5 +393,5 @@ if(walkableRoof)installGreatHallSkylight({THREE,roof:mansionRevealGroup,soffit:m
   steel:new THREE.MeshStandardMaterial({color:0x5b676b,metalness:.55,roughness:.55})});
 magicalInteriorGroup.visible=false;
 
-return {zones,groundSurfaces,water,industrialVisuals,fireLight,mansionRevealGroup,magicalInteriorGroup,skylightTop,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
+return {zones,groundSurfaces,dockWalkingPlatforms,water,industrialVisuals,fireLight,mansionRevealGroup,magicalInteriorGroup,skylightTop,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};
 }

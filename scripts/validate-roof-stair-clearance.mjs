@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {ROOF_HOUSE_PATH as points,installRoofHouseWalkway,roofHouseProximity} from '../src/roof-house-walkway.mjs';
+import {DOCK_SPAWN,DOCK_WALK} from '../src/dock-arrival-dressing.mjs';
 import {createThirdPersonController} from '../src/third-person.js';
 const THREE=await import(pathToFileURL(resolve(process.argv[2])).href);
 assert.deepEqual(roofHouseProximity('dock',{x:10,y:4,z:12}),{warmHall:false,showHall:false,showExterior:true});
@@ -20,6 +21,7 @@ for(const touch of [false,true]){
  globalThis.document={...element(),querySelectorAll:()=>[],getElementById:id=>id==='joystick'?stick:id==='joystickKnob'?knob:null};
  const root=new THREE.Group(), material=new THREE.MeshStandardMaterial(), groundSurfaces=[],colliders=[],stairRamps=[];
  const walkablePlatforms=[
+   ...DOCK_WALK,
    {minX:-.2,maxX:21.95,minZ:10.7,maxZ:13.5,height:13.16},
    {minX:-14.4,maxX:14.4,minZ:-10.4,maxZ:9.7,height:13.175}
  ];
@@ -48,7 +50,7 @@ for(const touch of [false,true]){
  const camera=new THREE.PerspectiveCamera(58,1.6), model=new THREE.Object3D(), changes=[];
  const character={model,height:1.78,updateFallback(){}};
  const zones={
-   dock:{bounds:[-34,34,-14,58],pos:[23.63,0,26],yaw:0,base:0},
+   dock:{bounds:[-34,34,-14,58],pos:[...DOCK_SPAWN],yaw:0,base:0},
    hall:{bounds:[-21,21,-15,32],pos:[0,13.175,7],yaw:0,base:13.175}
  };
  const common={axis:'z',rangeMin:-2.15,rangeMax:2.15,minY:12.65,maxY:13.85,continuous:true,passable:()=>true};
@@ -78,6 +80,9 @@ for(const touch of [false,true]){
    }
    assert(Math.abs(ctr.getPosition().y-y)<.23, `wrong floor ${ctr.getPosition().toArray()} vs ${target}`);
  }
+ for(let i=0;i<25;i++)ctr.update(1/60);
+ assert(Math.abs(ctr.getPosition().y-.295)<.004,'the planks are a physical floor');
+ go([23.63,.295,25.10]);go([23.63,.12,24.70]);go([23.63,0,23.70]);
  // Interleave short landings at each bend; no teleport or placing the actor again.
  for(const p of points)go(p);
  assert.equal(ctr.zone,'hall');
@@ -88,6 +93,7 @@ for(const touch of [false,true]){
  assert(maxStep<.18,'no snapping to another flight');
  // Deliberately walk into the edge from the roof in both directions.
  ctr.teleport('dock');
+ go([23.63,.295,25.10]);go([23.63,.12,24.70]);go([23.63,0,23.70]);
  for(const p of points.slice(0,-2))go(p);
  go([21.46,13.10,12.36]);
  const before=ctr.getPosition().clone();

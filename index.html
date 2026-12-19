@@ -470,7 +470,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
           const line=document.createElement('small');
           line.textContent='Última etapa registrada: '+last.stage;
           line.style.cssText='display:block;margin:.5rem;color:#ffdfa5';
-          enter.parentNode.insertBefore(line,enter);
+          (document.getElementById('buildEntry')||enter.parentNode).appendChild(line);
         }
       }catch{}
     }

@@ -24,7 +24,7 @@
  body[data-touch-mode="exploration"]:not(.touch-equipment-ready) #mobile #inventoryMobileUse{display:none!important}
  body[data-touch-mode="exploration"]:not(.falcon-active) #mobile [data-action="run"]{display:grid!important}
  body[data-touch-mode="duel"] #mobile .actions #touchDuelGrimoire{display:grid!important}
- body:is([data-touch-mode="duel"],[data-touch-mode="exploration"]) #mobile .actions #touchSpellRow{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;order:-1;width:100%}
+ body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #mobile .actions #touchSpellRow{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;order:-1;width:100%}
  #mobile .actions #touchSpellRow button{background:#3b2d49;border-color:#ae8dd0;padding:0 6px}
  #desktopSpellRow{display:none!important}
  body[data-touch-mode="duel"] #mobile .actions :is([data-action],#falconCast){display:none!important}

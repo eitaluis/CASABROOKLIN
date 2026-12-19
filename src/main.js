@@ -1,5 +1,5 @@
 import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
-import {IOS_RENDER_RATIO,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
+import {iosFixedRenderRatio,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-static-clear-01';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
@@ -54,7 +54,7 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01'
 import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
-import { createInventory } from './inventory.js?v=duat-original-20261219';
+import { createInventory } from './inventory.js?v=duat-hand-visible-01';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
@@ -63,7 +63,7 @@ import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=iphone-skin-geometry-20261219';
-import { createThirdPersonController } from './third-person.js?v=duel-two-shot-01';
+import { createThirdPersonController } from './third-person.js?v=shoulder-combat-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -92,6 +92,7 @@ let graphicsContextLost = false;
 const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 const iosFrameGate=appleTouch?createIOSFrameGate():null;
+const iosLite=new URLSearchParams(location.search).get('leve')==='1';
 const iosEntryGate=appleTouch?createIOSEntryGate():null;
 let iosWarmup=null,iosLightBudget=null;
 const markIOS=stage=>window.brooklynMarkEntry?.(stage);
@@ -132,7 +133,7 @@ window.addEventListener('unhandledrejection', event => {
   }
 });
 const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
-  appleTouch ? IOS_RENDER_RATIO : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+  appleTouch ? iosFixedRenderRatio(window.innerWidth,window.innerHeight,{lite:iosLite||graphicsDegraded}) : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
@@ -950,8 +951,8 @@ duelCircleBar.value.style.width='54px';
 const duelLockButton=document.createElement('button');
 duelLockButton.type='button';duelLockButton.hidden=true;
 duelLockButton.style.cssText='margin-top:3px;padding:3px 6px;pointer-events:auto;touch-action:manipulation;border:1px solid #af9365;border-radius:7px;background:#211b16;color:#eed7a7;font:600 10px DM Sans,sans-serif';
-duelLockButton.setAttribute('aria-label','Ativar câmera lateral de duelo');
-duelLockButton.title='Alternar câmera lateral de duelo (L)';
+duelLockButton.setAttribute('aria-label','Focar no oponente');
+duelLockButton.title='Alternar foco no oponente (L)';
 vitalsHud.appendChild(duelLockButton);
 let duelLockEnabled=true,duelLockContext=false,duelLockReadout='';
 function toggleDuelLock(){if(!duelLockContext)return false;duelLockEnabled=!duelLockEnabled;return true;}
@@ -1447,29 +1448,26 @@ const wordToggle=document.getElementById('divineWordsToggle');
 const wordsFeedback=document.getElementById('wordsFeedback');
 const wordButtons=document.getElementById('divineWordCards');
 const touchHud=matchMedia('(pointer: coarse) and (max-width: 1100px)');
-const quickSpell=document.getElementById('touchQuickSpell');
-const touchSpellChoice=document.getElementById('touchSpellChoice');
 const touchGrimoire=document.getElementById('touchGrimoire');
 const touchPlace=document.getElementById('mobilePlace');
 const zoneLabel={dock:'Doca',hall:'Grande Salão',training:'Sala de treinamento',library:'Biblioteca',bedroom:'Ala dos quartos',infirmary:'Enfermaria',arsenal:'Arsenal',terrace:'Varanda'};
-const duelWords=new Set(['a-max','ha-di','l-mun']);
-let pinnedTouchWord='a-max', chooseTouchWord=false, grimoireTrigger=wordToggle;
-function openGrimoire(pick=false, trigger=wordToggle){
+let grimoireTrigger=wordToggle;
+function openGrimoire(trigger=wordToggle){
   if(grimoire.open){grimoire.close();return;}
   if(appleTouch)void inventory.preloadStaff();
   if(!document.getElementById('startscreen').classList.contains('hidden'))return;
   if(document.pointerLockElement)document.exitPointerLock?.();
-  chooseTouchWord=pick;
   grimoireTrigger=trigger;
-  grimoire.dataset.pick=String(pick);
-  wordsFeedback.textContent=pick?'Escolha a magia que ficará no atalho.':'Olhe na direção do alvo antes de conjurar.';
+  wordsFeedback.textContent='Olhe na direção do alvo antes de conjurar.';
   grimoire.showModal();
 }
 grimoire.addEventListener('close',()=>grimoireTrigger.focus({preventScroll:true}));
 wordToggle.addEventListener('click',()=>openGrimoire());
-touchGrimoire.addEventListener('click',()=>openGrimoire(false,touchGrimoire));
-touchSpellChoice.addEventListener('click',()=>openGrimoire(true,touchSpellChoice));
-quickSpell.addEventListener('click',()=>castWord(GRIMOIRE_WORDS.find(w=>w.id===pinnedTouchWord)));
+touchGrimoire.addEventListener('click',()=>openGrimoire(touchGrimoire));
+for(const quick of document.querySelectorAll('[data-quick-spell]')){
+ quick.addEventListener('click',()=>castWord(GRIMOIRE_WORDS.find(w=>w.id===quick.dataset.quickSpell)));
+}
+document.getElementById('touchDuelGrimoire').addEventListener('click',event=>openGrimoire(event.currentTarget));
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
 const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS);
 void horusFists.warm();
@@ -1532,15 +1530,7 @@ for(const spell of GRIMOIRE_WORDS){
     key.setAttribute('aria-label','Atalho '+key.textContent);heading.prepend(key);
   }
   card.append(heading,detail,price);
-  if(duelWords.has(spell.id))card.dataset.duelShortcut='';
-  if(!spell.reserved)card.addEventListener('click',()=>{
-    if(!chooseTouchWord)return castWord(spell);
-    if(!duelWords.has(spell.id))return;
-    pinnedTouchWord=spell.id;
-    quickSpell.textContent=spell.name;
-    quickSpell.setAttribute('aria-label','Conjurar '+spell.name);
-    grimoire.close();
-  });
+  if(!spell.reserved)card.addEventListener('click',()=>castWord(spell));
   wordButtons.append(card);
 }
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGrimoire=()=>({
@@ -1894,7 +1884,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=duznot-violet-01').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=duznot-shabti-unarmed-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

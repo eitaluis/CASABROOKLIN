@@ -1,12 +1,13 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-original-20261219';
+import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-hand-visible-01';
 
 export const BONES=Object.freeze({id:'walt-skeletons',cost:32,windup:1.65,recover:2.55,lifetime:12,damage:7});
 const clips={idle:'Idle_Combat',rise:'Spawn_Ground_Skeletons',walk:'Walking_D_Skeletons',
- attack:'Unarmed_Melee_Attack_Punch_A',death:'Death_C_Skeletons'};
+ jab:'punch_jab',kick:'kick',death:'Death_C_Skeletons'};
+export const SHABTI_UNARMED=Object.freeze({jab:{contact:6/30,duration:26/30,reach:1.03},kick:{contact:16/30,duration:33/30,reach:1.15}});
 const ROOT=/^(root|armature)\.(?:position|quaternion)$/i;
-const asset=new URL('../assets/models/house-npcs/walt-skeleton-duznot.glb?v=duznot-violet-01',import.meta.url);
+const asset=new URL('../assets/models/house-npcs/walt-skeleton-duznot.glb?v=duznot-shabti-unarmed-01',import.meta.url);
 // KayKit now supplies only the hidden caster motion, not the visible enemies.
 const casterAsset=new URL('../assets/models/house-npcs/walt-skeleton-minion.glb?v=kaykit-duel-bones-01',import.meta.url);
 const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
@@ -64,7 +65,7 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
     modelGroup.traverse(n=>{if(n.isMesh){n.castShadow=false;n.receiveShadow=false;if(n.isSkinnedMesh)n.frustumCulled=false;}});
     const mixer=new T.AnimationMixer(modelGroup),actions=Object.fromEntries(Object.entries(native).map(([k,c])=>[k,mixer.clipAction(c)]));
     const portal=createDuatShadowStep(T,shell,1.84,{ground:true});
-    party.push({body,modelGroup,mixer,actions,portal,portalStarted:false,phase:'idle',clock:0,attackHit:false,strikes:0});
+    party.push({body,modelGroup,mixer,actions,portal,portalStarted:false,phase:'idle',clock:0,attackHit:false,strikes:0,index:i});
    }
    if(!(await Promise.all(party.map(a=>a.portal.prepare()))).every(Boolean))throw Error('Shadow Step indisponível');
    root.add(shell);status='ready';return true;
@@ -122,15 +123,21 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,intercept
    }
    const p=a.body.position,target=visible?(intercept(p,carter)||carter):carter;
    const dx=target.x-p.x,dz=target.z-p.z,d=Math.hypot(dx,dz);
-   if(a.phase==='attack'){
-    if(!a.attackHit&&a.clock>=.66){a.attackHit=true;if(visible&&d<1.18&&lineOfSight(p,target)){hit(p);a.strikes++;}}
-    if(a.clock>=1.38)play(a,'walk');
+   const strike=SHABTI_UNARMED[a.phase];
+   if(strike){
+    if(!a.attackHit&&a.clock>=strike.contact){
+     a.attackHit=true;
+     if(visible&&d<=strike.reach+.10&&lineOfSight(p,target)){hit(p);a.strikes++;}
+    }
+    if(a.clock>=strike.duration)play(a,'walk');
     continue;
    }
    if(!visible||d<.05){play(a,'idle');continue;}
    a.body.rotation.y=Math.atan2(dx,dz);
-   if(d<=.94){play(a,'attack');a.attackHit=false;continue;}
-   const move=Math.min(d-.84,dt*2.05);
+   const next=(a.index+a.strikes)%2?'kick':'jab';
+   const reach=SHABTI_UNARMED[next].reach;
+   if(d<=reach-.08){play(a,next);a.attackHit=false;continue;}
+   const move=Math.min(d-(reach-.16),dt*2.05);
    const q={x:p.x+dx*move/d,y:p.y,z:p.z+dz*move/d};
    if(canStand(q,.18)){play(a,'walk');p.set(q.x,q.y,q.z);}else play(a,'idle');
   }

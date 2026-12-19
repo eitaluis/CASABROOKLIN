@@ -1,5 +1,10 @@
 // Reduce the resource envelope rather than change collision, actors or room layout.
-export const IOS_RENDER_RATIO=.5;
+export const IOS_RENDER_RATIO=.8;
+export const IOS_SAFE_RENDER_RATIO=.5;
+export function iosFixedRenderRatio(width,height,{lite=false}={}){
+ if(lite)return IOS_SAFE_RENDER_RATIO;
+ return Math.min(IOS_RENDER_RATIO,Math.sqrt(420000/Math.max(1,width*height)));
+}
 export const IOS_GROUND_FAR=300;
 export function iosVisibleDistance(flying){return flying?960:IOS_GROUND_FAR;}
 export function iosTextureSize(w,h,limit=512){

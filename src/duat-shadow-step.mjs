@@ -10,10 +10,10 @@ export function shadowStepFrame(seconds){
 // This animation has its own clock and does not change the character's gesture.
 let atlas=null;
 export function createDuatShadowStep(T,anchor,unit=1,{ground=false}={}){
- const options={color:0xffffff,transparent:true,depthWrite:false,blending:T.NormalBlending,toneMapped:false};
+ const options={color:0xffffff,transparent:true,depthTest:ground,depthWrite:false,blending:T.NormalBlending,toneMapped:false};
  const material=ground?new T.MeshBasicMaterial({...options,side:T.DoubleSide}):new T.SpriteMaterial(options);
  const sprite=ground?new T.Mesh(new T.PlaneGeometry(1,1),material):new T.Sprite(material);
- if(ground){sprite.rotation.x=-Math.PI/2;sprite.renderOrder=2;}
+ if(ground){sprite.rotation.x=-Math.PI/2;sprite.renderOrder=2;}else sprite.renderOrder=12;
  sprite.name='Duat · Shadow Step (Vinish.Dev)';sprite.visible=false;sprite.scale.setScalar(.88*unit);
  anchor.add(sprite);
  let texture=null,pending=null,age=Infinity,clockRunning=false,shown=-1;
@@ -26,14 +26,14 @@ export function createDuatShadowStep(T,anchor,unit=1,{ground=false}={}){
   pending=atlas.then(original=>{
    const map=original.clone();map.needsUpdate=true;texture=map;
    material.map=map;material.needsUpdate=true;return true;
-  }).catch(()=>false);
+  }).catch(()=>{atlas=null;pending=null;if(clockRunning)stop();return false;});
   return pending;
  }
  function stop(){clockRunning=false;age=Infinity;shown=-1;sprite.visible=false;}
  function play(){clockRunning=true;age=0;shown=-1;sprite.visible=false;void prepare();}
  function advance(dt){
   if(!clockRunning)return;
-  if(!texture){age+=dt;if(age>1.25)stop();return;}
+  if(!texture){age+=dt;if(age>4)stop();return;}
   if(shown<0)age=0;
   const tile=shadowStepFrame(age);
   if(!tile){stop();return;}

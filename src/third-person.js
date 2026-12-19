@@ -1,3 +1,4 @@
+import {cameraWalkDistance,shoulderDuelPose} from './shoulder-camera.mjs?v=shoulder-combat-01';
 import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
@@ -8,18 +9,18 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   const position = new THREE.Vector3();
   const lookTarget = new THREE.Vector3();
   const desiredCamera = new THREE.Vector3();
-  const duelFocus=new THREE.Vector3(), duelCamera=new THREE.Vector3(), duelAnchor=new THREE.Vector3(), duelCenter=new THREE.Vector3();
-  let duelTarget=null, duelBlend=0, duelFocusReady=false, duelSide=0, duelFieldFov=null;
+  const duelFocus=new THREE.Vector3(), duelCamera=new THREE.Vector3(), duelAnchor=new THREE.Vector3(), duelAim=new THREE.Vector3();
+  let duelTarget=null, duelBlend=0, duelFocusReady=false;
   function setDuelTarget(target,immediate=false){
     duelTarget=target;
-    if(immediate){duelBlend=0;duelFocusReady=false;duelSide=0;}
+    if(immediate){duelBlend=0;duelFocusReady=false;}
   }
   const smoothVelocity = new THREE.Vector3();
   let zoneName = 'dock';
   let cameraYaw = 0;
   let cameraPitch = 0.20;
-  let cameraDistance = window.innerHeight > window.innerWidth ? 3.35 : 3.2;
-  window.addEventListener('resize', () => { cameraDistance = window.innerHeight > window.innerWidth ? 3.35 : 3.2; });
+  let cameraDistance = cameraWalkDistance(window.innerWidth/window.innerHeight);
+  window.addEventListener('resize', () => { cameraDistance = cameraWalkDistance(window.innerWidth/window.innerHeight); });
   let pointerLocked = false;
   let controlsLocked = false, castBraced=false;
   let firstCameraFrame = true;
@@ -691,21 +692,16 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       if(!duelFocusReady){duelFocus.copy(duelTarget);duelFocus.y+=1.13;duelFocusReady=true;}
       else {const k=1-Math.exp(-20*dt);duelFocus.x+=(duelTarget.x-duelFocus.x)*k;duelFocus.z+=(duelTarget.z-duelFocus.z)*k;
        duelFocus.y+=(duelTarget.y+1.13-duelFocus.y)*k;}
-    }else if(duelBlend<.008){duelFocusReady=false;duelSide=0;}
-    const duelGap=Math.hypot(duelFocus.x-p.x,duelFocus.z-p.z);
-    if(duelFocusReady&&duelBlend>.008&&duelGap>.12){
-      const dx=(duelFocus.x-p.x)/duelGap,dz=(duelFocus.z-p.z)/duelGap;
-      duelCenter.set((p.x+duelFocus.x)*.5,(p.y+1.05+duelFocus.y)*.5,(p.z+duelFocus.z)*.5);
-      if(!duelSide)duelSide=(camera.position.x-duelCenter.x)*-dz+(camera.position.z-duelCenter.z)*dx<0?-1:1;
-      const verticalTan=Math.tan(THREE.MathUtils.degToRad(baseFov()*.5));
-      const span=Math.max(.85,duelGap*.5+.65);
-      const widthNeed=span/(verticalTan*Math.max(.53,camera.aspect)*.77);
-      const offset=Math.max(3.5,widthNeed+.42);
-      duelCamera.set(duelCenter.x-dz*duelSide*offset-dx*.50,
-        duelCenter.y+.86+Math.min(duelGap*.045,.42),
-        duelCenter.z+dx*duelSide*offset-dz*.50);
+    }else if(duelBlend<.008){duelFocusReady=false;}
+    const shoulder=duelFocusReady&&duelBlend>.008&&!cameraCue&&!fitting&&zoneName==='training'?
+      shoulderDuelPose(p,duelFocus,{aspect:camera.aspect,zoom:cameraDistance}):null;
+    if(shoulder){
+      const {camera:shot,focus,pivot}=shoulder;
+      duelCamera.set(shot.x,shot.y,shot.z);
+      duelAim.set(focus.x,focus.y,focus.z);
+      duelAnchor.set(pivot.x,pivot.y,pivot.z);
       desiredCamera.lerp(duelCamera,duelBlend);
-      lookTarget.lerp(duelCenter,duelBlend);
+      lookTarget.lerp(duelAim,duelBlend);
     }
     const floorY = getWalkingSurface(p.x, p.z, airborne ? jumpFloorHeight : p.y).height;
     desiredCamera.y = Math.max(desiredCamera.y, floorY + 0.28);
@@ -739,19 +735,9 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       if(Math.abs(camera.fov-horusPreviousFov)<.1){camera.fov=horusPreviousFov;horusPreviousFov=null;}
       camera.updateProjectionMatrix();
     }
-    if(duelBlend>.008&&duelFocusReady&&duelGap>.12&&zoneName==='training'&&!cameraCue&&!fitting){
-      if(duelFieldFov==null)duelFieldFov=camera.fov;
-      duelAnchor.copy(duelCenter);
+    if(shoulder) {
       limitHorusCamera(duelAnchor,camera.position,zoneName,zones,colliders,walkablePlatforms,p.y);
       camera.position.y=Math.max(camera.position.y,floorY+.28);
-      const actual=Math.max(1,camera.position.distanceTo(duelCenter)-.25);
-      const needed=THREE.MathUtils.radToDeg(2*Math.atan((duelGap*.5+.68)/(actual*Math.max(.53,camera.aspect)*.82)));
-      const wanted=THREE.MathUtils.lerp(duelFieldFov,THREE.MathUtils.clamp(needed,duelFieldFov,77),duelBlend);
-      camera.fov=THREE.MathUtils.damp(camera.fov,wanted,11,dt);camera.updateProjectionMatrix();
-    }else if(duelFieldFov!=null&&!fitting){
-      camera.fov=THREE.MathUtils.damp(camera.fov,duelFieldFov,10,dt);
-      if(Math.abs(camera.fov-duelFieldFov)<.08){camera.fov=duelFieldFov;duelFieldFov=null;}
-      camera.updateProjectionMatrix();
     }
     camera.lookAt(lookTarget);
     return { position: p, speed: character.human ? character.human.speed : fallbackSpeed, zone: zoneName };

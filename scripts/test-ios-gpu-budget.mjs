@@ -1,5 +1,8 @@
 import assert from 'node:assert/strict';
-import {trimIOSActorTextures,iosTextureSize,iosVisibleDistance,simplifyIOSTransmission} from '../src/ios-gpu-budget.mjs';
+import {iosFixedRenderRatio,trimIOSActorTextures,iosTextureSize,iosVisibleDistance,simplifyIOSTransmission} from '../src/ios-gpu-budget.mjs';
+assert.equal(iosFixedRenderRatio(844,390),.8);
+assert.equal(iosFixedRenderRatio(844,390,{lite:true}),.5);
+assert(iosFixedRenderRatio(1200,1000)<.6);
 assert.deepEqual(iosTextureSize(2048,1024),[512,256]);
 assert.deepEqual(iosTextureSize(24,32),[24,32]);
 assert.equal(iosVisibleDistance(false),300);

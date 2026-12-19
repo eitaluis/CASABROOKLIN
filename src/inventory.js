@@ -1,4 +1,4 @@
-import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-original-20261219';
+import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-hand-visible-01';
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {swordHiltOrientation} from './sword-grip.mjs?v=shared-sword-01';
 import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=jaz-infirmary-potion-01';
@@ -540,6 +540,7 @@ export function createInventory({
     }
   );
 
+  let staffEquipRequested=false;
   async function loadApprovedStaff() {
     if (['loading','loaded'].includes(approvedStaffItem.userData.assetState)) return;
     approvedStaffItem.userData.assetState = 'loading';
@@ -571,7 +572,10 @@ export function createInventory({
       if(!abort.signal.aborted)console.warn('CASABROOKLIN: cajado rúnico local indisponível; toque no item para tentar de novo.', error);
     } finally {
       clearTimeout(timer);
+      const proceed=staffEquipRequested&&approvedStaffItem.userData.assetState==='loaded';
+      staffEquipRequested=false;
       refresh();
+      if(proceed&&equip('staff'))toggle(false);
     }
   }
 
@@ -825,29 +829,32 @@ export function createInventory({
   }
 
   const equip = (name) => {
+    if(name!=='staff')staffEquipRequested=false;
     if(name==='wax_lump')void waxGuardian?.prepare();
     if (!items.has(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus) return;
     if (name === 'staff') {
       if (staffWorldDropped) return;
       if (approvedStaffItem.userData.assetState !== 'loaded') {
+        staffEquipRequested=true;
         void loadApprovedStaff();
-        return;
+        return false;
       }
     }
     if (transition) {
       queuedItem = name;
-      return;
+      return true;
     }
     if (activeItem === name) {
       beginStore();
-      return;
+      return true;
     }
     if (activeItem) {
       queuedItem = name;
       beginStore();
-      return;
+      return true;
     }
     beginRetrieve(name);
+    return true;
   };
 
   const unequip = () => {
@@ -896,7 +903,7 @@ export function createInventory({
   document.getElementById('inventoryUse')?.addEventListener('click', use);
   document.getElementById('inventoryMobileUse')?.addEventListener('click', use);
   document.querySelectorAll('[data-equip]').forEach(button => {
-    button.addEventListener('click', () => equip(button.dataset.equip));
+    button.addEventListener('click', () => {if(equip(button.dataset.equip))toggle(false);});
   });
   document.getElementById('inventoryUnequip')?.addEventListener('click', unequip);
   window.addEventListener('keydown', (event) => {

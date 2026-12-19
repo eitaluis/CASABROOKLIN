@@ -1,5 +1,5 @@
 /* The shared game uses this presentation only for phone/tablet touch controls. */
-#mobileShortcuts,#mobilePlace,#touchQuickSpell,#touchSpellChoice{display:none}
+#mobileShortcuts,#mobilePlace,#touchSpellRow,#touchDuelGrimoire{display:none}
 @media(pointer:coarse) and (max-width:1100px){
  :root{--touch-top:calc(7px + env(safe-area-inset-top));--touch-left:max(12px,env(safe-area-inset-left));--touch-right:max(12px,env(safe-area-inset-right))}
  #topbar,#coordinates,#divineWordsToggle,#inventoryToggle{display:none!important}
@@ -13,17 +13,20 @@
  }
  #mobileShortcuts button{box-shadow:none}
  #mobileShortcuts #inventoryMobileToggle::after,#mobile #inventoryMobileUse::after,#mobile [data-action="jump"]::after{content:none}
- #mobileShortcuts [aria-expanded="true"],#mobile .actions #interactButton,#mobile .actions #touchQuickSpell{background:#694d32;border-color:#e1c488}
+ #mobileShortcuts [aria-expanded="true"],#mobile .actions #interactButton{background:#694d32;border-color:#e1c488}
  #mobile{left:var(--touch-left);right:var(--touch-right);bottom:calc(10px + env(safe-area-inset-bottom))}
  html:not([data-app-ready="true"]) #mobile{display:none}
  #mobile .actions{display:flex;flex-wrap:wrap;width:auto;max-width:min(64vw,300px);gap:6px;pointer-events:none;margin:0}
  #mobile .actions button:disabled{opacity:.45}
  #mobile #falconAirControls button{touch-action:none}
  #mobile #falconAirControls button[hidden],#mobile .actions [hidden]{display:none!important}
- #mobile .actions #horusAvatarButton,#mobile .actions #haDiButton,#mobile .actions #touchQuickSpell,#mobile .actions #touchSpellChoice{display:none!important}
+ #mobile .actions #horusAvatarButton,#mobile .actions #haDiButton,#mobile .actions #touchDuelGrimoire{display:none!important}
  body[data-touch-mode="exploration"]:not(.touch-equipment-ready) #mobile #inventoryMobileUse{display:none!important}
  body[data-touch-mode="exploration"]:not(.falcon-active) #mobile [data-action="run"]{display:grid!important}
- body[data-touch-mode="duel"] #mobile .actions #touchQuickSpell,body[data-touch-mode="duel"] #mobile .actions #touchSpellChoice{display:grid!important}
+ body[data-touch-mode="duel"] #mobile .actions #touchDuelGrimoire{display:grid!important}
+ body:is([data-touch-mode="duel"],[data-touch-mode="exploration"]) #mobile .actions #touchSpellRow{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;order:-1;width:100%}
+ #mobile .actions #touchSpellRow button{background:#3b2d49;border-color:#ae8dd0;padding:0 6px}
+ #desktopSpellRow{display:none!important}
  body[data-touch-mode="duel"] #mobile .actions :is([data-action],#falconCast){display:none!important}
  body:is([data-touch-mode="flight"],[data-touch-mode="boarding"],[data-touch-mode="duel"],[data-formal-duel-cinematic]) :is(#mobileShortcuts,#mobilePlace){display:none}
  html[data-app-ready="true"] body:is([data-touch-mode="flight"],[data-touch-mode="boarding"],[data-touch-mode="duel"],[data-formal-duel-cinematic]) :is(#mobileShortcuts,#mobilePlace){display:none}
@@ -46,7 +49,6 @@
  #leftpanel.portrait-open,#minimap.portrait-open{display:block;background:#101c20}
  #leftpanel .nav button,#inventoryPanel button{min-height:44px}
  #bottomMessages #interactionPrompt,#bottomMessages #toast{font-size:12px!important}
- #grimoire[data-pick="true"] #divineWordCards > :not([data-duel-shortcut]){display:none}
  #divineWordCards button strong,#divineWordCards button small{font-size:13px}
 }
 @media(pointer:coarse) and (orientation:portrait) and (max-width:1100px){
@@ -63,3 +65,8 @@
  html[data-app-ready="true"] body[data-touch-mode="duel"]:not([data-formal-duel-cinematic]) #mobileShortcuts{bottom:calc(103px + env(safe-area-inset-bottom))}
  #bottomMessages{width:min(440px,max(140px,calc(100vw - 430px)));bottom:calc(16px + env(safe-area-inset-bottom))}
 }
+
+#desktopSpellRow{display:none;position:fixed;z-index:8;right:24px;bottom:82px;gap:5px}
+html[data-app-ready="true"] body:is([data-touch-mode="exploration"],[data-touch-mode="duel"]):not([data-formal-duel-cinematic]):not(.falcon-active) #desktopSpellRow{display:flex}
+#desktopSpellRow button{padding:8px 10px;border:1px solid #8f70ab;border-radius:6px;background:#30263be8;color:#f3e5ff;font:650 11px system-ui}
+body.falcon-active #touchSpellRow{display:none!important}

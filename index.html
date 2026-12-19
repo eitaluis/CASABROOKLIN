@@ -347,7 +347,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 .house-audio button{border:1px solid #756340;border-radius:5px;padding:6px 10px;background:#1a211f;color:#f0d7a0;cursor:pointer}
 .house-audio label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.house-audio input{width:55%;accent-color:#d0ad69}.house-audio a{color:inherit}
 </style>
-<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=mobile-context-controls-20261219">
+<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=shoulder-combat-20261219">
 </head>
 <body>
 <canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="vignette"></div>
@@ -400,8 +400,8 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <button data-action="run" aria-label="Correr">Correr</button>
     <button data-action="jump" aria-label="Saltar">Saltar</button>
     <button id="horusAvatarButton" type="button" aria-label="Invocar Avatar de Hórus" aria-pressed="false">HÓRUS</button>
-    <button id="touchQuickSpell" type="button">A’MAX</button>
-    <button id="touchSpellChoice" type="button" aria-haspopup="dialog">Trocar magia</button>
+    <div id="touchSpellRow" role="group" aria-label="Feitiços rápidos"><button type="button" data-quick-spell="a-max" aria-label="Conjurar A’MAX">A’MAX</button><button type="button" data-quick-spell="ha-di" aria-label="Conjurar HA-DI">HA-DI</button><button type="button" data-quick-spell="l-mun" aria-label="Conjurar L’MUN">L’MUN</button></div>
+    <button id="touchDuelGrimoire" type="button" aria-haspopup="dialog">Grimório</button>
     <button id="inventoryMobileUse" aria-label="Atacar">ATACAR</button>
     <button id="falconCast" type="button" aria-label="Transformar-se em falcão" hidden>Falcão</button>
     <button id="interactButton" type="button" hidden aria-label="Interagir com objeto próximo">INTERAGIR</button>
@@ -410,6 +410,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   </div>
   <div id="falconAirControls" hidden aria-label="Controles do falcão"><button id="falconBoost" type="button" aria-label="Segure para acelerar o falcão" hidden>Impulso</button><button id="falconClimb" type="button" aria-label="Subir no voo" hidden>Subir</button><button id="falconDive" type="button" aria-label="Descer no voo" hidden>Descer</button><button id="falconLand" type="button">POUSAR</button></div>
 </div>
+<div id="desktopSpellRow" role="group" aria-label="Feitiços rápidos"><button type="button" data-quick-spell="a-max" aria-label="Conjurar A’MAX">A’MAX</button><button type="button" data-quick-spell="ha-di" aria-label="Conjurar HA-DI">HA-DI</button><button type="button" data-quick-spell="l-mun" aria-label="Conjurar L’MUN">L’MUN</button></div>
 <button id="inventoryToggle" type="button">INVENTÁRIO <span>· I</span></button>
 <aside id="inventoryPanel" hidden aria-label="Inventário do Carter">
   <div class="inventory-head"><div><div class="inventory-kicker">DUAT · ARTEFATOS</div><h2>Inventário</h2></div><button id="inventoryClose" type="button" aria-label="Fechar inventário">×</button></div>
@@ -467,7 +468,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     if(ios)document.documentElement.setAttribute('data-ios-play','');
     const mark=stage=>{
       if(!ios)return;
-      const value=JSON.stringify({stage,at:Date.now(),build:"duznot-violet-20261219"});
+      const value=JSON.stringify({stage,at:Date.now(),build:"shoulder-combat-20261219"});
       try{sessionStorage.setItem('brooklyn.ios-entry',value);}catch{}
       try{localStorage.setItem('brooklyn.ios-entry',value);}catch{}
     };
@@ -514,7 +515,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=duznot-violet-20261219');
+        await import('./src/main.js?v=shoulder-combat-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

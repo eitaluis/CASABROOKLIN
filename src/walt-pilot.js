@@ -9,7 +9,7 @@ import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=walt-natural-gait-01';
 import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=walt-bones-01';
-import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=duznot-violet-01';
+import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=duznot-shabti-unarmed-01';
 import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
 

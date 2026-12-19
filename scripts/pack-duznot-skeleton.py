@@ -1,5 +1,5 @@
 """Convert the official Sketchfab Duznot GLB into an animated game asset.
-Usage: python scripts/pack-duznot-skeleton.py ORIGINAL.glb KAYKIT.glb SHADOW_STEP.png OUTPUT.glb
+Usage: python scripts/pack-duznot-skeleton.py ORIGINAL.glb KAYKIT.glb SHADOW_STEP.png OUTPUT.glb [SHABTI.glb]
 Requires numpy, scipy and Pillow. Recolors only the emissive eye mask.
 """
 import io,json,struct,sys
@@ -67,7 +67,7 @@ def append_accessor(a):
 
 dst['animations']=[]
 for clip in src['animations']:
- if clip['name']=='Spellcast_Summon':continue
+ if clip['name']=='Spellcast_Summon' or (len(sys.argv)>5 and clip['name']=='Unarmed_Melee_Attack_Punch_A'):continue
  channels=[]; samplers=[];times={}
  for item in clip['channels']:
   c=item['target'];i=c['node'];path=c['path']
@@ -93,7 +93,43 @@ for clip in src['animations']:
   channels.append({'sampler':sampler,'target':{'node':ti,'path':path}})
  assert len(channels)>=15
  dst['animations'].append({'name':clip['name'],'channels':channels,'samplers':samplers})
-assert len(dst['animations'])==5
+if len(sys.argv)>5:
+ sj,sbytes=load(sys.argv[5]); sjn=sj['nodes'];local={i:matrix(n) for i,n in enumerate(sjn)}; world={}
+ def visit(i,p):
+  world[i]=p@local[i]
+  for child in sjn[i].get('children',[]):visit(child,world[i])
+ for i in sj['scenes'][0]['nodes']:visit(i,np.eye(4))
+ snames={n['name']:i for i,n in enumerate(sjn)}
+ smap={'pelvis':'Hips_01','spine_01':'Spine_02','spine_03':'Chest_03','neck_01':'Neck_04','Head':'Head_05',
+       'clavicle_l':'Left shoulder_07','upperarm_l':'Left arm_08','lowerarm_l':'Left elbow_09','hand_l':'Left hand_010',
+       'clavicle_r':'Right shoulder_020','upperarm_r':'Right arm_021','lowerarm_r':'Right elbow_022','hand_r':'Right hand_023',
+       'thigh_l':'Left leg_034','calf_l':'Left knee_035','foot_l':'Left ankle_036','ball_l':'Left toe_037',
+       'thigh_r':'Right leg_038','calf_r':'Right knee_039','foot_r':'Right ankle_040','ball_r':'Right toe_041'}
+ torso=snames['spine_02']
+ for clip in sj['animations']:
+  if clip['name'] not in {'punch_jab','kick'}:continue
+  channels=[];samplers=[];times={}
+  rotations={c['target']['node']:clip['samplers'][c['sampler']] for c in clip['channels'] if c['target']['path']=='rotation'}
+  for name,target in smap.items():
+   ni=snames[name];ti=lookup[target];ss=rotations.get(ni)
+   if ss is None:continue
+   source_times=floats(sj,sbytes,ss['input'],1).ravel()
+   local_anim=Rotation.from_quat(floats(sj,sbytes,ss['output'],4));baseline=rot(local[ni])
+   if name=='spine_03' and torso in rotations:
+    t=rotations[torso]; at=floats(sj,sbytes,t['input'],1).ravel(); ar=Rotation.from_quat(floats(sj,sbytes,t['output'],4))
+    from scipy.spatial.transform import Slerp
+    local_anim=Slerp(at,ar)(np.clip(source_times,at[0],at[-1]))*local_anim
+    baseline=rot(local[torso])*baseline
+   a=rot(dworld[ti]).inv()*rot(world[ni])
+   output=(rot(dloc[ti])*a*baseline.inv()*local_anim*a.inv()).as_quat()
+   for k in range(1,len(output)):
+    if np.dot(output[k-1],output[k])<0:output[k]*=-1
+   if ss['input'] not in times:times[ss['input']]=append_accessor(source_times.reshape(-1,1))
+   sampler=len(samplers);samplers.append({'input':times[ss['input']],'output':append_accessor(output),'interpolation':'LINEAR'})
+   channels.append({'sampler':sampler,'target':{'node':ti,'path':'rotation'}})
+  assert len(channels)>=19
+  dst['animations'].append({'name':clip['name'],'channels':channels,'samplers':samplers})
+assert len(dst['animations'])==(6 if len(sys.argv)>5 else 5)
 # Re-map the eye emission, not the bone albedo, normals or authored intensity.
 orig=Image.open(sys.argv[3]).convert('RGBA')
 purple=Counter((r,g,b) for r,g,b,a in orig.getdata() if a>142 and b>100 and r>g*1.2 and b>g*1.35).most_common(1)[0][0]

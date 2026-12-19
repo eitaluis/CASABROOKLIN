@@ -1,5 +1,4 @@
 import {collectIOSDrawables,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-first-frame-20261219';
-import {createIOSAdaptiveClarity,boundedIOSRatio} from './ios-adaptive-clarity.mjs?v=mobile-context-controls-20261219';
 import {IOS_RENDER_RATIO,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
@@ -93,13 +92,6 @@ let graphicsContextLost = false;
 const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
 const iosFrameGate=appleTouch?createIOSFrameGate():null;
-const clarityKey='brooklyn.ios.clarityTrial';
-let clarityBlocked=false;
-if(appleTouch)try{clarityBlocked=Date.now()-Number(localStorage.getItem(clarityKey))<30*60*1000;}catch{}
-const iosClarity=appleTouch?createIOSAdaptiveClarity({ratios:[IOS_RENDER_RATIO,.75,1],blocked:clarityBlocked,
-  onTrial:()=>{try{localStorage.setItem(clarityKey,String(Date.now()));}catch{}},
-  onSettled:()=>{if(!clarityBlocked)try{localStorage.removeItem(clarityKey);}catch{}}
-}):null;
 const iosEntryGate=appleTouch?createIOSEntryGate():null;
 let iosWarmup=null,iosLightBudget=null;
 const markIOS=stage=>window.brooklynMarkEntry?.(stage);
@@ -140,7 +132,7 @@ window.addEventListener('unhandledrejection', event => {
   }
 });
 const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
-  appleTouch ? boundedIOSRatio(iosClarity.ratio,window.innerWidth,window.innerHeight) : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+  appleTouch ? IOS_RENDER_RATIO : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
@@ -383,7 +375,7 @@ window.brooklynPerformance = () => ({
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
   pixelRatio: renderer.getPixelRatio(),
-  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? (iosClarity.ratio>IOS_RENDER_RATIO?"ios-adaptive":"ios-stable") : mobileResolution?.tier ?? "desktop",
+  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? "ios-stable" : mobileResolution?.tier ?? "desktop",
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
@@ -2201,9 +2193,7 @@ function animate(now) {
   if (iosFrameGate&&!iosFrameGate.run(now))return;
   const frameDelta = clock.getDelta();
   const dt = Math.min(frameDelta, 0.04);
-  if(!graphicsDegraded&&(mobileResolution?.sample(frameDelta*1000)||iosClarity?.sample(frameDelta*1000,{
-    eligible:!pendingTravel&&!iosWarmup?.snapshot()?.remaining&&!falconSpell?.active&&!freakRiverPilot.isRiding()&&!character.amaxMotionStatus
-  })))applySceneResolution();
+  if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
   const steeringFreak = freakRiverPilot.isManual();
   if(steeringFreak!==wasSteeringFreak){
@@ -2516,7 +2506,6 @@ canvas.addEventListener('webglcontextlost', event => {
   graphicsContextLost = true;
   markIOS('Contexto 3D interrompido');
   graphicsDegraded = true;
-  iosClarity?.fallback();
   mobileResolution?.resetSamples();
   roomEntry.record(activeRoomName, 'webgl-context-lost');
   if (activeRoomName === 'training') {
@@ -2537,11 +2526,11 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  mobileResolution?.resetSamples();iosClarity?.reset();iosFrameGate?.reset();if(document.hidden)clock.getDelta();
+  mobileResolution?.resetSamples();iosFrameGate?.reset();if(document.hidden)clock.getDelta();
 });
 
 window.addEventListener('resize', () => {
-  mobileResolution?.resetSamples();iosClarity?.reset();
+  mobileResolution?.resetSamples();
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.fov = window.innerHeight > window.innerWidth ? 70 : 58;
   camera.updateProjectionMatrix();

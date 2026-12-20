@@ -1778,16 +1778,18 @@ export function addTerrace(scene,stone,wood,brass,colliders,interactables,ground
   const stoneTile=typeof globalThis.document?.createElement==='function'
     ?new THREE.TextureLoader().load(assetUrl('textures/tile-limestone-beige/color.webp')):null;
   if(stoneTile){stoneTile.colorSpace=THREE.SRGBColorSpace;stoneTile.wrapS=stoneTile.wrapT=THREE.RepeatWrapping;stoneTile.anisotropy=2;}
-  const deckMat=new THREE.MeshStandardMaterial({color:0xd1c8ba,roughness:.87,map:stoneTile});
+  const deckMat=new THREE.MeshStandardMaterial({color:0xd6d4cc,roughness:.91,map:stoneTile});
   const deckFace=(mesh)=>{
     const p=mesh.geometry.attributes.position, uv=mesh.geometry.attributes.uv, n=mesh.geometry.attributes.normal;
     for(let i=0;i<p.count;i++){
       const x=p.getX(i)+mesh.position.x,z=p.getZ(i)+mesh.position.z;
       const y=p.getY(i)+mesh.position.y;
-      uv.setXY(i,(Math.abs(n.getX(i))>.85?z:x)/2.7,(Math.abs(n.getY(i))>.60?z:-y)/2.7);
+      uv.setXY(i,(Math.abs(n.getX(i))>.85?z:x)/3.45,(Math.abs(n.getY(i))>.60?z:-y)/3.45);
     }
     uv.needsUpdate=true;
   };
+  const copingMat=stone.clone();
+  copingMat.color.setHex(0xe3dbcb);copingMat.roughness=.79;
   const basinWidth=pool.maxX-pool.minX, basinDepth=pool.maxZ-pool.minZ;
   const sections=[
     // Main east/front terrace: pool, dining, fire pit and a clear route from the glass doors.
@@ -1831,7 +1833,7 @@ export function addTerrace(scene,stone,wood,brass,colliders,interactables,ground
     [pool.x,19.95,basinWidth+.52,.42],[pool.x,28.05,basinWidth+.52,.42],
     [pool.minX-.14,pool.z,.42,8.10],[pool.maxX+.14,pool.z,.42,8.10]
   ]) {
-    const coping=new THREE.Mesh(new RoundedBoxGeometry(w,.36,d,8,.055),stone);
+    const coping=new THREE.Mesh(new RoundedBoxGeometry(w,.36,d,8,.055),copingMat);
     coping.name='borda de calcário da piscina';coping.position.set(x,13.0,z);
     coping.castShadow=true;coping.receiveShadow=true;scene.add(coping);
   }
@@ -2173,9 +2175,9 @@ function createTaperedTube(points,radii,material,tubularSegments=48,radialSegmen
   return mesh;
 }
 
-function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
+function* addThoth(scene,marble,pale,brass,reliefTex,wood,pedestal=pale) {
   const group=new THREE.Group();group.name='estátua monumental de Thoth em mármore negro';group.position.set(plan.thoth.x,13.175,plan.thoth.z);
-  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.30,1.63,1.06,4),pale);plinth.name='Pedestal trapezoidal de calcário de Thoth';plinth.position.y=.53;plinth.rotation.y=Math.PI/4;plinth.castShadow=true;plinth.receiveShadow=true;group.add(plinth);
+  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.30,1.63,1.06,4),pedestal);plinth.name='Pedestal trapezoidal de calcário de Thoth';plinth.position.y=.53;plinth.rotation.y=Math.PI/4;plinth.castShadow=true;plinth.receiveShadow=true;group.add(plinth);
   const step=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.30,.12,4),marble);step.name='Coroamento de mármore negro sob Thoth';step.rotation.y=Math.PI/4;step.position.y=1.055;step.castShadow=true;group.add(step);
   const footRing=new THREE.Mesh(new THREE.TorusGeometry(.96,.055,10,56),brass);footRing.rotation.x=Math.PI/2;footRing.position.y=.78;group.add(footRing);
   const dais=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.68,0),new THREE.Vector2(.82,.14),new THREE.Vector2(.88,.31),new THREE.Vector2(.78,.52),new THREE.Vector2(.7,.65)],48),marble);dais.position.y=.77;dais.castShadow=true;group.add(dais);
@@ -2714,7 +2716,7 @@ function* buildHall({
   groundSurfaces=[]
 }) {
   if(mobileGeometryBudget&&!lightBuild)hallRoundedByRoot.set(scene,new Map());
-  const stone=new T.MeshStandardMaterial({color:0xd8c7ad,map:hallAuthoredMap('pillar',[1,1]),roughness:.91});
+  const stone=new T.MeshStandardMaterial({color:0xd7cfbe,map:hallAuthoredMap('pillar',[1,1]),roughness:.91});
   const walnut=new T.MeshStandardMaterial({color:0xc4a788,map:hallAuthoredMap('furniture',[1.25,1]),roughness:.79});
   const cedarmap=hallAuthoredMap('cedar',[1,1.4]);cedarmap.rotation=Math.PI/2;cedarmap.center.set(.5,.5);
   const cedarMaterial=new T.MeshStandardMaterial({color:0x9d7254,map:cedarmap,roughness:.87});
@@ -2722,7 +2724,8 @@ function* buildHall({
   const marble=new T.MeshStandardMaterial({color:0x6e6463,map:hallAuthoredMap('marble',[1,1]),roughness:.34,metalness:.07});
   const brass=new T.MeshStandardMaterial({color:0xb78d4f,metalness:.65,roughness:.36});
   const pale=new T.MeshStandardMaterial({color:0xd3c09a,roughness:.9});
-  const floorMaterial=new T.MeshStandardMaterial({color:0xd3c2ab,map:hallAuthoredMap('floor',[3.45,2.25]),roughness:.81});
+  const pedestal=stone.clone();pedestal.color.setHex(0xbab2a1);
+  const floorMaterial=new T.MeshStandardMaterial({color:0xdad3c8,map:hallAuthoredMap('floor',[3.45,2.25]),roughness:.77});
   const rugMap=hallAuthoredMap('leather',[1.5,3]);
   const wovenMap=hallAuthoredMap('woven',[1.5,1]);
 
@@ -3010,7 +3013,7 @@ function* buildHall({
   });
 
   yield 'hall-hearth-fire';
-  yield* addThoth(scene,marble,pale,brass,relief,walnut);
+  yield* addThoth(scene,marble,pale,brass,relief,walnut,pedestal);
   yield 'hall-thoth';
   addBoxCollider(colliders,plan.thoth.x,18.10,plan.thoth.z,3.30,9.85,3.30);
   interactables.push({

@@ -171,6 +171,14 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
         fade.addColorStop(1, 'rgba(55,38,22,.22)');
         g.fillStyle = fade;
         g.fillRect(0, 0, cellW, cellH);
+        // Irregular deposits concentrate at joints rather than framing the
+        // fresco like a checkerboard; no change to the separate round-hole mask.
+        for(let k=0;k<17;k++){
+          const px=(col*57+row*11+k*73)%cellW;
+          const py=(col*17+row*91+k*41)%cellH;
+          g.fillStyle=k%3?'rgba(92,66,44,.08)':'rgba(255,244,208,.10)';
+          g.fillRect(px,py,4+(k%7)*1.7,1+(k%4)*1.15);
+        }
 
         g.strokeStyle = row < 2 ? '#626472' : '#8e714e';
         g.lineWidth = 1.8;
@@ -276,7 +284,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     g.scale(size / 768, size / 768);
     const c = 384;
     const stoneColors = ['#81786a','#847a6d','#887d70','#837b6f','#887f72'];
-    g.fillStyle = '#72695f';
+    g.fillStyle = '#786e62';
     g.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 36; row++) {
       for (let col = -1; col < 36; col++) {
@@ -307,7 +315,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       shadow.addColorStop(1, 'rgba(21,17,15,0)');
       g.fillStyle = shadow; g.fillRect(-1,-1,2,2); g.restore();
     }
-    contact(0,0,3.8,1.68,.43);
+    contact(0,0,3.72,1.64,.46);
     for (const x of [-2.05, 2.05]) contact(x,0,.72,1.20,.61);
     for (let i = 0; i < 6; i++) {
       const a = (i + .5) * Math.PI * 2 / 6;
@@ -1105,8 +1113,11 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   tableTop.castShadow = true;
   tableTop.receiveShadow = true;
   table.add(tableTop);
-  const workSurface = new THREE.Mesh(new THREE.BoxGeometry(6.12, .026, 2.16),
-    new THREE.MeshStandardMaterial({color:0x4a6878, roughness:.59, metalness:.05}));
+  // Worn lapis-coloured stone rather than a solid blue sheet. The limestone
+  // atlas already bound to the structure gives this finish relief at no load cost.
+  const workSurface = new THREE.Mesh(new THREE.BoxGeometry(6.12,.026,2.16),
+    new THREE.MeshStandardMaterial({color:0x486575,roughness:.68,metalness:.035,
+      bumpMap:limestone || null,bumpScale:.009}));
   workSurface.name = 'superfície azul da mesa de trabalho';
   workSurface.position.y = tableTopY + .128;
   workSurface.receiveShadow = true;
@@ -1133,7 +1144,8 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   scribePalette.name = 'paleta de escriba e pigmentos';
   scribePalette.position.set(-1.65, tableTopY + 0.14, -0.42);
   table.add(scribePalette);
-  const paletteBoard = new THREE.Mesh(new THREE.BoxGeometry(0.78, 0.055, 0.27), leather);
+  const paletteBoard = new THREE.Mesh(new THREE.BoxGeometry(.78,.055,.27),
+    new THREE.MeshStandardMaterial({color:0x77533b,roughness:.76}));
   paletteBoard.name = 'paleta de madeira do escriba';
   scribePalette.add(paletteBoard);
   const inkCakeBlack = new THREE.Mesh(new THREE.CylinderGeometry(0.075, 0.082, 0.035, 18), blackPigment);

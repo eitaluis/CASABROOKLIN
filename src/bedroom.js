@@ -403,6 +403,15 @@ export function* buildBedroomSteps({
 
   const bedRug = new THREE.MeshStandardMaterial({color:0x704735,roughness:1});
   const bedRugTrim = new THREE.MeshStandardMaterial({color:0xb49668,roughness:1});
+  // Use the house's existing woven swatch at a smaller, textile-like scale.
+  if(typeof globalThis.document?.createElementNS==='function'){
+    const clothURL=new URL('../assets/textures/hall/woven.webp',import.meta.url).href;
+    new THREE.TextureLoader().load(clothURL,cloth=>{
+      cloth.colorSpace=THREE.SRGBColorSpace;
+      cloth.wrapS=cloth.wrapT=THREE.RepeatWrapping;cloth.repeat.set(4.4,3.65);
+      cloth.anisotropy=2;bedRug.map=cloth;bedRug.color.setHex(0xa77965);bedRug.needsUpdate=true;
+    },undefined,()=>{});
+  }
   addBox('Tapete tecido que emoldura a cama de Carter',[26.29,floorY+.009,0],[3.27,.016,2.72],bedRug,root,false);
   for(const z of [-1.245,1.245])addBox('Trama de linho da borda longa',[26.29,floorY+.018,z],[3.02,.006,.036],bedRugTrim,root,false);
   for(const x of [24.80,27.78])addBox('Trama de linho nos pés da cama',[x,floorY+.018,0],[.036,.006,2.51],bedRugTrim,root,false);

@@ -53,9 +53,9 @@ export function installDockPlan({THREE:T,scene,groundSurfaces,registerCollider,b
 }
 const recipe={
  brick:['red-brick.webp',0xb1a398,1.40,.94,['massa do armazém','parede lateral armazém','Ala ribeirinha de tijolos do galpão','Pilastra de tijolo da ala ribeirinha']],
- paving:['gravel-concrete.webp',0x9a9387,2.10,.97,['pátio industrial','Corredor de concreto do desembarque']],
+ paving:['gravel-concrete.webp',0xb5b6b1,2.95,.96,['pátio industrial','Corredor de concreto do desembarque']],
  planks:['weathered-planks.webp',0xb59c82,1.75,.91,['plataforma compacta da doca do Brooklyn','tábua individual da pequena doca','tábua na janela','degrau de madeira da doca','caixote industrial de madeira','longarina sob a doca','travessa do caixote','Painéis de madeira dos vãos industriais','Cais longitudinal de tábuas','Píer transversal da embarcação de chegada','Defensa de madeira da borda do rio']],
- steel:['rusty-metal-sheet.webp',0x9fa8a4,1.6,.86,['portão de carga','ripas do portão','viga vertical industrial','viga de reforço lateral','chapa de metal descartada','caixa de ferramentas','estrutura de guindaste','braço do guindaste','Coroamento da ala industrial']]
+ steel:['rusty-metal-sheet.webp',0x9ba8ab,1.9,.85,['portão de carga','ripas do portão','viga vertical industrial','viga de reforço lateral','chapa de metal descartada','caixa de ferramentas','estrutura de guindaste','braço do guindaste','Coroamento da ala industrial']]
 };
 export function dressDockArrival(T,scene,first){
  const layers=scene.children.slice(first);
@@ -77,7 +77,7 @@ export function dressDockArrival(T,scene,first){
    return selected.length;
   }).catch(()=>0));
  }
- const forms={paint:[],steel:[],rubber:[],line:[]};
+ const forms={paint:[],steel:[],rubber:[],line:[],joints:[]};
  const part=(set,x,y,z,w,h,d,rz=0,ry=0)=>forms[set].push([[x,y,z],[w,h,d],[0,ry,rz]]);
  const x=27.5,z=10;
  for(const o of layers)if(o.isMesh&&['escavadeira abandonada','roda'].includes(o.name)&&Math.abs(o.position.x-x)<3&&Math.abs(o.position.z-z)<2)o.geometry.setDrawRange(0,0);
@@ -92,12 +92,20 @@ export function dressDockArrival(T,scene,first){
  for(const ix of [-4.55,4.55])part('steel',ix,4.12,16.02,.12,7.86,.23);
  part('steel',0,8.02,16.04,9.24,.23,.25);
  for(let ix=-4.25;ix<=4.3;ix+=.66)part('steel',ix,7.94,16.18,.12,.09,.08);
+ // Expansion joints and the original service boundary give the concrete
+ // readable slab scale. Thin flush inserts are visual only.
+ for(const z of [21.9,24.3,26.7,29.1,31.5,33.9]){
+  part('joints',25.61,.300,z,8.05,.006,.024);
+ }
+ for(const x of [23.56,27.68])part('joints',x,.300,27.55,.020,.006,15.34);
+ for(const z of [22.65,23.45,24.25,25.05,25.85,26.65,27.45,28.25,32.15,32.95,33.75,34.55])
+   part('steel',30.70,.304,z,.092,.009,.022);
  // Direction now follows the actual axis of the unveiled first stair flight.
  for(const z of [25.45,27.25,29.05,30.85])for(const side of [-1,1])
   part('line',24.42+side*.12,.306,z,.32,.011,.057,0,-side*.74);
 
  const box=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
- const hues={paint:0x98784a,steel:0x41494b,rubber:0x272a2a,line:0xb39347};
+ const hues={paint:0x98784a,steel:0x41494b,rubber:0x272a2a,line:0xc19e56,joints:0x767670};
  for(const [kind,items] of Object.entries(forms)){
   const mat=new T.MeshStandardMaterial({color:hues[kind],roughness:.88,metalness:kind==='steel'?.2:0});
   const mesh=new T.InstancedMesh(box,mat,items.length);mesh.name='Doca · '+kind;mesh.receiveShadow=true;

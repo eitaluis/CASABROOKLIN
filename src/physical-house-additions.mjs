@@ -310,15 +310,40 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    }};
 
  interactables.push(retrieve);
+ // Light dressing on known furniture surfaces, one draw per material in each scene.
+ function annexFinish(group,name,material,rows){
+   const batch=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),material,rows.length);
+   const tmp=new THREE.Object3D();
+   rows.forEach(([x,h,z,w,d,l],k)=>{
+     tmp.position.set(x,Y+h,z);tmp.scale.set(w,d,l);tmp.updateMatrix();batch.setMatrixAt(k,tmp.matrix);
+   });
+   batch.name=name;batch.receiveShadow=true;batch.computeBoundingSphere();group.add(batch);
+ }
+ annexFinish(ward,'Cartões de troca de curativo e rótulos minerais',cotton,[
+   [-20.63,.813,-23.31,.074,.009,.106],[-20.63,.813,-26.08,.074,.009,.106],
+   [-24.55,.813,-23.32,.074,.009,.106],[-24.55,.813,-26.09,.074,.009,.106],
+   [-16.301,1.109,-21.76,.007,.057,.091],[-16.277,1.084,-21.45,.007,.052,.072],
+   [-16.326,1.118,-21.20,.007,.060,.094]
+ ]);
+ annexFinish(arsenal,'Tarjas de bronze niveladas nas prateleiras',brass,
+   [-23.886,-16.644].flatMap(x=>[.35,1.44,2.32].flatMap(h=>
+     [19.29,20.39,21.49].map(z=>[x,h,z,.011,.030,.24]))));
  finishTrainingAnnexes(THREE,ward,arsenal);
- const roofSlate=new THREE.MeshStandardMaterial({color:0xc4c3b9,roughness:.94});
- const retreatWood=new THREE.MeshStandardMaterial({color:0xad8d70,roughness:.93});
+ const roofSlate=new THREE.MeshStandardMaterial({color:0xcbd0cb,roughness:.96});
+ const retreatWood=new THREE.MeshStandardMaterial({color:0xb29a80,roughness:.92});
  let deckFinishRequested=false;
  function roofFloor(name,mat,l,r,b,t){
    floor(roof,name,mat,l,r,b,t,S);
    const piece=roof.children.at(-1);
    const p=piece.geometry.attributes.position,uv=piece.geometry.attributes.uv;
-   for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+piece.position.x)/2.65,(p.getZ(i)+piece.position.z)/2.65);
+   // Consistent grain through the berth, and stone joints aligned across all roof slabs.
+   const n=piece.geometry.attributes.normal;
+   for(let i=0;i<p.count;i++){
+     const x=p.getX(i)+piece.position.x,y=p.getY(i)+piece.position.y,z=p.getZ(i)+piece.position.z;
+     uv.setXY(i,(Math.abs(n.getX(i))>.6?z:x)/(mat===retreatWood?3.1:3.45),
+       (Math.abs(n.getY(i))>.6?z:-y)/(mat===retreatWood?2.30:3.45));
+   }
+   uv.needsUpdate=true;
    piece.onBeforeRender=()=>{
      if(deckFinishRequested||typeof globalThis.document?.createElement!=='function')return;
      deckFinishRequested=true;
@@ -394,7 +419,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
  const [sx,,sz]=FREAK_SHELTER.landing;
  // Keep the original obstruction footprint and landing approach. Above it, a
  // narrower waist-high plinth presents an original small quartz reconstruction.
- box(roof,'Base de pedra da Esfinge',stone,sx,S+.21,sz,1.76,.42,2.04,true);
+ box(roof,'Base de pedra da Esfinge',roofSlate,sx,S+.21,sz,1.76,.42,2.04,true);
  box(roof,'Pedestal da relíquia',stone,sx,S+.67,sz,.49,.50,.62);
  box(roof,'Tampo da relíquia',shell,sx,S+.93,sz,.55,.055,.68);
  // Freestanding, knee-high L bench frames the separate waterfront lookout;

@@ -119,10 +119,22 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     }
   }
   function preparedRoom(name,x,z,fabric,small=false){
-    const foot=small?1:-1, lineZ=z+.73;
-    box('Manta de viagem dobrada · '+name,fabric,x+foot*.60,.766,z,.48,.074,1.54);
-    for(let j=0;j<3;j++)box('Costura de manta · '+name,clothCrease,x+foot*.60-j*.011,.805,lineZ-j*.031,.44,.006,.009);
-    box('Filete de linho sobre a colcha · '+name,clothCrease,x,.760,z-.74,1.20,.008,.020);
+    const foot=small?1:-1;
+    const isSadie=name==='Sadie', width=.50, depth=1.61, top=isSadie?.742:.789;
+    const geo=new THREE.PlaneGeometry(width,depth,8,18),p=geo.attributes.position,colors=[];
+    for(let k=0;k<p.count;k++){
+      const u=p.getX(k),v=p.getY(k);
+      const edge=Math.pow(Math.max(0,(Math.abs(v)-.67)/.135),1.65);
+      const fold=.009*Math.sin(v*26+u*9)+.008*Math.sin(u*31);
+      p.setXYZ(k,u,top+fold-edge*.085,v);
+      const seam=(Math.abs(v)>.63&&Math.abs(v)<.69)?1.09:1;
+      const tone=(.89+fold*3.0-edge*.12)*seam;colors.push(tone,tone,tone);
+    }
+    geo.setAttribute('color',new THREE.Float32BufferAttribute(colors,3));geo.computeVertexNormals();
+    const textile=fabric.clone();textile.side=THREE.DoubleSide;textile.vertexColors=true;
+    const m=new THREE.Mesh(geo,textile);m.name='Manta de algodão drapeada · '+name;
+    m.position.set(x+foot*.56,y,z);root.add(m);
+    if(!isSadie)box('Filete de linho sobre a colcha · '+name,clothCrease,x,.760,z-.74,1.20,.008,.020);
   }
   shell('entrada',stone,14.43,15.56,-.92,.92);
   shell('cruzamento',stone,15.56,18.40,-1.22,1.22);

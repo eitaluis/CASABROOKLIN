@@ -222,16 +222,16 @@ export function* buildTrainingRoomSteps({
     const b = bumpCanvas.getContext('2d');
     c.fillStyle = '#8b735b'; c.fillRect(0, 0, w, h);
     b.fillStyle = '#888888'; b.fillRect(0, 0, w, h);
-    const plankH = 32;
-    for (let row = 0; row < 32; row++) {
+    const plankH = 22;
+    for (let row = 0; row < Math.ceil(h/plankH); row++) {
       if(row>0&&row%4===0)yield 'training-floor-texture-row';
-      const offset = row % 2 ? 128 : 0;
+      const offset = [0,128,48,177,88,212][row%6];
       for (let col = -1; col < 7; col++) {
         const x = col * 256 + offset;
         const variation = random();
-        const rr = Math.round(133 + variation * 31);
-        const gg = Math.round(109 + variation * 27);
-        const bb = Math.round(87 + variation * 24);
+        const rr = Math.round(128 + variation * 26);
+        const gg = Math.round(99 + variation * 23);
+        const bb = Math.round(75 + variation * 21);
         c.fillStyle = 'rgb(' + rr + ',' + gg + ',' + bb + ')';
         c.fillRect(x, row * plankH, 256, plankH);
         c.strokeStyle = 'rgba(45,31,25,.33)'; c.lineWidth = .7;
@@ -242,9 +242,9 @@ export function* buildTrainingRoomSteps({
           const start = x + 8 + random() * 35;
           const end = x + 160 + random() * 78;
           c.beginPath(); c.moveTo(start, yy);
-          c.bezierCurveTo(start + 55, yy - 4 + random() * 8, end - 60, yy + 3, end, yy - 1);
+          c.bezierCurveTo(start + 55, yy - 4 + random() * 8, end - 60, yy + 1.4, end, yy - .6);
           c.strokeStyle = 'rgba(34,19,11,' + (0.07 + random() * 0.12) + ')';
-          c.lineWidth = 0.55 + random() * 1.2; c.stroke();
+          c.lineWidth = 0.44 + random() * .92; c.stroke();
           b.beginPath(); b.moveTo(start, yy); b.lineTo(end, yy);
           b.strokeStyle = 'rgba(188,188,188,' + (0.16 + random() * 0.16) + ')';
           b.lineWidth = 1; b.stroke();
@@ -252,7 +252,7 @@ export function* buildTrainingRoomSteps({
         // Pequenos nós e variação de acabamento, sem exagerar no padrão.
         for (let n = 0; n < 2; n++) {
           const nx = x + 35 + random() * 175;
-          const ny = row * plankH + 7 + random() * 18;
+          const ny = row * plankH + 4 + random() * 13;
           c.beginPath(); c.ellipse(nx, ny, 7 + random() * 5, 2 + random() * 2, 0, 0, Math.PI * 2);
           c.strokeStyle = 'rgba(30,17,10,.24)'; c.lineWidth = 1.2; c.stroke();
           b.beginPath(); b.ellipse(nx, ny, 7, 3, 0, 0, Math.PI * 2);
@@ -273,7 +273,7 @@ export function* buildTrainingRoomSteps({
   const floorMaps = yield* makeWoodMaps();
   floor.material = new THREE.MeshPhysicalMaterial({
     map: floorMaps.map, bumpMap: floorMaps.bump, bumpScale: 0.014,
-    roughness: 0.59, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.48
+    roughness: 0.66, metalness: 0, clearcoat: 0.07, clearcoatRoughness: 0.57
   });
   // Complementa o desenho das tábuas com mapas PBR locais CC0 de nogueira (normal/roughness).
   yield 'training-floor-material';
@@ -287,7 +287,7 @@ export function* buildTrainingRoomSteps({
   };
   floor.material.normalMap = loadRoomPbr('./assets/textures/wood-walnut/normal.webp', false, [2.2, 5.5]);
   floor.material.roughnessMap = loadRoomPbr('./assets/textures/wood-walnut/roughness.webp', false, [2.2, 5.5]);
-  floor.material.normalScale.set(0.31, 0.31);
+  floor.material.normalScale.set(0.22, 0.22);
   // Hardwood remains uninterrupted; gameplay rings belong to the separate duel renderer.
 
   // Paredes, pilares e portal de entrada na ala.
@@ -319,7 +319,10 @@ export function* buildTrainingRoomSteps({
         }
       }
     }
-    for (const y of [24,h-28]) { c.fillStyle='rgba(36,83,94,.65)'; c.fillRect(0,y,w,5); c.fillStyle='rgba(170,121,55,.76)'; c.fillRect(0,y+6,w,4); b.fillStyle='#777777'; b.fillRect(0,y,w,10); }
+    // A trace of pigment at the upper course, without two duplicated bands
+    // reading as painted court lines on the walls.
+    c.fillStyle='rgba(53,77,78,.49)'; c.fillRect(0,28,w,4);
+    c.fillStyle='rgba(153,116,66,.47)'; c.fillRect(0,34,w,2);
     const map=new THREE.CanvasTexture(colorCanvas), bump=new THREE.CanvasTexture(bumpCanvas);
     map.colorSpace=THREE.SRGBColorSpace; map.wrapS=map.wrapT=bump.wrapS=bump.wrapT=THREE.RepeatWrapping;
     map.anisotropy=bump.anisotropy=8; return {map,bump};
@@ -382,6 +385,28 @@ export function* buildTrainingRoomSteps({
     face.name='Calcário opaco • '+wall.name;
     face.position.set((x0+x1)/2,(y0+y1)/2,wall.faceZ);
     face.rotation.y=wall.rotationY;face.receiveShadow=true;face.renderOrder=2;scene.add(face);
+  }
+
+  // One merged low masonry plinth across the solid end-wall sections.
+  // Clip to each real gate: do not bridge over thresholds or register collision.
+  const plinthParts=[];
+  for(const wall of endWalls)for(const [x0,x1,y0] of endSegments(wall.side)){
+    if(y0>floorY+.01 || x1-x0<.1)continue;
+    const inset=Math.sign(centerZ-wall.faceZ);
+    plinthParts.push(new THREE.BoxGeometry(x1-x0-.06,.29,.16)
+      .translate((x0+x1)*.5,floorY+.147,wall.faceZ+inset*.067));
+    plinthParts.push(new THREE.BoxGeometry(x1-x0-.06,.047,.185)
+      .translate((x0+x1)*.5,floorY+.310,wall.faceZ+inset*.075));
+  }
+  if(plinthParts.length){
+    const plinthMat=limestone.clone();
+    plinthMat.color.setHex(0xac9479);
+    plinthMat.roughness=.86;
+    const plinth=new THREE.Mesh(mergeGeometries(plinthParts),plinthMat);
+    plinth.name='rodapé de pedra lavrada junto às paredes de Rá';
+    plinth.receiveShadow=true;
+    scene.add(plinth);
+    plinthParts.forEach(part=>part.dispose());
   }
 
   // Frontões maciços fecham o espaço entre a linha das paredes e a abóbada.

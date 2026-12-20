@@ -38,6 +38,9 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
  const treadCount=40,mat=new THREE.Matrix4(),dummy=new THREE.Object3D();
  const treads=new THREE.InstancedMesh(new THREE.BoxGeometry(WIDTH,.18,1),steel,treadCount*FLIGHTS.length);
  treads.name='Degraus retos de aço do galpão';
+ const front=new THREE.InstancedMesh(new THREE.BoxGeometry(WIDTH-.14,.032,.033),rail,treadCount*FLIGHTS.length);
+ front.name='Perfil escuro das quinas da escada industrial';
+ const tint=new THREE.Color();
  for(let i=0;i<FLIGHTS.length;i++){
    const {x,start:startZ,end:endZ,bottom:y0,top:y1}=FLIGHTS[i];
    const run=Math.abs(startZ-endZ);
@@ -46,7 +49,11 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
      const t=(j+.5)/treadCount;
      dummy.position.set(x,y0+(y1-y0)*t-.09,startZ+(endZ-startZ)*t);
      dummy.scale.set(1,1,run/treadCount+.025);dummy.updateMatrix();
-     treads.setMatrixAt(i*treadCount+j,dummy.matrix);
+     const id=i*treadCount+j;
+     treads.setMatrixAt(id,dummy.matrix);
+     tint.setScalar(.86+((j*7+i*3)%9)*.014);treads.setColorAt(id,tint);
+     mat.makeTranslation(x,y0+(y1-y0)*t-.025,startZ+(endZ-startZ)*t+run/(2*treadCount)-.012);
+     front.setMatrixAt(id,mat);
    }
    for(const sign of [-1,1]){
      const edge=x+sign*WIDTH*.5;
@@ -63,7 +70,7 @@ export function installRoofHouseWalkway({THREE,root,steel,rail,stone,colliders,g
      }
    }
  }
- treads.computeBoundingSphere();root.add(treads);
+ treads.computeBoundingSphere();front.computeBoundingSphere();root.add(treads,front);
  slab('Patamar de partida da escada do cais',22.83,26.01,23.57,24.9,.295);
  slab('Patamar intermediário de dois lances',22.83,26.71,12.98,15.16,6.70);
  slab('Terraço iluminado superior',20.52,28.24,3.75,5.82,13.10);

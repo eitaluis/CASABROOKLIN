@@ -62,8 +62,8 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-0
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=guardian-kneel-alignment-20261219';
-import { createThirdPersonController } from './third-person.js?v=high-behind-duel-20261219';
+import { createCharacter } from './character.js?v=ninja-shared-jump-20261219';
+import { createThirdPersonController } from './third-person.js?v=ninja-shared-jump-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -372,6 +372,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
+  ...(observeRoomWarmup?{jump:character.jumpMotion}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),

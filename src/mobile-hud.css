@@ -27,7 +27,7 @@
  body[data-duel-shortcuts]:not([data-formal-duel-cinematic]) #mobile .actions #touchSpellRow{display:grid;grid-template-columns:repeat(3,minmax(44px,1fr));gap:5px;order:-1;width:100%}
  #mobile .actions #touchSpellRow button{background:#3b2d49;border-color:#ae8dd0;padding:0 6px}
  #desktopSpellRow{display:none!important}
- body[data-touch-mode="duel"] #mobile .actions :is([data-action],#falconCast){display:none!important}
+ body[data-touch-mode="duel"] #mobile .actions :is([data-action="run"],#falconCast){display:none!important}
  body:is([data-touch-mode="flight"],[data-touch-mode="boarding"],[data-touch-mode="duel"],[data-formal-duel-cinematic]) :is(#mobileShortcuts,#mobilePlace){display:none}
  html[data-app-ready="true"] body:is([data-touch-mode="flight"],[data-touch-mode="boarding"],[data-touch-mode="duel"],[data-formal-duel-cinematic]) :is(#mobileShortcuts,#mobilePlace){display:none}
  body[data-touch-mode="duel"] #mobileShortcuts #inventoryMobileToggle{display:grid}

@@ -27,6 +27,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let fallbackSpeed = 0;
   let cameraCue = null;
   let airborne = false;
+  const jumpImpulse = 4.6, walkGravity = 9.3;
   let verticalVelocity = 0;
   let supportFallSpeed = 0;
   let jumpFloorHeight = 0;
@@ -201,7 +202,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       if(landed)character.land?.();
       return;
     }
-    supportFallSpeed=Math.min(18,supportFallSpeed+9.3*dt);
+    supportFallSpeed=Math.min(18,supportFallSpeed+walkGravity*dt);
     position.y=Math.max(surface.height,position.y-supportFallSpeed*dt);
     if(position.y<=surface.height){
       supportFallSpeed=0;
@@ -369,10 +370,10 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     const p = getPosition();
     const ground = getWalkingSurface(p.x, p.z, p.y).height;
     if (p.y < ground) p.y = ground;
-    const started = character.jump?.();
+    const started = character.jump?.({nominalAirtime:2*jumpImpulse/walkGravity});
     if (!started) return false;
     airborne = true;
-    verticalVelocity = 4.6;
+    verticalVelocity = jumpImpulse;
     jumpFloorHeight = ground;
     return true;
   }
@@ -384,7 +385,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     }
     keys.add(event.code);
     if (['Space', 'ArrowUp', 'ArrowDown', 'ArrowLeft', 'ArrowRight'].includes(event.code)) event.preventDefault();
-    if (event.code === 'Space') startJump();
+    if (event.code === 'Space' && !event.repeat) startJump();
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
   window.addEventListener('blur', () => keys.clear());
@@ -557,7 +558,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       const updated=getPosition();
       const walkingSurface = getWalkingSurface(updated.x, updated.z, airborne ? jumpFloorHeight : updated.y, direction);
       if (airborne) {
-        verticalVelocity -= 9.3 * dt;
+        verticalVelocity -= walkGravity * dt;
         updated.y += verticalVelocity * dt;
         if (updated.y <= walkingSurface.height) {
           updated.y = walkingSurface.height;
@@ -591,7 +592,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       // fora da plataforma, ele retorna ao piso principal sob gravidade.
       const walkingSurface = getWalkingSurface(current.x, current.z, airborne ? jumpFloorHeight : current.y, direction);
       if (airborne) {
-        verticalVelocity -= 9.3 * dt;
+        verticalVelocity -= walkGravity * dt;
         current.y += verticalVelocity * dt;
         if (current.y <= walkingSurface.height) {
           current.y = walkingSurface.height;

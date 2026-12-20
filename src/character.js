@@ -322,6 +322,9 @@ export async function createCharacter({
   let movementSpeed = 0;
   let disposed = false;
   let jumpSequence = null;
+  let previousJumpAction = null;
+  let landingBlendRemaining = 0;
+  let jumpPhase = null;
   let actionSequence = null;
   let finishJump = null;
   let finishAction = null;
@@ -1042,45 +1045,49 @@ export async function createCharacter({
     return true;
   }
 
-  function createClampedAction(clip, fade = 0.16) {
+  function createClampedAction(clip, fade = 0.16, rate = 1) {
     if (!clip) return null;
     const action = mixer.clipAction(clip);
     action.reset();
     action.enabled = true;
     action.setLoop(THREE.LoopOnce, 1);
     action.clampWhenFinished = true;
-    action.setEffectiveTimeScale(1);
+    action.setEffectiveTimeScale(rate);
     action.setEffectiveWeight(1);
     if (fade > 0) action.fadeIn(fade);
     action.play();
-    return { stop: () => action.stop() };
+    return { stop: () => action.stop(), action };
+  }
+
+  const ninjaTakeoff = hero.clip(CARTER_MOVE_CLIPS.ninjaJump);
+  const jumpLanding = hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
+  function stopJumpTracks(){
+    clearJumpListener();
+    jumpSequence?.stop();
+    previousJumpAction?.stop();
+    jumpSequence = previousJumpAction = null;
+    landingBlendRemaining = 0;
+    jumpPhase = null;
   }
 
   function land() {
-    if (disposed || !jumping) return false;
-    clearJumpListener();
-    jumpSequence?.stop();
-    jumpSequence = null;
-
-    const clip = hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
-    if (!clip) {
+    if (disposed || jumpPhase !== 'airborne') return false;
+    if (!jumpLanding) {
+      stopJumpTracks();
       jumping = false;
       restoreLocomotion();
       return false;
     }
-
-    const action = createClampedAction(clip, 0.1);
-    if (!action) {
-      jumping = false;
-      restoreLocomotion();
-      return false;
-    }
-    jumpSequence = action;
+    // The physics controller decides when the feet meet the floor. Ease out
+    // the authored tuck as the original landing starts, never on a timer.
+    jumpPhase = 'landing';
+    previousJumpAction = jumpSequence;
+    landingBlendRemaining = 0.09;
+    previousJumpAction?.action.fadeOut(landingBlendRemaining);
+    jumpSequence = createClampedAction(jumpLanding, landingBlendRemaining, 1.65);
     finishJump = (event) => {
-      if (event.action.getClip() !== clip || disposed) return;
-      clearJumpListener();
-      jumpSequence?.stop();
-      jumpSequence = null;
+      if (event.action !== jumpSequence?.action || disposed) return;
+      stopJumpTracks();
       jumping = false;
       restoreLocomotion();
     };
@@ -1088,26 +1095,23 @@ export async function createCharacter({
     return true;
   }
 
-  function jump() {
-    if (disposed || jumping || sitting || protectionPoseActive) return false;
-    const jumpClip = hero.clip(CARTER_MOVE_CLIPS.ninjaJump) || hero.clip('jump_start');
-    const landingClip = hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
-    if (!jumpClip || !landingClip) {
-      console.warn('O conjunto de animações de salto do Carter não está completo.');
-      return false;
-    }
+  function jump({ nominalAirtime = 1 } = {}) {
+    if (disposed || sitting || protectionPoseActive || jumpPhase === 'airborne' ||
+        (jumpPhase === 'landing' && (jumpSequence?.action.time ?? 0) < 0.32)) return false;
+    const clip = ninjaTakeoff || hero.clip('jump_start');
+    if (!clip) return false;
 
+    stopJumpTracks();
     cancelAction();
+    amaxMotion.stop();
+    guardianPlace.stop();
     jumping = true;
+    jumpPhase = 'airborne';
     locomotion.stop();
-    jumpSequence = createClampedAction(jumpClip, 0.18);
-    if (!jumpSequence) {
-      jumping = false;
-      restoreLocomotion();
-      return false;
-    }
-    // A animação de salto segura a última pose até a física informar contato real
-    // com o piso. A aterrissagem começa no instante da colisão, não por cronômetro.
+    // Play the real KinemIQ tuck early and hold it until contact. Do not let
+    // a long walk fade or a short hop into a step swallow the authored pose.
+    const rate = ninjaTakeoff ? THREE.MathUtils.clamp(clip.duration / (nominalAirtime * 0.70), 1, 2) : 1;
+    jumpSequence = createClampedAction(clip, 0.04, rate);
     return true;
   }
 
@@ -1242,6 +1246,7 @@ export async function createCharacter({
     accessoryAttachment: accessories?.attachment || 'none',
     setHorusFistGuard(on){horusFistGuardOn=!!on;},
     get stairMotion(){return stairGait.snapshot();},
+    get jumpMotion(){const a=jumpSequence?.action;return {jumping,phase:jumpPhase,clip:a?.getClip()?.name,t:a?.time,duration:a?.getClip()?.duration,native:!!ninjaTakeoff,y:root.position.y};},
     updateFallback(dt, speed, stair) {
       guardianPlace.restore();stairGait.restore();horusFistGuard.restore();
       if (disposed) return;
@@ -1258,6 +1263,10 @@ export async function createCharacter({
       removeCastingBodyOffsets();
       clearProtectionArm();
       mixer.update(dt);
+      if (previousJumpAction && (landingBlendRemaining -= dt) <= 0){
+        previousJumpAction.stop();
+        previousJumpAction = null;
+      }
       hero.update(dt);
       if (castingGuardPoseActive) {
         for (const entry of castingGuardPose) {
@@ -1285,9 +1294,7 @@ export async function createCharacter({
       if (disposed) return;
       amaxMotion.stop();
       if (jumping) {
-        clearJumpListener();
-        jumpSequence?.stop();
-        jumpSequence = null;
+        stopJumpTracks();
         jumping = false;
       }
       cancelAction();
@@ -1318,9 +1325,8 @@ export async function createCharacter({
       horusAvatarHeadMaterial.dispose();
       horusAvatarEyeMaterial.dispose();
       removeCastingBodyOffsets();
-      clearJumpListener();
+      stopJumpTracks();
       clearActionListener();
-      jumpSequence?.stop();
       actionSequence?.stop();
       jumpSequence = null;
       actionSequence = null;

@@ -1,3 +1,4 @@
+import {placeArchitectureContact} from './architecture-contact.mjs';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
@@ -137,6 +138,26 @@ export function* buildBedroomSteps({
   // Continuous floor and open-plan bedroom shell.
   const floor = addBox('piso de nogueira do quarto de Carter',
     [bedroomWingPilot?25.015:25, floorY - 0.16, -0.5], [bedroomWingPilot?13.23:13.2, 0.32, 12.4], mat.walnutLight);
+  const boards = mat.walnutLight.clone();boards.color.setHex(0xc7aa8c);boards.roughness=.88;
+  floor.material = boards;
+  const fpos=floor.geometry.attributes.position, fuv=floor.geometry.attributes.uv;
+  for(let i=0;i<fpos.count;i++)fuv.setXY(i,(fpos.getX(i)+floor.position.x)/3.25,(fpos.getZ(i)+floor.position.z)/3.25);
+  if(typeof globalThis.document?.createElement==='function'){
+    const textureLoader=new THREE.TextureLoader();
+    const finish=(m,src)=>textureLoader.load(new URL('../assets/textures/'+src,import.meta.url).href,t=>{
+      t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;
+      m.map=t;m.needsUpdate=true;
+    },undefined,()=>{});
+    finish(boards,'wood-walnut/color.webp');
+    const lowShine=mat.warmWall;lowShine.color.setHex(0xdfd3c4);
+    finish(lowShine,'plaster-smooth-beige/color.webp');
+  }
+  placeArchitectureContact(THREE,root,'Sombras suaves de contato no quarto de Carter',floorY,{
+    centerX:25,centerZ:-.50,width:12.8,depth:11.98,
+    shapes:[[26.29,0,2.75,2.01,.29],[29.45,1.85,1.32,.68,.25],[24.99,-1.43,.63,.63,.26],
+       [25.00,-6.18,5.7,.76,.11]]
+  });
+
   groundSurfaces.push(floor);
 
   addWall('parede norte em reboco mineral', 25, wallY, -6.7, 13.2, 4.2, 0.34);

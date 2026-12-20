@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import {freakLaunchProfile} from '../src/freak-launch-profile.mjs';
 import {createFreakCarriage} from '../src/freak-carriage.js';
 import {sweepRiverAssembly,RIVER_BOUNDS,FREAK_TOW_ALTITUDE,reachedWaypoint} from '../src/freak-river-course.js';
 import {FREAK_ROOF_BERTH as b,FREAK_ROOF_LAUNCH as launch,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from '../src/freak-roof-berth.mjs';
@@ -19,7 +20,12 @@ let maxStep=0,last=ss.pose;
 for(let i=0;i<180&&go.snapshot().phase==='takeoff';i++){
   ss=go.update(dt);maxStep=Math.max(maxStep,Math.abs(ss.pose.freak.y-last.freak.y));last=ss.pose;
 }
-assert.equal(ss.phase,'flight');assert(ss.pose.hull.y>16.1);assert(maxStep<.11);
+assert.equal(ss.phase,'flight');assert(ss.pose.hull.y>b.y+5.9);assert(maxStep>.12&&maxStep<.38);
+assert(ss.pose.freak.x>ss.pose.hull.x+8&&ss.pose.freak.y>ss.pose.hull.y+2.7);
+for(const u of [.24,.58,.86])assert(freakLaunchProfile(u).impulse>.94);
+for(const u of [.08,.38,.71,1])assert(freakLaunchProfile(u).impulse<.04);
+assert(freakLaunchProfile(.17).boatY===0&&freakLaunchProfile(.17).birdY>.4);
+for(const [from,to] of [[.20,.40],[.49,.70],[.77,.99]])assert(freakLaunchProfile(to).boatY>freakLaunchProfile(from).boatY+1.2);
 for(let i=0;i<150;i++)ss=go.update(dt,{manual:true,throttle:1,lift:.6});
 assert(ss.pose.hull.x>45);
 for(const waypoint of roofReturnWaypoints(ss.pose,bounds)){

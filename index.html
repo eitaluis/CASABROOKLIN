@@ -246,6 +246,17 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
   mask-image:radial-gradient(ellipse closest-side,transparent 70%,#000 120%);
   -webkit-backdrop-filter:blur(4.65px) contrast(.91);backdrop-filter:blur(4.65px) contrast(.91);}
 #falconSpeedFx[hidden]{display:none}
+#freakTakeoffFx{position:fixed;inset:0;z-index:2;pointer-events:none;opacity:0}
+#freakTakeoffFx[hidden]{display:none}
+#freakTakeoffFx::before,#freakTakeoffFx::after{content:"";position:absolute;inset-block:0;width:24vw;pointer-events:none;
+ background:repeating-conic-gradient(from 229deg at 185% 49%,transparent 0deg 5.5deg,rgba(211,237,255,.54) 6.1deg,rgba(211,237,255,.15) 7.1deg,transparent 9deg 15deg),linear-gradient(90deg,rgba(174,212,233,.16),transparent 90%);
+ -webkit-mask-image:linear-gradient(to right,#000,transparent 98%);mask-image:linear-gradient(to right,#000,transparent 98%)}
+#freakTakeoffFx::before{left:0}
+#freakTakeoffFx::after{right:0;transform:scaleX(-1)}
+@media(pointer:coarse){#freakTakeoffFx::before,#freakTakeoffFx::after{filter:blur(.65px)}}
+@media(pointer:fine){html:not([data-ios-play]) #freakTakeoffFx::before,html:not([data-ios-play]) #freakTakeoffFx::after{
+ -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px)}}
+@media(prefers-reduced-motion:reduce){#freakTakeoffFx{display:none!important}}
 #falconBoost[data-pressing="1"]{background:#3b5a56;color:#fff;outline:1px solid #dbd4aa}
 @media (pointer:coarse){#falconSpeedFx{-webkit-backdrop-filter:blur(2.5px);backdrop-filter:blur(2.5px)}}
 @media (prefers-reduced-motion:reduce){#falconSpeedFx{display:none!important}}
@@ -350,7 +361,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 <link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=ninja-shared-jump-20261219">
 </head>
 <body>
-<canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="vignette"></div>
+<canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="freakTakeoffFx" aria-hidden="true" hidden></div><div id="vignette"></div>
 <div id="loading" class="done"><div class="loading-card"><img class="loading-emblem" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt=""><div class="loading-title">BROOKLYN HOUSE</div><div class="loading-message" id="loadingMessage">Preparando o ambiente…</div><div class="loading-track" aria-hidden="true"></div><button id="bootRetry" type="button" hidden>Tentar novamente</button></div></div>
 <header id="topbar">
   <div class="brand"><div class="brand-mark">𓂀</div><div><div class="eyebrow">As Crônicas dos Kane · Livro I</div><h1>BROOKLYN HOUSE</h1><p>East River · Brooklyn, New York</p></div></div>
@@ -372,7 +383,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <label>Efeitos <input id="houseAudioFx" type="range" min="0" max="100" value="65"></label>
     <label>Ambiente <input id="houseAudioBed" type="range" min="0" max="100" value="53"></label>
     <label>Música <input id="houseAudioMusic" type="range" min="0" max="100" value="32"></label>
-    <a href="./assets/audio/credits.html" target="_blank" rel="noopener noreferrer">Créditos do áudio</a><p class="asset-credit">Esqueletos de Walt: <a href="https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5" target="_blank" rel="noopener noreferrer">Skeleton on the Run! · Duznot</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · adaptação: olhos violetas, rig animado e escala.</p>
+    <a href="https://afk.ai/auto-rig/dragon" target="_blank" rel="noopener noreferrer">Decolagem de Freak · afk.ai (CC0)</a> · <a href="https://vinish.dev/free-vfx" target="_blank" rel="noopener noreferrer">Rastro e brilho da canoa · Vinish.dev (CC BY 4.0, recoloridos)</a> · <a href="./assets/audio/credits.html" target="_blank" rel="noopener noreferrer">Créditos do áudio</a><p class="asset-credit">Esqueletos de Walt: <a href="https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5" target="_blank" rel="noopener noreferrer">Skeleton on the Run! · Duznot</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · adaptação: olhos violetas, rig animado e escala.</p>
     <p class="asset-credit">Balanço da canoa: <a href="https://lottiefiles.com/free-animation/rocking-boat-kX3FGkQjNR" target="_blank" rel="noopener noreferrer">Rocking Boat · Chase Hasper</a> · <a href="./licenses/ROCKING-BOAT-LOTTIE.txt" target="_blank" rel="noopener noreferrer">Lottie Simple License</a> · rotação do casco adaptada.</p>
   </details>
 </aside>
@@ -516,7 +527,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=wide-city-sky-20261219');
+        await import('./src/main.js?v=freak-three-pull-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

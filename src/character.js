@@ -1170,6 +1170,10 @@ export async function createCharacter({
     sitDown,
     standFromSeat,
     get isSitting() { return sitting; },
+    getBoatPoseDebug(){
+      const v=new THREE.Vector3();
+      return Object.fromEntries(['hips','leftFoot','rightFoot','leftLeg','rightLeg'].map(k=>[k,castingBones[k]?root.worldToLocal(castingBones[k].getWorldPosition(v)).toArray():null]));
+    },
     stopAction,
     resumeLocomotion() {
       if (disposed || jumping) return false;

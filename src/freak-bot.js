@@ -1,4 +1,4 @@
-import {createFreakNativeView} from './freak-native-view.mjs?v=freak-boarding-20261219';
+import {createFreakNativeView} from './freak-native-view.mjs?v=freak-three-pull-20261219';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.
@@ -516,11 +516,11 @@ export function createFreakCompanion({
     return true;
   }
 
-  function setTowPose(owner,{position, yaw, wingMotion = null, phase='flight',phaseProgress=null, pitch=0, bank=0, effort=.5} = {}) {
+  function setTowPose(owner,{position, yaw, wingMotion = null, phase='flight',phaseProgress=null, roofTakeoff=false, pitch=0, bank=0, effort=.5} = {}) {
     if (!carriagePose || carriagePose.owner !== owner || !towRigReady() || !position
       || ![position.x, position.y, position.z, yaw, pitch, bank, effort].every(Number.isFinite)
       || ![null, 'flap', 'glide'].includes(wingMotion)) return false;
-    carriagePose.wingMotion = wingMotion;carriagePose.phase=phase;carriagePose.phaseProgress=phaseProgress;
+    carriagePose.wingMotion = wingMotion;carriagePose.phase=phase;carriagePose.phaseProgress=phaseProgress;carriagePose.roofTakeoff=roofTakeoff;
     carriagePose.effort=THREE.MathUtils.clamp(effort,0,1);
     root.position.set(position.x,position.y,position.z);
     // Game motion yaw 0 => -Z, while the approved asset faces +Z at zero.
@@ -560,7 +560,7 @@ export function createFreakCompanion({
       root.visible = towRigReady() && zone === 'dock';
       if (!root.visible) {native.hide();return;}
       syncModelVisibility(nativeChosen);
-      if(nativeChosen&&native.play(carriagePose.phase,carriagePose.wingMotion,carriagePose.effort,dt,true,carriagePose.phaseProgress))return;
+      if(nativeChosen&&native.play(carriagePose.phase,carriagePose.wingMotion,carriagePose.effort,dt,true,carriagePose.phaseProgress,carriagePose.roofTakeoff))return;
       const id = carriagePose.phase==='flight'||carriagePose.wingMotion==='flap' ? 'fly' : carriagePose.wingMotion==='glide' ? 'glide' : 'idle';
       carriageFlightInset = THREE.MathUtils.lerp(carriageFlightInset, id === 'idle' ? 0 : 0.16, 1-Math.exp(-10*dt));
       playFalcon(id, .27);

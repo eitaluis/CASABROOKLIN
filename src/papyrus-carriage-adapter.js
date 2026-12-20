@@ -1,4 +1,6 @@
-import {createFreakCarriage} from './freak-carriage.js?v=freak-lead-pendulum-20261219';
+import {createFreakCarriage} from './freak-carriage.js?v=freak-three-pull-20261219';
+
+import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=freak-three-pull-20261219';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.
@@ -21,10 +23,10 @@ export function connectPapyrusCarriage(host){
     if(!active||!s.pose)return;
     const {hull,freak,yaw,pullerYaw=yaw,attitude}=s.pose;
     // Existing canoe's tow eyes are at local +Z, unlike controller heading -Z.
-    // Carter's passenger pose uses the existing aft seat (canoe local z=-1.25).
+    // Mount using the floor-level pivot in front of the aft bench.
     const boatYaw=yaw+Math.PI;
     const seat={
-      x:hull.x+Math.sin(boatYaw)*-1.25,y:hull.y+.65,z:hull.z+Math.cos(boatYaw)*-1.25
+      x:hull.x+Math.sin(boatYaw)*seatFit.riderZ,y:hull.y+seatFit.riderY,z:hull.z+Math.cos(boatYaw)*seatFit.riderZ
     };
     host.applyExistingTransforms({hull,boatYaw,freak,flightYaw:pullerYaw,seat,phase:s.phase,attitude,
       moored:s.moored,wingMotion:s.wingMotion,wingEffort:s.wingEffort,launchProgress:s.launchProgress});

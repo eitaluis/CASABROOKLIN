@@ -1,10 +1,12 @@
+import {createFreakLaunchClip} from './freak-launch-motion.mjs?v=freak-three-pull-20261219';
 // Pose-only adapter. The carriage still owns translation, collision, yaw and pitch.
 export const FREAK_NATIVE_FILE='freak-native-fullbody-pigeon-smilodon.glb';
 const REQUIRED=Object.freeze([
  'Pigeon_StandingIdle','Pigeon_Takeoff','Pigeon_Flapping','Pigeon_Gliding','Pigeon_Landing',
  'Smilodon_Idle','Smilodon_Walk','Smilodon_Run','Smilodon_Jump','Smilodon_Bite','Smilodon_Death'
 ]);
-const AIR_TRANSIENT=new Set(['Pigeon_Takeoff','Pigeon_Landing']);
+const LAUNCH='Dragon_ThreePull_Takeoff';
+const AIR_TRANSIENT=new Set(['Pigeon_Takeoff','Pigeon_Landing',LAUNCH]);
 export function nativeFreakClip(phase,motion){
  if(phase==='takeoff')return 'Pigeon_Takeoff';
  if(phase==='landing')return 'Pigeon_Landing';
@@ -114,6 +116,8 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
       const upper=perch.tracks.filter(t=>/^(Chest|Neck1|Neck2|Head)\.quaternion$/.test(t.name));
       if(upper.length){idleGesture=mixer.clipAction(new T.AnimationClip('Freak · espera longa',perch.duration,upper));idleGesture.setEffectiveWeight(0).play();}
       for(const name of REQUIRED)actions.set(name,mixer.clipAction(clips.get(name)));
+      const launch=createFreakLaunchClip(T,model);
+      if(launch?.tracks.length>=18)actions.set(LAUNCH,mixer.clipAction(launch));
       // Last/first source key in Run differ. Seam uses an overlap of actual
       // frames from two instances of the same source, not modified keys.
       runCopies=[actions.get('Smilodon_Run'),mixer.clipAction(clips.get('Smilodon_Run').clone())];
@@ -134,11 +138,11 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
    action.play();
    if(fade)action.fadeIn(fade);
  }
- function play(phase,wingMotion,effort=0,dt=0,visible=true,progress=null){
+ function play(phase,wingMotion,effort=0,dt=0,visible=true,progress=null,roofTakeoff=false){
    if(!model||disposed)return false;
    model.visible=visible;
    if(!visible){hideTrails();return true;}
-   const mode=nativeFreakClip(phase,wingMotion);
+   const mode=phase==='takeoff'&&roofTakeoff&&actions.has(LAUNCH)?LAUNCH:nativeFreakClip(phase,wingMotion);
    if(!actions.has(mode))return false;
    const fade=.12;
    if(selected!==mode){

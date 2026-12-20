@@ -1,4 +1,5 @@
 import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
+import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-pull-20261219';
 import { getBoatWavePitch, boatWavePeriod } from './freak-boat-wave.mjs?v=rocking-boat-20261219';
 // Transport simulation; does not change normal character controls.
 // Positions are cart/hull origin coordinates; forward yaw=0 points along -Z.
@@ -84,10 +85,10 @@ export function createFreakCarriage({
   const events=[];
   let wingMotion='flap', effort=.38, departureAge=0, waveAge=0;
   function departurePose(time){
-    const d=roofDeparture,draw=smoothstep(d.delay,d.duration,time);
-    const leap=.97*(smoothstep(0,d.delay,time)-smoothstep(1.02,d.duration,time));
-    return {...origin,x:origin.x-Math.sin(origin.yaw)*d.advance*draw,
-      y:origin.y+d.rise*draw,z:origin.z-Math.cos(origin.yaw)*d.advance*draw,launchLeap:leap};
+    const {birdX,birdY,boatX,boatY}=freakLaunchProfile(time/roofDeparture.duration);
+    const sx=Math.sin(origin.yaw),sz=Math.cos(origin.yaw);
+    return {...origin,x:origin.x-sx*boatX,y:origin.y+boatY,z:origin.z-sz*boatX,
+      leader:{x:origin.x-sx*(lead+birdX),y:origin.y-.035+birdY,z:origin.z-sz*(lead+birdX)}};
   }
   const assembly = p=>{
     const attitude=p.attitude??zeroAttitude();
@@ -149,7 +150,7 @@ export function createFreakCarriage({
     };
     const evolve=(a,limitTurn=false)=>{
       const candidate={...q,attitude:a};
-      if(!manualLead)delete candidate.leader;
+      if(!manualLead&&phase!=='takeoff')delete candidate.leader;
       delete candidate.tow;
       if(towEnabled){
         const rig=assembly(candidate);

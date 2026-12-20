@@ -1,3 +1,5 @@
+import {createFreakBoatMagic} from './freak-boat-magic.mjs?v=freak-three-pull-20261219';
+import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=freak-three-pull-20261219';
 // Segunda embarcação da Brooklyn House: canoa/trenó aberto de papiro para Freak.
 // Geometria original, guiada pela embarcação puxada por Freak em A Sombra da Serpente.
 // Não substitui o barco de chegada de Carter e Sadie em src/papyrus-boat.js.
@@ -108,21 +110,26 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
   const floor = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 6.0), matMaterial);
   floor.name = 'esteira do piso interno do barco de Freak';
   floor.rotation.x = -Math.PI / 2;
-  floor.position.set(0, 0.43, 0);
+  floor.position.set(0, seatFit.floorY, 0);
   floor.receiveShadow = true;
   boat.add(floor);
-  for (const z of [-1.25, 1.25]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.34, 0.13, 0.42), matMaterial);
-    seat.name = 'almofada de esteira para passageiros';
-    seat.position.set(0, 0.58, z);
+  for (const z of [seatFit.aftZ, -seatFit.aftZ]) {
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.34, seatFit.benchHeight, .48), matMaterial);
+    seat.name = 'banco transversal de papiro trançado';
+    seat.position.set(0, seatFit.benchTop-seatFit.benchHeight/2, z);
     seat.castShadow = true;
     seat.receiveShadow = true;
     boat.add(seat);
     for (const side of [-1, 1]) {
+      const standHeight=seatFit.benchTop-seatFit.benchHeight-seatFit.floorY;
+      const stand=new THREE.Mesh(new THREE.BoxGeometry(.13,standHeight,.34),reedMaterials[1]);
+      stand.name='pé de madeira do banco';
+      stand.position.set(side*.52,seatFit.floorY+standHeight/2,z);
+      stand.castShadow=true;stand.receiveShadow=true;boat.add(stand);
       tube('amarração do assento ao casco', [
-        [side * 0.58, 0.57, z - 0.12], [side * 0.68, 0.45, z],
-        [side * 0.60, 0.38, z + 0.12]
-      ], ropeMaterial, 0.022, 16, 5);
+        [side * .55, seatFit.benchTop-.035, z-.17], [side * .65, seatFit.floorY+.07, z],
+        [side * .55, seatFit.benchTop-.035, z+.17]
+      ], ropeMaterial, .022, 16, 5);
     }
   }
 
@@ -177,7 +184,9 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
   const vertical = new THREE.Vector3(0, 1, 0);
   const eye = new THREE.Vector3(), delta = new THREE.Vector3(), a=new THREE.Vector3(), b=new THREE.Vector3();
 
+  let boatMagic=null;
   function applyRidePose(hull, yaw, moored, {pitch=0,bank=0}={}) {
+    if(berth&&!boatMagic)boatMagic=createFreakBoatMagic(THREE,scene,boat);
     boat.position.set(hull.x, hull.y, hull.z);
     boat.rotation.set(-pitch, yaw, bank,'YXZ');
     mooringRope.visible = moored;
@@ -205,10 +214,11 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
   }
 
   function getRideSeat(target){
-    return boat.localToWorld(target.set(0,.65,-1.25));
+    return boat.localToWorld(target.set(0,seatFit.riderY,seatFit.riderZ));
   }
 
   function resetRidePose() {
+    boatMagic?.clear();
     boat.position.copy(basePosition);
     boat.rotation.set(0,idleYaw,0);
     mooringRope.visible=true;
@@ -223,6 +233,7 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
   }
 
   function dispose() {
+    boatMagic?.dispose();
     scene.remove(boat);
     scene.remove(mooringRope, ...links.flat());
     ropeGeometry.dispose();
@@ -230,5 +241,6 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
     if (index >= 0) interactables.splice(index, 1);
   }
 
-  return { boat, basePosition, interactable, towAnchors, applyRidePose, getRideSeat, setTowEndpoint, resetRidePose, update, dispose };
+  return { boat, basePosition, interactable, towAnchors, applyRidePose, getRideSeat, setTowEndpoint, resetRidePose, update, dispose,
+    updateMagic:(dt,phase,progress,bank)=>boatMagic?.update(dt,phase,progress,bank),magicStatus:()=>boatMagic?.snapshot()??null };
 }

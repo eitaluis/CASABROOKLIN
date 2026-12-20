@@ -2,10 +2,11 @@ import * as T from 'three';
 import assert from 'node:assert/strict';
 import {createFreakNativeView,nativeFreakClip} from '../src/freak-native-view.mjs';
 const root=new T.Group();let loads=0;
+const sourceRig=['Wing_Fore_L','Wing_Fore_R','Wing_Hand_L','Wing_Hand_R','Hind_Lower_L','Hind_Lower_R'];
 const required=['Wing_Arm_L','Wing_Arm_R','Spine','Chest','Neck1','Neck2','Head','Tail','Tail4','Leg_FL','Leg_FR','Shin_FL','Shin_FR','Hind_Upper_L','Hind_Upper_R','Hind_Paw_L','Hind_Paw_R'];
 const mk=()=>{const scene=new T.Group();
  const mesh=new T.SkinnedMesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial());scene.add(mesh);
- for(const name of required){const bone=new T.Bone();bone.name=name;scene.add(bone);}
+ for(const name of [...required,...sourceRig]){const bone=new T.Bone();bone.name=name;scene.add(bone);}
  const angles=[new T.Quaternion(),new T.Quaternion().setFromAxisAngle(new T.Vector3(0,1,0),1.1)];
  const animations=['Pigeon_StandingIdle','Pigeon_Takeoff','Pigeon_Flapping','Pigeon_Gliding','Pigeon_Landing','Smilodon_Idle','Smilodon_Walk','Smilodon_Run','Smilodon_Jump','Smilodon_Bite','Smilodon_Death'].map(name=>new T.AnimationClip(name,1,required.filter(n=>name!=='Pigeon_Gliding'||n!=='Chest').map(n=>new T.QuaternionKeyframeTrack(n+'.quaternion',[0,1],angles.flatMap(q=>q.toArray())))));
  return {scene,animations};};
@@ -24,6 +25,9 @@ for(let i=0;i<200;i++)on.play('ground','run',0,.016);
 assert(on.snapshot().runSeamFades>=3);
 assert.equal(on.snapshot().mode,'Smilodon_Run');
 on.play('takeoff','flap',0,.016,true,.3);assert.equal(on.snapshot().bodyOverlay,null);assert.equal(on.snapshot().bodyMotion,'baked-pigeon-smilodon-fullbody');
+assert(on.play('takeoff','flap',.7,.016,true,.58,true));
+assert.equal(on.snapshot().mode,'Dragon_ThreePull_Takeoff');
+assert(Math.abs(on.snapshot().time-1.88*.58)<.001);
 on.play('flight','flap',0,.016);assert.equal(on.snapshot().bodyOverlay,null);
 assert.equal(on.snapshot().clips.length,11);
 for(let i=0;i<60;i++)on.play('flight','glide',.5,1/60);

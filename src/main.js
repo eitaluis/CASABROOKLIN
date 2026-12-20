@@ -1,3 +1,4 @@
+import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-pull-20261219';
 import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
 import {iosFixedRenderRatio,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-static-clear-01';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
@@ -56,13 +57,13 @@ import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-202
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
-import { createFreakCompanion } from './freak-bot.js?v=boarding-freak-air-streamline-01';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=wide-city-sky-20261219';
+import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-pull-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-pull-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=ninja-shared-jump-20261219';
+import { createCharacter } from './character.js?v=freak-three-pull-20261219';
 import { createThirdPersonController } from './third-person.js?v=ninja-shared-jump-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -372,7 +373,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
-  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{phase:freakRiverPilot?.snapshot()?.phase,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
+  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{magic:freakPapyrusBoat?.magicStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
@@ -1575,6 +1576,17 @@ const falconTouch=document.getElementById('falconCast');
 const falconPager=document.getElementById('falconAirControls');
 const falconAirBoost=document.getElementById('falconBoost');
 const falconSpeedFX=document.getElementById('falconSpeedFx');
+const freakTakeoffFX=document.getElementById('freakTakeoffFx');
+let freakTakeoffBlur=0;
+function presentFreakTakeoff(dt,state){
+  if(!freakTakeoffFX)return;
+  const progress=state?.phase==='takeoff'?state.launchProgress:null;
+  const goal=Number.isFinite(progress)?freakLaunchProfile(progress).impulse:0;
+  freakTakeoffBlur+=(goal-freakTakeoffBlur)*(1-Math.exp(-dt*(goal>freakTakeoffBlur?31:23)));
+  if(freakTakeoffBlur<.012)freakTakeoffBlur=0;
+  freakTakeoffFX.hidden=freakTakeoffBlur===0;
+  if(freakTakeoffBlur)freakTakeoffFX.style.opacity=(freakTakeoffBlur*(appleTouch?.72:.95)).toFixed(3);
+}
 const falconClimbButton=document.getElementById('falconClimb');
 const falconDiveButton=document.getElementById('falconDive');
 let boostTouch=null,speedBlur=0,nearFalconMapEdge=false,nextTouchLanding=0,canTouchLand=false;
@@ -2228,10 +2240,10 @@ function animate(now) {
   }
   controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
   updateDuelLock();
-  let movementState;
+  let movementState,freakFlightFrame=null;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){
-    freakRiverPilot.update(dt,freakAirControlState());
+    freakFlightFrame=freakRiverPilot.update(dt,freakAirControlState());
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
   }
   else if (falconSpell?.active && !['concentrating','takeoff'].includes(falconSpell.phase)) {
@@ -2243,6 +2255,7 @@ function animate(now) {
   connectedInteriorLights?.update(controller.getPosition(),controller.zone!=='dock',dt);
   falconSpell?.update(dt,falconControlState());
   presentAirBoost(dt);
+  presentFreakTakeoff(dt,freakFlightFrame);
   const flying=inAir(falconSpell?.phase,ridingFreak?freakRiverPilot.snapshot().phase:null);
   if(houseAudio.enabled){
     audioRight.setFromMatrixColumn(camera.matrixWorld,0);
@@ -2422,7 +2435,7 @@ function animate(now) {
       interactButton.setAttribute('aria-label',actionText==='INTERAGIR'?'Interagir com objeto próximo':actionText);
     }
     interactButton.hidden=!touchLayout||!showAction;
-    interactButton.disabled=boardingAction==='CARREGANDO FREAK'&&!waltDuel;
+    interactButton.disabled=(boardingAction==='CARREGANDO FREAK'||boardingAction==='ACOMODANDO')&&!waltDuel;
   }
   if (haDiButton) {
     const waltDueling=Boolean(waltPilot?.active());

@@ -429,7 +429,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       alphaContext.fillStyle = '#000000';
       for (const seamOffset of [-nicheAlphaCanvas.width, 0, nicheAlphaCanvas.width]) {
         alphaContext.beginPath();
-        alphaContext.ellipse(cx + seamOffset, cy, rx * 1.13, ry * 1.13, 0, 0, Math.PI * 2);
+        alphaContext.ellipse(cx + seamOffset, cy, rx * .98, ry * .98, 0, 0, Math.PI * 2);
         alphaContext.fill();
       }
     }
@@ -457,6 +457,16 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   wall.receiveShadow = true;
   wall.castShadow = true;
   scene.add(wall);
+  // Opaque masonry behind real recessed tubes. No exterior light can leak
+  // through the alpha holes, including the seams at distant mobile LOD.
+  const nicheBacking = new THREE.Mesh(
+    new THREE.CylinderGeometry(radius+.45,radius+.45,wallHeight,64,1,true),
+    new THREE.MeshBasicMaterial({color:0x342e29,side:THREE.BackSide})
+  );
+  nicheBacking.name='alvenaria opaca atrás dos nichos';
+  nicheBacking.position.copy(wall.position);
+  scene.add(nicheBacking);
+
 
   // HQ1: two intermediate circular masonry courses divide the papyrus wall
   // into three tiers. They are shallow trims, not false floors across the shaft.
@@ -654,25 +664,25 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       const surface = surfaceFor(row, col);
       const { position, inward, quaternion } = surface;
       setMatrix(nicheRings, index, position.clone().add(inward.clone().multiplyScalar(0.015)), quaternion);
-      const tunnel = position.clone().add(inward.clone().multiplyScalar(0.225));
+      const tunnel = position.clone().add(inward.clone().multiplyScalar(-.195));
       setMatrix(nicheTunnels, index, tunnel, quaternion);
-      setMatrix(nicheBacks, index, position.clone().add(inward.clone().multiplyScalar(0.455)), quaternion);
+      setMatrix(nicheBacks, index, position.clone().add(inward.clone().multiplyScalar(-.412)), quaternion);
 
-      const body = capsuleMatrix(surface, 0, 0, 0.255);
+      const body = capsuleMatrix(surface, 0, 0, -.152);
       setMatrix(capsuleBodies, index, body.pos, body.q);
-      const leftCap = capsuleMatrix(surface, -0.18, 0, 0.255);
-      const rightCap = capsuleMatrix(surface, 0.18, 0, 0.255);
+      const leftCap = capsuleMatrix(surface, -0.18, 0, -.152);
+      const rightCap = capsuleMatrix(surface, 0.18, 0, -.152);
       setMatrix(capsuleLeftCaps, index, leftCap.pos, leftCap.q);
       setMatrix(capsuleRightCaps, index, rightCap.pos, rightCap.q);
 
-      const ringLeft = capsuleMatrix(surface, -0.145, 0, 0.255, surface.quaternion);
-      const ringRight = capsuleMatrix(surface, 0.145, 0, 0.255, surface.quaternion);
+      const ringLeft = capsuleMatrix(surface, -0.145, 0, -.152, surface.quaternion);
+      const ringRight = capsuleMatrix(surface, 0.145, 0, -.152, surface.quaternion);
       setMatrix(capsuleRings, index * 2, ringLeft.pos, ringLeft.q);
       setMatrix(capsuleRings, index * 2 + 1, ringRight.pos, ringRight.q);
 
-      const scroll = capsuleMatrix(surface, 0, 0, 0.255, null);
+      const scroll = capsuleMatrix(surface, 0, 0, -.152, null);
       setMatrix(capsuleScrolls, index, scroll.pos, scroll.q);
-      const label = capsuleMatrix(surface, 0, 0.075, 0.36, null);
+      const label = capsuleMatrix(surface, 0, 0.075, -.062, null);
       setMatrix(capsuleLabels, index, label.pos, label.q);
 
       // Somente um grupo de tubos da faixa inferior é inspecionável; os demais
@@ -710,7 +720,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
           onInteract: () => {
             record.opened = !record.opened;
             record.sheet.visible = record.opened;
-            const capPosition = capsuleMatrix(surface, record.opened ? 0.31 : 0.18, 0, 0.255);
+            const capPosition = capsuleMatrix(surface, record.opened ? 0.31 : 0.18, 0, -.152);
             setMatrix(capsuleRightCaps, index, capPosition.pos, capPosition.q);
             
             return record.opened

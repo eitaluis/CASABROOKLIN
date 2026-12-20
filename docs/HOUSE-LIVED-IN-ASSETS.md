@@ -18,3 +18,5 @@ Dimensões e acabamento são escolhas de jogo, não objetos específicos confirm
 - Biblioteca e treino: pátina do teto, bancada de escriba, tábuas mais estreitas, rodapé recortado nos vãos e sem linhas no espaço de duelo.
 - Quartos, enfermaria e arsenal: trama reaproveitada no tapete de Carter, mantas nos quartos adjacentes, cartões de apoio e rótulos nos pontos de uso. Texturas existentes no teto e no convés separam a pedra do mirante da madeira de Freak.
 - Nenhuma malha de circulação, escala da planta, quantidade de luzes ou arquivo de textura mudou. Materiais e colocação dos acessórios são interpretação visual, não fatos novos da HQ.
+
+Nas prateleiras circulares, cápsulas e seus tubos ficam recuados no nicho, com fundo opaco separando a biblioteca do exterior. O acionamento das tampas continua no mesmo lugar.

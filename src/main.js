@@ -50,7 +50,7 @@ import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsbu
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
-import { buildLibrarySteps } from './library.js?v=brooklyn-finishes-04';
+import { buildLibrarySteps } from './library.js?v=brooklyn-recessed-niches-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
 import { buildGrandSalonSteps } from './grand-salon.js?v=brooklyn-finishes-04';

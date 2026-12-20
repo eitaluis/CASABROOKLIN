@@ -34,6 +34,8 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     'parede lisa antiga da biblioteca',
     'biblioteca teto plano provisório',
     'mosaico antigo da biblioteca',
+    'mapa terrestre de Geb',
+    'anel cartográfico de Geb',
     'placa direcional de hieróglifos da biblioteca',
     'estante curva',
     'livro antigo',
@@ -540,6 +542,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   capsuleLabelTexture.colorSpace = THREE.SRGBColorSpace;
   const capsuleLabelMaterial = new THREE.MeshBasicMaterial({
     map: capsuleLabelTexture,
+    color: 0x968b77,
     transparent: true,
     side: THREE.DoubleSide,
     depthWrite: false

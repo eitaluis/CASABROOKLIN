@@ -37,7 +37,7 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=flight-speed-h
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
-import { buildWorld } from './world.js?v=dock-solid-pier-20261219';
+import { buildWorld } from './world.js?v=great-hall-hq-20261219';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
@@ -50,8 +50,8 @@ import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-do
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
 import { buildLibrarySteps } from './library.js?v=round-library-terrace-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
-import { buildLibraryApproach } from './library-approach.js?v=round-library-terrace-05';
-import { buildGrandSalonSteps } from './grand-salon.js?v=thoth-polished-skin-01';
+import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-20261219';
+import { buildGrandSalonSteps } from './grand-salon.js?v=great-hall-hq-20261219';
 import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
@@ -64,7 +64,7 @@ import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=freak-vinish-boarding-20261219';
-import { createThirdPersonController } from './third-person.js?v=freak-joystick-sparkle-20261219';
+import { createThirdPersonController } from './third-person.js?v=great-hall-hq-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -625,7 +625,7 @@ function updateHallTrainingWalkway(zone,position){
     const behindLibraryDoor=position.z< -9.70&&position.y<15.0&&Math.abs(position.x-8.45)<1.55;
     waterfrontEnvironment.visible=!behindLibraryDoor;
   }
-  libraryApproach?.update(position,zone,camera);
+  libraryApproach?.update(position,zone,camera,grandSalon?.libraryDoor?.open);
   const stairNeighbor=zone==='archive'&&position.y>12.32&&position.z>-12.55?'hall':null;
   shownWalkwaySecondary=canShowHall?'hall':(!graphicsDegraded&&finalizedRooms.has(stairNeighbor)?stairNeighbor:null);
   syncWalkableRoomVisibility();
@@ -727,9 +727,11 @@ function* buildRoomSteps(name) {
       THREE, scene:roomRoots.hall, animated, camera, isTouchDevice:!cinematicQuality, mobileGeometryBudget:isTouchDevice, lightHall, walkableRoof:walkableHouseEnabled, bedroomWingPilot,walkableTrainingDoor:walkableHouseEnabled, colliders, interactables, groundSurfaces
     });
     if(grandSalon.libraryDoor?.group)libraryApproachRoot.add(grandSalon.libraryDoor.group);
+    libraryApproach?.setHallFinish?.(grandSalon.floorMaterial);
     addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-13.88,y:19.82,z:0,yaw:Math.PI/2,width:1.85});
     if(walkableHouseEnabled){
       addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:8.45,y:16.90,z:-8.92,yaw:0,width:1.90});
+      addRoomPlaque(THREE,roomRoots.hall,'PISCINA E TERRAÇO',{x:8.325,y:16.32,z:10.41,yaw:Math.PI,width:2.05});
       addRoomPlaque(THREE,roomRoots.hall,'TERRAÇO POSTERIOR  ↑',{x:-8.45,y:16.90,z:-8.92,yaw:0,width:2.20});
       addRoomPlaque(THREE,roomRoots.hall,'VOLTA AO GRANDE SALÃO',{x:-8.45,y:16.28,z:-12.48,yaw:Math.PI,width:2.10});
       addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:8.45,y:16.30,z:-12.45,yaw:Math.PI,width:1.72});
@@ -1113,7 +1115,7 @@ const controller = createThirdPersonController({
     syncNavTarget(name);
     const notices = {
       dock: 'Margem do Brooklyn — do lado de fora, o que se vê é apenas o antigo galpão industrial.',
-      hall: lightHall ? 'Grande Salão · modo leve para celular.' : 'Grande Salão — quatro alturas, três níveis de balcões e Tot ao centro.',
+      hall: 'Grande Salão · Thoth no centro, Biblioteca atrás do Olho de Hórus.',
       library: 'Biblioteca subterrânea — câmara circular escavada na rocha.',
       bedroom: bedroomWingPilot?'Ala dos quartos — portas laterais de Carter, Sadie e hóspedes.':'Quarto de Carter — suíte com banheiro e deck sobre o East River.',
       training: 'Sala de Treinamento — quadra, cestas solares de Rá e desafios mágicos.'

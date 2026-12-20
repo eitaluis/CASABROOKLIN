@@ -1,5 +1,5 @@
 import {dressDockArrival,DOCK_SPAWN,DOCK_WALK} from './dock-arrival-dressing.mjs?v=dock-solid-pier-02';
-import {installGreatHallSkylight} from './great-hall-skylight.mjs?v=glass-01';
+import {installGreatHallCedarRoof} from './great-hall-skylight.mjs?v=great-hall-hq-20261219';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
  const groundSurfaces=[];
@@ -389,8 +389,7 @@ scene.add(magicalInteriorGroup);
 const skylightTop = new THREE.Group();
 skylightTop.name='Claraboia central da Casa Brooklin';skylightTop.visible=false;
 scene.add(skylightTop);
-if(walkableRoof)installGreatHallSkylight({THREE,roof:mansionRevealGroup,soffit:magicalInteriorGroup,top:skylightTop,cedar:cedarMat,
-  steel:new THREE.MeshStandardMaterial({color:0x5b676b,metalness:.55,roughness:.55})});
+if(walkableRoof)installGreatHallCedarRoof({THREE,roof:mansionRevealGroup,soffit:magicalInteriorGroup,cedar:cedarMat});
 magicalInteriorGroup.visible=false;
 
 return {zones,groundSurfaces,dockWalkingPlatforms,water,industrialVisuals,fireLight,mansionRevealGroup,magicalInteriorGroup,skylightTop,oldStairParts,roofPathParts,roofMagicParts,spiralStair:{centerX:stairCenter.x,centerZ:stairCenter.y,radius:stairRadius,bottomY:.19,topY:.19+stairRise,startAngle:stairStartAngle,totalAngle:stairTotalAngle}};

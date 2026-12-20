@@ -16,6 +16,16 @@ const root=new T.Group(),walkableCurves=[],colliders=[],groundSurfaces=[],walkab
 const chamber=buildLibraryApproach({THREE:T,scene:root,colliders,groundSurfaces,walkableCurves,walkablePlatforms});
 // Real warehouse shell occupies the same coordinates in another room.
 colliders.push({minX:3.50,maxX:3.62,minY:8,maxY:13.2,minZ:-15.4,maxZ:-13.5});
+const gallery = root.getObjectByName('Alvenaria da câmara circular');
+const lid=gallery.getObjectByName('Forro opaco da câmara redonda');
+const seam=root.getObjectByName('Soleira contínua do Grande Salão à Biblioteca');
+const hallFloor=new T.MeshStandardMaterial({color:0xc3b495});
+chamber.setHallFinish(hallFloor);
+assert.equal(seam.material,hallFloor);
+const atDoor=new T.Vector3(8.45,13.175,-8.75);
+chamber.update(atDoor,'hall',null,false);assert.equal(gallery.visible,false);
+chamber.update(atDoor,'hall',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,false);
+chamber.update(atDoor,'archive',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,true);
 const path=walkableCurves[0].points;
 const camera=new T.PerspectiveCamera(58,1.5),character={model:new T.Object3D(),height:1.78,updateFallback(){},resumeLocomotion(){}};
 const zones={

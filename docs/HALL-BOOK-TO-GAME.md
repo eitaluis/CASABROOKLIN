@@ -17,3 +17,35 @@ Páginas referem-se ao número do PDF, incluindo capa. Referências consultadas 
 3. Refazer a escadaria principal dupla com patamares curvos e conexão à galeria. Ancorar biblioteca no piso principal, quartos na galeria elevada e treino no segundo piso sem criar porta falsa.
 4. Ajustar o terraço com passagem larga e mesa de convivência alongada. Montar enfermaria/arsenal como rotas plausíveis e sinalizadas onde a HQ não fixa posição. Manter ninho e pouso como dois destinos distintos.
 5. Validar a pé, ida e volta, da entrada para salão, terraço, biblioteca, quartos e treino; validar colisão e linha de visão das bordas altas em teclado e toque. Publicar somente na versão canônica quando verificado.
+
+## Grande Salão: registro de referências e execução
+
+O romance *A Pirâmide Vermelha*, caps. 5–7, é a referência para o percurso da chegada, as galerias, a altura, o teto de cedro, a estátua, o tapete, a lareira e a entrada da biblioteca. A HQ da *Pirâmide* (edição do projeto, pp. 22–28 e 40–44) informa proporções e quadros; *Trono de Fogo* (HQ, pp. 16–19, 29–32) orienta terraço e claraboia do treino; *Sombra da Serpente* (HQ, pp. 20–23, 28–29) orienta o patamar e a escala. Não há arte das HQs distribuída no jogo.
+
+| Peça | Evidência e escolha | Implementação |
+|---|---|---|
+| Teto e vigas | Romance: quatro alturas e vigas de cedro; HQ: leitura de forro escuro. Claraboia longa é do treino. | Forro fechado, vigas contínuas e textura de cedro. O nome japonês do ativo não afirma espécie canônica. |
+| Colunas, galerias, piso | Romance: pilares de pedra entalhados e três fileiras de galerias; HQ: balaústres e patamares delimitam o vazio. O acabamento exato do piso não é especificado. | Grão real mineral nas colunas, piso em placas foscas, bordas com guardas e sem mudar os contatos de caminhada. |
+| Sofás e lareira | Romance: par de sofás grandes de couro, lareira e TV de plasma. A planta do jogo mantém o conjunto fora do eixo de entrada. | Sofa 03 em ambos os perfis de render, duas instâncias do mesmo GLB. Mesa, ferragens, lareira e TV são objeto/ambiente autoral do projeto. |
+| Thoth e assentos | Romance: escultura colossal de mármore negro, íbis, kilt, adereços, estilete e rolo aberto. Acabamentos dos bancos não são canônicos. | Escultura Four View aprovada do projeto: preserva as cores do ouro e acessórios. Mármore negro no pedestal e no modelo reserva; bancos em tecido fosco sobre pedra. |
+| Tapete | Romance: pele de serpente enorme, cerca de 40 × 15 pés; HQ: massa escura no eixo. Cores e detalhe da borda são direção de arte. | Contorno orgânico, escala visível, padrão reptiliano fotográfico tingido, sem transformar o chão inteiro num tapete. |
+| Harpas, flautas, tambores e armas | Romance: instrumentos e armas egípcios nas paredes; cap. 8 confirma a lâmina curva. Os tipos específicos dos instrumentos não são todos descritos. | Geometrias originais do jogo, orientadas visualmente pelo [acervo de harpas do Met](https://www.metmuseum.org/art/collection/search/544242), sem usar a fotografia no jogo. |
+| Biblioteca | Romance caps. 5–7: o **mesmo** Olho acorrentado abre no patamar sobre a câmara redonda; o salto de Amós para fora do terraço é outra cena. | Porta única, soleira acabada no mesmo piso do salão, vista da câmara assim que abre e espiral que se percorre a pé nos dois sentidos. |
+| Terraço, treino e quartos | HQ: terraço ligado ao salão; treino na galeria inicial e quartos numa galeria mais alta. Romance: Carter e Sadie no terceiro andar, contíguos. O acesso direto a cada cômodo depende dessa circulação. | Vidro e passagem física no piso do salão, percurso pela galeria para treino, ligação à ala de quartos no patamar superior. Placas e acabamento ajudam a ler os trajetos sem substituir as portas reais. |
+
+### Ativos carregados localmente
+
+Mapas de cor leves (WebP 512 px). Os materiais usam rugosidade do próprio jogo; não carregam um conjunto PBR pesado adicional em celular.
+
+- `cedar.webp`: [Japanese Cedar Planks](https://polyhaven.com/a/japanese_cedar_planks), Poly Haven, CC0; vigas, forro e porta da biblioteca.
+- `floor.webp`: [Floor Tiles 02](https://polyhaven.com/a/floor_tiles_02), Poly Haven, CC0; piso e soleira.
+- `pillar.webp`: [White Sandstone Blocks 02](https://polyhaven.com/a/white_sandstone_blocks_02), Poly Haven, CC0; acabamento claro de pedra (substituto visual, não determinação da rocha original).
+- `furniture.webp`: [Wood Table 001](https://polyhaven.com/a/wood_table_001), Poly Haven, CC0; nogueira representada em peças de mobiliário, instrumentos, corrimãos, apliques e portas interiores.
+- `woven.webp`: [Rough Linen](https://polyhaven.com/a/rough_linen), Poly Haven, CC0; cor ajustada para tecido marrom dos bancos.
+- `leather.webp`: [Leather 008](https://ambientcg.com/view?id=Leather008), ambientCG, CC0; versão tingida do couro de aspecto reptiliano.
+- `marble.webp`: [Marble 016](https://ambientcg.com/view?id=Marble016), ambientCG, CC0; pedestal e opção de reserva para a escultura.
+- `polyhaven-sofa-03.glb`: [Sofa 03](https://polyhaven.com/a/sofa_03), Poly Haven, CC0; couro e estrutura originais. Conferir `assets/manifest.json`.
+
+### Critério de entrega dos cômodos
+
+Inclui o trajeto desde o cômodo adjacente: chegada orientável, portas e alturas alcançáveis, piso/corrimão até o próximo espaço e caminho de volta. Uma ligação indireta pela galeria ou escada já é válida. Não criar teleporte adicional nem inventar uma porta para ligar todas as salas. Registrar lacunas e opções adotadas para encaixar interiores no jogo.

@@ -91,16 +91,30 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
   const p=points[i].clone();p.y+=2;
   const lamp=new THREE.PointLight(0xffd1a1,1.9,8,1.55);lamp.position.copy(p);lamp.visible=false;body.add(lamp);lights.push(lamp);
  }
+ // The Hall finish carries up to the real library sill, then gives way
+ // to the circular chamber's bronze rail and warm stone. No extra blocker.
+ const threshold=new THREE.Mesh(new THREE.PlaneGeometry(2.68,1.56),stone);
+ threshold.name='Soleira contínua do Grande Salão à Biblioteca';
+ threshold.rotation.x=-Math.PI/2;threshold.position.set(8.45,TOP+.014,-10.1);
+ threshold.receiveShadow=true;body.add(threshold);
+ const brassSill=new THREE.Mesh(new THREE.BoxGeometry(2.68,.015,.073),railMat);
+ brassSill.name='Filete embutido que marca a escadaria da Biblioteca';
+ brassSill.position.set(8.45,TOP+.012,-10.88);body.add(brassSill);
  walkableCurves.push({stair:true,points:path,width:W,maxSnapHeight:.90,followCenterline:true});
- return {update(p,zone,camera){
+ return {setHallFinish(material){if(material)threshold.material=material;},update(p,zone,camera,openFromHall=false){
   if(zone==='archive'&&camera?.position){
    // The third-person boom cannot cross stone and reveal the exterior behind it.
    const c=camera.position,rz=c.z-CENTER_Z,d=Math.hypot(c.x,rz), limit=16.33;
    if(d>limit){c.x*=limit/d;c.z=CENTER_Z+rz*limit/d;}
    c.y=Math.min(16.13,c.y);
   }
-  const interior=zone==='archive'||zone==='library';shell.visible=interior;
-  const lit=interior?new Set(lights.slice().sort((a,b)=>a.position.distanceToSquared(p)-b.position.distanceToSquared(p)).slice(0,2)):null;
+  const interior=zone==='archive'||zone==='library';
+  const viewFromHall=openFromHall&&zone==='hall'&&p.y>12.8&&p.z< -6.55&&Math.abs(p.x-8.45)<3.10;
+  shell.visible=interior||viewFromHall;
+  // The lower chamber is visible through the opened doorway, but its low
+  // lid must never draw through the Great Hall's four-storey void.
+  lid.visible=interior;
+  const lit=interior||viewFromHall?new Set(lights.slice().sort((a,b)=>a.position.distanceToSquared(p)-b.position.distanceToSquared(p)).slice(0,2)):null;
   for(const lamp of lights)lamp.visible=Boolean(lit?.has(lamp));
  }};
 }

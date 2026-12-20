@@ -248,7 +248,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     smoothVelocity.set(0, 0, 0);
     fallbackSpeed = 0;
     cameraYaw = zone.yaw ?? 0;
-    cameraPitch = 0.24;
+    cameraPitch = name==='hall' ? -.30 : .24;
     firstCameraFrame = true;
     onZoneChange?.(name, zone);
     return true;

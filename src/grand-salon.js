@@ -1,5 +1,4 @@
 import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-axis-01';
-import {restoreCedarRafters} from './great-hall-skylight.mjs?v=glass-01';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
@@ -43,31 +42,6 @@ function assetUrl(path) {
   return new URL('../assets/' + path, import.meta.url).href;
 }
 
-function bindPbrMaps(material, setId, repeat=[1,1], includeColor=false) {
-  if(lightBuild)return;
-  const loader = new THREE.TextureLoader();
-  const configure = (texture, colorSpace) => {
-    texture.wrapS = texture.wrapT = THREE.RepeatWrapping;
-    texture.repeat.set(repeat[0], repeat[1]);
-    texture.anisotropy = 8;
-    texture.colorSpace = colorSpace;
-    // TextureLoader marks this once an image exists. Marking the incomplete
-    // texture here asks WebKit to upload it on every draw of both Hall passes.
-    return texture;
-  };
-  if (includeColor) {
-    const color = configure(loader.load(assetUrl('textures/' + setId + '/color.webp')), THREE.SRGBColorSpace);
-    material.map = color;
-    material.color.set(0xffffff);
-  }
-  const normal = configure(loader.load(assetUrl('textures/' + setId + '/normal.webp')), THREE.NoColorSpace);
-  const roughness = configure(loader.load(assetUrl('textures/' + setId + '/roughness.webp')), THREE.NoColorSpace);
-  material.normalMap = normal;
-  material.normalScale.set(0.72, 0.72);
-  material.roughnessMap = roughness;
-  material.needsUpdate = true;
-}
-
 function addBoxCollider(colliders, x, y, z, width, height, depth) {
   if (!colliders) return;
   colliders.push({
@@ -104,90 +78,13 @@ function* textureInSteps(draw,w=1024,h=1024,rx=1,ry=1){
   map.repeat.set(rx,ry);map.anisotropy=8;
   return map;
 }
-function* stoneMaterialSteps() {
-  const r=seeded(221);
-  const map=yield* textureInSteps(function*(g,w,h){
-    g.fillStyle='#bba986'; g.fillRect(0,0,w,h);
-    for(let y=0,row=0;y<h;y+=168,row++){
-      const offset=row%2?-118:0;
-      for(let x=offset;x<w;x+=238){
-        const palette=['#c9ba98','#b8a47f','#d0c19d','#ad9b78'];
-        g.fillStyle=palette[Math.floor(r()*palette.length)];
-        g.fillRect(x+r()*4,y+r()*3,232,162);
-        g.strokeStyle='rgba(65,49,31,0.2)';g.lineWidth=4;g.strokeRect(x,y,232,162);
-        g.strokeStyle='rgba(248,229,191,0.25)';g.lineWidth=2;g.beginPath();g.moveTo(x+5,y+6);g.lineTo(x+226,y+6);g.stroke();
-      }
-    }
-    for(let i=0;i<23000;i++){if(i>0&&i%2400===0)yield 'hall-stone-patina';
-      const a=0.025+r()*0.07;g.fillStyle=r()>0.5?'rgba(255,240,211,'+a+')':'rgba(65,48,31,'+a+')';
-      const s=1+r()*2.5;g.fillRect(r()*w,r()*h,s,s);
-    }
-    for(let i=0;i<70;i++){
-      const x=r()*w,y=r()*h;g.strokeStyle='rgba(88,68,42,'+(0.05+r()*0.08)+')';g.lineWidth=1+r()*2;
-      g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+20,y-6,x+43,y+10,x+68,y+2);g.stroke();
-    }
-  },1024,1024,2,1.4);
-  const bump=yield* textureInSteps(function*(g,w,h){
-    g.fillStyle='#888';g.fillRect(0,0,w,h);
-    for(let i=0;i<34000;i++){if(i>0&&i%2400===0)yield 'hall-stone-bump';const v=Math.floor(78+r()*96);g.fillStyle='rgb('+v+','+v+','+v+')';const s=1+r()*2.2;g.fillRect(r()*w,r()*h,s,s);}
-    g.strokeStyle='#555';g.lineWidth=3;for(let y=0;y<h;y+=168){g.beginPath();g.moveTo(0,y);g.lineTo(w,y+(r()-.5)*6);g.stroke();}
-  },1024,1024,2,1.4); bump.colorSpace=THREE.NoColorSpace;
-  return new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.045,roughness:.94});
-}
-
-function* woodMaterialSteps() {
-  const r=seeded(831);
-  const map=yield* textureInSteps(function*(g,w,h){
-    const grad=g.createLinearGradient(0,0,w,0);
-    grad.addColorStop(0,'#342015');grad.addColorStop(.3,'#68442a');grad.addColorStop(.58,'#55351f');grad.addColorStop(1,'#2b1a12');
-    g.fillStyle=grad;g.fillRect(0,0,w,h);
-    for(let i=0;i<1400;i++){const x=r()*w,y=r()*h;g.strokeStyle=r()>.5?'rgba(211,162,108,0.1)':'rgba(15,8,5,0.19)';g.lineWidth=.5+r()*2;g.beginPath();g.moveTo(x,y);g.bezierCurveTo(x+50,y-3,x+90,y+5,x+160,y+(r()-.5)*7);g.stroke();}
-    for(let i=0;i<8;i++){const x=r()*w,y=r()*h;g.strokeStyle='rgba(18,9,5,0.28)';g.beginPath();g.ellipse(x,y,12+r()*22,3+r()*5,r(),0,Math.PI*2);g.stroke();}
-  },1024,512,2.2,1);
-  const bump=yield* textureInSteps(function*(g,w,h){
-    g.fillStyle='#777';g.fillRect(0,0,w,h);
-    for(let i=0;i<25000;i++){if(i>0&&i%2400===0)yield 'hall-wood-bump';const v=Math.floor(95+r()*76);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(r()*w,r()*h,1+r()*2,1+r());}
-  },1024,512,2.2,1);bump.colorSpace=THREE.NoColorSpace;
-  return new THREE.MeshStandardMaterial({map,bumpMap:bump,bumpScale:.02,roughness:.78});
-}
-
-function* marbleMaterialSteps() {
-  const r=seeded(511);
-  const map=yield* textureInSteps(function*(g,w,h){
-    g.fillStyle='#101717';g.fillRect(0,0,w,h);
-    for(let i=0;i<220;i++){
-      const x=r()*w,y=r()*h;
-      const pale=r()>.56;
-      g.strokeStyle=pale?'rgba(179,166,139,'+(0.10+r()*.18)+')':'rgba(74,94,90,'+(0.08+r()*.18)+')';
-      g.lineWidth=.65+r()*2.8;
-      g.beginPath();g.moveTo(x,y);
-      g.bezierCurveTo(x+42,y-88,x+105,y+56,x+192,y-20);
-      g.bezierCurveTo(x+230,y-48,x+255,y+22,x+284,y+5);
-      g.stroke();
-    }
-    for(let i=0;i<30000;i++){if(i>0&&i%2400===0)yield 'hall-marble-patina';
-      const n=0.025+r()*.08;
-      g.fillStyle=r()>.5?'rgba(255,255,255,'+n+')':'rgba(0,0,0,'+n+')';
-      g.fillRect(r()*w,r()*h,.6+r()*1.8,.6+r()*1.8);
-    }
-    for(let i=0;i<35;i++){
-      const x=r()*w,y=r()*h;
-      g.strokeStyle='rgba(197,174,133,0.18)';g.lineWidth=.6;
-      g.beginPath();g.moveTo(x,y);g.lineTo(x+20+r()*55,y-8+r()*18);g.stroke();
-    }
-  },1024,1024,1,1);
-  return new THREE.MeshPhysicalMaterial({
-    map,roughness:.24,metalness:.14,clearcoat:.32,clearcoatRoughness:.2
-  });
-}
-
 function tube(points,radius,material,segments=48,radial=8) {
   const curve=new THREE.CatmullRomCurve3(points.map(p=>Array.isArray(p)?new THREE.Vector3(...p):p));
   const m=new THREE.Mesh(new THREE.TubeGeometry(curve,segments,radius,radial,false),material);
   m.castShadow=true;m.receiveShadow=true;return m;
 }
 
-function lotusColumn(scene,x,z,stone,pale,brass) {
+function lotusColumn(scene,x,z,stone,pale,brass,relief) {
   const shaft=scene.children.find(o=>o.name==='coluna de calcário'&&Math.abs(o.position.x-x)<.01&&Math.abs(o.position.z-z)<.01);
   if(shaft){shaft.geometry.dispose();shaft.geometry=new THREE.CylinderGeometry(.72,.78,14.9,48,1);shaft.material=stone;}
   const flutes=new THREE.CapsuleGeometry(.027,13.1,4,8);
@@ -203,6 +100,10 @@ function lotusColumn(scene,x,z,stone,pale,brass) {
   ],48),stone);
   cap.name='capitel de lótus';cap.position.set(x,27.35,z);cap.castShadow=true;scene.add(cap);
   for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const petal=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),pale);petal.position.set(x+Math.cos(a)*.72,28.02,z+Math.sin(a)*.72);petal.scale.set(.57,.42,1);petal.rotation.y=a;petal.castShadow=true;scene.add(petal);}
+  const glyphMat=new THREE.MeshStandardMaterial({map:relief,color:0xc8b897,roughness:.93});
+  const glyphs=new THREE.Mesh(new THREE.BoxGeometry(.55,2.6,.032),glyphMat);
+  glyphs.name='Faixa de hieróglifos no pilar de pedra';
+  glyphs.position.set(x,15.60,z+.764);glyphs.receiveShadow=true;scene.add(glyphs);
   const necking=new THREE.Mesh(new THREE.CylinderGeometry(.76,.76,.2,48),brass);necking.position.set(x,28.26,z);scene.add(necking);
 }
 
@@ -474,7 +375,7 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
 }
 
 function addGreatHallWarmLighting(scene) {
-  const ambient=new THREE.HemisphereLight(0xffdfbd,0x574131,.58);
+  const ambient=new THREE.HemisphereLight(0xffeee0,0x544d48,.56);
   ambient.name='luz ambiente quente difusa do Grande Salão';scene.add(ambient);
   const sources=[
     [-10.5,19.5,-5.0,1.05,17],
@@ -484,7 +385,7 @@ function addGreatHallWarmLighting(scene) {
     [0,20.5,-.5,.7,13]
   ];
   for(const [x,y,z,intensity,distance] of sources) {
-    const light=new THREE.PointLight(0xffc88b,intensity,distance,1.75);
+    const light=new THREE.PointLight(x>0?0xb2d4e2:0xffd0a3,intensity,distance,1.75);
     light.name='luz rebatida âmbar do Grande Salão';
     light.position.set(x,y,z);scene.add(light);
   }
@@ -855,7 +756,7 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
   const source=assetUrl('models/polyhaven-sofa-03.glb');
   const placements=HALL_LOUNGE.sofas;
 
-  if(!lightBuild)loader.load(source,gltf=>{
+  loader.load(source,gltf=>{
     try {
       const sourceRoot=gltf.scene;
       sourceRoot.updateMatrixWorld(true);
@@ -909,7 +810,6 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
 
         // Só remove o fallback depois de validar e adicionar a instância GLB.
         if(fallbacks[index]) fallbacks[index].visible=false;
-        console.info('Sofá Poly Haven carregado:',place.side,box.getSize(new THREE.Vector3()).toArray());
       });
     } catch(error) {
       console.error('Falha ao preparar Sofa 03; os sofás de reserva continuam visíveis.',error);
@@ -934,53 +834,16 @@ function loadSofaAssets(scene, fallbacks, colliders, interactables) {
 }
 
 
-function* createRug(scene) {
-  const rand=seeded(20261126);
-  const color=yield* textureInSteps(function*(g,w,h){
-    const base=g.createLinearGradient(0,0,w,h);
-    base.addColorStop(0,'#0e2025');base.addColorStop(.48,'#233b3d');base.addColorStop(1,'#101e23');
-    g.fillStyle=base;g.fillRect(0,0,w,h);
-    const palettes=['#28474a','#375352','#52604d','#6a583f','#233c40','#40565a'];
-    const sw=50,sh=40;
-    for(let row=-1;row<Math.ceil(h/sh)+1;row++) {
-      if(row>0&&row%5===0)yield 'hall-rug-texture-rows';
-      const offset=(row%2)*sw*.5;
-      for(let col=-1;col<Math.ceil(w/sw)+1;col++) {
-        const x=col*sw+offset,y=row*sh,tone=palettes[Math.floor(rand()*palettes.length)];
-        const gradient=g.createLinearGradient(x,y-sh*.35,x,y+sh*.55);
-        gradient.addColorStop(0,'#6d7460');gradient.addColorStop(.26,tone);gradient.addColorStop(1,'#111f24');
-        g.fillStyle=gradient;g.beginPath();g.moveTo(x-sw*.46,y);
-        g.bezierCurveTo(x-sw*.43,y-sh*.44,x+sw*.43,y-sh*.44,x+sw*.46,y);
-        g.bezierCurveTo(x+sw*.42,y+sh*.39,x+sw*.18,y+sh*.5,x,y+sh*.52);
-        g.bezierCurveTo(x-sw*.2,y+sh*.5,x-sw*.42,y+sh*.39,x-sw*.46,y);
-        g.closePath();g.fill();
-        g.strokeStyle='rgba(8,17,20,.72)';g.lineWidth=2.2;g.stroke();
-        g.strokeStyle='rgba(205,184,135,.3)';g.lineWidth=1.1;
-        g.beginPath();g.moveTo(x-sw*.36,y-sh*.02);g.quadraticCurveTo(x,y-sh*.33,x+sw*.36,y-sh*.02);g.stroke();
-        for(let n=0;n<18;n++){g.fillStyle=rand()>.5?'rgba(220,205,166,.09)':'rgba(0,0,0,.12)';g.fillRect(x+(rand()-.5)*sw*.65,y+(rand()-.5)*sh*.55,1+rand()*2,1+rand()*2);}
-      }
-    }
-    g.strokeStyle='#a27c4e';g.lineWidth=14;g.strokeRect(10,10,w-20,h-20);
-    g.strokeStyle='rgba(226,197,143,.48)';g.lineWidth=3;g.strokeRect(27,27,w-54,h-54);
-    for(let i=0;i<1200;i++){g.fillStyle=rand()>.5?'rgba(211,194,150,.06)':'rgba(0,0,0,.08)';g.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*2);}
-  },1024,1024,1,1);
-  const bump=yield* textureInSteps(function*(g,w,h){
-    g.fillStyle='#727272';g.fillRect(0,0,w,h);
-    const sw=50,sh=40;
-    for(let row=-1;row<Math.ceil(h/sh)+1;row++) {
-      if(row>0&&row%5===0)yield 'hall-rug-texture-rows';
-      const offset=(row%2)*sw*.5;
-      for(let col=-1;col<Math.ceil(w/sw)+1;col++) {
-        const x=col*sw+offset,y=row*sh;g.fillStyle='#aaaaaa';g.beginPath();g.moveTo(x-sw*.46,y);
-        g.bezierCurveTo(x-sw*.43,y-sh*.44,x+sw*.43,y-sh*.44,x+sw*.46,y);
-        g.bezierCurveTo(x+sw*.42,y+sh*.39,x+sw*.18,y+sh*.5,x,y+sh*.52);
-        g.bezierCurveTo(x-sw*.2,y+sh*.5,x-sw*.42,y+sh*.39,x-sw*.46,y);g.closePath();g.fill();
-        g.strokeStyle='#404040';g.lineWidth=2;g.stroke();
-      }
-    }
-    for(let i=0;i<16000;i++){if(i>0&&i%2400===0)yield 'hall-rug-bump-grain';const v=Math.floor(90+rand()*75);g.fillStyle='rgb('+v+','+v+','+v+')';g.fillRect(rand()*w,rand()*h,1+rand()*2,1+rand()*2);}
-  },1024,1024,1,1);
-  bump.colorSpace=THREE.NoColorSpace;
+function hallAuthoredMap(name,repeat,colorSpace=THREE.SRGBColorSpace){
+  const map=new THREE.TextureLoader().load(assetUrl('textures/hall/'+name+'.webp'));
+  map.colorSpace=colorSpace;
+  map.wrapS=map.wrapT=THREE.RepeatWrapping;
+  map.repeat.set(...repeat);
+  map.anisotropy=4;
+  return map;
+}
+
+function createRug(scene,map) {
   const hide=new THREE.Shape();
   // Rotate the long 40-foot axis to follow the room; 15 feet remain across the hall.
   hide.moveTo(-.18,6.05);
@@ -990,14 +853,20 @@ function* createRug(scene) {
   hide.bezierCurveTo(1.28,-5.96,2.06,-4.42,2.2,-2.35);
   hide.bezierCurveTo(2.42,.15,2.2,3.92,1.16,5.35);
   hide.bezierCurveTo(.72,5.95,.26,6.22,-.18,6.05);
-  const rug=new THREE.Mesh(new THREE.ShapeGeometry(hide,96),new THREE.MeshStandardMaterial({
-    map:color,bumpMap:bump,bumpScale:.065,roughness:.96,side:THREE.DoubleSide
+  const geometry=new THREE.ShapeGeometry(hide,lightBuild?28:56);
+  const p=geometry.attributes.position,uv=geometry.attributes.uv;
+  // ShapeGeometry defaults to metre UVs; anchor the photographed scales at
+  // a legible physical repeat, instead of re-tiling a whole image every metre.
+  for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+2.5)/5,(p.getY(i)+6.2)/12.4);
+  const rug=new THREE.Mesh(geometry,new THREE.MeshStandardMaterial({
+    color:0xffffff,map,roughness:.94,side:THREE.DoubleSide
   }));
   rug.name='tapete de pele de serpente de quarenta pés por quinze pés do Grande Salão';
-  rug.rotation.x=-Math.PI/2;rug.position.set(0,13.205,-.5);
+  rug.rotation.x=-Math.PI/2;rug.position.set(0,13.205,1.16);
   rug.receiveShadow=true;scene.add(rug);
-  const edgePoints=hide.getPoints(120).map(p=>[p.x,13.22,-.5-p.y]);
-  scene.add(tube(edgePoints,.022,new THREE.MeshStandardMaterial({color:0x957046,metalness:.52,roughness:.58}),120,7));
+  const edgePoints=hide.getPoints(72).map(p=>[p.x,13.22,1.16-p.y]);
+  scene.add(tube(edgePoints,.019,new THREE.MeshStandardMaterial({color:0x8b6844,roughness:.92}),64,6));
+  return rug;
 }
 
 function centerTable(scene,wood,brass) {
@@ -1047,11 +916,12 @@ function centerTable(scene,wood,brass) {
 
 function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
   const wallZ=-9.58,wallDepth=.78;
+  const courses=new Map();
   const addBlock=(x,y,w,h,name='bloco de calcário aparelhado da parede posterior')=>{
     if(w<.08||h<.08)return;
-    const mesh=new THREE.Mesh(hallRounded(scene,w,h,wallDepth,6,.035),stone);
-    mesh.name=name;mesh.position.set(x,y,wallZ);
-    mesh.castShadow=true;mesh.receiveShadow=true;scene.add(mesh);
+    const id=[name,w.toFixed(4),h.toFixed(4)].join(':');
+    if(!courses.has(id))courses.set(id,{name,w,h,positions:[]});
+    courses.get(id).positions.push([x,y,wallZ]);
     addBoxCollider(colliders,x,y,wallZ,w,h,wallDepth);
   };
   // Lower wall wings contain two real openings; the middle bay is reserved for the fireplace.
@@ -1083,6 +953,9 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
   for(let row=0;row<rows;row++)for(let col=0;col<columns;col++) {
     addBlock(-3.05+(col+.5)*6.1,upperBottom+(row+.5)*(upperTop-upperBottom)/rows,
       blockW,blockH,'bloco superior de calcário sobre a lareira');
+  }
+  for(const {name,w,h,positions} of courses.values()){
+    addOpaqueInstances(scene,hallRounded(scene,w,h,wallDepth,6,.035),stone,positions,name,true,true);
   }
   const trim=new THREE.MeshStandardMaterial({
     color:0x9a8768,map:stone.map,normalMap:stone.normalMap,
@@ -1652,7 +1525,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables, 
       }
     };
     interactables.push(item);
-    return {group,update(time){
+    return {group,get open(){return opening>.52;},update(time){
       const dt=lastTime===null?0:Math.max(0,Math.min(.1,time-lastTime));lastTime=time;
       if(!libraryOpen||opening>=1)return;
       opening=Math.min(1,opening+dt*1.7);
@@ -2139,7 +2012,7 @@ function arcBenchBandGeometry(innerRadius,outerRadius,startAngle,endAngle,bottom
   return geometry;
 }
 
-function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactables) {
+function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactables,wovenMap) {
   // A continuous annular step ties the statue pedestal to two curved lounge benches.
   const step=new THREE.Mesh(new THREE.CylinderGeometry(2.55,2.72,.24,128),stone);
   step.name='degrau baixo contínuo de calcário integrado à base de Thoth';
@@ -2148,7 +2021,7 @@ function addThothBaseSeating(scene,stone,marble,wood,brass,colliders,interactabl
   stepInlay.rotation.x=Math.PI/2;stepInlay.position.set(0,13.42,-.5);scene.add(stepInlay);
 
   const leather=new THREE.MeshStandardMaterial({
-    color:0x58392d,roughness:.88,metalness:.01
+    color:0x805444,map:wovenMap,roughness:.94,metalness:0
   });
   const leatherEdge=new THREE.MeshStandardMaterial({color:0x9c7852,roughness:.64,metalness:.25});
   for(const arc of S.arcs) {
@@ -2267,7 +2140,7 @@ function createTaperedTube(points,radii,material,tubularSegments=48,radialSegmen
 }
 
 function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
-  const group=new THREE.Group();group.name='estátua monumental de Thoth em basalto';group.position.set(0,13.175,-.5);
+  const group=new THREE.Group();group.name='estátua monumental de Thoth em mármore negro';group.position.set(0,13.175,-.5);
   const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.96,2.08,.48,96),pale);plinth.name='base cilíndrica integrada de calcário de Thoth';plinth.position.y=.24;plinth.castShadow=true;plinth.receiveShadow=true;group.add(plinth);
   const step=new THREE.Mesh(new THREE.CylinderGeometry(1.72,1.82,.28,96),marble);step.name='degrau circular de mármore negro sob Thoth';step.position.y=.6;step.castShadow=true;group.add(step);
   const footRing=new THREE.Mesh(new THREE.TorusGeometry(.96,.055,10,56),brass);footRing.rotation.x=Math.PI/2;footRing.position.y=.78;group.add(footRing);
@@ -2826,22 +2699,17 @@ function* buildHall({
   groundSurfaces=[]
 }) {
   if(mobileGeometryBudget&&!lightBuild)hallRoundedByRoot.set(scene,new Map());
-  const stone=yield* stoneMaterialSteps();
-  stone.color.set(0xe3cfaa); // limestone remains warm under the local PBR maps
-  const walnut=yield* woodMaterialSteps();
+  const stone=new T.MeshStandardMaterial({color:0xd8c7ad,map:hallAuthoredMap('pillar',[1,1]),roughness:.91});
+  const walnut=new T.MeshStandardMaterial({color:0xc4a788,map:hallAuthoredMap('furniture',[1.25,1]),roughness:.79});
+  const cedarmap=hallAuthoredMap('cedar',[1,1.4]);cedarmap.rotation=Math.PI/2;cedarmap.center.set(.5,.5);
+  const cedarMaterial=new T.MeshStandardMaterial({color:0x9d7254,map:cedarmap,roughness:.87});
   const logMat=walnut.clone();
-  const marble=yield* marbleMaterialSteps();
-  const brass=new T.MeshStandardMaterial({color:0xb78d4f,metalness:.72,roughness:.29});
+  const marble=new T.MeshStandardMaterial({color:0x6e6463,map:hallAuthoredMap('marble',[1,1]),roughness:.34,metalness:.07});
+  const brass=new T.MeshStandardMaterial({color:0xb78d4f,metalness:.65,roughness:.36});
   const pale=new T.MeshStandardMaterial({color:0xd3c09a,roughness:.9});
-  const floorMaterial=new T.MeshStandardMaterial({color:lightBuild?0xe3cfaa:0xffffff,map:lightBuild?stone.map:null,roughness:.72});
-
-  // Real PBR maps from CC0 Poly Haven / ambientCG sets, kept local in the project.
-  bindPbrMaps(stone,'tile-limestone-beige',[2.2,1.7],false);
-  stone.normalScale.set(.46,.46);
-  stone.roughness=.89;
-  bindPbrMaps(walnut,'wood-walnut',[2.2,1.2],true);
-  bindPbrMaps(marble,'marble-white',[1,1],false);
-  bindPbrMaps(floorMaterial,'tile-limestone-beige',[1.2,1],true);
+  const floorMaterial=new T.MeshStandardMaterial({color:0xd3c2ab,map:hallAuthoredMap('floor',[3.45,2.25]),roughness:.81});
+  const rugMap=hallAuthoredMap('leather',[1.5,3]);
+  const wovenMap=hallAuthoredMap('woven',[1.5,1]);
 
   const darkWood=new T.MeshStandardMaterial({
     color:0x76543b,
@@ -2879,12 +2747,12 @@ function* buildHall({
 
     if(o.name==='parede interna do salão' || o.name==='coluna de calcário') o.material=stone;
     if(o.name==='piso do Grande Salão') o.material=floorMaterial;
+    if(o.name==='forro de cedro'||o.name==='Forro contínuo de cedro do Grande Salão')o.material=cedarMaterial;
     if(o.name==='viga de cedro do teto') {
-      // Preserve the warm cedar material assigned by world.js; the former walnut
-      // override made these structural rafters read almost black.
+      o.material=cedarMaterial;
       o.geometry.dispose();
-      o.geometry=new T.BoxGeometry(28,.5,.5);
-      o.position.y=28.12;
+      o.geometry=new T.BoxGeometry(28,.62,.54);
+      o.position.y=28.03;
     }
   });
 
@@ -2901,7 +2769,7 @@ function* buildHall({
 
   for(const x of [-8.8,8.8]) {
     for(const z of [-6.7,6.3]) {
-      lotusColumn(scene,x,z,stone,pale,brass);
+      lotusColumn(scene,x,z,stone,pale,brass,relief);
       addBoxCollider(colliders,x,20.65,z,1.5,14.9,1.5);
     }
   }
@@ -3037,7 +2905,6 @@ function* buildHall({
   addWallReliefs(scene,brass,darkWood,stone,relief);
   yield 'hall-reliefs';
   if(walkableRoof){
-    restoreCedarRafters({THREE:T,root:scene});
     const medallion=new T.Group();
     medallion.name='Medalhão de lótus no forro de cedro, fora da abertura';
     medallion.position.z=-7.23;
@@ -3054,7 +2921,7 @@ function* buildHall({
   const filipe=installFilipe({THREE:T,scene,interactables,loader:new GLTFLoader(),url:assetUrl('models/filipe/filipe-albino.glb?v=filipe-albino-lod-01')});
   yield 'hall-terrace-shell';
   const terraceGlazing=walkableRoof?installHallTerraceGlazing({THREE:T,scene,stone,colliders,interactables,groundSurfaces,walkablePlatforms}):null;
-  const libraryDoor=walkableRoof?addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables,true):null;
+  const libraryDoor=walkableRoof?addGreatHallDoors(scene,stone,cedarMaterial,brass,colliders,interactables,true):null;
   if(!walkableRoof)addGreatHallDoors(scene,stone,darkWood,brass,colliders,interactables);
   addIconPlaque(scene,'harp',[-11.65,16.02,-9.84],0,darkWood,brass,.42);
   addIconPlaque(scene,'harp',[11.65,16.02,-9.84],0,darkWood,brass,.42);
@@ -3079,7 +2946,7 @@ function* buildHall({
   loadSofaAssets(scene,sofaFallbacks,colliders,interactables);
 
   yield 'hall-sofas';
-  const rug=yield* createRug(scene);
+  const rug=createRug(scene,rugMap);
   const table=centerTable(scene,walnut,brass);
   addBoxCollider(colliders,HALL_LOUNGE.table.x,13.47,HALL_LOUNGE.table.z,HALL_LOUNGE.table.span,.72,HALL_LOUNGE.table.span);
   interactables.push({
@@ -3108,7 +2975,7 @@ function* buildHall({
   yield 'hall-hearth-fire';
   yield* addThoth(scene,marble,pale,brass,relief,walnut);
   yield 'hall-thoth';
-  addThothBaseSeating(scene,stone,marble,walnut,brass,colliders,interactables);
+  addThothBaseSeating(scene,stone,marble,walnut,brass,colliders,interactables,wovenMap);
   addBoxCollider(colliders,0,17.75,-.5,2.7,9.2,2.7);
   interactables.push({
     name:'Estátua de Thoth',
@@ -3135,6 +3002,7 @@ function* buildHall({
     stairRamps,
     walkablePlatforms,
     terraceGlazing,
+    floorMaterial,
     filipe,
     interactables,
     rug,

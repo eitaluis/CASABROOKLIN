@@ -48,3 +48,16 @@ export function restoreCedarRafters({THREE,root}){
   beam.visible=false;
  }
 }
+
+// The Library / Great Hall book plan has a closed cedar soffit. Training has
+// its own longitudinal skylight; this swap leaves the exterior walking surface.
+export function installGreatHallCedarRoof({THREE,roof,soffit,cedar}){
+ const {x,z,roofY,soffitY}=spec;
+ for(const [parent,name,y,w,h,d] of [
+   [soffit,'Forro contínuo de cedro do Grande Salão',soffitY,28.5,.38,20],
+   [roof,'Cobertura contínua do Grande Salão',roofY,33,.8,24],
+ ]){
+   const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cedar);
+   mesh.name=name;mesh.position.set(x,y,z);mesh.receiveShadow=true;parent.add(mesh);
+ }
+}

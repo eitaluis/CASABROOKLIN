@@ -3,7 +3,7 @@ const ease=x=>{x=clamp(x);return x*x*(3-2*x);};
 const mix=(a,b,t)=>a+(b-a)*t;
 const wrapAngle=(a,b)=>Math.atan2(Math.sin(b-a),Math.cos(b-a));
 export const FILIPE_POOL=Object.freeze({
- x:14,z:24,minX:11.70,maxX:16.30,minZ:20.14,maxZ:27.86,
+ x:14,z:24,minX:9.52,maxX:18.48,minZ:20.14,maxZ:27.86,
  waterY:13.025,deckY:13.175,length:3.82
 });
 const W=FILIPE_POOL;
@@ -53,7 +53,7 @@ export function installFilipe({THREE,scene,interactables,loader,url}){
   const mat=new THREE.MeshBasicMaterial({color:0xd5f5f4,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false});
   const mesh=new THREE.Mesh(ringGeo,mat);mesh.visible=false;mesh.rotation.x=-PI/2;mesh.renderOrder=8;mesh.name='ondulação de Filipe';scene.add(mesh);return{mesh,age:10,i};
  });
- let phase=0,state='swim',stateTime=0,activeSeconds=0,nextDry=58,lastFeed=-99,source=[10.67,14.12,22.23],focusStart=null,mixer=null,skull=null,action=null,actions={},status='idle',request=null,attempted=false,readyFrames=0;
+ let phase=0,state='swim',stateTime=0,activeSeconds=0,nextDry=58,lastFeed=-99,source=[W.minX-.85,14.12,22.23],focusStart=null,mixer=null,skull=null,action=null,actions={},status='idle',request=null,attempted=false,readyFrames=0;
  function splash(x,z,amp){
   x=Math.max(W.minX+amp,Math.min(x,W.maxX-amp));z=Math.max(W.minZ+amp,Math.min(z,W.maxZ-amp));
   rings.forEach(({mesh},i)=>{const r=rings[i];r.age=-i*.105;r.amp=amp;mesh.position.set(x,W.waterY+.009+i*.002,z);mesh.visible=false;});
@@ -85,13 +85,13 @@ export function installFilipe({THREE,scene,interactables,loader,url}){
   if(status!=='ready')return status==='failed'?'Filipe não está na piscina agora.':'Filipe está chegando à piscina.';
   if(state==='dry'||state==='dryReturn'||state==='dryApproach')return 'Filipe está passeando no terraço. Tente quando ele voltar para a água.';
   if(state!=='swim'||activeSeconds-lastFeed<10)return 'Dê um instante para Filipe voltar a nadar.';
-  if(!player||Math.abs(player.y-W.deckY)>.55||player.x>11.6||player.x<9.2||Math.abs(player.z-22.23)>1.45)return 'Chegue pela passagem seca, ao lado da borda da piscina.';
-  source=[Math.min(11.25,player.x+.35),player.y+1.1,player.z];focusStart={x:root.position.x,z:root.position.z,yaw:root.rotation.y};lastFeed=activeSeconds;enter('baitApproach');return 'Filipe se aproxima para pegar o bacon.';
+  if(!player||Math.abs(player.y-W.deckY)>.55||player.x>W.minX-.43||player.x<W.minX-2.15||Math.abs(player.z-22.23)>1.45)return 'Chegue pela passagem seca, ao lado da borda da piscina.';
+  source=[Math.min(W.minX-.30,player.x+.35),player.y+1.1,player.z];focusStart={x:root.position.x,z:root.position.z,yaw:root.rotation.y};lastFeed=activeSeconds;enter('baitApproach');return 'Filipe se aproxima para pegar o bacon.';
  }
  interactables.push({
   name:'Dar bacon ao Filipe',kind:'filipe-feed',label:'Dar bacon ao Filipe',
   description:'Dê um pedaço de bacon a Filipe da Macedônia pela borda seca.',
-  position:new THREE.Vector3(11.15,13.44,22.23),radius:1.65,isAvailable:()=>status==='ready'&&root.visible,onInteract:feed
+  position:new THREE.Vector3(W.minX-.60,13.44,22.23),radius:1.65,isAvailable:()=>status==='ready'&&root.visible,onInteract:feed
  });
  const muzzle=new THREE.Vector3(),front=new THREE.Vector3(), localM=new THREE.Vector3();
  function snout(){

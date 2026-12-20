@@ -1,7 +1,7 @@
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-plan-02';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
-import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
+import {installFilipe,FILIPE_POOL as pool} from './filipe-terrace.mjs?v=hq-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
 import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=terraco-leste-03';
 import * as ThreeEngine from 'three';
@@ -1766,18 +1766,19 @@ function addTerraceExitFacade(scene,stone,colliders) {
   }
 }
 
-function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurfaces,waterSurfaces) {
+export function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurfaces,waterSurfaces) {
   const platforms=[];
   const deckMat=new THREE.MeshStandardMaterial({
     color:0xc3b89e,roughness:.82,normalMap:stone.normalMap,roughnessMap:stone.roughnessMap,
-    normalScale:new THREE.Vector2(.38,.38)
+    map:stone.map,normalScale:new THREE.Vector2(.38,.38)
   });
+  const basinWidth=pool.maxX-pool.minX, basinDepth=pool.maxZ-pool.minZ;
   const sections=[
     // Main east/front terrace: pool, dining, fire pit and a clear route from the glass doors.
-    {x:10.9,z:15.75,w:17.8,d:8.5},
-    {x:7.0,z:24.0,w:10.0,d:8.0},
-    {x:18.35,z:24.0,w:2.9,d:8.0},
-    {x:10.9,z:29.75,w:17.8,d:3.5},
+    {x:11.50,z:15.75,w:18.8,d:8.5},
+    {x:(2.10+pool.minX)/2,z:24,w:pool.minX-2.10,d:8.16},
+    {x:(20.90+pool.maxX)/2,z:24,w:20.90-pool.maxX,d:8.16},
+    {x:11.50,z:30.2,w:18.8,d:4.42},
     // Narrow perimeter walks connect both sides and the rear of the mansion.
     {x:0,z:13.25,w:42,d:2.5},
     {x:16.65,z:0,w:5.3,d:24},
@@ -1791,7 +1792,7 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
     slab.name='piso de calcário do terraço panorâmico';
     slab.position.set(p.x,13.0,p.z);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
     groundSurfaces?.push(slab);
-    platforms.push({minX:p.x-p.w/2+.08,maxX:p.x+p.w/2-.08,minZ:p.z-p.d/2+.08,maxZ:p.z+p.d/2-.08,height:13.175});
+    platforms.push({minX:p.x-p.w/2+.08,maxX:p.x+p.w/2-.08,minZ:p.z-p.d/2,maxZ:p.z+p.d/2,height:13.175});
   }
   // Four actual corner joints complete the perimeter loop. Adjacent bevels
   // formerly left gaps between inset walking supports despite touching in plan.
@@ -1802,32 +1803,33 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
     platforms.push({minX:x-3.15,maxX:x+3.15,minZ:z-.16,maxZ:z+.16,height:13.175});
   }
   // Reflective pool sits lower than the paving; a hidden perimeter collider preserves the coping.
-  const poolBed=new THREE.Mesh(new RoundedBoxGeometry(4.65,.32,7.65,8,.08),
+  const poolBed=new THREE.Mesh(new RoundedBoxGeometry(basinWidth,.32,basinDepth,8,.08),
     new THREE.MeshStandardMaterial({color:0x223b40,roughness:.28,metalness:.12}));
   poolBed.name='bacia de pedra escura da piscina do terraço';
   poolBed.position.set(14.0,12.78,24.0);poolBed.receiveShadow=true;scene.add(poolBed);
-  const water=new THREE.Mesh(new RoundedBoxGeometry(4.56,.05,7.68,8,.025),
+  const water=new THREE.Mesh(new RoundedBoxGeometry(basinWidth-.06,.05,basinDepth-.06,8,.025),
     new THREE.MeshStandardMaterial({color:0x548889,roughness:.255,metalness:.10,transparent:true,opacity:.84}));
   water.name='água da piscina do terraço';water.position.set(14.0,13.00,24.0);scene.add(water);
   waterSurfaces.push(installCheapWater(THREE,water.material,'pool'));
   for(const [x,z,w,d] of [
-    [14.0,19.95,5.3,.42],[14.0,28.05,5.3,.42],[11.55,24.0,.42,8.1],[16.45,24.0,.42,8.1]
+    [pool.x,19.95,basinWidth+.52,.42],[pool.x,28.05,basinWidth+.52,.42],
+    [pool.minX-.14,pool.z,.42,8.10],[pool.maxX+.14,pool.z,.42,8.10]
   ]) {
     const coping=new THREE.Mesh(new RoundedBoxGeometry(w,.36,d,8,.055),stone);
     coping.name='borda de calcário da piscina';coping.position.set(x,13.0,z);
     coping.castShadow=true;coping.receiveShadow=true;scene.add(coping);
   }
-  addBoxCollider(colliders,14.0,13.25,24.0,4.62,.45,7.72);
+  addBoxCollider(colliders,pool.x,13.25,pool.z,basinWidth,.45,basinDepth);
   // Dining table and chairs.
-  const table=new THREE.Mesh(new RoundedBoxGeometry(2.25,.16,1.18,8,.08),wood);
-  table.name='mesa de jantar do terraço';table.position.set(5.1,13.96,17.25);
+  const table=new THREE.Mesh(new RoundedBoxGeometry(3.55,.16,1.18,8,.08),wood);
+  table.name='mesa de jantar do terraço';table.position.set(5.7,13.96,30.17);
   table.castShadow=true;table.receiveShadow=true;scene.add(table);
-  for(const x of [4.18,6.02])for(const z of [16.82,17.68]) {
+  for(const x of [4.18,7.22])for(const z of [29.74,30.60]) {
     const leg=new THREE.Mesh(new RoundedBoxGeometry(.13,.78,.13,6,.025),wood);
     leg.position.set(x,13.53,z);leg.castShadow=true;scene.add(leg);
   }
-  for(const x of [4.45,5.75]) {
-    for(const z of [16.45,18.05]) {
+  for(const x of [4.5,5.7,6.9]) {
+    for(const z of [29.24,31.12]) {
       const chair=new THREE.Group();chair.position.set(x,13.175,z);scene.add(chair);
       const seat=new THREE.Mesh(new RoundedBoxGeometry(.62,.14,.62,6,.05),wood);
       seat.position.y=.48;seat.castShadow=true;chair.add(seat);
@@ -1839,19 +1841,19 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
       back.position.set(0,.92,-.23);back.castShadow=true;chair.add(back);
     }
   }
-  addBoxCollider(colliders,5.1,14.0,17.25,2.45,1.55,1.3);
+  addBoxCollider(colliders,5.7,14.0,30.17,3.60,1.55,1.38);
   // A low circular fire bowl and an amber flame replace a placeholder lantern.
   const bowl=new THREE.Mesh(new THREE.CylinderGeometry(.78,.92,.42,48),stone);
   bowl.name='bacia circular de pedra da fogueira do terraço';
-  bowl.position.set(6.2,13.38,26.0);bowl.castShadow=true;scene.add(bowl);
+  bowl.position.set(13.7,13.38,30.35);bowl.castShadow=true;scene.add(bowl);
   const embers=new THREE.Mesh(new THREE.SphereGeometry(.68,32,20),
     new THREE.MeshStandardMaterial({color:0x35150b,emissive:0xc44a11,emissiveIntensity:1.25,roughness:.88}));
-  embers.name='brasas da fogueira do terraço';embers.scale.y=.16;embers.position.set(6.2,13.63,26.0);scene.add(embers);
+  embers.name='brasas da fogueira do terraço';embers.scale.y=.16;embers.position.set(13.7,13.63,30.35);scene.add(embers);
   const flame=new THREE.Mesh(new THREE.SphereGeometry(.35,32,24),
     new THREE.MeshStandardMaterial({color:0xffa04a,emissive:0xf05b16,emissiveIntensity:1.8,roughness:.45}));
-  flame.name='chama da fogueira do terraço';flame.scale.set(.72,1.8,.72);flame.position.set(6.2,13.95,26.0);scene.add(flame);
-  const fireLight=new THREE.PointLight(0xffa85c,.9,8,1.7);fireLight.position.set(6.2,14.2,26.0);scene.add(fireLight);
-  for(const [x,z] of [[3.6,25.7],[8.8,25.7]]) {
+  flame.name='chama da fogueira do terraço';flame.scale.set(.72,1.8,.72);flame.position.set(13.7,13.95,30.35);scene.add(flame);
+  const fireLight=new THREE.PointLight(0xffa85c,.9,8,1.7);fireLight.position.set(13.7,14.2,30.35);scene.add(fireLight);
+  for(const [x,z] of [[10.35,31.42],[16.98,31.42]]) {
     const bench=new THREE.Mesh(new RoundedBoxGeometry(2.6,.26,.65,8,.06),wood);
     bench.name='banco de nogueira junto à fogueira';bench.position.set(x,13.7,z);
     bench.castShadow=true;scene.add(bench);
@@ -1860,6 +1862,8 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
       leg.position.set(x+dx,13.35,z+dz);leg.castShadow=true;scene.add(leg);
     }
   }
+  addBoxCollider(colliders,13.7,13.45,30.35,1.82,.65,1.82);
+  for(const x of [10.35,16.98])addBoxCollider(colliders,x,13.47,31.42,2.6,.62,.65);
   const sideRails=[
     {x:-20.6,z0:-14.2,z1:14.2},
     {x:20.6,z0:-14.2,z1:31.0}
@@ -1878,20 +1882,23 @@ function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurface
   }
   scene.add(tube([[-20.6,14.28,-14.2],[20.6,14.28,-14.2]],.045,wood,72,8));
   scene.add(tube([[-20.6,13.28,-14.2],[20.6,13.28,-14.2]],.025,brass,72,8));
-  for(let x=2.2;x<=20.6;x+=3.5) {
-    const post=new THREE.Mesh(new RoundedBoxGeometry(.16,1.12,.16,8,.04),brass);
-    post.position.set(x,13.72,31.0);post.castShadow=true;scene.add(post);
+  for(const [x,z,w,d] of [[11.5,32.34,18.86,.29],[2.17,23.63,.29,17.37],[20.82,23.63,.29,17.37]]){
+    const wall=new THREE.Mesh(new THREE.BoxGeometry(w,.72,d),stone);
+    wall.name='Parapeito de calcário do terraço';wall.position.set(x,13.535,z);
+    wall.receiveShadow=true;scene.add(wall);
+    const cap=new THREE.Mesh(new THREE.BoxGeometry(w+.07,.09,d+.07),deckMat);
+    cap.name='Capa de pedra do parapeito do terraço';cap.position.set(x,13.94,z);scene.add(cap);
+    addBoxCollider(colliders,x,13.58,z,w,.82,d);
   }
-  scene.add(tube([[2.2,14.28,31.0],[20.6,14.28,31.0]],.045,wood,48,8));
   interactables.push({
     name:'Piscina do terraço',kind:'inspect',label:'Piscina do terraço',
     description:'A piscina de Filipe da Macedônia ocupa o terraço em frente ao Grande Salão.',
-    position:new THREE.Vector3(11.56,13.35,24.31),radius:1.63
+    position:new THREE.Vector3(pool.minX-.55,13.35,24.31),radius:1.63
   });
   interactables.push({
     name:'Fogueira do terraço',kind:'inspect',label:'Fogueira do terraço',
     description:'Fogueira baixa em uma bacia circular de pedra, com bancos de nogueira ao redor.',
-    position:new THREE.Vector3(6.2,13.7,26.0),radius:2.7
+    position:new THREE.Vector3(13.7,13.7,30.35),radius:2.7
   });
   return platforms;
 }

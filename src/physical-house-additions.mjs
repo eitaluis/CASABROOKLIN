@@ -281,9 +281,16 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    for(const h of [.45,.99])box(roof,'Guarda do telhado',metal,mx,S+h,mz,Math.abs(x1-x0)+.07,.10,Math.abs(z1-z0)+.07);
    block(mx,S+.53,mz,Math.abs(x1-x0)+.09,1.06,Math.abs(z1-z0)+.09);
  }
- floor(roof,'Passadiço para o abrigo',metal,24.69,28.20,5.62,9.01,S);
- floor(roof,'Pátio de Freak',stone,24.7,33.4,8.97,14.09,S);
- floor(roof,'Platô de aproximação da Esfinge',stone,28.16,33.41,5.62,9.01,S);
+ floor(roof,'Vestíbulo aberto do telhado',stone,24.69,28.20,5.62,9.01,S);
+ floor(roof,'Passagem de pedra entre as duas alas',stone,24.7,33.4,8.97,10.05,S);
+ floor(roof,'Pátio sul de Freak',wood,24.7,33.4,10.02,14.09,S);
+ floor(roof,'Mirante norte da Esfinge',stone,28.16,33.41,5.62,9.01,S);
+ // The ashlar floor bands are flush. Leave the middle of the terrace open,
+ // with one side route to the relic and the other to Freak and the berth.
+ const seamMat=new THREE.MeshStandardMaterial({color:0xa77d53,roughness:.90});
+ for(const [x,z,w] of [[29,9.98,8.57],[30.72,8.88,4.40]]){
+   box(roof,'Soleira embutida do pátio',seamMat,x,S+.003,z,w,.008,.12);
+ }
  guard(24.7,26.72,5.64,5.64);guard(28.20,33.4,5.64,5.64);guard(24.7,24.7,7.23,14.05);
  if(roofBoat){
    const d=FREAK_ROOF_BERTH.deck;
@@ -317,12 +324,32 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    map.anisotropy=2;timber.map=map;timber.needsUpdate=true;
  },undefined,()=>{});
  box(roof,'Cobertura abrigada de Freak',slate,hx,S+2.99,hz+.42,4.6,.22,3.82);
+ // Open courtyard for takeoff; concentrate the tall structure against the
+ // south parapet, not around the creature. A recessed low nest is behind it.
+ for(const sign of [-1,1]){
+   const brace=box(roof,'Escora diagonal do abrigo de Freak',timber,hx+sign*1.69,S+2.38,hz+1.79,.94,.11,.14);
+   brace.rotation.z=sign*Math.PI/4.3;
+ }
+ for(let k=0;k<3;k++){
+   const batten=box(roof,'Faixa de madeira do fundo do ninho',timber,hx,S+.46+k*.46,13.40,3.80,.105,.105);
+   batten.castShadow=false;
+ }
+ for(const x of [hx-1.77,hx+1.77]){
+   box(roof,'Banco baixo de pedra do abrigo',stone,x,S+.22,12.57,.52,.44,1.33,true);
+ }
+
  const [sx,,sz]=FREAK_SHELTER.landing;
  // Keep the original obstruction footprint and landing approach. Above it, a
  // narrower waist-high plinth presents an original small quartz reconstruction.
  box(roof,'Base de pedra da Esfinge',stone,sx,S+.21,sz,1.76,.42,2.04,true);
  box(roof,'Pedestal da relíquia',stone,sx,S+.67,sz,.49,.50,.62);
  box(roof,'Tampo da relíquia',shell,sx,S+.93,sz,.55,.055,.68);
+ // Freestanding, knee-high L bench frames the separate waterfront lookout;
+ // the pair stays clear of the walkable approach south and west of the relic.
+ box(roof,'Banco da Esfinge diante do rio',cedar,32.94,S+.26,8.16,.47,.18,1.72,true);
+ for(const z of [7.51,8.80])
+   box(roof,'Pé de pedra do banco da Esfinge',stone,32.94,S+.092,z,.36,.18,.25,true);
+
  const relic=new THREE.Group();relic.name='Esfinge · relíquia de quartzo';relic.position.set(sx,S+.958,sz);
  relic.rotation.y=-Math.PI/4;roof.add(relic);
  const quartz=new THREE.MeshStandardMaterial({color:0x917d71,roughness:.92});

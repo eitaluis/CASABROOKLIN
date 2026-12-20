@@ -20,13 +20,18 @@ export function createFreakBoatMagic(T,scene,boat){
  const trail=new T.Mesh(geometry,material);
  trail.name='Freak · rastro mágico da popa · Vinish';
  trail.renderOrder=3;trail.frustumCulled=false;trail.visible=false;scene.add(trail);
- const sparkle=new T.Sprite(new T.SpriteMaterial({map:sparkleMap,color:0xffdfa7,transparent:true,depthTest:true,
-  depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,opacity:0}));
- sparkle.name='Freak · brilho sutil sob o casco · Vinish';
- sparkle.position.set(.16,-.235,-.38);sparkle.scale.set(.68,.68,.68);sparkle.renderOrder=4;sparkle.visible=false;boat.add(sparkle);
+ const sparkleMaterial=new T.SpriteMaterial({map:sparkleMap,color:0xffdfa7,transparent:true,depthTest:true,
+  depthWrite:false,blending:T.AdditiveBlending,toneMapped:false,opacity:0});
+ const sparkles=[[-1.04,.11,-1.82],[1.04,.11,-1.82],[-.96,.14,1.88],[.96,.14,1.88]].map(([x,y,z],i)=>{
+   const s=new T.Sprite(sparkleMaterial);
+   s.name='Freak · faísca na borda inferior · Vinish';
+   s.position.set(x,y,z);s.scale.setScalar(i<2?.65:.52);s.renderOrder=4;s.visible=false;boat.add(s);
+   return s;
+ });
+ const showSparkles=visible=>{for(const s of sparkles)s.visible=visible;};
  const samples=Array.from({length:MAX},()=>({p:new T.Vector3(),age:0}));
  const head=new T.Vector3(),side=new T.Vector3();
- function clear(){n=0;emission=0;trail.visible=sparkle.visible=false;}
+ function clear(){n=0;emission=0;trail.visible=false;showSparkles(false);}
  function update(dt,phase,progress,bank){
   if(disposed)return;
   dt=Math.max(0,Math.min(dt,.12));time+=dt;
@@ -37,13 +42,13 @@ export function createFreakBoatMagic(T,scene,boat){
   emission+=(wanted-emission)*(1-Math.exp(-dt*(wanted>emission?15:7)));
   const reduced=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
   const weight=emission*(reduced?.56:1);
-  if(readySparkle&&weight>.075){
-    // Authored 8×8 flipbook, anchored under midship rather than on the rope.
+  if(readySparkle){
+    // Original flipbook on the outside of both lower gunwales.
     const i=Math.floor(time*30+19)%64;
     sparkleMap.offset.set(i%8/8,(7-Math.floor(i/8))/8);
-    sparkle.material.opacity=weight*.77;
-    sparkle.visible=true;
-  }else sparkle.visible=false;
+    sparkleMaterial.opacity=Math.min(.72,.28+weight*.44)*(reduced?.75:1);
+    showSparkles(true);
+  }else showSparkles(false);
   if(!readyTrail){trail.visible=false;return;}
   boat.localToWorld(head.set(0,-.075,-2.96));
   while(n&&(time-samples[n-1].age>LIFE||samples[n-1].p.distanceToSquared(head)>81))n--;
@@ -64,6 +69,6 @@ export function createFreakBoatMagic(T,scene,boat){
   }
   geometry.setDrawRange(0,(n-1)*6);xyz.needsUpdate=uv.needsUpdate=true;
  }
- return {update,clear,snapshot:()=>({readyTrail,readySparkle,trail:trail.visible,sparkle:sparkle.visible,sparklePosition:sparkle.position.toArray()}),
-   dispose(){disposed=true;clear();scene.remove(trail);boat.remove(sparkle);geometry.dispose();material.dispose();sparkle.material.dispose();trailMap.dispose();sparkleMap.dispose();}};
+ return {update,clear,snapshot:()=>({readyTrail,readySparkle,trail:trail.visible,sparkle:sparkles[0].visible,sparklePositions:sparkles.map(s=>s.position.toArray())}),
+   dispose(){disposed=true;clear();scene.remove(trail);boat.remove(...sparkles);geometry.dispose();material.dispose();sparkleMaterial.dispose();trailMap.dispose();sparkleMap.dispose();}};
 }

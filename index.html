@@ -265,6 +265,11 @@ body.falcon-active,body.falcon-active #scene,body.freak-manual-air,body.freak-ma
   body.falcon-active #mobile .actions > :not(#falconCast),body.falcon-active #horusAvatarButton{display:none!important}
   body.falcon-in-flight #mobile .actions,body.freak-manual-air #mobile .actions{display:none!important}
   body.freak-manual-air #mobile{pointer-events:none}
+  body.freak-manual-air #joystick .joystick-ring{position:relative}
+  body.freak-manual-air #joystick .joystick-ring::before,
+  body.freak-manual-air #joystick .joystick-ring::after{position:absolute;left:50%;transform:translateX(-50%);color:#f2deb1;font:600 11px/1 system-ui;pointer-events:none}
+  body.freak-manual-air #joystick .joystick-ring::before{content:'▲';top:5px}
+  body.freak-manual-air #joystick .joystick-ring::after{content:'▼';bottom:5px}
   #mobile #falconAirControls:not([hidden]){display:flex!important;gap:6px;align-items:flex-end;pointer-events:auto}
   #falconAirControls button{width:52px;height:44px;background:#172a2d;color:#f1dfbd;border:1px solid #bba274;border-radius:22px;font:650 9px system-ui;touch-action:none}
 }
@@ -527,7 +532,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=freak-camera-pitch-20261219');
+        await import('./src/main.js?v=freak-joystick-sparkle-20261219');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

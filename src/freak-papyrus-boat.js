@@ -1,4 +1,4 @@
-import {createFreakBoatMagic} from './freak-boat-magic.mjs?v=freak-three-pull-20261219';
+import {createFreakBoatMagic} from './freak-boat-magic.mjs?v=freak-joystick-sparkle-20261219';
 import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=freak-three-pull-20261219';
 // Segunda embarcação da Brooklyn House: canoa/trenó aberto de papiro para Freak.
 // Geometria original, guiada pela embarcação puxada por Freak em A Sombra da Serpente.

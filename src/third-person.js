@@ -402,7 +402,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     if (event.code === 'Space' && !event.repeat) startJump();
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
-  window.addEventListener('blur',()=>{keys.clear();freakScreen.reset();});
+  window.addEventListener('blur',()=>{keys.clear();freakScreen.reset();resetJoystick();});
 
   // Joystick analógico: direção e intensidade controlam a marcha sem passos digitais.
   const joystick = document.getElementById('joystick');
@@ -420,7 +420,6 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     const cy = rect.top + rect.height / 2;
     let dx = event.clientX - cx;
     let dy = event.clientY - cy;
-    if(freakScreen.active)dy=0;
     const length = Math.hypot(dx, dy);
     if (length > radius) {
       dx = dx / length * radius;

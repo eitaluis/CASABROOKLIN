@@ -58,13 +58,13 @@ import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-pull-20261219';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-joystick-sparkle-20261219';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-camera-pitch-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=freak-three-pull-20261219';
-import { createThirdPersonController } from './third-person.js?v=freak-touch-steer-20261219';
+import { createThirdPersonController } from './third-person.js?v=freak-joystick-sparkle-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -1639,8 +1639,9 @@ function falconControlState(){
 }
 function freakAirControlState(){
   const {yaw,pitch}=controller.getFalconView();
+  const stick=controller.sampleMovementStick?.();
   return {right:THREE.MathUtils.clamp(movementControlState(freakAirKeys).right+(controller.getFreakScreenSteer?.()??0),-1,1),cameraYaw:yaw,cameraPitch:pitch,cameraRelative:true,continuousCruise:true,
-    vertical:Number(freakAirKeys.has('Space')||verticalTouches.has(1))-Number(freakAirKeys.has('ControlLeft')||freakAirKeys.has('ControlRight')||verticalTouches.has(-1))};
+    vertical:THREE.MathUtils.clamp((stick?.forward??0)+Number(freakAirKeys.has('Space')||freakAirKeys.has('ArrowUp'))-Number(freakAirKeys.has('ControlLeft')||freakAirKeys.has('ControlRight')||freakAirKeys.has('ArrowDown')),-1,1)};
 }
 function toggleFalconInteraction(){
   if(!character.hasFalconPoses()){
@@ -1713,7 +1714,7 @@ for(const eventName of ['pointerup','pointercancel','lostpointercapture']){
 }
 for(const [button,dir] of [[falconClimbButton,1],[falconDiveButton,-1]]){
   button?.addEventListener('pointerdown',event=>{
-    if((falconSpell?.phase!=='flight'&&!freakRiverPilot?.isManual())||event.button!==0)return;
+    if(falconSpell?.phase!=='flight'||event.button!==0)return;
     event.preventDefault();verticalTouches.set(dir,event.pointerId);
     button.setPointerCapture?.(event.pointerId);
   });
@@ -2221,7 +2222,7 @@ function animate(now) {
     controller.setFalconView(steeringFreak&&!screenSteering,freakRiverPilot.snapshot().pose?.pullerYaw);
     wasScreenSteering=screenSteering;
     document.body.classList.toggle('freak-manual-air',steeringFreak);
-    document.getElementById('joystick')?.setAttribute('aria-label',steeringFreak?'Direção do Freak: esquerda e direita':'Joystick de movimento');
+    document.getElementById('joystick')?.setAttribute('aria-label',steeringFreak?'Pilote o Freak: vire para os lados, suba ou desça':'Joystick de movimento');
     wasSteeringFreak=steeringFreak;
   }
   if(falconPager){
@@ -2240,7 +2241,7 @@ function animate(now) {
       airLandButton.disabled=!steeringFreak&&falconSpell?.phase!=='flight';
     }
     falconAirBoost.hidden=steeringFreak||falconSpell?.phase!=='flight';
-    for(const button of [falconClimbButton,falconDiveButton])button.hidden=!steeringFreak&&falconSpell?.phase!=='flight';
+    for(const button of [falconClimbButton,falconDiveButton])button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
   controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
   updateDuelLock();
@@ -2400,7 +2401,7 @@ function animate(now) {
   let prompt='';
   if(ridingFreak){
     prompt=touchLayout && steeringFreak
-      ? 'FREAK · joystick e câmera para pilotar · VOLTAR: '+freakRiverPilot.stationName
+      ? 'FREAK · joystick para pilotar · VOLTAR: '+freakRiverPilot.stationName
       : freakRiverPilot.prompt();
     const label=freakRiverPilot.actionLabel();
     if(label){actionText=label;showAction=true;}
@@ -2417,7 +2418,7 @@ function animate(now) {
   if(touchLayout){
     if(waltDuel)actionText='Sair do duelo';
     else if(actionText!=='INTERAGIR')actionText=actionText.charAt(0)+actionText.slice(1).toLowerCase();
-    if(ridingFreak)prompt=steeringFreak?'Arraste para os lados. Use Subir ou Descer para ajustar a altura.':'';
+    if(ridingFreak)prompt=steeringFreak?'Use o joystick: lados para virar, cima e baixo para ajustar a altura.':'';
     else if(waltDuel){const c=waltPilot.carterCircle();prompt=c?.hits?'':'Seu círculo caiu. Mova-se e use Proteger.';}
     else if(falconSpell?.phase==='flight')prompt='Segure Subir ou Descer. Use o joystick para dirigir.';
     else if(prompt){

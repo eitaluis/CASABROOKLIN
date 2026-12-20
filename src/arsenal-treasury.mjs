@@ -1,3 +1,4 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 /**
  * Arsenal composition: a work zone off the arrival axis, collections by
@@ -117,6 +118,46 @@ export function mountArsenalTreasury(T,room,y,material,colliders){
     cylinder('Boca da ânfora',clay,x,base+.69,z,.14,.045);
   }
  }
+ const packingAt=root.children.length;
+ // Nested transport sleeves keep backup papyrus dry; rest them on the actual
+ // lower/upper cedar levels instead of suspending props at an inferred height.
+ for(const [dy,offset] of [[.43,-.77],[1.52,.49]]){
+   box('Berço em U para papiros de treino · base',cedar,-23.99,dy+.022,20.39+offset,.45,.044,.83);
+   for(const side of [-1,1])box('Berço em U para papiros · batente',iron,-23.99,dy+.085,20.39+offset+side*.397,.43,.126,.035);
+   for(const [j,dz] of [-.245,-.085,.075,.235].entries()){
+     const roll=cylinder('Papiro armazenado no berço',papyrus,-23.99,dy+.105,20.39+offset+dz,.051+j*.004,.37+j*.010);
+     roll.rotation.z=Math.PI/2+.035*(j%2?1:-1);
+     const tie=cylinder('Cinta de couro do papiro',iron,-23.98,dy+.105,20.39+offset+dz,.054+j*.004,.028);
+     tie.quaternion.copy(roll.quaternion);
+   }
+ }
+ // Lower east rack holds a removable tray of shaped wax and seal rings.
+ box('Caixa de porções de cera · base encaixada na prateleira',cedar,-16.36,.451,20.56,.45,.042,.92);
+ for(const side of [-1,1]){
+   box('Caixa de porções de cera · parede longa',wood,-16.36+side*.202,.488,20.56,.042,.07,.92);
+   box('Caixa de porções de cera · parede curta',wood,-16.36,.488,20.56+side*.438,.37,.07,.042);
+ }
+ for(let i=0;i<3;i++){
+   const wax=mesh('Cera separada para shabti · porção pronta',rockG,papyrus,-16.35,.517,20.56+(i-1)*.245,.084,.054,.091);
+   wax.rotation.y=i*.63;
+   cylinder('Selo de bronze sobressalente',iron,-16.46,.515,20.67+(i-1)*.245,.033,.045);
+ }
+ // Draw each packing material once, while individual prop names remain inspectable.
+ const packing=root.children.slice(packingAt);
+ const packingMaterials=new Map();
+ for(const obj of packing){
+   obj.updateMatrix();
+   if(!packingMaterials.has(obj.material))packingMaterials.set(obj.material,[]);
+   packingMaterials.get(obj.material).push(obj);
+ }
+ for(const [mat,propMeshes] of packingMaterials){
+   const parts=propMeshes.map(o=>(o.geometry.index?o.geometry.toNonIndexed():o.geometry.clone()).applyMatrix4(o.matrix));
+   const merged=mergeGeometries(parts);parts.forEach(g=>g.dispose());
+   if(!merged)continue;
+   const bundle=new T.Mesh(merged,mat);bundle.name='Acervo embalado · lote de material';
+   bundle.userData.props=propMeshes.map(m=>m.name);bundle.receiveShadow=true;
+   root.remove(...propMeshes);root.add(bundle);
+ }
  // Two high angled wall mounts reuse the approved Vinish displays.
  const loader=new GLTFLoader();
  for(const side of [-1,1]){
@@ -143,6 +184,23 @@ export function mountArsenalTreasury(T,room,y,material,colliders){
      holder.position.set(x-side*.12-center.x,y+2.75-center.y,z-center.z);
      holder.traverse(o=>{if(o.isMesh){o.castShadow=false;o.receiveShadow=true;}});
      root.add(holder);
+     if(side>0){
+       // Reuse the exact already loaded Vinish staff, not a new download or repeated texture.
+       // This working rack is against the east wall, behind the main aisle.
+       const cradleX=-16.39,cradleZ=21.98;
+       box('Cajados de reserva · base perfurada de cedro',cedar,cradleX,.445,cradleZ,.47,.028,.71);
+       box('Cajados de reserva · apoio superior de cedro',wood,cradleX,1.52,cradleZ,.13,.066,.72);
+       for(const [i,slot] of [-.22,.203].entries()){
+         const spare=new T.Group();spare.name='Cajado reserva Vinish · assentado no suporte';
+         spare.add(object.clone(true));spare.updateMatrixWorld(true);
+         spare.quaternion.setFromUnitVectors(major,new T.Vector3(.13,1,i===0?-.04:.07).normalize());
+         spare.scale.setScalar((i===0?1.39:1.19)/Math.max(size.x,size.y,size.z));
+         spare.updateMatrixWorld(true);
+         const fit=new T.Box3().setFromObject(spare),mid=fit.getCenter(new T.Vector3());
+         spare.position.set(cradleX-mid.x,y+.466-fit.min.y,cradleZ+slot-mid.z);
+         root.add(spare);
+       }
+     }
    }).catch(error=>console.warn('[acervo inclinado]',error));
  }
  void loader.loadAsync(new URL('../assets/models/arsenal/quaternius-chest-closed.glb',import.meta.url).href).then(({scene:source})=>{

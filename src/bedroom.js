@@ -465,6 +465,16 @@ export function* buildBedroomSteps({
     [0.42, 0.72, 0.66], mat.linen, fallback.toilet);
   root.add(fallback.toilet);
 
+  const fieldCloth=new THREE.MeshStandardMaterial({color:0x615449,roughness:.95});
+  const sealedPaper=new THREE.MeshStandardMaterial({color:0xc6ad7e,roughness:.97});
+  addBox('Caderno de viagem fechado de Carter',[29.91,floorY+.828,2.0],[.27,.033,.31],fieldCloth,root,false);
+  addBox('Miolo aparente do caderno',[29.91,floorY+.832,2.149],[.235,.021,.015],sealedPaper,root,false);
+  addBox('Carta dobrada junto ao computador',[29.60,floorY+.828,2.02],[.18,.011,.12],sealedPaper,root,false);
+  addBox('Tampa do livro à direita da cama',[24.96,floorY+.548,-1.4],[.185,.026,.205],fieldCloth,root,false);
+  addBox('Borda de papel à direita da cama',[24.96,floorY+.548,-1.30],[.161,.018,.008],sealedPaper,root,false);
+  addBox('Faixa de linho do criado-mudo',[25.12,floorY+.54,-1.40],[.26,.009,.385],mat.linen,root,false);
+  for(const z of [-6.15,5.16])addBox('Guarnição alta de nogueira de Carter',[25.06,topY-.158,z],[12.88,.052,.075],mat.walnut,root,false);
+
   yield 'bedroom-furniture';
   // A small audio system is deliberately separate from the TV.
   const speakerFallbacks = [new THREE.Group(), new THREE.Group()];

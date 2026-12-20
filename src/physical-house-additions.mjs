@@ -1,6 +1,7 @@
+import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {finishTrainingAnnexes} from './training-annex-finishes.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
-import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=sandstone-wall-01";
+import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=packed-treasury-02";
 import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=terracotta-family-01';
 import {mountWardFountain} from './ward-fountain.mjs?v=1';
 import {mountArsenalShield} from './arsenal-shield-display.mjs?v=round-shield-01';
@@ -138,17 +139,33 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    const tie=cyl(ward,'Laço da cortina',trim,x,railY-.97,z,.072,.072,.012,10);
    tie.rotation.x=Math.PI/2;tie.scale.z=length*3.0;
  };
- const foldedCover=(x,z)=>{
-   const shape=new THREE.PlaneGeometry(1.05,1.44,14,14);const p=shape.attributes.position;
+ const coverFabric=teal.clone();coverFabric.side=THREE.DoubleSide;coverFabric.vertexColors=true;
+ const padded=(name,mat,x,z,y,wx,wz,h)=>{
+   const form=new THREE.SphereGeometry(1,18,12),p=form.attributes.position;
+   const pinch=n=>Math.sign(n)*Math.pow(Math.abs(n),.44);
    for(let j=0;j<p.count;j++){
-     const a=p.getX(j),b=p.getY(j),depth=Math.pow(Math.max(0,(Math.abs(a)-.39)/.14),1.5)*.19;
-     const wrinkle=Math.sin(26*a+1.5*Math.sin(4*b))*.011*Math.sin(2.1*b+1.5);
-     p.setXYZ(j,x+a,Y+.715-depth+wrinkle,z+b);
+      const sy=pinch(p.getY(j)), sx=pinch(p.getX(j)),sz=pinch(p.getZ(j));
+      p.setXYZ(j,wx*.5*sx,y+h*.5*sy,wz*.5*sz);
    }
-   shape.computeVertexNormals();
-   const fitted=teal.clone();fitted.side=THREE.DoubleSide;
-   const cover=mesh(ward,'Manta de algodão com dobra caída',shape,fitted,0,0,0);
-   return cover;
+   form.computeVertexNormals();
+   return mesh(ward,name,form,mat,x,Y,z);
+ };
+ const foldedCover=(x,z,i)=>{
+   const shape=new THREE.PlaneGeometry(1.15,1.50,19,24),p=shape.attributes.position,tones=[];
+   for(let j=0;j<p.count;j++){
+     const a=p.getX(j),b=p.getY(j),widthFade=Math.max(0,(Math.abs(a)-.394)/.18),tail=Math.max(0,(b-.63)/.12);
+     const drape=Math.pow(widthFade,1.70)*.28+Math.pow(tail,1.90)*.15;
+     const crease=Math.sin(26*a+2.9*Math.sin(4*b+i)+i*.83)*(.011+.013*widthFade)*Math.sin(2.1*b+1.5);
+     const fold=.021*Math.exp(-Math.pow((b+.61)/.048,2))+.012*Math.sin(b*41+i)*tail;
+     p.setXYZ(j,x+a+.009*Math.sin(b*10+i),Y+.715-drape+crease+fold,z+b+.027*Math.sin(a*8+i));
+     const tone=.92+crease*2.8-.07*widthFade;tones.push(tone*.95,tone,tone*.98);
+   }
+   shape.setAttribute('color',new THREE.Float32BufferAttribute(tones,3));shape.computeVertexNormals();
+   return mesh(ward,'Manta de algodão com dobra caída',shape,coverFabric,0,0,0);
+ };
+ const glazedJar=(name,mat,x,z,scale=.1)=>{
+   const profile=new THREE.LatheGeometry([[0,0],[.52,0],[.72,.09],[.90,.34],[.84,.63],[.50,.81],[.42,.86],[.44,.94],[.50,.94],[.50,1],[.37,1],[.34,.93]].map(([r,h])=>new THREE.Vector2(r*scale,h*scale*2.85)),12);
+   return mesh(ward,name,profile,mat,x,Y+.793,z);
  };
  for(const [i,[x,z]] of [[-21.30,-22.50],[-21.30,-25.27],[-23.64,-22.50],[-23.64,-25.27]].entries()){
    const inboard=i<2, head=z-1.02, foot=z+1.02;
@@ -160,10 +177,10 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    for(const dx of [-.52,.52]){
      box(ward,'Longarina da cama',wood,x+dx,Y+.415,z,.075,.14,2.05);
    }
-   box(ward,'Colchão com capa lavável',linen,x,Y+.57,z,1.01,.19,2.03);
+   padded('Colchão com capa lavável',linen,x,z,.57,1.03,2.04,.204);
    box(ward,'Lençol dobrado na cabeceira',cotton,x,Y+.676,z-.34,.98,.025,.26);
-   foldedCover(x,z+.28);
-   round(ward,'Almofada de linho costurada',cotton,x,Y+.71,z-.68,.35,1.13,.20,.64);
+   foldedCover(x,z+.28,i);
+   padded('Almofada de linho costurada',cotton,x+.018*(i%2?1:-1),z-.71,.707,.72,.39,.126).rotation.y=i%2?.043:-.04;
    box(ward,'Cabeceira de cedro',wood,x,Y+.67,head,1.11,.96,.106);
    box(ward,'Faixa de bronze na cabeceira',gold,x,Y+1.04,head+.068,.91,.034,.026);
    box(ward,'Barra de proteção aos pés',gold,x,Y+.69,foot,1.045,.032,.033);
@@ -177,10 +194,13 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    const tx=inboard?x+.84:x-.78,tz=z-.98;
    const bedside=box(ward,'Mesa de cabeceira · cedro',cedar,tx,Y+.37,tz,.44,.74,.48,true);
    wardFurnishings.push({kind:'cabinet_small',position:[tx,Y,tz],scale:[.44,.74,.48],hide:[bedside]});
-   box(ward,'Bandeja de instrumentos · aço escovado',metal,tx,Y+.769,tz,.43,.054,.43);
+   box(ward,'Bandeja de instrumentos · aço escovado',metal,tx,Y+.769,tz,.39,.026,.35);
+   for(const dx of [-.186,.186])box(ward,'Bandeja · dobra da borda',metal,tx+dx,Y+.797,tz,.017,.036,.35);
+   for(const ez of [-.166,.166])box(ward,'Bandeja · dobra da borda',metal,tx,Y+.797,tz+ez,.355,.036,.017);
+
    const bowl=cyl(ward,'Bacia de curativo · cerâmica',ceramic,tx-.075,Y+.826,tz+.08,.092,.062,.08,12);
-   cyl(ward,'Frasco de tintura',i%2?amber:sage,tx+.10,Y+.866,tz-.10,.052,.071,.16,10);
-   cyl(ward,'Rolha da tintura',wood,tx+.10,Y+.957,tz-.10,.039,.049,.035,9);
+   glazedJar('Frasco de tintura · vidro moldado',i%2?amber:sage,tx+.10,tz-.10,.059);
+   cyl(ward,'Rolha da tintura',wood,tx+.10,Y+.971,tz-.10,.025,.027,.036,9);
    for(const dx of [-.035,.036]){
      const wrap=cyl(ward,'Atadura de linho enrolada',cotton,tx+dx,Y+.823,tz-.11,.045,.045,.10,9);
      wrap.rotation.x=Math.PI/2;
@@ -189,6 +209,14 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    // Warm low-cost marker; no added light sources or shadows.
    const lamp=cyl(ward,'Luz de cabeceira',lightAmber,x,Y+1.44,head-.015,.10,.08,.12,10);
    const holder=box(ward,'Suporte de luz de bronze',gold,x,Y+1.36,head-.015,.22,.06,.14);
+ }
+ const trayRims=ward.children.filter(obj=>obj.name==='Bandeja · dobra da borda');
+ const rimParts=trayRims.map(obj=>{obj.updateMatrix();return obj.geometry.clone().applyMatrix4(obj.matrix);});
+ const trayEdgeGeometry=mergeGeometries(rimParts);rimParts.forEach(g=>g.dispose());
+ if(trayEdgeGeometry){
+   const edges=mesh(ward,'Contornos dobrados das bandejas médicas',trayEdgeGeometry,metal,0,0,0);
+   edges.userData.trays=trayRims.length/4;
+   ward.remove(...trayRims);trayRims.forEach(obj=>obj.geometry.dispose());
  }
  // The cedar dispensary is part of the plan: visible across the entry,
  // with space in front to read the labels without stepping into a bed bay.
@@ -206,7 +234,12 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
  const counterTop=box(ward,'Mesa de Jaz · tampo de cedro',cedar,dx,Y+.92,dz,.67,.105,1.70,true);
  const counterBase=box(ward,'Mesa de Jaz · corpo',wood,dx+.020,Y+.44,dz,.62,.88,1.63,true);
  wardFurnishings.push({kind:'table_small',position:[dx,Y,dz],scale:[.67,.968,1.70],hide:[counterTop,counterBase]});
- box(ward,'Pano de preparo de Jaz',linen,dx-.06,Y+.979,dz+.26,.40,.025,.72);
+ box(ward,'Pano de preparo de Jaz',linen,dx-.06,Y+.979,dz+.26,.40,.020,.72);
+ const journal=box(ward,'Registro de poções · encadernação de couro',teal,dx-.03,Y+1.005,dz+.39,.28,.032,.38);
+ journal.rotation.y=-.13;
+ const pages=box(ward,'Registro de poções · folhas',cotton,dx-.03,Y+1.023,dz+.39,.25,.017,.34);
+ pages.rotation.y=journal.rotation.y;
+
  const bottleGlass=new THREE.MeshStandardMaterial({color:0x7eb3a3,roughness:.21,metalness:.03});
  for(const [dz0,r,height] of [[-.44,.10,.24],[-.13,.075,.18],[.12,.125,.29]]){
    cyl(ward,'Frasco de cura de Jaz',bottleGlass,dx,Y+1.00+height/2,dz+dz0,r*.8,r,height);

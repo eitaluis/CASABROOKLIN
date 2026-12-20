@@ -68,7 +68,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     metalness: 0.015
   });
   const darkStone = new THREE.MeshStandardMaterial({ color: 0x403934, roughness: 0.89 });
-  const nicheStone = new THREE.MeshStandardMaterial({ color: 0x584a3e, roughness: 0.93, side: THREE.DoubleSide });
+  const nicheStone = new THREE.MeshStandardMaterial({ color: 0x615344, roughness: 0.93, side: THREE.DoubleSide });
   const brass = new THREE.MeshStandardMaterial({ color: 0x98764a, metalness: 0.52, roughness: 0.48 });
   const darkBrass = new THREE.MeshStandardMaterial({ color: 0x463624, metalness: 0.45, roughness: 0.58 });
   const polymer = new THREE.MeshStandardMaterial({
@@ -170,11 +170,11 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
         g.fillStyle = fade;
         g.fillRect(0, 0, cellW, cellH);
 
-        g.strokeStyle = row < 2 ? '#515a6b' : '#735837';
-        g.lineWidth = 3.5;
+        g.strokeStyle = row < 2 ? '#626472' : '#8e714e';
+        g.lineWidth = 1.8;
         g.strokeRect(7, 7, cellW - 14, cellH - 14);
-        g.strokeStyle = row < 2 ? '#a09e94' : '#c5a97a';
-        g.lineWidth = 1.4;
+        g.strokeStyle = row < 2 ? '#86838a' : '#b19973';
+        g.lineWidth = .85;
         g.strokeRect(15, 15, cellW - 30, cellH - 30);
 
         const kind = (row * cols + col) % 7;
@@ -273,33 +273,29 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   const gebMap = circularArt(mobileBackdropLod ? 512 : 1024, (g, size) => {
     g.scale(size / 768, size / 768);
     const c = 384;
-    const stoneColors = ['#777065','#827766','#8c7a62','#797469','#8e836f'];
-    g.fillStyle = '#342d27';
+    const stoneColors = ['#81786a','#847a6d','#887d70','#837b6f','#887f72'];
+    g.fillStyle = '#72695f';
     g.fillRect(0, 0, 768, 768);
     for (let row = 0; row < 36; row++) {
       for (let col = -1; col < 36; col++) {
         const x = col * 22 + (row % 2) * 11;
         const y = row * 22;
         g.fillStyle = stoneColors[(Math.abs(col * 41 + row * 53 + col * row * 11)) % stoneColors.length];
-        g.fillRect(x + .7, y + .7, 20.6, 20.6);
+        g.fillRect(x + .34, y + .34, 21.32, 21.32);
       }
     }
-    for (const [r, color, width] of [[359,'#453b32',24], [359,'#9f8160',2], [221,'#403e3a',14], [222,'#ac8e5c',2], [212,'#a88c62',1.4], [161,'#50493b',2]]) {
-      g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2);
-      g.lineWidth = width; g.strokeStyle = color; g.stroke();
+    // Small worn perimeter inlay, not a bold target under the worktable.
+    for (const [r,color,width] of [[354,'#776c5f',8],[351,'#96836c',1.2],[358,'#6f6255',1.1]]) {
+      g.beginPath(); g.arc(c,c,r,0,Math.PI*2);
+      g.lineWidth=width; g.strokeStyle=color; g.stroke();
     }
-    for (let i = 0; i < 192; i++) {
-      const angle = Math.PI * 2 * i / 192;
-      g.save(); g.translate(c, c); g.rotate(angle);
-      g.fillStyle = i % 8 ? '#78684f' : '#c39b64';
-      g.fillRect(217, -1, 8, 2); g.restore();
+    g.globalAlpha=.4;
+    g.fillStyle='#a2937c';
+    for(let i=0;i<160;i++){
+      g.save(); g.translate(c,c); g.rotate(Math.PI*2*i/160);
+      g.fillRect(352,-.45,4.3,.9); g.restore();
     }
-    // Recessed earthly band: engraved traces rather than a uniform flat disk.
-    g.fillStyle = '#504436';
-    for (let i = 0; i < 16; i++) {
-      g.save(); g.translate(c, c); g.rotate(Math.PI * 2 * i / 16);
-      g.beginPath(); g.moveTo(164,-6); g.lineTo(179,0); g.lineTo(164,6); g.closePath(); g.fill(); g.restore();
-    }
+    g.globalAlpha=1;
     function contact(x, z, a, b, strength) {
       const uv = 768 / (2 * radius);
       g.save(); g.translate(c + x * uv, c + z * uv); g.scale(a * uv, b * uv);
@@ -456,6 +452,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   // into three tiers. They are shallow trims, not false floors across the shaft.
   const tierCourseGeometry = new THREE.CylinderGeometry(radius - .20, radius - .20, .27, 96, 1, true);
   const tierCourseMaterial = stone.clone();
+  tierCourseMaterial.color.setHex(0x8a7660);
   tierCourseMaterial.side = THREE.DoubleSide;
   const courseBeadGeometry = new THREE.TorusGeometry(radius - .15, .055, 5, 96).rotateX(Math.PI / 2);
   for (let tier = 1; tier <= 2; tier++) {
@@ -512,7 +509,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   scene.add(upperFill);
 
   // Nichos e cápsulas instanciados: 4.800 unidades com poucas draw calls.
-  const nicheRingGeometry = new THREE.TorusGeometry(nicheRadius * 1.02, 0.014, 7, 16);
+  const nicheRingGeometry = new THREE.TorusGeometry(nicheRadius * 1.02, 0.010, 7, 16);
   const nicheTunnelGeometry = new THREE.CylinderGeometry(nicheRadius, nicheRadius, 0.46, 12, 1, true);
   nicheTunnelGeometry.rotateX(Math.PI / 2);
   const nicheBackGeometry = new THREE.CircleGeometry(nicheRadius * 0.96, 14);
@@ -563,7 +560,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     }
   }
 
-  const distantNicheRing = mobileBackdropLod ? new THREE.TorusGeometry(nicheRadius * 1.02, 0.014, 4, 8) : null;
+  const distantNicheRing = mobileBackdropLod ? new THREE.TorusGeometry(nicheRadius * 1.02, 0.010, 4, 8) : null;
   const distantNicheTunnel = mobileBackdropLod ? new THREE.CylinderGeometry(nicheRadius, nicheRadius, 0.46, 6, 1, true).rotateX(Math.PI / 2) : null;
   const distantNicheBack = mobileBackdropLod ? new THREE.CircleGeometry(nicheRadius * 0.96, 8) : null;
   const distantCapsuleBody = mobileBackdropLod ? new THREE.CylinderGeometry(0.086, 0.086, 0.34, 6, 1, false).rotateZ(Math.PI / 2) : null;
@@ -601,7 +598,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     };
   }
   yield 'library-shell-geometry';
-  const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, tierCourseMaterial, nicheCount, false, distantNicheRing);
+  const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, nicheStone, nicheCount, false, distantNicheRing);
   const nicheTunnels = instanced('túneis de pedra dos nichos', nicheTunnelGeometry, nicheStone, nicheCount, false, distantNicheTunnel);
   const nicheBacks = instanced('fundos recuados dos nichos', nicheBackGeometry, darkStone, nicheCount, false, distantNicheBack);
   const capsuleBodies = instanced('corpos das cápsulas pneumáticas', capsuleBodyGeometry, polymer, nicheCount, false, distantCapsuleBody);
@@ -1106,7 +1103,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   tableTop.receiveShadow = true;
   table.add(tableTop);
   const workSurface = new THREE.Mesh(new THREE.BoxGeometry(6.12, .026, 2.16),
-    new THREE.MeshStandardMaterial({color:0x396783, roughness:.49, metalness:.07}));
+    new THREE.MeshStandardMaterial({color:0x4a6878, roughness:.59, metalness:.05}));
   workSurface.name = 'superfície azul da mesa de trabalho';
   workSurface.position.y = tableTopY + .128;
   workSurface.receiveShadow = true;
@@ -1145,65 +1142,105 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   inkCakeRed.position.set(0.2, 0.045, 0);
   scribePalette.add(inkCakeRed);
 
+  // Tools sit within easy reach on the same side as the active papyrus.
   for (let i = 0; i < 3; i++) {
-    const brush = new THREE.Mesh(new THREE.CylinderGeometry(0.018, 0.012, 0.78, 7), reed);
-    brush.name = 'pincel de junco do escriba';
-    brush.position.set(-0.65 + i * 0.11, tableTopY + 0.19, 0.63 + (i % 2) * 0.08);
-    brush.rotation.z = Math.PI / 2 + i * 0.035;
+    const brush = new THREE.Mesh(new THREE.CylinderGeometry(.013,.009,.57,7),reed);
+    brush.name = 'cálamo de junco do escriba';
+    brush.position.set(-1.23 + .07*i, tableTopY + .158, .32 + .104*i);
+    brush.rotation.z=Math.PI/2;
+    brush.rotation.y=-.16+.115*i;
     table.add(brush);
-    const darkTip = new THREE.Mesh(new THREE.ConeGeometry(0.022, 0.11, 7), darkBrass);
-    darkTip.position.set(brush.position.x + 0.38, brush.position.y, brush.position.z);
-    darkTip.rotation.z = 0;
+    const darkTip=new THREE.Mesh(new THREE.ConeGeometry(.013,.084,7),darkBrass);
+    darkTip.position.copy(brush.position).add(new THREE.Vector3(.30,0,.027-.035*i));
+    darkTip.rotation.z=-Math.PI/2;
     table.add(darkTip);
   }
 
-  const inkBowl = new THREE.Mesh(new THREE.SphereGeometry(0.14, 16, 12), inkStone);
-  inkBowl.name = 'pequeno recipiente de tinta';
-  inkBowl.scale.set(1, 0.48, 1);
-  inkBowl.position.set(-0.85, tableTopY + 0.22, -0.48);
+  const inkBowl = new THREE.Mesh(new THREE.LatheGeometry([
+    new THREE.Vector2(0,0), new THREE.Vector2(.095,0), new THREE.Vector2(.16,.045),
+    new THREE.Vector2(.175,.107), new THREE.Vector2(.151,.12), new THREE.Vector2(.133,.103),
+    new THREE.Vector2(.10,.041), new THREE.Vector2(0,.032)
+  ],18),inkStone);
+  inkBowl.name = 'tinteiro de pedra com borda e cavidade';
+  inkBowl.position.set(-1.17, tableTopY + .142, -.43);
   table.add(inkBowl);
-  const inkWell = new THREE.Mesh(new THREE.CircleGeometry(0.09, 16), blackPigment);
-  inkWell.rotation.x = -Math.PI / 2;
-  inkWell.position.set(-0.85, tableTopY + 0.285, -0.48);
+  const inkWell = new THREE.Mesh(new THREE.CircleGeometry(.122,16),blackPigment);
+  inkWell.name='tinta preta dentro do recipiente';
+  inkWell.rotation.x=-Math.PI/2;
+  inkWell.position.copy(inkBowl.position);
+  inkWell.position.y+=.081;
   table.add(inkWell);
 
-  const loosePapyrus = new THREE.Group();
-  loosePapyrus.name = 'papiro aberto de trabalho';
-  loosePapyrus.position.set(-0.05, tableTopY + 0.15, 0.45);
-  table.add(loosePapyrus);
-  const paper = new THREE.Mesh(new THREE.PlaneGeometry(1.65, 0.78), parchment);
-  paper.rotation.x = -Math.PI / 2;
-  loosePapyrus.add(paper);
-  for (let line = 0; line < 8; line++) {
-    const width = 1.23 - (line % 3) * 0.11;
-    const stroke = new THREE.Mesh(new THREE.BoxGeometry(width, 0.008, 0.012), ink);
-    stroke.position.set(-0.04, 0.012, -0.26 + line * 0.07);
-    loosePapyrus.add(stroke);
+  // A tiny shared papyrus atlas supplies writing and fibers, replacing eight
+  // raised stroke meshes so the two open sheets cost less than before.
+  const writing = circularArt(256,(g,size)=>{
+    const edge = g.createLinearGradient(0,0,size,size);
+    edge.addColorStop(0,'#b29468'); edge.addColorStop(.20,'#d4b786');
+    edge.addColorStop(.79,'#d8bb87'); edge.addColorStop(1,'#b39368');
+    g.fillStyle=edge; g.fillRect(0,0,size,size);
+    for(let i=0;i<150;i++) {
+      g.fillStyle=i%4===0?'rgba(98,76,48,.11)':'rgba(245,222,174,.13)';
+      const x=(i*71)%size,y=(i*53)%size;
+      g.fillRect(0,y,size,.6); g.fillRect(x,0,.6,size);
+    }
+    const signs = ['𓏏','𓂀','𓇳','𓈖','𓊪','𓋹','𓆣','𓉐','𓂋','𓈙'];
+    for(let col=0;col<9;col++) {
+      g.fillStyle=col%4===0?'#79533c':'#514434';
+      g.font='12px serif';
+      for(let row=0;row<12-(col%3);row++) {
+        const x=24+col*25,y=29+row*17;
+        g.fillText(signs[(row*5+col*3+row*col)%signs.length],x,y);
+        g.fillRect(x+3,y+2,4+(row+col)%7,1);
+      }
+    }
+  });
+  const paperMaterial = new THREE.MeshStandardMaterial({map:writing,roughness:.94,side:THREE.DoubleSide});
+  function openPapyrus(name,w,d,x,z,angle) {
+    const geometry = new THREE.PlaneGeometry(w,d,18,5);
+    const position = geometry.attributes.position;
+    for(let i=0;i<position.count;i++){
+      const px=position.getX(i), py=position.getY(i), edge=Math.abs(px)/(w*.5);
+      position.setZ(i,.003 + Math.pow(edge,7)*.064 + Math.sin(py*12+px*4)*.002);
+    }
+    geometry.computeVertexNormals();
+    const sheet=new THREE.Mesh(geometry,paperMaterial);
+    sheet.name=name;
+    sheet.rotation.set(-Math.PI/2,0,angle);
+    sheet.position.set(x,tableTopY+.145,z);
+    table.add(sheet);
   }
+  openPapyrus('papiro aberto de trabalho',1.65,.88,-.12,.23,.10);
+  openPapyrus('segunda folha de consulta em papiro',1.12,.65,.71,-.52,-.12);
+
   const rolledPapyrus = new THREE.Group();
-  rolledPapyrus.name = 'rolos de papiro sobre a mesa';
-  rolledPapyrus.position.set(1.15, tableTopY + 0.16, -0.58);
+  rolledPapyrus.name = 'rolos de papiro atados sobre a mesa';
+  rolledPapyrus.position.set(1.81,tableTopY+.225,-.40);
+  rolledPapyrus.rotation.y=.13;
   table.add(rolledPapyrus);
-  for (let i = 0; i < 2; i++) {
-    const roll = new THREE.Mesh(new THREE.CylinderGeometry(0.09, 0.09, 0.82, 16), parchment);
-    roll.rotation.z = Math.PI / 2;
-    roll.position.set(0, i * 0.2, i * 0.17);
+  const rollGeometry=new THREE.CylinderGeometry(.084,.084,.81,16).rotateZ(Math.PI/2);
+  const endGeometry=new THREE.CylinderGeometry(.087,.087,.016,16).rotateZ(Math.PI/2);
+  const cordGeometry=new THREE.TorusGeometry(.087,.009,5,16).rotateY(Math.PI/2);
+  for(let i=0;i<2;i++) {
+    const roll=new THREE.Mesh(rollGeometry,parchment);
+    roll.name='rolo de papiro '+(i+1);
+    roll.position.set(i*.12,0,-i*.225);
+    roll.rotation.y=i*.13;
     rolledPapyrus.add(roll);
-    for (const end of [-1, 1]) {
-      const cap = new THREE.Mesh(new THREE.CylinderGeometry(0.1, 0.1, 0.035, 14), reed);
-      cap.rotation.z = Math.PI / 2;
-      cap.position.set(end * 0.42, i * 0.2, i * 0.17);
-      rolledPapyrus.add(cap);
+    for(const end of [-1,1]){
+      const curl=new THREE.Mesh(endGeometry,reed);
+      curl.position.x=end*.397;
+      roll.add(curl);
+    }
+    for(const x of [-.075,.075]){
+      const cord=new THREE.Mesh(cordGeometry,leatherEdge);
+      cord.name='cordão apertado sobre o rolo';
+      cord.position.x=x;
+      roll.add(cord);
     }
   }
-  const tyingCord = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.012, 6, 18), leatherEdge);
-  tyingCord.rotation.x = Math.PI / 2;
-  tyingCord.position.set(1.15, tableTopY + 0.34, -0.58);
-  table.add(tyingCord);
-
   const foldedCloth = new THREE.Mesh(new THREE.BoxGeometry(0.68, 0.045, 0.46), linen);
   foldedCloth.name = 'pano de linho do kit de escriba';
-  foldedCloth.position.set(2.05, tableTopY + 0.16, -0.55);
+  foldedCloth.position.set(2.58, tableTopY + 0.159, -.61);
   foldedCloth.rotation.y = -0.18;
   table.add(foldedCloth);
 

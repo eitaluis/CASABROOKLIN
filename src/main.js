@@ -1,3 +1,4 @@
+import {createLivedInDressing} from './house-lived-in-props.mjs';
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
 import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
@@ -12,7 +13,7 @@ import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
 import {createWaxGuardian} from './wax-guardian.mjs?v=ios-entry-pacing-20261219';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
-import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=ward-arsenal-finish-01';
+import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=ward-arsenal-use-02';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
@@ -25,7 +26,7 @@ import {mountKhufuMarker} from './khufu-marker.mjs?v=great-hall-hq-plan-02';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
-import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=finished-wood-01';
+import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=used-wood-02';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=dock-graphic-plan-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
@@ -49,13 +50,13 @@ import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsbu
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
-import { buildLibrarySteps } from './library.js?v=nut-geb-finish-01';
+import { buildLibrarySteps } from './library.js?v=nut-geb-finish-02';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
 import { buildGrandSalonSteps } from './grand-salon.js?v=hq-interior-finish-02';
-import { buildTrainingRoomSteps } from './training-room.js?v=ra-finish-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=ra-finish-02';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
-import { buildBedroomSteps } from './bedroom.js?v=carter-finish-01';
+import { buildBedroomSteps } from './bedroom.js?v=carter-used-02';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
@@ -600,6 +601,13 @@ if(walkableHouseEnabled){
   additional.ward.visible=additional.arsenal.visible=false;
 
 }
+const livedInDressing=createLivedInDressing({THREE,rootFor:name=>{
+ if(name==='dock')return scene;
+ if(name==='roof')return visibleRoofWalkway;
+ if(name==='terrace')return finalizedRooms.has('hall')?roomRoots.hall:null;
+ if(name==='infirmary'||name==='arsenal')return roomRoots[name];
+ return finalizedRooms.has(name)?roomRoots[name]:null;
+}});
 function updateHallTrainingWalkway(zone,position){
   if(!walkableHouseEnabled)return;
   const {warmHall,showHall,showExterior}=roofHouseProximity(zone,position,isTouchDevice);
@@ -2257,6 +2265,7 @@ function animate(now) {
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
   } else movementState=controller.update(dt);
   updateHallTrainingWalkway(controller.zone,controller.getPosition());
+  if(!graphicsDegraded&&!graphicsContextLost)livedInDressing.update(performance.now(),controller.zone,controller.getPosition());
   if(roomRoots.infirmary?.visible)roomRoots.infirmary.userData.animateFountain?.(performance.now()/1000);
   connectedInteriorLights?.update(controller.getPosition(),controller.zone!=='dock',dt);
   falconSpell?.update(dt,falconControlState());

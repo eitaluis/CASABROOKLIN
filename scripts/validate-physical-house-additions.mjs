@@ -53,6 +53,15 @@ for(const touch of [false,true]){
  assert.notDeepEqual(wardFloor.geometry.attributes.color.array,toolFloor.geometry.attributes.color.array);
  assert.notEqual(wardFloor.material.color.getHex(),toolFloor.material.color.getHex());
  assert.equal(features.ward.getObjectByName('Enfermaria • forro de cedro').material.userData.asset,'cedarGrain');
+ const content=features.arsenal.getObjectByName('Arsenal · oficina e tesouraria de calcário');
+ const propNames=content.children.flatMap(n=>n.userData.props??[n.name]);
+ assert.equal(propNames.filter(n=>n==='Papiro armazenado no berço').length,8);
+ assert.equal(propNames.filter(n=>n==='Cera separada para shabti · porção pronta').length,3);
+ assert.equal(features.ward.getObjectByName('Contornos dobrados das bandejas médicas').userData.trays,4);
+ const bedCover=features.ward.getObjectByName('Manta de algodão com dobra caída');
+ assert.equal(bedCover.material.vertexColors,true);
+ assert(bedCover.geometry.attributes.position.count>300);
+ assert.equal(features.ward.getObjectByName('Frasco de tintura · vidro moldado').geometry.type,'LatheGeometry');
  const names=features.ward.children.map(x=>x.name);
  for(const name of ['Cortina lateral de linho • recolhida','Manta de algodão com dobra caída','Bandeja de instrumentos · aço escovado','Cabeceira de cedro']){
    assert.equal(names.filter(x=>x===name).length,4,name);

@@ -220,23 +220,23 @@ export function* buildTrainingRoomSteps({
     colorCanvas.height = bumpCanvas.height = h;
     const c = colorCanvas.getContext('2d');
     const b = bumpCanvas.getContext('2d');
-    c.fillStyle = '#bd925e'; c.fillRect(0, 0, w, h);
+    c.fillStyle = '#8b735b'; c.fillRect(0, 0, w, h);
     b.fillStyle = '#888888'; b.fillRect(0, 0, w, h);
-    const plankH = 42;
-    for (let row = 0; row < 24; row++) {
+    const plankH = 32;
+    for (let row = 0; row < 32; row++) {
       if(row>0&&row%4===0)yield 'training-floor-texture-row';
-      const offset = row % 2 ? 122 : 0;
+      const offset = row % 2 ? 128 : 0;
       for (let col = -1; col < 7; col++) {
-        const x = col * 250 + offset;
+        const x = col * 256 + offset;
         const variation = random();
-        const rr = Math.round(164 + variation * 48);
-        const gg = Math.round(112 + variation * 43);
-        const bb = Math.round(62 + variation * 34);
+        const rr = Math.round(133 + variation * 31);
+        const gg = Math.round(109 + variation * 27);
+        const bb = Math.round(87 + variation * 24);
         c.fillStyle = 'rgb(' + rr + ',' + gg + ',' + bb + ')';
-        c.fillRect(x + 2, row * plankH + 2, 246, plankH - 4);
-        c.strokeStyle = 'rgba(29,18,12,.72)'; c.lineWidth = 2;
-        c.strokeRect(x + 1, row * plankH + 1, 248, plankH - 2);
-        b.fillStyle = '#555555'; b.fillRect(x + 1, row * plankH + 1, 248, plankH - 2);
+        c.fillRect(x, row * plankH, 256, plankH);
+        c.strokeStyle = 'rgba(45,31,25,.33)'; c.lineWidth = .7;
+        c.strokeRect(x + .35, row * plankH + .35, 255.3, plankH - .7);
+        b.fillStyle = '#929292'; b.fillRect(x + .7, row * plankH + .7, 254.6, plankH - 1.4);
         for (let k = 0; k < 20; k++) {
           const yy = row * plankH + 7 + random() * (plankH - 14);
           const start = x + 8 + random() * 35;
@@ -252,7 +252,7 @@ export function* buildTrainingRoomSteps({
         // Pequenos nós e variação de acabamento, sem exagerar no padrão.
         for (let n = 0; n < 2; n++) {
           const nx = x + 35 + random() * 175;
-          const ny = row * plankH + 14 + random() * 56;
+          const ny = row * plankH + 7 + random() * 18;
           c.beginPath(); c.ellipse(nx, ny, 7 + random() * 5, 2 + random() * 2, 0, 0, Math.PI * 2);
           c.strokeStyle = 'rgba(30,17,10,.24)'; c.lineWidth = 1.2; c.stroke();
           b.beginPath(); b.ellipse(nx, ny, 7, 3, 0, 0, Math.PI * 2);
@@ -264,7 +264,7 @@ export function* buildTrainingRoomSteps({
     const bump = new THREE.CanvasTexture(bumpCanvas);
     map.colorSpace = THREE.SRGBColorSpace;
     map.wrapS = map.wrapT = bump.wrapS = bump.wrapT = THREE.RepeatWrapping;
-    map.repeat.set(1.7, 2.6);
+    map.repeat.set(1.7, 1.9);
     bump.repeat.copy(map.repeat);
     map.anisotropy = bump.anisotropy = 8;
     return { map, bump };
@@ -272,7 +272,7 @@ export function* buildTrainingRoomSteps({
   yield 'training-layout';
   const floorMaps = yield* makeWoodMaps();
   floor.material = new THREE.MeshPhysicalMaterial({
-    map: floorMaps.map, bumpMap: floorMaps.bump, bumpScale: 0.032,
+    map: floorMaps.map, bumpMap: floorMaps.bump, bumpScale: 0.014,
     roughness: 0.59, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.48
   });
   // Complementa o desenho das tábuas com mapas PBR locais CC0 de nogueira (normal/roughness).
@@ -287,7 +287,7 @@ export function* buildTrainingRoomSteps({
   };
   floor.material.normalMap = loadRoomPbr('./assets/textures/wood-walnut/normal.webp', false, [2.2, 5.5]);
   floor.material.roughnessMap = loadRoomPbr('./assets/textures/wood-walnut/roughness.webp', false, [2.2, 5.5]);
-  floor.material.normalScale.set(0.38, 0.38);
+  floor.material.normalScale.set(0.31, 0.31);
   // Hardwood remains uninterrupted; gameplay rings belong to the separate duel renderer.
 
   // Paredes, pilares e portal de entrada na ala.
@@ -498,6 +498,16 @@ export function* buildTrainingRoomSteps({
       g.fillStyle = i % 3 ? 'rgba(50,75,87,.68)' : 'rgba(154,103,51,.72)';
       g.beginPath(); g.arc(x, y, 3 + (i % 4), 0, Math.PI * 2); g.fill();
     }
+    // Painted ribs read as depth from the floor, without new real-time
+    // lights. Glaze symmetrically from the lit crown to the shaded eaves.
+    const eaveGlaze=g.createLinearGradient(0,0,1536,0);
+    eaveGlaze.addColorStop(0,'rgba(33,40,51,.57)');
+    eaveGlaze.addColorStop(.19,'rgba(47,48,52,.17)');
+    eaveGlaze.addColorStop(.46,'rgba(255,231,175,.12)');
+    eaveGlaze.addColorStop(.54,'rgba(255,231,175,.12)');
+    eaveGlaze.addColorStop(.81,'rgba(47,48,52,.17)');
+    eaveGlaze.addColorStop(1,'rgba(33,40,51,.57)');
+    g.fillStyle=eaveGlaze;g.fillRect(0,0,1536,768);
     return new THREE.CanvasTexture(canvas);
   }
   yield 'training-sidewalls';
@@ -1099,6 +1109,41 @@ export function* buildTrainingRoomSteps({
   railMesh.name = 'suportes sob os alvos • equipamento de aula';
   scene.add(railMesh);
   stationRails.forEach(part=>part.dispose());
+
+  // Benches and class kit form two rest/prep bays in the west wall strip.
+  // The center stays clear and neither an end gate nor the hall entry moves.
+  const bayWood=woodDark.clone();
+  bayWood.color.setHex(0xae937c);
+  bayWood.map=loadRoomPbr('./assets/textures/hall/furniture.webp',true,[1,1]);
+  const bayLinen=new THREE.MeshStandardMaterial({color:0xa08763,roughness:.98});
+  bayLinen.map=loadRoomPbr('./assets/textures/hall/woven.webp',true,[1,1]);
+  const benchBatch=[[],[],[]];
+  const benchBox=(mat,x,y,z,w,h,d)=>benchBatch[mat].push(new THREE.BoxGeometry(w,h,d).translate(x,y,z));
+  for (const [z,side] of [[-13.65,-1],[12.45,1]]) {
+    const x=westWallX+.47;
+    benchBox(0,x,floorY+.47,z,.47,.10,1.94);
+    benchBox(0,x-.12,floorY+.30,z,.15,.13,1.74);
+    for(const dz of [-.76,.76]){
+      benchBox(0,x,floorY+.22,z+dz,.39,.41,.13);
+      benchBox(2,x,floorY+.075,z+dz,.41,.032,.15);
+    }
+    // Folded training wraps at opposite ends; storage case to the outside.
+    benchBox(1,x,floorY+.555,z+.54*side,.33,.063,.39);
+    benchBox(1,x+.02,floorY+.592,z+.52*side,.26,.024,.33);
+    const caseZ=z+.69*side;
+    benchBox(0,x-.01,floorY+.227,caseZ,.24,.20,.24);
+    benchBox(0,x-.01,floorY+.335,caseZ,.255,.047,.25);
+    benchBox(2,x+.12,floorY+.30,caseZ,.026,.06,.055);
+  }
+  const benchMaterials=[bayWood,bayLinen,darkBronze];
+  for(let i=0;i<benchBatch.length;i++){
+    const model=new THREE.Mesh(mergeGeometries(benchBatch[i]),benchMaterials[i]);
+    model.name='banco de treino e pertences • '+i;
+    model.receiveShadow=true;
+    scene.add(model);
+    benchBatch[i].forEach(geom=>geom.dispose());
+  }
+
   const noticeBoard = new THREE.Group();
   noticeBoard.name = 'quadro de aviso para prática de alvos';
   noticeBoard.position.set(eastWallX - 0.62, floorY + 2.15, 8.2);

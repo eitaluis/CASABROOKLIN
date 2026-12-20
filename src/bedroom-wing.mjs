@@ -32,6 +32,9 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
         t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;material.map=t;material.needsUpdate=true;
       },undefined,()=>{});
   };
+  const clothCrease=linen.clone();clothCrease.color.set(0xcab99d);
+  const oxblood=accents[2].clone();oxblood.color.set(0x814e41);
+  const ink=chalk.clone();ink.color.set(0x3f4c52);
   const amber=new THREE.MeshStandardMaterial({color:0xffe1a7,emissive:0xe5a653,emissiveIntensity:.47});
   function box(n,m,x,dy,z,dx,dySize,dz,solid=false){
     const o={name:n,visible:true,x,y:y+dy,z,dx,dy:dySize,dz};
@@ -108,6 +111,19 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     box('Lamparina de leitura · '+name,amber,x1-1.58,.99,deskZ,.14,.23,.14);
     light(x1-.28,cz);
   }
+  function booksAt(x,z,h,n,paint){
+    for(let j=0;j<n;j++){
+      const dy=.18+(j%3)*.025;
+      box('Livro usado · lombada',j%2?paint:ink,x+j*.075,h+dy/2,z,.064,dy,.21);
+      box('Livro usado · miolo de papel',clothCrease,x+.004+j*.075,h+dy/2,z+.106,.046,dy-.034,.012);
+    }
+  }
+  function preparedRoom(name,x,z,fabric,small=false){
+    const foot=small?1:-1, lineZ=z+.73;
+    box('Manta de viagem dobrada · '+name,fabric,x+foot*.60,.766,z,.48,.074,1.54);
+    for(let j=0;j<3;j++)box('Costura de manta · '+name,clothCrease,x+foot*.60-j*.011,.805,lineZ-j*.031,.44,.006,.009);
+    box('Filete de linho sobre a colcha · '+name,clothCrease,x,.760,z-.74,1.20,.008,.020);
+  }
   shell('entrada',stone,14.43,15.56,-.92,.92);
   shell('cruzamento',stone,15.56,18.40,-1.22,1.22);
   shell('corredor norte',stone,16.15,18.40,-16.49,-1.22);
@@ -129,6 +145,16 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   roomDoor('HÓSPEDES 01',18.40,-9.43,1);
   roomDoor('HÓSPEDES 02',16.15,-14.52,-1);
   roomDoor('QUARTO DE CARTER',w.carterDoorX,w.carterDoorZ,1);
+  for(const [z0,z1] of [[-12.58,-1.30],[1.30,11.36]]){
+    span('Dado de nogueira · corredor',millwork,16.231,16.282,z0,z1,.43,.84);
+    span('Friso fosco · corredor',trim,16.281,16.296,z0,z1,.859,.028);
+  }
+  for(const [x,z,d] of [[18.254,3.25,-1],[18.254,8.25,-1],[18.254,-9.43,-1],[16.296,-14.52,1]]){
+    for(const side of [-1,1]){
+      box('Moldura de ombreira · corredor',millwork,x,1.35,z+side*.92,.052,2.62,.075);
+      box('Friso de canto · corredor',trim,x+d*.031,1.37,z+side*.91,.014,2.52,.014);
+    }
+  }
   box('Painel de nogueira do corredor',wood,18.246,1.14,0,.065,1.78,1.96);
   box('Faixa em bronze do corredor',brass,18.205,1.93,0,.028,.047,1.84);
   plaque('HÓSPEDES  ←  •  QUARTOS  →',{x:18.196,y:y+2.20,z:0,yaw:-Math.PI/2,width:1.93});
@@ -207,6 +233,9 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     const photo=new THREE.Mesh(photoGeometry,snapshots);photo.name='Retrato de lembrança · Sadie';
     photo.position.set(22.75+dx,y+h,11.28);photo.rotation.y=Math.PI;root.add(photo);
   }
+  booksAt(22.27,10.82,.84,3,oxblood);
+  box('Papel com anotações e dobra · Sadie',clothCrease,23.14,.854,10.61,.35,.025,.18);
+  preparedRoom('Sadie',25.50,6.91,curtain);
   light(31.03,7.37);
   // Game interpretation; not canon and distinct from the common pool terrace.
   shell('varanda privativa de Sadie',wood,31.32,35.14,5.87,11.41,false);
@@ -221,10 +250,18 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   shell('hóspedes 01',wood,18.40,26.64,-16.49,-6.99);
   wallX(26.68,-16.55,-6.93);wallZ(-16.52,18.4,26.7);wallZ(-6.97,18.4,26.7);
   furnish('Hóspedes 01',18.4,26.64,-16.49,-6.99,accents[0]);
+  preparedRoom('Hóspedes 01',25.23,-14.81,accents[1]);
+  booksAt(24.81,-7.51,.831,4,accents[0]);
+  box('Marcador de papel à mesa',clothCrease,24.34,.835,-7.68,.22,.012,.097);
+  box('Rodapé escuro · Hóspedes 01',millwork,22.52,.12,-16.40,8.12,.21,.09);
 
   shell('hóspedes 02',wood,10.94,16.15,-16.49,-12.70);
   wallX(10.90,-16.53,-12.64);wallZ(-12.67,10.9,16.15);
   furnish('Hóspedes 02',10.94,16.14,-16.49,-12.70,accents[2],true);
+  preparedRoom('Hóspedes 02',12.35,-14.81,oxblood,true);
+  booksAt(14.40,-13.22,.831,3,oxblood);
+  box('Caderno de bolso · Hóspedes 02',clothCrease,14.54,.841,-13.40,.29,.026,.20);
+  box('Rodapé escuro · Hóspedes 02',millwork,13.42,.12,-16.40,4.98,.21,.09);
 
   for(const z of [-15.86,-12.13,-7.64,-4.10,3.05,6.57,10.53]) {
     const x=16.29;light(x,z);

@@ -1,5 +1,6 @@
 import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
-// Dormant transport staging. No assets, DOM, or changes to normal character controls.
+import { getBoatWavePitch, boatWavePeriod } from './freak-boat-wave.mjs?v=rocking-boat-20261219';
+// Transport simulation; does not change normal character controls.
 // Positions are cart/hull origin coordinates; forward yaw=0 points along -Z.
 // Adapter supplies actual swept checks for the hull, Freak and the tow corridor.
 const coords = ['x','y','z'];
@@ -43,7 +44,7 @@ function towStep(previous,target,freak,dt,slack,heading){
  return next;
 }
 const settle=(current,target,rate,dt)=>mix(current,target,1-Math.exp(-rate*dt));
-const zeroAttitude=()=>({pitch:0,bank:0,pullerPitch:0,pullerBank:0,headStart:0,pullerLift:0,tension:0});
+const zeroAttitude=()=>({pitch:0,bank:0,pullerPitch:0,pullerBank:0,headStart:0,pullerLift:0,tension:0,wavePitch:0,waveGain:0});
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
 
 export function createFreakCarriage({
@@ -52,7 +53,7 @@ export function createFreakCarriage({
   const lead=Number.isFinite(leadDistance)&&leadDistance>=5?leadDistance:7.5;
   let phase='idle', pose=null, origin=null, bounds=null, zone=null, landing=null, speed=0, rise=0;
   const events=[];
-  let wingMotion='flap', effort=.38, departureAge=0;
+  let wingMotion='flap', effort=.38, departureAge=0, waveAge=0;
   function departurePose(time){
     const d=roofDeparture,draw=smoothstep(d.delay,d.duration,time);
     const leap=.97*(smoothstep(0,d.delay,time)-smoothstep(1.02,d.duration,time));
@@ -68,7 +69,7 @@ export function createFreakCarriage({
     const altitude=roofDeparture?mix(-.035,freakAltitude,clear):freakAltitude;
     const pull=attitude.pullerLift*clear+(p.launchLeap??0);
     return {hull:copy(p.tow??p),freak:{x:p.x-Math.sin(p.yaw)*distance,
-      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance},yaw:p.tow?.yaw??p.yaw,pullerYaw:p.yaw,attitude:{...attitude}};
+      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance},yaw:p.tow?.yaw??p.yaw,pullerYaw:p.yaw,attitude:{...attitude,pitch:attitude.pitch+attitude.wavePitch}};
   };
   const snapshot = ()=>({
     phase, controls:phase==='idle'?'character':'carriage', occupied:phase!=='idle',
@@ -102,7 +103,11 @@ export function createFreakCarriage({
     const pitch=clamp(v*.101+accel*.011,-.235,.235);
     const bank=clamp(-turn*(.13+.15*cruise),-.29,.29);
     const pullerPitch=clamp(v*.12+accel*.014+(phase==='takeoff'?.08:0),-.34,.40);
+    const waveEnabled=phase==='flight'&&slack>0?smoothstep(.6,2.3,q.y-origin.y):0;
+    const waveGain=settle(previous.waveGain,waveEnabled,3.8,dt);
+    const nextWaveAge=(waveAge+dt)%boatWavePeriod;
     const attitude={
+      wavePitch:getBoatWavePitch(nextWaveAge)*waveGain, waveGain,
       pitch:settle(previous.pitch,pitch,4.3,dt)*clearance,
       bank:settle(previous.bank,bank,4.8,dt)*clearance,
       pullerPitch:settle(previous.pullerPitch,pullerPitch,10,dt),
@@ -141,7 +146,7 @@ export function createFreakCarriage({
         if(!check(pose,candidate))return false;
       }
     }
-    speed=nextSpeed;rise=v;pose=candidate;
+    speed=nextSpeed;rise=v;pose=candidate;waveAge=nextWaveAge;
     effort=settle(effort,clamp(.34+Math.max(v,0)*.13+Math.abs(turn)*.14+(engine?.30:0)+(nextSpeed<2?.15:0),.25,1),5,dt);
     if(engine||v>.53||nextSpeed<2.6||Math.abs(turn)>.88)wingMotion='flap';
     else if(nextSpeed>3.35&&v<.28&&Math.abs(turn)<.62)wingMotion='glide';
@@ -158,7 +163,7 @@ export function createFreakCarriage({
     bounds.assemblyCeiling=Number.isFinite(c.bounds.assemblyCeiling)?Math.max(bounds.y[1],c.bounds.assemblyCeiling):bounds.y[1];
     zone=c.zone;
     if(!check(p,p)){bounds=null;zone=null;return false;}
-    pose=p;origin={...p};phase='boarded';events.push('board');return true;
+    pose=p;origin={...p};waveAge=0;phase='boarded';events.push('board');return true;
   }
   function takeoff() {
     if(phase!=='boarded'||isReady?.()!==true)return false;
@@ -227,7 +232,7 @@ export function createFreakCarriage({
     if (pt(input.waypoint)) {
       const target=input.waypoint, dx=target.x-pose.x, dz=target.z-pose.z;
       const distance=length(pose,target);
-      const crossingSpeed=6.2+8.2*openReach();
+      const crossingSpeed=8.8+12.2*openReach();
       const easedSpeed=1.2+(crossingSpeed-1.2)*smoothstep(.1,Math.min(9,crossingSpeed*.65),distance);
       const step=Math.min(1,easedSpeed*dt/Math.max(distance,1e-6));
       const targetYaw=Number.isFinite(target.yaw)?target.yaw:Math.atan2(-dx,-dz);
@@ -246,7 +251,8 @@ export function createFreakCarriage({
       const liningUp=Math.max(0,Math.cos(error));
       // Near shore use handling speed; an extended map can open up a faster
       // crossing without making the small original river envelope too twitchy.
-      const target=aim.speed*(1.16+.94*openReach())*liningUp;
+      const speedScale=aim.speed>0?1.78+1.46*openReach():1.16+.94*openReach();
+      const target=aim.speed*speedScale*liningUp;
       const nextSpeed=settle(speed,target,target<speed?2.65:1.95,dt);
       const nextRise=settle(rise,aim.lift*.76,3.25,dt);
       const floor=Math.max(bounds.y[0],Math.min(pose.y,2.65));
@@ -260,7 +266,7 @@ export function createFreakCarriage({
       accept(pose,0,dt);return;
     }
     const forward=norm(input.throttle), steer=norm(input.steer), lift=norm(input.lift);
-    const desiredSpeed=input.manual ? Math.max(0,forward)*8.5 : 5+forward*5;
+    const desiredSpeed=input.manual ? Math.max(0,forward)*12.8 : 5+forward*5;
     const nextSpeed=settle(speed,desiredSpeed,1.9,dt);
     const nextRise=settle(rise,lift*3.1,3,dt);
     const yaw=angle(pose.yaw-steer*1.05*dt);

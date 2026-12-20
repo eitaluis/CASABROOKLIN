@@ -108,7 +108,8 @@ export function createCarterFalconFlight({isReady, sweptClear, safeLanding} = {}
     // real wing rig. It is velocity, not position, so every pulse is swept.
     const downstroke=beatClock>=.35&&beatClock<=.63?Math.sin((beatClock-.35)*Math.PI/.28)**2:0;
     beatPush=2.60*boost*downstroke*drive;
-    const targetSpeed=target.speed*(1+1.42*boost*drive)+beatPush*clamp(target.speed/5,0,1);
+    const forwardCruise=target.speed>0?target.speed*1.54:target.speed;
+    const targetSpeed=forwardCruise*(1+1.36*boost*drive)+beatPush*clamp(target.speed/5,0,1);
     yaw=target.yaw;
     vx=lerp(vx,-Math.sin(target.yaw)*targetSpeed,ease(5.6,dt));
     vz=lerp(vz,-Math.cos(target.yaw)*targetSpeed,ease(5.6,dt));

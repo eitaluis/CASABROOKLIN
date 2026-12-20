@@ -32,7 +32,7 @@ import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan
 import { createTrainingLook } from './training-look.mjs?v=joinery-01';
 import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=pigeon-fullbody-tail-01';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=flight-speed-hull-wave-20261219';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
@@ -58,7 +58,7 @@ import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=boarding-freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-boarding-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=flight-speed-hull-wave-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';

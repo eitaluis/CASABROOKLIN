@@ -2,7 +2,7 @@ import {PIGEON_SOURCE,PIGEON_FULL_BODY_SOURCE,PIGEON_POWER_PHASE_OFFSET,createDu
 import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=falcon-wing-boost-20261217';
 import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=pigeon-five-01';
+import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=flight-speed-hull-wave-20261219';
 
 const key = name => name.toLowerCase().replace(/[^a-z]/g,'');
 const finite = v => Number.isFinite(v) ? v : 0;

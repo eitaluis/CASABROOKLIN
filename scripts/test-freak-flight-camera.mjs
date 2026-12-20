@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {followFreakFlightCamera as follow,freakCameraOrbit as orbit} from '../src/freak-flight-camera.mjs';
+const dt=1/60, repeat=(state,input,n=60)=>{for(let i=0;i<n;i++)state=follow(state,input,dt);return state;};
+const base=repeat(null,{yaw:3.10,speed:18,verticalSpeed:0});
+const up=repeat(base,{yaw:-3.1,speed:18,verticalSpeed:8});
+assert(up.pitch>.34&&up.pitch<.42);
+assert(up.yaw>3.12&&up.yaw<3.21,'yaw smoothly crosses the wrap seam');
+const down=repeat(up,{yaw:-3.1,speed:18,verticalSpeed:-8});
+assert(down.pitch<-.34&&down.pitch>-.42);
+const settled=repeat(down,{yaw:-3.1,speed:18,verticalSpeed:0});
+assert(Math.abs(settled.pitch)<.005,'flat when craft actually levels off');
+const [a,b,c]=[down,base,up].map(({pitch})=>orbit(pitch));
+assert(a.height>b.height&&b.height>c.height,'camera physically tilts down on descent, up on climb');
+assert(a.lookHeight<b.lookHeight&&b.lookHeight<c.lookHeight,'focus anticipates climb and dive without abandoning the boat');
+assert(orbit(.47).distance>10.5,'wide enough to retain both subjects at maximum pitch');
+console.log('Automatic Freak camera: follows yaw/pitch, ascends/descends and eases level without wrap jump.');

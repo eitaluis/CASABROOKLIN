@@ -59,7 +59,7 @@ import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-pull-20261219';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-touch-steer-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-camera-pitch-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
@@ -373,7 +373,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
-  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{screenSteer:controller.getFreakScreenSteer?.(),freeCamera:Boolean(controller.getActiveFlightView?.()),magic:freakPapyrusBoat?.magicStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
+  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{cameraFollow:freakRiverPilot?.cameraFollow?.(),screenSteer:controller.getFreakScreenSteer?.(),freeCamera:Boolean(controller.getActiveFlightView?.()),magic:freakPapyrusBoat?.magicStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),

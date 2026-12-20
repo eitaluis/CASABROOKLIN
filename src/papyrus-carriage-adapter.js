@@ -29,7 +29,8 @@ export function connectPapyrusCarriage(host){
       x:hull.x+Math.sin(boatYaw)*seatFit.riderZ,y:hull.y+seatFit.riderY,z:hull.z+Math.cos(boatYaw)*seatFit.riderZ
     };
     host.applyExistingTransforms({hull,boatYaw,freak,flightYaw:pullerYaw,seat,phase:s.phase,attitude,
-      moored:s.moored,wingMotion:s.wingMotion,wingEffort:s.wingEffort,launchProgress:s.launchProgress});
+      moored:s.moored,wingMotion:s.wingMotion,wingEffort:s.wingEffort,launchProgress:s.launchProgress,
+      forwardSpeed:s.speed,verticalSpeed:s.verticalSpeed});
     host.updateTowFromExistingAnchors({phase:s.phase});
   }
   function interact(){

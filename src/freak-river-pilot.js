@@ -1,5 +1,6 @@
+import {followFreakFlightCamera,freakCameraOrbit} from './freak-flight-camera.mjs?v=freak-camera-pitch-20261219';
 import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs?v=freak-three-pull-20261219';
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-three-pull-20261219';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-camera-pitch-20261219';
 import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-three-pull-20261219';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false,fixedCamera=()=>false}) {
@@ -12,8 +13,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   if(roofBerth)riverBounds=roofFlightBounds(riverBounds);
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
-  let followedYaw=null;
-  const followView={yaw:0,pitch:0};
+  let followView=null;
   let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0, wideSkyEdge=false;
   let boardFrom=null,boardMoveAge=0;
   const chaseFocus=new THREE.Vector3();
@@ -70,7 +70,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       routeLeg=0;tripStarted=false;cameraSet=false;returnPath=null;returnStall=0;
     },
     hasCurrentRoomOwnership:()=>controller.zone==='dock',
-    applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,phase,moored,attitude,wingMotion,wingEffort,launchProgress}){
+    applyExistingTransforms({hull,boatYaw,freak:puller,flightYaw,seat,phase,moored,attitude,wingMotion,wingEffort,launchProgress,forwardSpeed,verticalSpeed}){
       riderPitch=attitude.pitch; riderBank=attitude.bank;
       towTension=attitude.tension;
       boat.applyRidePose(hull,boatYaw,moored,attitude);
@@ -89,19 +89,20 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
         roofTakeoff:roofBerth&&Number.isFinite(launchProgress),
         pitch:attitude.pullerPitch,bank:attitude.pullerBank,effort:wingEffort});
       let view=phase==='flight'&&!returnPath?controller.getActiveFlightView?.():null;
-      if(phase==='flight'&&!returnPath&&fixedCamera()){
-        if(followedYaw==null)followedYaw=flightYaw;
-        const error=flightYaw-followedYaw;
-        followedYaw+=Math.atan2(Math.sin(error),Math.cos(error))*(1-Math.exp(-5.7*dt));
-        followView.yaw=followedYaw;view=followView;
-      }else followedYaw=null;
+      const fixed=phase==='flight'&&!returnPath&&fixedCamera();
+      if(fixed){
+        followView=followFreakFlightCamera(followView,{yaw:flightYaw,speed:forwardSpeed,verticalSpeed},dt);
+        view=followView;
+      }else followView=null;
       if(view){
         chaseFocus.set(hull.x,hull.y,hull.z).lerp(target.set(puller.x,puller.y,puller.z),.48);
         if(!usingView)cameraAnchor.copy(chaseFocus);
         else cameraAnchor.lerp(chaseFocus,1-Math.exp(-8*dt));
-        eye.set(cameraAnchor.x+Math.sin(view.yaw)*11.4,Math.max(.60,cameraAnchor.y+4.1-Math.sin(view.pitch)*2),
-          cameraAnchor.z+Math.cos(view.yaw)*11.4);
-        target.set(cameraAnchor.x,cameraAnchor.y+.85+Math.tan(view.pitch)*5,cameraAnchor.z);
+        const pose=fixed?freakCameraOrbit(view.pitch):
+          {distance:11.4,height:4.1-Math.sin(view.pitch)*2,lookHeight:.85+Math.tan(view.pitch)*5};
+        eye.set(cameraAnchor.x+Math.sin(view.yaw)*pose.distance,Math.max(.60,cameraAnchor.y+pose.height),
+          cameraAnchor.z+Math.cos(view.yaw)*pose.distance);
+        target.set(cameraAnchor.x,cameraAnchor.y+pose.lookHeight,cameraAnchor.z);
         camera.position.copy(eye);
       } else {
         // Off-axis chase remains for embarkation and assisted return.
@@ -232,5 +233,5 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     boat.setTowEndpoint(freak.getCarriageTowPoint(),towTension);
     boat.updateMagic?.(dt,state.phase,state.launchProgress,state.pose?.attitude.bank??0);
   };
-  return {stationName,isRiding,isManual,isPreviewing,interact,update,preview,prompt,isBoardingAvailable,actionLabel,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
+  return {cameraFollow:()=>followView,stationName,isRiding,isManual,isPreviewing,interact,update,preview,prompt,isBoardingAvailable,actionLabel,cancelAtDock,refreshTow,snapshot:bridge.snapshot};
 }

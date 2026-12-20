@@ -13,6 +13,9 @@ import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara
 import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
 import { createCarterAccessories } from './character-accessories.js?v=mobile-boot-budget-20261219';
 
+const FREAK_BOARD_STEP='freak-board/step_up';
+const FREAK_BOARD_PACK=new URL('../assets/animations/freak-board.ara-pack.json',import.meta.url).href;
+
 export const FORMAL_CELEBRATION_ID='formal-duel/celebration';
 const FORMAL_CELEBRATION_PACK=new URL('../assets/animations/formal-duel-celebration.ara-pack.json?v=official-4s',import.meta.url).href;
 const WARD_BASH_ID='carter-ward-bash-preview/shield_bash';
@@ -236,7 +239,7 @@ const AVAILABLE_CINEMATIC_ANIMATIONS = CINEMATIC_ANIMATIONS.filter((id) => ARA_A
 const REACTION_ANIMATIONS = ['hit_front', 'hit_back', 'hit_left', 'hit_right'];
 const AVAILABLE_ACTION_ANIMATIONS = [...AVAILABLE_CINEMATIC_ANIMATIONS, ...REACTION_ANIMATIONS]
   .filter((id) => ARA_ANIMATION_IDS.has(id));
-const PACK_ACTION_ANIMATIONS = [LMUN_WRAP_CLIP,FORMAL_CELEBRATION_ID,HA_DI_FALL_ID,WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
+const PACK_ACTION_ANIMATIONS = [FREAK_BOARD_STEP,LMUN_WRAP_CLIP,FORMAL_CELEBRATION_ID,HA_DI_FALL_ID,WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
 
 export async function createCharacter({
   scene,
@@ -260,11 +263,12 @@ export async function createCharacter({
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [FORMAL_CELEBRATION_PACK,wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations,lmunWrap,nativeBlade,...extraMotionPacks].filter(Boolean),
+    packs: [FORMAL_CELEBRATION_PACK,wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations,lmunWrap,nativeBlade,isCarter?FREAK_BOARD_PACK:null,...extraMotionPacks].filter(Boolean),
     animations: [...new Set([
       ...CORE_ANIMATIONS,
       FORMAL_CELEBRATION_ID,
       ...extraMotionIds,
+      ...(isCarter?[FREAK_BOARD_STEP]:[]),
       ...AVAILABLE_CINEMATIC_ANIMATIONS,
       ...Object.values(CARTER_MOVE_CLIPS),
       ...(wardBashPack?[WARD_BASH_ID]:[]),
@@ -1175,6 +1179,12 @@ export async function createCharacter({
       return Object.fromEntries(['hips','leftFoot','rightFoot','leftLeg','rightLeg'].map(k=>[k,castingBones[k]?root.worldToLocal(castingBones[k].getWorldPosition(v)).toArray():null]));
     },
     stopAction,
+    get freakBoardStepDuration(){return hero.clip(FREAK_BOARD_STEP)?.duration??0;},
+    startFreakBoardStep(onFinish){
+      return !disposed&&!sitting&&!jumping&&!currentAction&&playAction(FREAK_BOARD_STEP,{
+        fade:.09,interruptOnMovement:false,inPlaceFullStrike:true,onFinish
+      });
+    },
     resumeLocomotion() {
       if (disposed || jumping) return false;
       if (actionSequence) cancelAction();

@@ -58,12 +58,12 @@ import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-joystick-sparkle-20261219';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-camera-pitch-20261219';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-vinish-canoe-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-vinish-boarding-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=freak-three-pull-20261219';
+import { createCharacter } from './character.js?v=freak-vinish-boarding-20261219';
 import { createThirdPersonController } from './third-person.js?v=freak-joystick-sparkle-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
@@ -373,7 +373,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
-  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{cameraFollow:freakRiverPilot?.cameraFollow?.(),screenSteer:controller.getFreakScreenSteer?.(),freeCamera:Boolean(controller.getActiveFlightView?.()),magic:freakPapyrusBoat?.magicStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
+  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{boarding:freakRiverPilot?.boardingStatus?.(),cameraFollow:freakRiverPilot?.cameraFollow?.(),screenSteer:controller.getFreakScreenSteer?.(),freeCamera:Boolean(controller.getActiveFlightView?.()),magic:freakPapyrusBoat?.magicStatus?.(),hull:freakPapyrusBoat?.hullStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
@@ -2440,7 +2440,7 @@ function animate(now) {
       interactButton.setAttribute('aria-label',actionText==='INTERAGIR'?'Interagir com objeto próximo':actionText);
     }
     interactButton.hidden=!touchLayout||!showAction;
-    interactButton.disabled=(boardingAction==='CARREGANDO FREAK'||boardingAction==='ACOMODANDO')&&!waltDuel;
+    interactButton.disabled=/^(CARREGANDO FREAK|ACOMODANDO|EMBARCANDO)$/i.test(actionText)&&!waltDuel;
   }
   if (haDiButton) {
     const waltDueling=Boolean(waltPilot?.active());

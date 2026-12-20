@@ -1,7 +1,9 @@
 import {createFreakBoatMagic} from './freak-boat-magic.mjs?v=freak-joystick-sparkle-20261219';
 import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=freak-three-pull-20261219';
+import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+const CANOE_ASSET=new URL('../assets/models/vinish-freak-papyrus-canoe-open.glb',import.meta.url).href;
 // Segunda embarcação da Brooklyn House: canoa/trenó aberto de papiro para Freak.
-// Geometria original, guiada pela embarcação puxada por Freak em A Sombra da Serpente.
+// Casco de papiro: Egyptian Reed Boat de Vinish.Dev, CC BY 4.0, adaptado para reboque.
 // Não substitui o barco de chegada de Carter e Sadie em src/papyrus-boat.js.
 export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null }) {
   const boat = new THREE.Group();
@@ -113,8 +115,11 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
   floor.position.set(0, seatFit.floorY, 0);
   floor.receiveShadow = true;
   boat.add(floor);
+  // Preserve these low-cost stand-ins until the authored hull has loaded.
+  const fallbackHull=boat.children.slice();
+  const benchMat=matMaterial.clone();benchMat.color.setHex(0x42615b);
   for (const z of [seatFit.aftZ, -seatFit.aftZ]) {
-    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.34, seatFit.benchHeight, .48), matMaterial);
+    const seat = new THREE.Mesh(new THREE.BoxGeometry(1.34, seatFit.benchHeight, .48), benchMat);
     seat.name = 'banco transversal de papiro trançado';
     seat.position.set(0, seatFit.benchTop-seatFit.benchHeight/2, z);
     seat.castShadow = true;
@@ -135,9 +140,28 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
 
   // Laços reforçados na proa: pontos de conexão previstos para o reboque futuro.
   const towAnchors = [];
+  const yoke=new THREE.Mesh(new THREE.BoxGeometry(.82,.12,.17),reedMaterials[1]);
+  yoke.name='travessa dos olhais';yoke.position.set(0,.655,3.32);yoke.visible=false;boat.add(yoke);
+  let hullState='waiting',authoredHull=null,disposed=false;
+  const disposeHull=model=>model?.traverse(m=>{if(m.isMesh){m.geometry.dispose();m.material.dispose();}});
+  function prepareHull(){
+    if(disposed||hullState!=='waiting')return;
+    hullState='loading';
+    new GLTFLoader().load(CANOE_ASSET,({scene:model})=>{
+      if(disposed){disposeHull(model);return;}
+      const box=new THREE.Box3().setFromObject(model);
+      const length=box.max.z-box.min.z;
+      if(!Number.isFinite(length)||Math.abs(length-7.4)>.15){disposeHull(model);hullState='fallback';return;}
+      model.name='Canoa aberta de papiro · Vinish.Dev';
+      model.traverse(m=>{if(m.isMesh){m.castShadow=true;m.receiveShadow=true;}});
+      authoredHull=model;boat.add(model);
+      for(const m of fallbackHull)m.visible=false;
+      yoke.visible=true;hullState='vinish';
+    },undefined,()=>{if(!disposed)hullState='fallback';});
+  }
   for (const side of [-1, 1]) {
     const loop = new THREE.Mesh(new THREE.TorusGeometry(0.105, 0.024, 8, 20), ropeMaterial);
-    loop.name = 'olhal trançado para cabo de reboque futuro';
+    loop.name = 'olhal trançado para cabo de reboque';
     loop.position.set(side * 0.34, 0.72, 3.32);
     loop.rotation.x = Math.PI / 2;
     loop.castShadow = true;
@@ -164,11 +188,11 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
     kind: 'freak-papyrus-boat',
     label: 'Barco de Freak',
     name: 'Canoa de papiro de Freak',
-    description: 'Uma canoa comprida e aberta, formada por feixes de papiro amarrados, com piso e assentos de esteira. Os dois olhais da proa estão reservados para os cabos de reboque de Freak.',
+    description: 'Uma canoa comprida e aberta, formada por feixes de papiro amarrados, com piso e assentos de esteira. Os dois olhais da proa prendem os cabos de reboque de Freak.',
     prompt: 'E / INTERAGIR · examinar barco de Freak',
     position: boat.position,
     radius: berth?5.5:10.2,
-    onInteract: () => 'A canoa está atracada junto ao East River. Os olhais da proa aguardam os cabos que Freak usará para rebocá-la. O embarque e o voo serão implementados em uma etapa própria.'
+    onInteract: () => 'A canoa de papiro está atracada. Aproxime-se para embarcar.'
   };
   interactables.push(interactable);
 
@@ -233,7 +257,7 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
   }
 
   function dispose() {
-    boatMagic?.dispose();
+    disposed=true;disposeHull(authoredHull);boatMagic?.dispose();
     scene.remove(boat);
     scene.remove(mooringRope, ...links.flat());
     ropeGeometry.dispose();
@@ -241,6 +265,6 @@ export function buildFreakPapyrusBoat({ THREE, scene, interactables, berth=null 
     if (index >= 0) interactables.splice(index, 1);
   }
 
-  return { boat, basePosition, interactable, towAnchors, applyRidePose, getRideSeat, setTowEndpoint, resetRidePose, update, dispose,
+  return { boat, basePosition, interactable, towAnchors, applyRidePose, getRideSeat, setTowEndpoint, resetRidePose, update, dispose,prepareHull,hullStatus:()=>hullState,
     updateMagic:(dt,phase,progress,bank)=>boatMagic?.update(dt,phase,progress,bank),magicStatus:()=>boatMagic?.snapshot()??null };
 }

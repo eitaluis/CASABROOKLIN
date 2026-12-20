@@ -17,6 +17,11 @@ export function onRoofBoardingLane(p){
 export function roofFlightBounds(base){return {...base,z:[Math.min(base.z[0],4.75),base.z[1]]};}
 export function roofReturnWaypoints(pose,bounds){
  const {x,y,z}=pose.hull,b=FREAK_ROOF_BERTH;
+ if(bounds.wideSky&&(x>470||x<30||z<17||z>83)){
+   const clearance=Math.min(bounds.y[1]-.25,Math.max(y,bounds.returnCruiseY));
+   return [{x,y:clearance,z,yaw:pose.yaw},{x:54,y:clearance,z:39},
+     {x:54,y:24,z:b.z,yaw:b.yaw},{x:b.x,y:b.approachY,z:b.z,yaw:b.yaw}];
+ }
  const clearance=Math.min(bounds.y[1]-.25,Math.max(y,x>470?66:21));
  return [
   {x,y:clearance,z,yaw:pose.yaw},

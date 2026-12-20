@@ -1,19 +1,19 @@
 import {NYC_BUILDINGS} from './nyc-footprints-data.mjs?v=nyc-oti-flyover-1';
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=freak-flex-tow-01';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 
 const freeze=Object.freeze;
 const TILE=72;
 const BASE=-.047;
 export const NYC_DISTRICT=freeze({minX:591.2,maxX:1090,minZ:-148,maxZ:267});
 export const NYC_LIMITS=freeze({
-  x:freeze([31.8,1084]),y:freeze([-.58,EXTERIOR_FLIGHT.carriageManhattan]),
-  z:freeze([17,83]),assemblyCeiling:EXTERIOR_FLIGHT.carriageManhattan+EXTERIOR_FLIGHT.assemblyHeadroom,
-  manhattan:true,realNYC:true,eastCruiseReference:1030
+  x:freeze([-416,1084]),y:freeze([-.58,EXTERIOR_FLIGHT.carriageCity]),
+  z:freeze([-138,254]),assemblyCeiling:EXTERIOR_FLIGHT.carriageCity+EXTERIOR_FLIGHT.assemblyHeadroom,
+  manhattan:true,realNYC:true,eastCruiseReference:1030,wideSky:true,returnCruiseY:105
 });
 export const NYC_FALCON_LIMITS=freeze({
   // The rendered land slabs cover x[-430,1100], z[-150,270]. This margin
   // keeps the bird within the built map, not an artificial river channel.
-  minX:-424,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:142,
+  minX:-424,maxX:NYC_LIMITS.x[1],minY:-.025,maxY:EXTERIOR_FLIGHT.falconCity,
   minZ:-145,maxZ:265
 });
 const padding=.25;

@@ -1,4 +1,4 @@
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=freak-flex-tow-01';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 // Technical flight corridor above the existing East River and Manhattan waterfront.
 const freeze=Object.freeze;
 export const MANHATTAN_RIVER_BOUNDS=freeze({
@@ -11,7 +11,8 @@ const clamp=(x,min,max)=>Math.max(min,Math.min(max,x));
 export function manhattanFlightMapPoint(p,bounds=MANHATTAN_RIVER_BOUNDS) {
   const riverFraction=clamp((p.x-33.4)/(590-33.4),0,1);
   const cityFraction=clamp((p.x-590)/(bounds.x[1]-590),0,1);
-  const x=p.x>590 ? 252+5*cityFraction : 178+74*riverFraction;
+  const westFraction=clamp((p.x-bounds.x[0])/(33.4-bounds.x[0]),0,1);
+  const x=p.x>590 ? 252+5*cityFraction : bounds.wideSky&&p.x<33.4?9+169*westFraction:178+74*riverFraction;
   return {x:clamp(x,8,257),y:clamp(140-(p.z-41.1)*.36,8,208)};
 }
 
@@ -21,12 +22,16 @@ export function prepareManhattanFlightSector({THREE,waterfront,bridgeGroup,fligh
   if(!ground?.isMesh||!quay?.isMesh||!bridgeGroup?.isGroup)return null;
   const bounds=flightBounds;
   const city=new THREE.Box3().setFromObject(ground);
+  const west=waterfront.getObjectByName('solo urbano do Brooklyn');
+  const westGround=west?new THREE.Box3().setFromObject(west):null;
+  if(bounds.wideSky&&(!westGround||westGround.min.x>bounds.x[0]||
+    westGround.min.z>bounds.z[0]||westGround.max.z<bounds.z[1]))return null;
   const wall=new THREE.Box3().setFromObject(quay);
   const bridge=new THREE.Box3().setFromObject(bridgeGroup);
   if(city.isEmpty()||wall.isEmpty()||bridge.isEmpty()||city.min.x<589||city.min.x>591||
     city.max.x<bounds.x[1]||city.min.z>bounds.z[0]||city.max.z<bounds.z[1]||
     wall.min.x<MANHATTAN_QUAY.edgeX||wall.max.y>MANHATTAN_QUAY.clearanceY-.5||
-    bridge.min.z<bounds.z[1]+2)return null;
+    bridge.min.z<(bounds.wideSky?85:bounds.z[1]+2))return null;
   const box=new THREE.Box3(),solids=[];
   // These existing named solids remain collision candidates even while their
   // render chunks are culled. Never inspect a district's assets every frame.

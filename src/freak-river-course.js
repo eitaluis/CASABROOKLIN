@@ -1,5 +1,5 @@
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=freak-flex-tow-01';
-import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=freak-flex-tow-01';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
+import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
 import { createFreakCarriage } from './freak-carriage.js?v=freak-lead-pendulum-20261219';
 // Authored first pilot: only the small open reach next to the existing Brooklyn
 // boat. It remains between the quay (x≤32.05 here) and Williamsburg Bridge
@@ -83,7 +83,9 @@ export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS,spatial
 // the river before approaching the original slip. No hard repositioning.
 export function riverReturnWaypoints(pose,bounds=RIVER_BOUNDS) {
   const { x,y,z }=pose.hull;
-  const clearance=Math.max(y,bounds.realNYC&&x>587?66:4.5);
+  const wideReturn=bounds.wideSky&&(x>470||x<30||z<17||z>83);
+  const clearance=wideReturn?Math.min(bounds.y[1]-.25,Math.max(y,bounds.returnCruiseY)):
+    Math.max(y,bounds.realNYC&&x>587?66:4.5);
   return [
     {x,y:clearance,z,yaw:pose.yaw},
     ...(x>590?[{x:560,y:clearance,z,yaw:pose.yaw}]:[]),

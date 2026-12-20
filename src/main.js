@@ -20,13 +20,13 @@ import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=j
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
 import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
 import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
-import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=freak-flex-tow-01';
-import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=freak-flex-tow-01';
+import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=dock-amber-guide-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=brooklyn-training-match-reactions-20261217';
-import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=freak-flex-tow-01';
+import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
 import { createTrainingLook } from './training-look.mjs?v=joinery-01';
@@ -58,7 +58,7 @@ import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=boarding-freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-lead-pendulum-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=wide-city-sky-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
@@ -1751,7 +1751,7 @@ let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,roofBerth:freakRoofBoat,
   riverBounds:manhattanFlight?.bounds??williamsburgFlight?.carriageBounds,
-  riverSolids:realCity?realFlightSolids:manhattanFlight?[...manhattanFlight.solids,...MANHATTAN_CITY_SOLIDS]:williamsburgFlight?.obstacles,
+  riverSolids:realCity?[...realFlightSolids,...falconSolids]:manhattanFlight?[...manhattanFlight.solids,...MANHATTAN_CITY_SOLIDS]:williamsburgFlight?.obstacles,
   spatialSolids:realCity?NYC_COLLISIONS.query:undefined,
   canBoardCarter: () => !falconSpell?.active && !activeSeat && !character.activeActionId && !character.isHorusAvatarActive && !(character.horusVisual?.fit > .045) &&
     !character.isProtectionPoseActive && (staffLeopard?.status.state ?? 'idle') === 'idle'

@@ -3,6 +3,7 @@
 export const EXTERIOR_FLIGHT=Object.freeze({
   falconDock:44, falconWaterfront:54,
   carriageRiver:90, carriageWaterfront:115, carriageManhattan:142,
+  falconCity:225, carriageCity:215,
   // Freak flies ~3.1m above the hull. Include both bodies, tethers, bank and pitch.
   assemblyHeadroom:8
 });

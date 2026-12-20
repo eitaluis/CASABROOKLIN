@@ -3,6 +3,7 @@ import {pathToFileURL} from 'node:url';
 import {readFileSync} from 'node:fs';
 import {createCarterFalconFlight} from '../src/carter-falcon-flight.mjs';
 import {createFreakCarriage} from '../src/freak-carriage.js';
+import {FREAK_ROOF_BERTH as roof,FREAK_ROOF_LAUNCH,roofReturnWaypoints,atRoofBerth} from '../src/freak-roof-berth.mjs';
 import {MOORING,WALKING_EXIT,FREAK_TOW_ALTITUDE,sweepRiverAssembly,riverReturnWaypoints,reachedWaypoint,atRiverDock,RIVER_ROUTE} from '../src/freak-river-course.js';
 import {prepareManhattanFlightSector,manhattanFlightMapPoint} from '../src/manhattan-flight-sector.mjs';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,createNYCFlyover,clearNYCFalcon,collectFalconWaterfrontSolids,clampNYCCamera} from '../src/nyc-flyover.mjs';
@@ -33,6 +34,9 @@ for(const isTouchDevice of [false,true]){
  assert(!taxi(p(34,1,102),p(28,1,102)),'the visible seawall, not an entire river plane');
  assert(taxi(p(34,5,102),p(28,5,102)));
  assert(taxi(p(4,110,30),p(-320,110,30)),'western Brooklyn reaches built geometry');
+ assert(taxi(p(665,195,-128),p(910,195,-128)),'falcon has air north and above the old ceiling');
+ assert(taxi(p(680,205,193),p(900,205,230)),'falcon has air in the south of the city');
+ assert(!taxi(p(665,224,-128),p(665,228,-128)),'remain within the rendered sky safety limit');
  assert(!taxi(p(-421,90,0),p(-435,90,0)),'do not leave the built map');
  const city=createNYCFlyover({THREE,waterfront,isTouchDevice});
  city.update({x:28,y:1,z:42});
@@ -70,6 +74,22 @@ for(const isTouchDevice of [false,true]){
  assert(!c.land({x:950,y:0,z:50}));
  for(const waypoint of riverReturnWaypoints(view.pose,NYC_LIMITS))stepUntil({waypoint},s=>reachedWaypoint(s.pose,waypoint));
  assert(c.land(MOORING,MOORING.yaw));stepUntil({},s=>s.phase==='boarded');assert(c.leave(WALKING_EXIT));
+ // Cover the wider area with the full rendered tow assembly, not just a point.
+ const expanded=[...sector.solids,...airSolids];
+ const roofRig=createFreakCarriage({isReady:()=>true,canBoard:()=>true,canExit:()=>true,roofDeparture:FREAK_ROOF_LAUNCH,
+  canDock:({hull,yaw})=>atRoofBerth(hull,yaw),freakAltitude:FREAK_TOW_ALTITUDE,
+  sweep:(a,b)=>sweepRiverAssembly(a,b,expanded,NYC_LIMITS,NYC_COLLISIONS.query)});
+ assert(roofRig.board({hull:roof,rider:roof.exit,yaw:roof.yaw,grounded:true,zone:'dock',bounds:NYC_LIMITS}));
+ assert(roofRig.takeoff());stepUntil({},s=>s.phase==='flight',300,roofRig);
+ const legs=[{x:80,y:108,z:31},{x:-260,y:108,z:-103},{x:325,y:108,z:197},{x:870,y:186,z:219},{x:960,y:186,z:-104}];
+ for(const leg of legs)stepUntil({waypoint:leg},s=>reachedWaypoint(s.pose,leg),24000,roofRig);
+ const beyond=roofRig.snapshot().pose;
+ assert(beyond.hull.y>180&&beyond.hull.z<-90,'carriage flies beyond old height and channel');
+ for(const leg of roofReturnWaypoints(beyond,NYC_LIMITS))stepUntil({waypoint:leg},s=>reachedWaypoint(s.pose,leg),24000,roofRig);
+ assert(roofRig.land(roof,roof.yaw));stepUntil({},s=>s.phase==='boarded',1000,roofRig);
+ assert(atRoofBerth(roofRig.snapshot().pose.hull,roofRig.snapshot().pose.yaw));
+ console.log(isTouchDevice?'Touch wide airspace':'Desktop wide airspace','Brooklyn west, north and south of the old corridor, altitude 186 m, return to roof.');
+
  console.log(isTouchDevice?'Touch geometry':'Desktop geometry', city.stats().buildings,city.stats().tiles,
    'building LOS, real carriage play path to x>945 and safe original dry landing passed');
 

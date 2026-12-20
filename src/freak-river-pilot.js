@@ -1,6 +1,6 @@
-import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs';
+import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs?v=wide-city-sky-20261219';
 import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-lead-pendulum-20261219';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-lead-pendulum-20261219';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=wide-city-sky-20261219';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false}) {
   const station=roofBerth?FREAK_ROOF_BERTH:MOORING;
@@ -12,11 +12,12 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   if(roofBerth)riverBounds=roofFlightBounds(riverBounds);
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
-  let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0;
+  let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0, wideSkyEdge=false;
   let boardFrom=null,boardMoveAge=0;
   const chaseFocus=new THREE.Vector3();
   const target=new THREE.Vector3(), eye=new THREE.Vector3(), cameraAnchor=new THREE.Vector3(), seatPoint=new THREE.Vector3(), forward=new THREE.Vector3();
   const toVector=p=>new THREE.Vector3(p.x,p.y,p.z);
+  const distanceToSkyEdge=p=>Math.min(p.x-riverBounds.x[0],riverBounds.x[1]-p.x,p.z-riverBounds.z[0],riverBounds.z[1]-p.z);
   const distanceToBoat=p=>Math.hypot(p.x-MOORING.x,p.z-MOORING.z);
   const towOwner={};
   const onBoardingBank=(p=controller.getPosition())=>controller.zone==='dock'&&
@@ -58,7 +59,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     restoreCarterAndFreakControls(exit){
       boat.resetRidePose();
       character.model.rotation?.set(0,character.model.rotation.y,0);
-      towTension=riderPitch=riderBank=0;boardFrom=null;
+      towTension=riderPitch=riderBank=0;boardFrom=null;wideSkyEdge=false;
       freak.endTow(towOwner);
       const escape=exit&&clearExit(exit)?toVector(exit):null;
       if(escape)controller.placeAt(escape,escape.clone().add(new THREE.Vector3(1,0,0)));
@@ -157,6 +158,13 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
       const turned=Math.abs(Math.sin(s.pose.yaw-before.yaw));
       returnStall=moved>.0001||turned>.0001?0:returnStall+dt;
       if(returnStall>1.6){returnPath=null;toast('Retorno interrompido por uma obstrução. Você voltou a pilotar.');}
+    }
+    if(s.phase==='flight'&&riverBounds.wideSky&&!returnPath){
+      const {freak,hull}=s.pose;
+      const edge=Math.min(distanceToSkyEdge(freak),distanceToSkyEdge(hull));
+      // Only the true world edge gets a warning. Interior crossings stay open.
+      if(edge<37&&!wideSkyEdge){wideSkyEdge=true;toast('Fim da área construída. Vire Freak para continuar explorando.');}
+      else if(edge>55)wideSkyEdge=false;
     }
     if(s.occupied){
       character.updateFallback?.(dt,0);

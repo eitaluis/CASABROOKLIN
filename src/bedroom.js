@@ -42,12 +42,12 @@ export function* buildBedroomSteps({
     ivory: new THREE.MeshStandardMaterial({ color: 0xe4d8bc, roughness: 0.78 }),
     glass: new THREE.MeshPhysicalMaterial({
       color: 0xb9d0d3, metalness: 0.04, roughness: 0.08,
-      transmission: 0.82, thickness: 0.025, transparent: true,
+      transmission: isTouchDevice ? 0 : 0.82, thickness: 0.025, transparent: true,
       opacity: 0.42, side: THREE.DoubleSide
     }),
     frosted: new THREE.MeshPhysicalMaterial({
       color: 0xd5dfdc, metalness: 0.02, roughness: 0.36,
-      transmission: 0.35, thickness: 0.035, transparent: true,
+      transmission: isTouchDevice ? 0 : 0.35, thickness: 0.035, transparent: true,
       opacity: 0.72, side: THREE.DoubleSide
     }),
     darkGlass: new THREE.MeshStandardMaterial({
@@ -377,8 +377,15 @@ export function* buildBedroomSteps({
   // The headrest sits on the mattress surface; it is not a floating wall ornament.
   headrest.position.set(25.12, floorY + 0.77, 0.0);
   headrest.rotation.y = Math.PI / 2;
+  headrest.scale.setScalar(1.24);
   root.add(headrest);
 
+  const bedRug = new THREE.MeshStandardMaterial({color:0x704735,roughness:1});
+  const bedRugTrim = new THREE.MeshStandardMaterial({color:0xb49668,roughness:1});
+  addBox('Tapete tecido que emoldura a cama de Carter',[26.29,floorY+.009,0],[3.27,.016,2.72],bedRug,root,false);
+  for(const z of [-1.245,1.245])addBox('Trama de linho da borda longa',[26.29,floorY+.018,z],[3.02,.006,.036],bedRugTrim,root,false);
+  for(const x of [24.80,27.78])addBox('Trama de linho nos pés da cama',[x,floorY+.018,0],[.036,.006,2.51],bedRugTrim,root,false);
+  addBox('Rodapé de nogueira · parede norte',[25,floorY+.115,-6.50],[12.86,.22,.09],mat.walnut,root,false);
   yield 'bedroom-headrest';
   // Local fallback furniture is shown immediately; CC0 GLBs replace it when ready.
   const fallback = {};

@@ -17,6 +17,21 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   const linen=new THREE.MeshStandardMaterial({color:0xeee7da,roughness:.94});
   const accents=[0x284951,0x536a81,0x746047].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
   const lid=plaster.clone();lid.color.set(0xc5b496);lid.emissive.set(0x4d381f);lid.emissiveIntensity=.39;
+  const millwork=wood.clone();millwork.color.set(0xcfaa87);millwork.roughness=.66;
+  const chalk=plaster.clone();chalk.color.set(0xbab1a5);
+  const trim=brass.clone();trim.color.set(0xb4a17b);trim.metalness=.24;trim.roughness=.67;
+  const curtain=accents[1].clone();curtain.color.set(0x354a63);
+  const warmFabric=linen.clone();warmFabric.color.set(0xefcfa1);
+  warmFabric.emissive.set(0xb9692c);warmFabric.emissiveIntensity=.20;
+  root.userData.loadBedroomFinish=()=>{
+    if(root.userData.bedroomFinishRequested||typeof document?.createElement!=='function')return;
+    root.userData.bedroomFinishRequested=true;
+    const loader=new THREE.TextureLoader();
+    for(const [material,path] of [[millwork,'wood-walnut'],[chalk,'plaster-smooth-beige']])
+      loader.load(new URL('../assets/textures/'+path+'/color.webp',import.meta.url).href,t=>{
+        t.colorSpace=THREE.SRGBColorSpace;t.anisotropy=2;material.map=t;material.needsUpdate=true;
+      },undefined,()=>{});
+  };
   const amber=new THREE.MeshStandardMaterial({color:0xffe1a7,emissive:0xe5a653,emissiveIntensity:.47});
   function box(n,m,x,dy,z,dx,dySize,dz,solid=false){
     const o={name:n,visible:true,x,y:y+dy,z,dx,dy:dySize,dz};
@@ -130,23 +145,67 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   box('Colcha azul-cinza · Sadie',accents[1],25.28,.67,6.91,1.65,.06,1.65);
   for(const z of [6.54,7.24])box('Travesseiro · Sadie',linen,26.20,.70,z,.46,.13,.52);
   box('Mesa de cabeceira baixa · Sadie',wood,27.08,.28,6.39,.72,.55,.62,true);
-  box('Pé do abajur de Sadie',brass,27.09,.65,6.40,.10,.20,.10);
-  box('Cúpula do abajur de Sadie',amber,27.09,.82,6.40,.32,.25,.29);
+  const lamp=new THREE.Group();lamp.name='Abajur baixo de tecido · Sadie';lamp.position.set(27.09,y+.555,6.40);
+  for(const [name,r1,r2,h,dy,m] of [
+    ['Base torneada de latão',.12,.14,.032,.016,trim],['Haste',.023,.039,.18,.103,trim],['Cúpula de linho',.105,.195,.22,.258,warmFabric],
+  ]){
+    const piece=new THREE.Mesh(new THREE.CylinderGeometry(r1,r2,h,10),m);
+    piece.name=name;piece.position.y=dy;lamp.add(piece);
+  }
+  root.add(lamp);
   box('Tapete · Sadie',accents[1],24.0,.012,9.25,2.7,.021,1.75);
-  box('Armário alto de nogueira · Sadie',wood,28.05,1.24,10.96,1.72,2.48,.78,true);
-  box('Painel interior do armário',accents[0],28.02,1.23,10.558,1.56,2.26,.026);
-  for(const h of [.36,1.20,1.67,2.18])box('Prateleira do armário',wood,28.02,h,10.53,1.52,.046,.065);
-  const wardrobeLeaf=new THREE.Mesh(solidGeometry,wood);
-  wardrobeLeaf.name='Folha entreaberta do armário · Sadie';
-  wardrobeLeaf.position.set(28.54,y+1.24,10.31);wardrobeLeaf.scale.set(.78,2.36,.096);
-  wardrobeLeaf.rotation.y=.58;root.add(wardrobeLeaf);
+  box('Costas do armário · Sadie',millwork,28.05,1.24,11.29,1.72,2.48,.12);
+  for(const x of [27.24,28.86])box('Laterais do armário · Sadie',millwork,x,1.24,10.96,.10,2.48,.78);
+  for(const h of [.08,.40,1.35,2.13,2.44])box('Prateleira do armário',millwork,28.05,h,10.96,1.54,.08,.76);
+  box('Volume de colisão do armário',millwork,28.05,1.24,10.96,1.72,2.48,.78,true).visible=false;
+  for(const [x,z,h,m] of [[27.77,10.85,.53,curtain],[28.09,10.89,.47,linen],[27.72,10.92,1.47,linen],[28.02,10.83,1.46,accents[2]]])
+    box('Roupa dobrada · Sadie',m,x,h,z,.37,.15,.49);
+  const wardrobeLeaf=new THREE.Group();wardrobeLeaf.name='Folha entreaberta do armário · Sadie';
+  wardrobeLeaf.position.set(28.54,y+1.24,10.31);wardrobeLeaf.rotation.y=.58;
+  const wardrobePanel=new THREE.Mesh(solidGeometry,millwork);
+  wardrobePanel.scale.set(.78,2.36,.096);wardrobeLeaf.add(wardrobePanel);
+  const wardrobeField=new THREE.Mesh(solidGeometry,chalk);
+  wardrobeField.scale.set(.58,1.98,.036);wardrobeField.position.z=-.047;wardrobeLeaf.add(wardrobeField);
+  root.add(wardrobeLeaf);
   colliders.push({minX:28.14,maxX:28.96,minY:y,maxY:y+2.43,minZ:10.04,maxZ:10.58});
-  box('Puxador do armário · Sadie',brass,28.23,1.18,10.06,.04,.18,.05);
-  box('Mesa de lembranças · Sadie',wood,22.75,.42,10.85,1.75,.83,.69,true);
+  box('Puxador do armário · Sadie',trim,28.23,1.18,10.06,.04,.18,.05);
+  box('Mesa de lembranças · Sadie',millwork,22.75,.42,10.85,1.75,.83,.69,true);
+  for(const [dx,w,h] of [[-.49,.24,.20],[-.12,.32,.09],[.31,.22,.27]])
+    box('Lembrança pessoal · Sadie',dx<0?trim:accents[2],22.75+dx,.85+h*.5,10.84,w,h,.18);
+  box('Revestimento mineral · Sadie',chalk,24.86,1.97,11.335,12.65,2.24,.023);
+  box('Lambril de nogueira · Sadie',millwork,24.86,.43,11.305,12.61,.84,.06);
+  box('Friso de madeira · Sadie',millwork,24.86,.85,11.267,12.61,.055,.11);
+  for(let x=18.75;x<31.20;x+=.96)box('Filete de lambril',millwork,x,.46,11.258,.024,.72,.034);
+  box('Varão de latão da varanda',trim,31.16,2.93,8.65,.075,.045,2.37);
+  for(const z of [7.50,9.80])for(let i=0;i<6;i++)box('Prega de cortina da varanda',curtain,31.12+(i%2)*.046,1.65,z+(i-2.5)*.05,.052,2.49,.067);
+  // Original snapshots share a tiny atlas; no book panels or likenesses are copied.
+  const canvas=globalThis.document?.createElement?.('canvas');
+  let snapshots=null;
+  if(canvas){
+    canvas.width=256;canvas.height=64;const g=canvas.getContext?.('2d');
+    if(g){
+      for(let i=0;i<4;i++){
+        const x=64*i;g.fillStyle='#e8d8bb';g.fillRect(x,0,64,64);
+        g.fillStyle=['#847260','#637875','#987d64','#707377'][i];g.fillRect(x+4,4,56,47);
+        g.fillStyle='#b2a187';g.beginPath();g.arc(x+44,16,7,0,Math.PI*2);g.fill();
+        g.fillStyle='#3c302a';g.fillRect(x+4,40,56,11);
+        for(const [dx,dy,k] of [[14,22,1],[30,26,.74],[38,20,1.10]]){
+          const cx=x+dx+(i+dx)%5;g.fillStyle=i%2?'#353d3a':'#46382d';
+          g.beginPath();g.arc(cx,dy,4.3*k,0,Math.PI*2);g.fill();
+          g.beginPath();g.ellipse(cx,dy+12,5.3*k,10*k,0,0,Math.PI*2);g.fill();
+        }
+      }
+      const map=new THREE.CanvasTexture(canvas);map.colorSpace=THREE.SRGBColorSpace;
+      snapshots=new THREE.MeshStandardMaterial({map,roughness:.95,side:THREE.DoubleSide});
+    }
+  }
   for(const [i,dx,h] of [[0,-.60,1.78],[1,-.16,2.04],[2,.25,1.87],[3,.66,2.15]]){
-    box('Moldura de fotografia · Sadie',wood,22.75+dx,h,11.38,.34,.46,.047);
-    box('Papel fotográfico · Sadie',linen,22.75+dx,h,11.35,.27,.38,.017);
-    box('Imagem da fotografia · Sadie',accents[i%3],22.75+dx,h+.017,11.336,.22,.27,.012);
+    box('Moldura de fotografia · Sadie',millwork,22.75+dx,h,11.302,.34,.42,.04);
+    if(!snapshots)continue;
+    const photoGeometry=new THREE.PlaneGeometry(.276,.34);const uv=photoGeometry.getAttribute('uv');
+    for(let u=0;u<uv.count;u++)uv.setX(u,(i+.016+uv.getX(u)*.968)/4);
+    const photo=new THREE.Mesh(photoGeometry,snapshots);photo.name='Retrato de lembrança · Sadie';
+    photo.position.set(22.75+dx,y+h,11.28);photo.rotation.y=Math.PI;root.add(photo);
   }
   light(31.03,7.37);
   // Game interpretation; not canon and distinct from the common pool terrace.

@@ -1,8 +1,7 @@
 import {loadTerracottaMini,loadTerracottaServiceRig,placeTerracottaMini} from './terracotta-mini-family.mjs?v=kinemiq-shabti-walk-01';
 // Biblioteca subterrânea da Brooklyn House.
 // Arquitetura, objetos e interações em um único módulo compartilhado no desktop/mobile.
-// Geb e Nut mantêm superfícies e UVs preparados para as pinturas finais aprovadas;
-// as imagens finais ficam deliberadamente pendentes enquanto a geração estiver suspensa.
+// Piso de Geb e abóbada de Nut usam mapas próprios, com contato pintado sob os móveis.
 
 export function buildLibrary(config) {
   const iterator=buildLibrarySteps(config);
@@ -68,16 +67,16 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     roughness: 0.96,
     metalness: 0.015
   });
-  const darkStone = new THREE.MeshStandardMaterial({ color: 0x39352e, roughness: 0.98 });
-  const nicheStone = new THREE.MeshStandardMaterial({ color: 0x655844, roughness: 0.95, side: THREE.DoubleSide });
+  const darkStone = new THREE.MeshStandardMaterial({ color: 0x403934, roughness: 0.89 });
+  const nicheStone = new THREE.MeshStandardMaterial({ color: 0x584a3e, roughness: 0.93, side: THREE.DoubleSide });
   const brass = new THREE.MeshStandardMaterial({ color: 0x98764a, metalness: 0.52, roughness: 0.48 });
   const darkBrass = new THREE.MeshStandardMaterial({ color: 0x463624, metalness: 0.45, roughness: 0.58 });
   const polymer = new THREE.MeshStandardMaterial({
-    color: 0xe8eee8,
+    color: 0xdbe3d8,
     roughness: 0.2,
     metalness: 0.03,
     transparent: true,
-    opacity: 0.42,
+    opacity: 0.30,
     depthWrite: false,
     side: THREE.DoubleSide
   });
@@ -160,7 +159,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
       for (let col = 0; col < cols; col++) {
         const x = col * cellW, y = row * cellH;
         const paletteIndex = Math.floor(libraryRandom() * pigment.length);
-        const base = pigment[paletteIndex];
+        const base = row < 2 ? ['#777780','#757784','#797b83','#8b817c','#78737a','#81787c'][paletteIndex] : pigment[paletteIndex];
         g.save();
         g.translate(x, y);
         g.fillStyle = base;
@@ -171,11 +170,11 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
         g.fillStyle = fade;
         g.fillRect(0, 0, cellW, cellH);
 
-        g.strokeStyle = '#6f5230';
-        g.lineWidth = 5;
+        g.strokeStyle = row < 2 ? '#515a6b' : '#735837';
+        g.lineWidth = 3.5;
         g.strokeRect(7, 7, cellW - 14, cellH - 14);
-        g.strokeStyle = '#e3c58c';
-        g.lineWidth = 2;
+        g.strokeStyle = row < 2 ? '#a09e94' : '#c5a97a';
+        g.lineWidth = 1.4;
         g.strokeRect(15, 15, cellW - 30, cellH - 30);
 
         const kind = (row * cols + col) % 7;
@@ -260,6 +259,147 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   }
 
   yield 'library-materials';
+  // Geb/Nut: distinct earthly tesserae and celestial vault, authored on two compact
+  // atlases. Contact shadows are part of the floor map, even when shadow maps are off.
+  function circularArt(size, paint) {
+    const canvas = document.createElement('canvas');
+    canvas.width = canvas.height = size;
+    paint(canvas.getContext('2d'), size);
+    const texture = new THREE.CanvasTexture(canvas);
+    texture.colorSpace = THREE.SRGBColorSpace;
+    texture.anisotropy = mobileBackdropLod ? 2 : 4;
+    return texture;
+  }
+  const gebMap = circularArt(mobileBackdropLod ? 512 : 1024, (g, size) => {
+    g.scale(size / 768, size / 768);
+    const c = 384;
+    const stoneColors = ['#777065','#827766','#8c7a62','#797469','#8e836f'];
+    g.fillStyle = '#342d27';
+    g.fillRect(0, 0, 768, 768);
+    for (let row = 0; row < 36; row++) {
+      for (let col = -1; col < 36; col++) {
+        const x = col * 22 + (row % 2) * 11;
+        const y = row * 22;
+        g.fillStyle = stoneColors[(Math.abs(col * 41 + row * 53 + col * row * 11)) % stoneColors.length];
+        g.fillRect(x + .7, y + .7, 20.6, 20.6);
+      }
+    }
+    for (const [r, color, width] of [[359,'#453b32',24], [359,'#9f8160',2], [221,'#403e3a',14], [222,'#ac8e5c',2], [212,'#a88c62',1.4], [161,'#50493b',2]]) {
+      g.beginPath(); g.arc(c, c, r, 0, Math.PI * 2);
+      g.lineWidth = width; g.strokeStyle = color; g.stroke();
+    }
+    for (let i = 0; i < 192; i++) {
+      const angle = Math.PI * 2 * i / 192;
+      g.save(); g.translate(c, c); g.rotate(angle);
+      g.fillStyle = i % 8 ? '#78684f' : '#c39b64';
+      g.fillRect(217, -1, 8, 2); g.restore();
+    }
+    // Recessed earthly band: engraved traces rather than a uniform flat disk.
+    g.fillStyle = '#504436';
+    for (let i = 0; i < 16; i++) {
+      g.save(); g.translate(c, c); g.rotate(Math.PI * 2 * i / 16);
+      g.beginPath(); g.moveTo(164,-6); g.lineTo(179,0); g.lineTo(164,6); g.closePath(); g.fill(); g.restore();
+    }
+    function contact(x, z, a, b, strength) {
+      const uv = 768 / (2 * radius);
+      g.save(); g.translate(c + x * uv, c + z * uv); g.scale(a * uv, b * uv);
+      const shadow = g.createRadialGradient(0, 0, 0, 0, 0, 1);
+      shadow.addColorStop(0, 'rgba(21,17,15,' + strength + ')');
+      shadow.addColorStop(.6, 'rgba(21,17,15,' + strength * .5 + ')');
+      shadow.addColorStop(1, 'rgba(21,17,15,0)');
+      g.fillStyle = shadow; g.fillRect(-1,-1,2,2); g.restore();
+    }
+    contact(0,0,3.8,1.68,.43);
+    for (const x of [-2.05, 2.05]) contact(x,0,.72,1.20,.61);
+    for (let i = 0; i < 6; i++) {
+      const a = (i + .5) * Math.PI * 2 / 6;
+      contact(Math.cos(a) * 13.45, Math.sin(a) * 13.45,.56,.56,.63);
+    }
+    for (let i = 0; i < 4; i++) {
+      const a = i * Math.PI / 2;
+      contact(Math.sin(a) * 7.35,-Math.cos(a) * 7.35,.75,.75,.63);
+    }
+  });
+  const gebFloor = scene.getObjectByName('piso antigo da biblioteca');
+  const gebMaterial = new THREE.MeshStandardMaterial({map:gebMap,roughness:.87});
+  // CC0 AmbientCG limestone surface already shipped in the shared texture kit.
+  // Optional relief loads asynchronously; the start frame never waits on it.
+  if (typeof Image !== 'undefined') {
+    new THREE.TextureLoader().load(new URL('../assets/textures/tile-limestone-beige/color.webp', import.meta.url).href, (relief) => {
+      relief.wrapS = relief.wrapT = THREE.RepeatWrapping;
+      relief.repeat.set(11, 11);
+      gebMaterial.bumpMap = relief;
+      gebMaterial.bumpScale = .026;
+      gebMaterial.needsUpdate = true;
+    }, undefined, () => {});
+  }
+  if (gebFloor) {
+    gebFloor.material = gebMaterial;
+    gebFloor.name = 'pavimento de tesselas de Geb';
+  } else {
+    const fallback = new THREE.Mesh(new THREE.CircleGeometry(radius,96), gebMaterial);
+    fallback.name = 'pavimento de tesselas de Geb';
+    fallback.rotation.x = -Math.PI / 2;
+    fallback.position.set(0, floorY, centerZ);
+    fallback.receiveShadow = true;
+    scene.add(fallback);
+  }
+  yield 'library-geb-floor-finish';
+  const nutMap = circularArt(mobileBackdropLod ? 384 : 768, (g, size) => {
+    g.scale(size / 768, size / 768);
+    const c = 384;
+    const sky = g.createRadialGradient(c,c,18,c,c,388);
+    sky.addColorStop(0,'#304c69'); sky.addColorStop(.67,'#253955'); sky.addColorStop(1,'#131e34');
+    g.fillStyle = sky; g.fillRect(0,0,768,768);
+    for (const [r,color,width] of [[363,'#ad884e',3],[348,'#576478',2],[316,'#b5965e',1.5],[234,'#637384',1]]) {
+      g.beginPath(); g.arc(c,c,r,0,Math.PI*2);
+      g.lineWidth=width; g.strokeStyle=color; g.stroke();
+    }
+    let seed=13741;
+    const rand=()=>{ seed=(Math.imul(1664525,seed)+1013904223)>>>0; return seed/4294967296; };
+    for (let i=0;i<320;i++) {
+      const a=rand()*Math.PI*2, r=Math.sqrt(rand())*337;
+      const x=c+Math.cos(a)*r, y=c+Math.sin(a)*r;
+      g.fillStyle=i%19===0?'#d5ad69':i%3===0?'#9d9f98':'#687990';
+      const d=i%19===0?3.1:1.1+rand()*1.45;
+      g.beginPath(); g.moveTo(x-d,y); g.lineTo(x,y-.64*d); g.lineTo(x+d,y);
+      g.lineTo(x,y+.64*d); g.closePath(); g.fill();
+    }
+    // Fine arched silhouette of Nut amid the stars, based on the motif, not a scan.
+    g.strokeStyle='#b59b66'; g.lineWidth=3.6;
+    g.beginPath(); g.moveTo(221,535); g.bezierCurveTo(206,474,212,366,259,287);
+    g.bezierCurveTo(307,209,441,206,509,279); g.bezierCurveTo(551,331,564,450,547,524); g.stroke();
+    g.strokeStyle='#877853'; g.lineWidth=2;
+    g.beginPath(); g.moveTo(238,523); g.bezierCurveTo(227,466,232,373,274,301);
+    g.bezierCurveTo(319,231,430,226,493,294); g.bezierCurveTo(533,353,541,452,531,521); g.stroke();
+    g.fillStyle='#b99d64'; g.beginPath(); g.ellipse(545,510,13,18,-.15,0,Math.PI*2); g.fill();
+  });
+  const domeGeometry = new THREE.SphereGeometry(radius,64,16,0,Math.PI*2,0,Math.PI/2);
+  const domePositions = domeGeometry.attributes.position;
+  const domeUv = domeGeometry.attributes.uv;
+  // A stair already descends from above through the east side. Cut its true
+  // passage into the new vault rather than letting the player cross a painted roof.
+  const domeIndices = domeGeometry.index.array;
+  const keptFaces = [];
+  for (let i=0;i<domeIndices.length;i+=3) {
+    const a=domeIndices[i], b=domeIndices[i+1], c=domeIndices[i+2];
+    const x=(domePositions.getX(a)+domePositions.getX(b)+domePositions.getX(c))/3;
+    const z=(domePositions.getZ(a)+domePositions.getZ(b)+domePositions.getZ(c))/3;
+    const angle=Math.atan2(z,x);
+    if (Math.hypot(x,z)>7.9 && angle>-.40 && angle<.95) continue;
+    keptFaces.push(a,b,c);
+  }
+  domeGeometry.setIndex(keptFaces);
+  for(let i=0;i<domePositions.count;i++) {
+    domeUv.setXY(i,.5+.5*domePositions.getX(i)/radius,.5+.5*domePositions.getZ(i)/radius);
+  }
+  const dome = new THREE.Mesh(domeGeometry,new THREE.MeshBasicMaterial({map:nutMap,side:THREE.BackSide}));
+  dome.name = 'abóbada celeste de Nut';
+  dome.scale.y = .119;
+  dome.position.set(0, wallTop + .02, centerZ);
+  scene.add(dome);
+  yield 'library-nut-vault-finish';
+
   const wallFresco = yield* makeWallFresco();
   // Alpha map perfura a superfície exatamente nas coordenadas UV de cada cavidade.
   // O túnel, o fundo recuado e a cápsula instanciada ficam visíveis através da abertura.
@@ -342,7 +482,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   const lampBowl = new THREE.InstancedMesh(
     new THREE.CylinderGeometry(.28, .14, .12, 12, 1, true), tierCourseMaterial, lowLampCount);
   const lampGlow = new THREE.InstancedMesh(
-    new THREE.SphereGeometry(.105, 8, 6), new THREE.MeshBasicMaterial({color:0xffc878}), lowLampCount);
+    new THREE.SphereGeometry(.105, 8, 6).scale(.92,1.37,.92), new THREE.MeshBasicMaterial({color:0xffc878}), lowLampCount);
   lampStand.name = 'bases dos lampiões baixos da biblioteca';
   lampBowl.name = 'bacias dos lampiões baixos da biblioteca';
   lampGlow.name = 'brasas dos lampiões baixos da biblioteca';
@@ -461,7 +601,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
     };
   }
   yield 'library-shell-geometry';
-  const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, stone, nicheCount, true, distantNicheRing);
+  const nicheRings = instanced('aros das cavidades de papiro', nicheRingGeometry, tierCourseMaterial, nicheCount, false, distantNicheRing);
   const nicheTunnels = instanced('túneis de pedra dos nichos', nicheTunnelGeometry, nicheStone, nicheCount, false, distantNicheTunnel);
   const nicheBacks = instanced('fundos recuados dos nichos', nicheBackGeometry, darkStone, nicheCount, false, distantNicheBack);
   const capsuleBodies = instanced('corpos das cápsulas pneumáticas', capsuleBodyGeometry, polymer, nicheCount, false, distantCapsuleBody);
@@ -966,13 +1106,13 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   tableTop.receiveShadow = true;
   table.add(tableTop);
   const workSurface = new THREE.Mesh(new THREE.BoxGeometry(6.12, .026, 2.16),
-    new THREE.MeshStandardMaterial({color:0x346682, roughness:.63, metalness:.04}));
+    new THREE.MeshStandardMaterial({color:0x396783, roughness:.49, metalness:.07}));
   workSurface.name = 'superfície azul da mesa de trabalho';
   workSurface.position.y = tableTopY + .128;
   workSurface.receiveShadow = true;
   table.add(workSurface);
   for (const x of [-2.05, 2.05]) {
-    const support = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.88, 1.8), stone);
+    const support = new THREE.Mesh(new THREE.BoxGeometry(0.61, 0.88, 1.72), stone);
     support.position.set(x, 0.45, 0);
     support.castShadow = true;
     support.receiveShadow = true;

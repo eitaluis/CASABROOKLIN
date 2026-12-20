@@ -12,12 +12,12 @@ import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
 import {createWaxGuardian} from './wax-guardian.mjs?v=ios-entry-pacing-20261219';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
-import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=hq-roof-plan-03';
+import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=ward-arsenal-finish-01';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createExhibitionView} from './resident-exhibition-view.mjs?v=amax-staff-tip-01';
-import {drawHouseRouteMap} from './house-route-map.mjs?v=private-house-physical-1';
+import {drawHouseRouteMap} from './house-route-map.mjs?v=hq-map-finish-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
 import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
@@ -25,7 +25,7 @@ import {mountKhufuMarker} from './khufu-marker.mjs?v=great-hall-hq-plan-02';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
-import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=adjoining-02';
+import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=finished-wood-01';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=dock-graphic-plan-01';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
@@ -38,7 +38,7 @@ import {createCarterFalconSpell} from './carter-falcon-spell.js?v=flight-speed-h
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
 import { createHousePopulation } from './house-population.js?v=great-hall-hq-plan-02';
-import { buildWorld } from './world.js?v=brooklyn-plan-hall-dock-02';
+import { buildWorld } from './world.js?v=hq-dock-finish-01';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
@@ -49,13 +49,13 @@ import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsbu
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
-import { buildLibrarySteps } from './library.js?v=hq-library-plan-01';
+import { buildLibrarySteps } from './library.js?v=nut-geb-finish-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
-import { buildGrandSalonSteps } from './grand-salon.js?v=hq-terrace-03';
-import { buildTrainingRoomSteps } from './training-room.js?v=hq-training-plan-01';
+import { buildGrandSalonSteps } from './grand-salon.js?v=hq-interior-finish-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=ra-finish-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
-import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
+import { buildBedroomSteps } from './bedroom.js?v=carter-finish-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
@@ -755,6 +755,7 @@ function* buildRoomSteps(name) {
       THREE, scene:roomRoots.bedroom, renderer, isTouchDevice,
       colliders, groundSurfaces, interactables, floorY:zones.bedroom.base, bedroomWingPilot
     });
+    bedroomWingRoot.userData.loadBedroomFinish?.();
     const [minX,maxX,minZ,maxZ]=zones.bedroom.bounds;
     if(bedroomWingPilot){
       // Match real boards; a broad rectangular walking plane formerly hung

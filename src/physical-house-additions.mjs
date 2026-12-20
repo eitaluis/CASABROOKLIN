@@ -1,3 +1,4 @@
+import {finishTrainingAnnexes} from './training-annex-finishes.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
 import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=sandstone-wall-01";
 import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=terracotta-family-01';
@@ -105,7 +106,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
  }
  // Four cedar bed bays: slim bronze runners and folded linen divide the beds,
  // while open access at the foot/right keeps the recovery animation and circulation clear.
- const curtain=new THREE.MeshStandardMaterial({color:0xcbc3a7,roughness:1,side:THREE.DoubleSide,vertexColors:true});
+ const curtain=new THREE.MeshStandardMaterial({color:0xc8c3aa,roughness:1,side:THREE.DoubleSide,vertexColors:true});
  const trim=new THREE.MeshStandardMaterial({color:0x716d50,roughness:.97});
  const cotton=new THREE.MeshStandardMaterial({color:0xf6ead4,roughness:.98});
  const ceramic=new THREE.MeshStandardMaterial({color:0xc9b892,roughness:.87});
@@ -276,15 +277,34 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    }};
 
  interactables.push(retrieve);
+ finishTrainingAnnexes(THREE,ward,arsenal);
+ const roofSlate=new THREE.MeshStandardMaterial({color:0xc4c3b9,roughness:.94});
+ const retreatWood=new THREE.MeshStandardMaterial({color:0xad8d70,roughness:.93});
+ let deckFinishRequested=false;
+ function roofFloor(name,mat,l,r,b,t){
+   floor(roof,name,mat,l,r,b,t,S);
+   const piece=roof.children.at(-1);
+   const p=piece.geometry.attributes.position,uv=piece.geometry.attributes.uv;
+   for(let i=0;i<p.count;i++)uv.setXY(i,(p.getX(i)+piece.position.x)/2.65,(p.getZ(i)+piece.position.z)/2.65);
+   piece.onBeforeRender=()=>{
+     if(deckFinishRequested||typeof globalThis.document?.createElement!=='function')return;
+     deckFinishRequested=true;
+     const loader=new THREE.TextureLoader();
+     for(const [target,src] of [[roofSlate,'tile-limestone-beige/color.webp'],[retreatWood,'dock/weathered-planks.webp']])
+       loader.load(new URL('../assets/textures/'+src,import.meta.url).href,t=>{
+         t.colorSpace=THREE.SRGBColorSpace;t.wrapS=t.wrapT=THREE.RepeatWrapping;t.anisotropy=2;target.map=t;target.needsUpdate=true;
+       },undefined,()=>{});
+   };
+ }
  function guard(x0,x1,z0,z1){
    const mx=(x0+x1)/2,mz=(z0+z1)/2;
    for(const h of [.45,.99])box(roof,'Guarda do telhado',metal,mx,S+h,mz,Math.abs(x1-x0)+.07,.10,Math.abs(z1-z0)+.07);
    block(mx,S+.53,mz,Math.abs(x1-x0)+.09,1.06,Math.abs(z1-z0)+.09);
  }
- floor(roof,'Vestíbulo aberto do telhado',stone,24.69,28.20,5.62,9.01,S);
- floor(roof,'Passagem de pedra entre as duas alas',stone,24.7,33.4,8.97,10.05,S);
- floor(roof,'Pátio sul de Freak',wood,24.7,33.4,10.02,14.09,S);
- floor(roof,'Mirante norte da Esfinge',stone,28.16,33.41,5.62,9.01,S);
+ roofFloor('Vestíbulo aberto do telhado',roofSlate,24.69,28.20,5.62,9.01);
+ roofFloor('Passagem de pedra entre as duas alas',roofSlate,24.7,33.4,8.97,10.05);
+ roofFloor('Pátio sul de Freak',retreatWood,24.7,33.4,10.02,14.09);
+ roofFloor('Mirante norte da Esfinge',roofSlate,28.16,33.41,5.62,9.01);
  // The ashlar floor bands are flush. Leave the middle of the terrace open,
  // with one side route to the relic and the other to Freak and the berth.
  const seamMat=new THREE.MeshStandardMaterial({color:0xa77d53,roughness:.90});
@@ -295,7 +315,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
  if(roofBoat){
    const d=FREAK_ROOF_BERTH.deck;
    guard(33.36,33.36,5.64,11.78);guard(33.36,33.36,13.73,14.05);
-   floor(roof,'Convés aberto do ninho de Freak',wood,d.minX,d.maxX,d.minZ,d.maxZ,S);
+   roofFloor('Convés aberto do ninho de Freak',retreatWood,d.minX,d.maxX,d.minZ,d.maxZ);
    guard(33.37,48.58,7.72,7.72);
    guard(24.70,48.58,14.05,14.05);
    guard(48.58,48.58,7.72,14.05);

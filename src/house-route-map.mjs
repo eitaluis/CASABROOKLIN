@@ -2,9 +2,9 @@
 // not the industrial floors of the warehouse underneath.
 const rows=Object.freeze([
  ['quarter','3º','ALA DOS QUARTOS','GALERIA LESTE'],
- ['training','2º','TREINO','GALERIA OESTE'],
- ['hall','1º','GRANDE SALÃO','VARANDA A OESTE'],
- ['library','↓','BIBLIOTECA','OLHO DE HÓRUS · DESCER']
+ ['training','2º','TREINO','GALERIA OESTE · ANEXOS'],
+ ['hall','1º','GRANDE SALÃO','ESCADAS AO FUNDO · TERRAÇO LESTE'],
+ ['library','↓','BIBLIOTECA','PORTA DO OLHO NO FUNDO DO SALÃO']
 ]);
 export function houseMapRow(zone,p){
  if(zone==='archive'||zone==='library')return 'library';

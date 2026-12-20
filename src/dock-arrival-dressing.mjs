@@ -1,3 +1,4 @@
+import {placeArchitectureContact} from './architecture-contact.mjs';
 /* Physical entrance plan, materials and industrial furnishings. Sources: docs/DOCK-ARRIVAL-ASSETS.md. */
 export const DOCK_SPAWN=Object.freeze([24.22,.295,31.3]);
 const deck=(name,minX,maxX,minZ,maxZ,height,kind)=>Object.freeze({name,minX,maxX,minZ,maxZ,height,kind});
@@ -38,6 +39,12 @@ export function installDockPlan({THREE:T,scene,groundSurfaces,registerCollider,b
   registerCollider(31.67,.66,(a+b)/2,.17,.86,b-a);
  }
  // A textured apron leaves a clear first-person line of travel alongside the warehouse.
+ const contact=placeArchitectureContact(T,scene,'Doca · sombra de contato do galpão e da escada',.295,{
+   centerX:25.62,centerZ:27.55,width:8.08,depth:15.40,
+   shapes:[[24.40,24.12,2.65,1.85,.28],[29.3,31.4,1.36,2.80,.13]],
+   edge:(x,z)=>x<23.4&&z<30.0?.27*Math.max(0,1-(x-21.6)/1.80)**2:0
+ });
+ contact.renderOrder=0;
  const emit=new T.MeshBasicMaterial({color:0xffc477});
  for(const z of [20.4,25.0,29.4]){
   mesh('Braço da luminária da doca',21.82,3.16,z,.51,.09,.10,metal);

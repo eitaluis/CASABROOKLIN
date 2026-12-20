@@ -273,7 +273,7 @@ export function* buildTrainingRoomSteps({
   const floorMaps = yield* makeWoodMaps();
   floor.material = new THREE.MeshPhysicalMaterial({
     map: floorMaps.map, bumpMap: floorMaps.bump, bumpScale: 0.032,
-    roughness: 0.38, metalness: 0.015, clearcoat: 0.36, clearcoatRoughness: 0.28
+    roughness: 0.59, metalness: 0, clearcoat: 0.15, clearcoatRoughness: 0.48
   });
   // Complementa o desenho das tábuas com mapas PBR locais CC0 de nogueira (normal/roughness).
   yield 'training-floor-material';
@@ -327,16 +327,13 @@ export function* buildTrainingRoomSteps({
   const wallMaps=makeLimestoneWallMaps();
   const wallMat=new THREE.MeshStandardMaterial({map:wallMaps.map,bumpMap:wallMaps.bump,bumpScale:.035,color:0xfff4df,roughness:.88,metalness:0});
   const endWallMat=new THREE.MeshStandardMaterial({map:wallMaps.map,bumpMap:wallMaps.bump,bumpScale:.048,color:0xffe4b7,roughness:.92,metalness:0,side:THREE.DoubleSide,transparent:false,opacity:1,depthWrite:true,depthTest:true});
-  // Reboco mineral PBR local CC0; alvenaria procedural permanece como fallback offline.
-  const wallPbrColor=roomTextureLoader.load('./assets/textures/plaster-smooth-beige/color.webp',
-    tex=>{tex.colorSpace=THREE.SRGBColorSpace;},undefined,
-    ()=>{wallMat.map=wallMaps.map;wallMat.normalMap=null;wallMat.roughnessMap=null;wallMat.bumpMap=wallMaps.bump;wallMat.needsUpdate=true;}
-  );
-  wallPbrColor.wrapS=wallPbrColor.wrapT=THREE.RepeatWrapping;wallPbrColor.repeat.set(5,2);wallPbrColor.anisotropy=8;wallPbrColor.colorSpace=THREE.SRGBColorSpace;
-  wallMat.map=wallPbrColor;
-  wallMat.normalMap=loadRoomPbr('./assets/textures/plaster-smooth-beige/normal.webp',false,[5,2]);
-  wallMat.roughnessMap=loadRoomPbr('./assets/textures/plaster-smooth-beige/roughness.webp',false,[5,2]);
-  wallMat.bumpMap=null;wallMat.normalScale.set(.32,.32);
+  // Keep the mortar pattern at architecture scale. Reuse the CC0 mineral
+  // roughness only; covering the stone joints with a flat plaster albedo made
+  // the walls read like painted foam instead of masonry.
+  wallMat.roughnessMap=loadRoomPbr('./assets/textures/plaster-smooth-beige/roughness.webp',false,[4,2]);
+  limestone.map=loadRoomPbr('./assets/textures/tile-limestone-beige/color.webp',true,[1,1]);
+  limestone.normalMap=loadRoomPbr('./assets/textures/tile-limestone-beige/normal.webp',false,[1,1]);
+  limestone.normalScale.set(.19,.19);
   const westWallX = room.minX + 0.25;
   const eastWallX = -15.6; // Reutiliza a parede oeste original da mansão, reconstruída uma única vez no portal.
   const wallBottom = floorY;
@@ -634,10 +631,10 @@ export function* buildTrainingRoomSteps({
   for (const x of [westWallX + 0.75, eastWallX - 0.75]) {
     for (const z of [-11, -5.5, 5, 11]) addSconce(x, z, x < centerX ? 0 : Math.PI);
   }
-  const ceilingFill = new THREE.PointLight(0xffdfae, 1.15, 30, 1.5);
+  const ceilingFill = new THREE.PointLight(0xd2e9ee, 1.05, 30, 1.5);
   ceilingFill.position.set(centerX, springY + 4.0, centerZ);
   scene.add(ceilingFill);
-  const coolFill = new THREE.PointLight(0x87b5c3, 0.42, 24, 1.7);
+  const coolFill = new THREE.PointLight(0xffd8ab, 0.58, 25, 1.7);
   coolFill.position.set(centerX - 4.0, floorY + 5.2, centerZ - 1.0);
   scene.add(coolFill);
 
@@ -891,6 +888,38 @@ export function* buildTrainingRoomSteps({
   }
   // Encoste a face posterior do trono e os braços de sustentação no lado interno do calcário.
   // A figura projeta-se para dentro da quadra, em vez de ficar embutida ou suspensa diante da parede.
+  // The Ra figures are high wall-mounted sculpture, not random props.
+  // Frame both as a matching architectural bay. The lowest trim clears
+  // the segmented end-wall gates; the panel stops behind the aiming discs.
+  const raBayStone = limestone.clone();
+  raBayStone.color.setHex(0xd9c09a);
+  const cobaltWash = new THREE.MeshStandardMaterial({
+    color:0x304c57, roughness:.94, emissive:0x1f3340, emissiveIntensity:.19
+  });
+  const bayPieces = [[],[],[]], bayMaterials = [raBayStone,cobaltWash,darkBronze];
+  const bayBox = (slot,x,y,z,w,h,d) => bayPieces[slot].push(new THREE.BoxGeometry(w,h,d).translate(x,y,z));
+  for (const wall of endWalls) {
+    const dir=wall.side==='north'?1:-1;
+    const front=wall.faceZ+.06*dir;
+    const bayBottom=floorY+Math.max(3.46,(walkableEndDoors?.[wall.side]?.height??0)+.12);
+    const bayTop=floorY+7.04;
+    const h=bayTop-bayBottom, y=(bayTop+bayBottom)/2;
+    bayBox(1,centerX,y,front,3.52,h,.11);
+    for (const dx of [-1.87,1.87]) {
+      bayBox(0,centerX+dx,y,front+.07*dir,.23,h,.22);
+      bayBox(0,centerX+dx,bayBottom+.1,front+.13*dir,.34,.20,.28);
+      bayBox(0,centerX+dx,bayTop-.13,front+.13*dir,.38,.26,.28);
+    }
+    bayBox(0,centerX,bayTop+.08,front+.105*dir,4.18,.18,.28);
+    bayBox(2,centerX,bayTop-.085,front+.17*dir,3.54,.044,.17);
+    bayBox(2,centerX,bayBottom+.07,front+.125*dir,3.54,.044,.16);
+  }
+  for (let slot=0;slot<bayPieces.length;slot++) {
+    const mesh = new THREE.Mesh(mergeGeometries(bayPieces[slot]),bayMaterials[slot]);
+    mesh.name = 'composição mural elevada de Rá • '+slot;
+    scene.add(mesh);
+    bayPieces[slot].forEach(part=>part.dispose());
+  }
   const raWallInset = 0.98;
   yield 'training-arch-and-rafters';
   addRaHoop(room.minZ + raWallInset, 0, 'Rá — cesta norte');
@@ -1058,6 +1087,18 @@ export function* buildTrainingRoomSteps({
     targets.push({ group, position: group.position.clone(), glow: center, restMaterial: center.material, hitUntil: 0, index });
   }
   addTarget(-10.0, 1); addTarget(-0.5, 2); addTarget(9.0, 3);
+  // Shallow equipment rails make the target bays read as stations, while
+  // keeping the floor free of rack legs, weapon props and collision boxes.
+  const stationRails = [];
+  for (const z of [-10,-.5,9]) {
+    const x = westWallX+.32, y = floorY+1.01;
+    stationRails.push(new THREE.BoxGeometry(.16,.095,2.16).translate(x,y,z));
+    for (const dz of [-.84,.84]) stationRails.push(new THREE.BoxGeometry(.18,.26,.13).translate(x,y-.08,z+dz));
+  }
+  const railMesh = new THREE.Mesh(mergeGeometries(stationRails),woodDark);
+  railMesh.name = 'suportes sob os alvos • equipamento de aula';
+  scene.add(railMesh);
+  stationRails.forEach(part=>part.dispose());
   const noticeBoard = new THREE.Group();
   noticeBoard.name = 'quadro de aviso para prática de alvos';
   noticeBoard.position.set(eastWallX - 0.62, floorY + 2.15, 8.2);

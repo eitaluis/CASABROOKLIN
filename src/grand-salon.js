@@ -1,3 +1,4 @@
+import {placeArchitectureContact} from './architecture-contact.mjs';
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-plan-02';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
@@ -384,17 +385,16 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
 }
 
 function addGreatHallWarmLighting(scene) {
-  const ambient=new THREE.HemisphereLight(0xffeee0,0x544d48,.56);
+  const ambient=new THREE.HemisphereLight(0xe3edf1,0x453a35,.43);
   ambient.name='luz ambiente quente difusa do Grande Salão';scene.add(ambient);
   const sources=[
-    [-10.5,19.5,-5.0,1.05,17],
-    [10.5,19.5,-5.0,1.05,17],
-    [-10.5,19.5,5.0,.92,16],
-    [10.5,19.5,5.0,.92,16],
-    [0,20.5,-.5,.7,13]
+    [-6.4,19.4,3.6,1.32,16],
+    [10.5,19.1,4.1,.94,15],
+    [0,19.2,-10.8,1.19,15],
+    [0,24.4,-4.1,.60,13]
   ];
   for(const [x,y,z,intensity,distance] of sources) {
-    const light=new THREE.PointLight(x>0?0xb2d4e2:0xffd0a3,intensity,distance,1.75);
+    const light=new THREE.PointLight(y>23?0xc6dce6:x>0?0xffccc0:0xf6d2aa,intensity,distance,1.75);
     light.name='luz rebatida âmbar do Grande Salão';
     light.position.set(x,y,z);scene.add(light);
   }
@@ -926,6 +926,11 @@ function centerTable(scene,wood,brass) {
 
 function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
   const wallZ=plan.rear,wallDepth=.78;
+  const mortar=stone.clone();mortar.color.setHex(0x696359);mortar.map=null;
+  const infill=new THREE.Mesh(new THREE.BoxGeometry(28.8,12.12,.18),mortar);
+  infill.name='Leito de argamassa atrás do aparelho de calcário';
+  infill.position.set(0,22.25,wallZ+.08);scene.add(infill);
+
   const courses=new Map();
   const addBlock=(x,y,w,h,name='bloco de calcário aparelhado da parede posterior')=>{
     if(w<.08||h<.08)return;
@@ -969,7 +974,9 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
       blockW,blockH,'bloco de calcário acima da entrada da Biblioteca');
   }
   for(const {name,w,h,positions} of courses.values()){
-    addOpaqueInstances(scene,hallRounded(scene,w,h,wallDepth,6,.035),stone,positions,name,true,true);
+    const course=stone.clone();
+    course.color.setHex(name.includes('Biblioteca')?0xb9aa98:0xc0b4a4);
+    addOpaqueInstances(scene,hallRounded(scene,w,h,wallDepth,6,.018),course,positions,name,true,true);
   }
   const trim=new THREE.MeshStandardMaterial({
     color:0x9a8768,map:stone.map,normalMap:stone.normalMap,
@@ -1768,10 +1775,19 @@ function addTerraceExitFacade(scene,stone,colliders) {
 
 export function addTerrace(scene,stone,wood,brass,colliders,interactables,groundSurfaces,waterSurfaces) {
   const platforms=[];
-  const deckMat=new THREE.MeshStandardMaterial({
-    color:0xc3b89e,roughness:.82,normalMap:stone.normalMap,roughnessMap:stone.roughnessMap,
-    map:stone.map,normalScale:new THREE.Vector2(.38,.38)
-  });
+  const stoneTile=typeof globalThis.document?.createElement==='function'
+    ?new THREE.TextureLoader().load(assetUrl('textures/tile-limestone-beige/color.webp')):null;
+  if(stoneTile){stoneTile.colorSpace=THREE.SRGBColorSpace;stoneTile.wrapS=stoneTile.wrapT=THREE.RepeatWrapping;stoneTile.anisotropy=2;}
+  const deckMat=new THREE.MeshStandardMaterial({color:0xd1c8ba,roughness:.87,map:stoneTile});
+  const deckFace=(mesh)=>{
+    const p=mesh.geometry.attributes.position, uv=mesh.geometry.attributes.uv, n=mesh.geometry.attributes.normal;
+    for(let i=0;i<p.count;i++){
+      const x=p.getX(i)+mesh.position.x,z=p.getZ(i)+mesh.position.z;
+      const y=p.getY(i)+mesh.position.y;
+      uv.setXY(i,(Math.abs(n.getX(i))>.85?z:x)/2.7,(Math.abs(n.getY(i))>.60?z:-y)/2.7);
+    }
+    uv.needsUpdate=true;
+  };
   const basinWidth=pool.maxX-pool.minX, basinDepth=pool.maxZ-pool.minZ;
   const sections=[
     // Main east/front terrace: pool, dining, fire pit and a clear route from the glass doors.
@@ -1790,7 +1806,7 @@ export function addTerrace(scene,stone,wood,brass,colliders,interactables,ground
   for(const p of sections) {
     const slab=new THREE.Mesh(new RoundedBoxGeometry(p.w,.35,p.d,8,.05),deckMat);
     slab.name='piso de calcário do terraço panorâmico';
-    slab.position.set(p.x,13.0,p.z);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
+    slab.position.set(p.x,13.0,p.z);deckFace(slab);slab.castShadow=true;slab.receiveShadow=true;scene.add(slab);
     groundSurfaces?.push(slab);
     platforms.push({minX:p.x-p.w/2+.08,maxX:p.x+p.w/2-.08,minZ:p.z-p.d/2,maxZ:p.z+p.d/2,height:13.175});
   }
@@ -1798,7 +1814,7 @@ export function addTerrace(scene,stone,wood,brass,colliders,interactables,ground
   // formerly left gaps between inset walking supports despite touching in plan.
   for(const x of [-17.6,17.6])for(const z of [-12,12]){
     const join=new THREE.Mesh(new THREE.BoxGeometry(6.52,.31,.36),deckMat);
-    join.name='Junta maciça de calcário do terraço';join.position.set(x,13.011,z);
+    join.name='Junta maciça de calcário do terraço';join.position.set(x,13.011,z);deckFace(join);
     join.receiveShadow=true;scene.add(join);groundSurfaces?.push(join);
     platforms.push({minX:x-3.15,maxX:x+3.15,minZ:z-.16,maxZ:z+.16,height:13.175});
   }
@@ -1862,6 +1878,11 @@ export function addTerrace(scene,stone,wood,brass,colliders,interactables,ground
       leg.position.set(x+dx,13.35,z+dz);leg.castShadow=true;scene.add(leg);
     }
   }
+  placeArchitectureContact(THREE,scene,'Contato no piso · mobiliário do terraço',13.175,{
+    centerX:11.52,centerZ:30.19,width:18.1,depth:4.08,
+    shapes:[[5.7,30.17,2.75,1.62,.25],[13.7,30.35,1.34,1.40,.30],
+      [10.35,31.42,1.70,.80,.25],[16.98,31.42,1.70,.80,.25]]
+  });
   addBoxCollider(colliders,13.7,13.45,30.35,1.82,.65,1.82);
   for(const x of [10.35,16.98])addBoxCollider(colliders,x,13.47,31.42,2.6,.62,.65);
   const sideRails=[
@@ -2770,6 +2791,13 @@ function* buildHall({
     }
   }
 
+  placeArchitectureContact(T,scene,'Contato no piso · pilares, Thoth, sofás e escadas',13.175,{
+    centerX:0,centerZ:-1.5,width:28.2,depth:24.0,
+    shapes:[[-4.15,3.25,3.16,2.55,.30],[10.95,3.90,1.64,1.30,.21],
+      ...HALL_LOUNGE.sofas.map(q=>[q.x,q.z,2.64,1.58,.32]),
+      ...[-1,1].flatMap(i=>[[i*8.8,-6.7,1.40,1.40,.30],[i*8.8,6.3,1.40,1.40,.30],
+        [i*5.65,-6.9,1.75,3.85,.24],[i*12.8,-3,1.9,11.6,.15]])]
+  });
   yield 'hall-columns';
   const railWood=new T.MeshStandardMaterial({
     color:0x92704b,map:walnut.map,normalMap:walnut.normalMap,

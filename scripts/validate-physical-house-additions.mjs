@@ -43,6 +43,16 @@ for(const touch of [false,true]){
  assert.equal(features.ward.children.filter(n=>n.name.startsWith('Dispensário de cedro')).length,4);
  assert.equal(features.ward.children.filter(n=>n.name==='Janela alta para Nova York').length,2);
 
+ const wardFloor=features.ward.getObjectByName('Enfermaria • piso de calcário');
+ const toolFloor=features.arsenal.getObjectByName('Arsenal • piso de calcário');
+ assert.equal(wardFloor.material.userData.asset,'linenStone');
+ assert.equal(toolFloor.material.userData.asset,'linenStone');
+ assert.equal(wardFloor.material.map,null,'ward texture must not preload while entering the dock');
+ assert.equal(toolFloor.material.map,null,'arsenal texture must not preload while entering the dock');
+ assert(wardFloor.geometry.attributes.color.count<=1500&&toolFloor.geometry.attributes.color.count<=1500);
+ assert.notDeepEqual(wardFloor.geometry.attributes.color.array,toolFloor.geometry.attributes.color.array);
+ assert.notEqual(wardFloor.material.color.getHex(),toolFloor.material.color.getHex());
+ assert.equal(features.ward.getObjectByName('Enfermaria • forro de cedro').material.userData.asset,'cedarGrain');
  const names=features.ward.children.map(x=>x.name);
  for(const name of ['Cortina lateral de linho • recolhida','Manta de algodão com dobra caída','Bandeja de instrumentos · aço escovado','Cabeceira de cedro']){
    assert.equal(names.filter(x=>x===name).length,4,name);

@@ -1,5 +1,5 @@
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
-import {dressDockArrival,installDockPlan,DOCK_SPAWN,DOCK_WALK} from './dock-arrival-dressing.mjs?v=dock-graphic-plan-01';
+import {dressDockArrival,installDockPlan,DOCK_SPAWN,DOCK_WALK} from './dock-arrival-dressing.mjs?v=hq-dock-finish-01';
 import {installGreatHallCedarRoof} from './great-hall-skylight.mjs?v=great-hall-hq-plan-02';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;

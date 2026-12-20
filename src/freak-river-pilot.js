@@ -1,6 +1,6 @@
 import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs';
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=flight-speed-hull-wave-20261219';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=flight-speed-hull-wave-20261219';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-lead-pendulum-20261219';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-lead-pendulum-20261219';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false}) {
   const station=roofBerth?FREAK_ROOF_BERTH:MOORING;
@@ -14,6 +14,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
   let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0;
   let boardFrom=null,boardMoveAge=0;
+  const chaseFocus=new THREE.Vector3();
   const target=new THREE.Vector3(), eye=new THREE.Vector3(), cameraAnchor=new THREE.Vector3(), seatPoint=new THREE.Vector3(), forward=new THREE.Vector3();
   const toVector=p=>new THREE.Vector3(p.x,p.y,p.z);
   const distanceToBoat=p=>Math.hypot(p.x-MOORING.x,p.z-MOORING.z);
@@ -85,12 +86,12 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
         pitch:attitude.pullerPitch,bank:attitude.pullerBank,effort:wingEffort});
       const view=phase==='flight'&&!returnPath?controller.getActiveFlightView?.():null;
       if(view){
-        if(!usingView)cameraAnchor.set(hull.x,hull.y,hull.z);
-        else cameraAnchor.lerp(target.set(hull.x,hull.y,hull.z),1-Math.exp(-9*dt));
-        eye.set(cameraAnchor.x+Math.sin(view.yaw)*8.2,Math.max(.60,cameraAnchor.y+3.34-Math.sin(view.pitch)*2),
-          cameraAnchor.z+Math.cos(view.yaw)*8.2);
-        target.set(cameraAnchor.x-Math.sin(view.yaw)*3.2,cameraAnchor.y+1.45+Math.tan(view.pitch)*5,
-          cameraAnchor.z-Math.cos(view.yaw)*3.2);
+        chaseFocus.set(hull.x,hull.y,hull.z).lerp(target.set(puller.x,puller.y,puller.z),.48);
+        if(!usingView)cameraAnchor.copy(chaseFocus);
+        else cameraAnchor.lerp(chaseFocus,1-Math.exp(-8*dt));
+        eye.set(cameraAnchor.x+Math.sin(view.yaw)*11.4,Math.max(.60,cameraAnchor.y+4.1-Math.sin(view.pitch)*2),
+          cameraAnchor.z+Math.cos(view.yaw)*11.4);
+        target.set(cameraAnchor.x,cameraAnchor.y+.85+Math.tan(view.pitch)*5,cameraAnchor.z);
         camera.position.copy(eye);
       } else {
         // Off-axis chase remains for embarkation and assisted return.
@@ -105,7 +106,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     },
     updateTowFromExistingAnchors(){},
     onTransportState(event){
-      if(event==='flight'&&roofBerth){toast('Mova-se e incline a câmera para subir ou descer. Voltar leva ao ninho no telhado.');return;}
+      if(event==='flight'&&roofBerth){toast('Freak avança sozinho. Vire para os lados; use Subir ou Descer para ajustar a altura. Voltar leva ao ninho.');return;}
       if(event==='flight') toast(riverBounds.manhattan
         ? 'Suba e atravesse o East River para sobrevoar a orla de Manhattan. Voltar leva à doca do Brooklyn.'
         : 'Mova-se e incline a câmera para subir ou descer. Selecione Voltar para atracar.');
@@ -186,7 +187,7 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   function prompt(){
     const s=bridge.snapshot();
     if(s.phase==='boarded')return tripStarted?'E / INTERAGIR · desembarcar':'E / INTERAGIR · decolar';
-    if(s.phase==='flight'&&!returnPath)return 'FREAK · mover e mirar a câmera para subir/descer · E / VOLTAR: '+stationName;
+    if(s.phase==='flight'&&!returnPath)return 'FREAK · avanço automático · vire para os lados · E / VOLTAR: '+stationName;
     if(s.occupied)return returnPath?('FREAK · retorno assistido: '+stationName):'FREAK · decolando';
     if(!canApproach())return roofBerth?'CANOA DE FREAK · embarque pelo lado no ninho do telhado.':'CANOA DE FREAK · siga pela margem seca até a amarra.';
     if(!canClaimCarter())return 'CANOA DE FREAK · fique de pé e encerre a magia ativa.';

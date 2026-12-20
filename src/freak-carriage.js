@@ -43,6 +43,35 @@ function towStep(previous,target,freak,dt,slack,heading){
  next.yaw=angle(p.yaw+clamp(error*2.35,-1.10,1.10)*dt);
  return next;
 }
+// Manual flight has a world-space puller. The boat's horizontal momentum
+// is resolved around the moving lead in radial and tangential directions.
+function pendulumStep(p,freak,beforeFreak,height,heading,lead,dt,slack){
+ const dx=p.x-freak.x,dz=p.z-freak.z;
+ const radius=Math.hypot(dx,dz), bearing=radius>.001?Math.atan2(dx,dz):heading;
+ const ux=Math.sin(bearing),uz=Math.cos(bearing),tx=uz,tz=-ux;
+ const radial=p.vx*ux+p.vz*uz,tangent=p.vx*tx+p.vz*tz;
+ const radialForce=(lead-radius)*17-radial*6.1;
+ const tangentForce=angle(heading-bearing)*5.8*lead-2.55*tangent;
+ const ax=radialForce*ux+tangentForce*tx,az=radialForce*uz+tangentForce*tz;
+ const vx=p.vx+ax*dt,vz=p.vz+az*dt;
+ const vy=p.vy+((height-p.y)*29.16-10.8*p.vy-TOW_GRAVITY*slack)*dt;
+ const next={x:p.x+vx*dt,y:p.y+vy*dt,z:p.z+vz*dt,vx,vy,vz};
+ const rx=next.x-freak.x,rz=next.z-freak.z,r=Math.hypot(rx,rz);
+ const end=clamp(r,lead*.58,lead+3.35);
+ if(r>.001&&r!==end){
+   const nx=rx/r,nz=rz/r;
+   next.x=freak.x+nx*end;next.z=freak.z+nz*end;
+   const pvx=(freak.x-beforeFreak.x)/dt,pvz=(freak.z-beforeFreak.z)/dt;
+   const relativeRadial=(vx-pvx)*nx+(vz-pvz)*nz;
+   if((r>end&&relativeRadial>0)||(r<end&&relativeRadial<0)){
+     next.vx-=relativeRadial*nx;next.vz-=relativeRadial*nz;
+   }
+ }
+ const cable=Math.atan2(next.x-freak.x,next.z-freak.z);
+ const error=angle(cable-p.yaw);
+ next.yaw=angle(p.yaw+clamp(error*2.35,-1.1,1.1)*dt);
+ return next;
+}
 const settle=(current,target,rate,dt)=>mix(current,target,1-Math.exp(-rate*dt));
 const zeroAttitude=()=>({pitch:0,bank:0,pullerPitch:0,pullerBank:0,headStart:0,pullerLift:0,tension:0,wavePitch:0,waveGain:0});
 const smoothstep=(a,b,x)=>{const t=clamp((x-a)/(b-a),0,1);return t*t*(3-2*t);};
@@ -68,8 +97,9 @@ export function createFreakCarriage({
     const clear=roofDeparture?smoothstep(.04,roofDeparture.rise,roofClear):1;
     const altitude=roofDeparture?mix(-.035,freakAltitude,clear):freakAltitude;
     const pull=attitude.pullerLift*clear+(p.launchLeap??0);
-    return {hull:copy(p.tow??p),freak:{x:p.x-Math.sin(p.yaw)*distance,
-      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance},yaw:p.tow?.yaw??p.yaw,pullerYaw:p.yaw,attitude:{...attitude,pitch:attitude.pitch+attitude.wavePitch}};
+    const freak=p.leader??{x:p.x-Math.sin(p.yaw)*distance,
+      y:p.y+altitude+pull,z:p.z-Math.cos(p.yaw)*distance};
+    return {hull:copy(p.tow??p),freak:copy(freak),yaw:p.tow?.yaw??p.yaw,pullerYaw:p.yaw,attitude:{...attitude,pitch:attitude.pitch+attitude.wavePitch}};
   };
   const snapshot = ()=>({
     phase, controls:phase==='idle'?'character':'carriage', occupied:phase!=='idle',
@@ -90,7 +120,8 @@ export function createFreakCarriage({
       to.freak.y>=bounds.y[0]&&to.freak.y<=pullerY;
     return inside(to.hull)&&pullerInside&&sweep?.(from,to,zone,phase)===true;
   }
-  function accept(q,nextSpeed,dt,towEnabled=phase==='flight',slack=1){
+  function accept(q,nextSpeed,dt,towEnabled=phase==='flight',slack=1,manualLead=false){
+    const previousFreak=manualLead?assembly(pose).freak:null;
     const previous=pose.attitude??zeroAttitude();
     const v=(q.y-pose.y)/dt;
     const engine=phase==='takeoff'||phase==='landing';
@@ -118,12 +149,23 @@ export function createFreakCarriage({
     };
     const evolve=(a,limitTurn=false)=>{
       const candidate={...q,attitude:a};
+      if(!manualLead)delete candidate.leader;
       delete candidate.tow;
       if(towEnabled){
         const rig=assembly(candidate);
         const previousTow=pose.tow??{...pose,yaw:pose.yaw,vx:0,vy:0,vz:0};
-        const tow=towStep(previousTow,q,rig.freak,dt,slack*smoothstep(.03,2.9,q.y-origin.y),q.yaw);
-        if(limitTurn)tow.yaw=previousTow.yaw;
+        const free=slack*smoothstep(.03,2.9,q.y-origin.y);
+        const tow=manualLead?pendulumStep(previousTow,rig.freak,previousFreak,q.y,q.yaw,lead,dt,free):
+          towStep(previousTow,q,rig.freak,dt,free,q.yaw);
+        if(limitTurn){
+          tow.yaw=previousTow.yaw;
+          // Outside the free arc, keep the last safe footprint while lifting.
+          if(manualLead){
+            tow.x=previousTow.x;tow.z=previousTow.z;
+            tow.vx=settle(previousTow.vx,0,9,dt);
+            tow.vz=settle(previousTow.vz,0,9,dt);
+          }
+        }
         // Preserve water/roof clearance and the physical world ceiling.
         if(tow.y<bounds.y[0]||tow.y>bounds.y[1]){tow.y=clamp(tow.y,...bounds.y);tow.vy=0;}
         candidate.tow=tow;
@@ -195,6 +237,12 @@ export function createFreakCarriage({
     if(phase!=='boarded'||!pt(exit)||canExit?.(copy(exit),assembly(pose),zone)!==true)return false;
     events.push({type:'leave',position:copy(exit)});phase='idle';speed=rise=0;landing=null;return true;
   }
+  function manualTarget(yaw, travel, y){
+    const p=assembly(pose).freak, oldY=pose.y;
+    const leader={x:p.x-Math.sin(yaw)*travel,y:p.y+y-oldY,z:p.z-Math.cos(yaw)*travel};
+    return {leader,yaw,y,x:leader.x+Math.sin(yaw)*lead,z:leader.z+Math.cos(yaw)*lead};
+  }
+  const acceptManual=(q,v,dt)=>accept(q,v,dt,true,1,true);
   const openReach=()=>bounds.x[1]>150?smoothstep(79,155,pose.x)*smoothstep(58,130,bounds.eastCruiseReference-pose.x):0;
   function tick(dt,input){
     if(phase==='takeoff') {
@@ -243,27 +291,25 @@ export function createFreakCarriage({
       return;
     }
     if(input.manual&&input.cameraRelative){
-      // Same input view as Carter. An articulated hull must turn into it
-      // instead of sliding sideways across the river.
-      const aim=getFalconMovement(input,pose.yaw,dt);
+      // These are Freak's commands, not the hull's. A pivot with no input
+      // travel holds his world anchor, but the hull's momentum keeps running.
+      const aim=getFalconMovement(input.continuousCruise?{...input,forward:1}:input,pose.yaw,dt);
       const error=angle(aim.yaw-pose.yaw);
       const yaw=angle(pose.yaw+clamp(error,-1.28*dt,1.28*dt));
       const liningUp=Math.max(0,Math.cos(error));
       // Near shore use handling speed; an extended map can open up a faster
       // crossing without making the small original river envelope too twitchy.
       const speedScale=aim.speed>0?1.78+1.46*openReach():1.16+.94*openReach();
-      const target=aim.speed*speedScale*liningUp;
+      const target=aim.speed*speedScale*(input.continuousCruise?1:liningUp);
       const nextSpeed=settle(speed,target,target<speed?2.65:1.95,dt);
       const nextRise=settle(rise,aim.lift*.76,3.25,dt);
       const floor=Math.max(bounds.y[0],Math.min(pose.y,2.65));
       const ceiling=bounds.y[1];
       const y=clamp(pose.y+nextRise*dt,floor,ceiling);
-      const candidate=(h)=>({x:pose.x-Math.sin(h)*nextSpeed*dt,y,z:pose.z-Math.cos(h)*nextSpeed*dt,yaw:h});
-      const advance=candidate(yaw);
-      const turnOnly={...pose,y,yaw};
-      const liftOnly={...pose,y};
-      if(accept(advance,nextSpeed,dt)||accept(turnOnly,0,dt)||accept(liftOnly,0,dt))return;
-      accept(pose,0,dt);return;
+      if(acceptManual(manualTarget(yaw,nextSpeed*dt,y),nextSpeed,dt)
+        ||acceptManual(manualTarget(yaw,0,y),0,dt)
+        ||acceptManual(manualTarget(pose.yaw,0,y),0,dt))return;
+      acceptManual(manualTarget(pose.yaw,0,pose.y),0,dt);return;
     }
     const forward=norm(input.throttle), steer=norm(input.steer), lift=norm(input.lift);
     const desiredSpeed=input.manual ? Math.max(0,forward)*12.8 : 5+forward*5;
@@ -276,8 +322,13 @@ export function createFreakCarriage({
       x:pose.x-Math.sin(yaw)*nextSpeed*dt,y:clamp(pose.y+nextRise*dt,floor,ceiling),
       z:pose.z-Math.cos(yaw)*nextSpeed*dt,yaw,
     };
+    if(input.manual){
+      if(acceptManual(manualTarget(yaw,nextSpeed*dt,q.y),nextSpeed,dt)
+        ||acceptManual(manualTarget(yaw,0,q.y),0,dt)
+        ||acceptManual(manualTarget(pose.yaw,0,q.y),0,dt))return;
+      acceptManual(manualTarget(pose.yaw,0,pose.y),0,dt);return;
+    }
     if(accept(q,nextSpeed,dt)||accept({...pose,y:q.y,yaw},0,dt))return;
-    if(input.manual&&accept({...pose,y:q.y},0,dt))return;
     accept(pose,0,dt);
   }
   function update(dt,input={}){

@@ -1,4 +1,4 @@
-import {createFreakCarriage} from './freak-carriage.js?v=flight-speed-hull-wave-20261219';
+import {createFreakCarriage} from './freak-carriage.js?v=freak-lead-pendulum-20261219';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.

@@ -59,12 +59,12 @@ import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-pull-20261219';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-pull-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-touch-steer-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=freak-three-pull-20261219';
-import { createThirdPersonController } from './third-person.js?v=ninja-shared-jump-20261219';
+import { createThirdPersonController } from './third-person.js?v=freak-touch-steer-20261219';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -373,7 +373,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
-  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{magic:freakPapyrusBoat?.magicStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
+  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{screenSteer:controller.getFreakScreenSteer?.(),freeCamera:Boolean(controller.getActiveFlightView?.()),magic:freakPapyrusBoat?.magicStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
@@ -1639,7 +1639,7 @@ function falconControlState(){
 }
 function freakAirControlState(){
   const {yaw,pitch}=controller.getFalconView();
-  return {right:movementControlState(freakAirKeys).right,cameraYaw:yaw,cameraPitch:pitch,cameraRelative:true,continuousCruise:true,
+  return {right:THREE.MathUtils.clamp(movementControlState(freakAirKeys).right+(controller.getFreakScreenSteer?.()??0),-1,1),cameraYaw:yaw,cameraPitch:pitch,cameraRelative:true,continuousCruise:true,
     vertical:Number(freakAirKeys.has('Space')||verticalTouches.has(1))-Number(freakAirKeys.has('ControlLeft')||freakAirKeys.has('ControlRight')||verticalTouches.has(-1))};
 }
 function toggleFalconInteraction(){
@@ -1762,6 +1762,7 @@ let lookingAtInspectedObject = false;
 let activeSeat = null;
 freakRiverPilot = createFreakRiverPilot({
   THREE, character, controller, camera, boat:freakPapyrusBoat, freak:freakBot, colliders, toast,roofBerth:freakRoofBoat,
+  fixedCamera:()=>touchHud.matches,
   riverBounds:manhattanFlight?.bounds??williamsburgFlight?.carriageBounds,
   riverSolids:realCity?[...realFlightSolids,...falconSolids]:manhattanFlight?[...manhattanFlight.solids,...MANHATTAN_CITY_SOLIDS]:williamsburgFlight?.obstacles,
   spatialSolids:realCity?NYC_COLLISIONS.query:undefined,
@@ -2202,7 +2203,7 @@ const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
 }) : null;
 if(khufuPreview&&khufuDiagnostic)window.brooklynKhufuPreview={status:khufuPreview.snapshot,request:khufuPreview.request};
 
-let nextTouchMap=0;
+let nextTouchMap=0,wasScreenSteering=false;
 function animate(now) {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
@@ -2212,10 +2213,13 @@ function animate(now) {
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
   const steeringFreak = freakRiverPilot.isManual();
-  if(steeringFreak!==wasSteeringFreak){
+  const screenSteering=steeringFreak&&touchHud.matches;
+  if(steeringFreak!==wasSteeringFreak||screenSteering!==wasScreenSteering){
     freakAirKeys.clear();
     clearAirBoost();
-    controller.setFalconView(steeringFreak,freakRiverPilot.snapshot().pose?.pullerYaw);
+    controller.setFreakScreenSteering?.(screenSteering);
+    controller.setFalconView(steeringFreak&&!screenSteering,freakRiverPilot.snapshot().pose?.pullerYaw);
+    wasScreenSteering=screenSteering;
     document.body.classList.toggle('freak-manual-air',steeringFreak);
     document.getElementById('joystick')?.setAttribute('aria-label',steeringFreak?'Direção do Freak: esquerda e direita':'Joystick de movimento');
     wasSteeringFreak=steeringFreak;
@@ -2413,7 +2417,7 @@ function animate(now) {
   if(touchLayout){
     if(waltDuel)actionText='Sair do duelo';
     else if(actionText!=='INTERAGIR')actionText=actionText.charAt(0)+actionText.slice(1).toLowerCase();
-    if(ridingFreak)prompt=steeringFreak?'Use o joystick para guiar Freak. Segure Subir ou Descer.':'';
+    if(ridingFreak)prompt=steeringFreak?'Arraste para os lados. Use Subir ou Descer para ajustar a altura.':'';
     else if(waltDuel){const c=waltPilot.carterCircle();prompt=c?.hits?'':'Seu círculo caiu. Mova-se e use Proteger.';}
     else if(falconSpell?.phase==='flight')prompt='Segure Subir ou Descer. Use o joystick para dirigir.';
     else if(prompt){

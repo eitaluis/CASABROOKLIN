@@ -1,6 +1,7 @@
 import {cameraWalkDistance,shoulderDuelPose} from './shoulder-camera.mjs?v=high-behind-duel-01';
 import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
+import { createFreakScreenSteering } from './freak-screen-steering.mjs?v=freak-touch-steer-20261219';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
 
 export function createThirdPersonController({ THREE, camera, canvas, character, zones, colliders = [], stairRamps = [], walkablePlatforms = [], walkableCurves = [], zonePortals = [], spiralStair = null, onZoneChange }) {
@@ -275,6 +276,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }
 
   function capturePointer() {
+    if(freakScreen.active)return;
     // Touch look already handles this input. Hybrid tablets may still lock
     // a real mouse when a fresh pointer gesture is present.
     if (window.matchMedia('(pointer: coarse)').matches && !window.matchMedia('(any-pointer: fine)').matches) return;
@@ -294,8 +296,9 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   });
 
   let falconView = null;
+  const freakScreen=createFreakScreenSteering();
   document.addEventListener('mousemove', (event) => {
-    if (!pointerLocked) return;
+    if (!pointerLocked||freakScreen.active) return;
     if(falconView){adjustFalconView(falconView,event.movementX,event.movementY,false);return;}
     if(duelTarget)return;
     cameraYaw -= event.movementX * 0.0027;
@@ -305,7 +308,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   // Em telas sensíveis ao toque, arrastar sobre a cena orbita a câmera sem Pointer Lock.
   let touchLook = null, flightTouchLook=null;
   canvas.addEventListener('pointerdown', (event) => {
-    if (event.pointerType !== 'touch' || touchLook || falconView) return;
+    if (event.pointerType !== 'touch' || touchLook || falconView||freakScreen.active) return;
     touchLook = { id: event.pointerId, x: event.clientX, y: event.clientY };
   });
   canvas.addEventListener('pointermove', (event) => {
@@ -329,9 +332,13 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   // A native touch ID keeps the right-hand camera independent from the
   // left joystick's pointer capture and continues through HUD boundaries.
   canvas.addEventListener('touchstart',event=>{
-    if(!falconView||flightTouchLook)return;
+    if((!falconView&&!freakScreen.active)||flightTouchLook)return;
     const bounds=canvas.getBoundingClientRect();
     for(const finger of event.changedTouches){
+      if(freakScreen.active){
+        if(freakScreen.start(finger.identifier,finger.clientX,bounds.width))event.preventDefault();
+        break;
+      }
       if(finger.clientX < bounds.left+bounds.width*.5)continue;
       flightTouchLook={id:finger.identifier,x:finger.clientX,y:finger.clientY};
       event.preventDefault();
@@ -339,6 +346,12 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     }
   },{passive:false});
   window.addEventListener('touchmove',event=>{
+    if(freakScreen.active){
+      for(const finger of event.changedTouches){
+        if(freakScreen.move(finger.identifier,finger.clientX)){event.preventDefault();break;}
+      }
+      return;
+    }
     if(!falconView||!flightTouchLook)return;
     for(const finger of event.changedTouches){
       if(finger.identifier!==flightTouchLook.id)continue;
@@ -349,6 +362,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     }
   },{passive:false});
   const releaseFlightTouch=event=>{
+    for(const finger of event.changedTouches)freakScreen.release(finger.identifier);
     if(!flightTouchLook)return;
     for(const finger of event.changedTouches){
       if(finger.identifier===flightTouchLook.id){flightTouchLook=null;break;}
@@ -388,7 +402,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     if (event.code === 'Space' && !event.repeat) startJump();
   });
   window.addEventListener('keyup', (event) => keys.delete(event.code));
-  window.addEventListener('blur', () => keys.clear());
+  window.addEventListener('blur',()=>{keys.clear();freakScreen.reset();});
 
   // Joystick analógico: direção e intensidade controlam a marcha sem passos digitais.
   const joystick = document.getElementById('joystick');
@@ -406,6 +420,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     const cy = rect.top + rect.height / 2;
     let dx = event.clientX - cx;
     let dy = event.clientY - cy;
+    if(freakScreen.active)dy=0;
     const length = Math.hypot(dx, dy);
     if (length > radius) {
       dx = dx / length * radius;
@@ -771,6 +786,8 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     getPosition,
     sampleMovementStick() { return {forward:-touch.moveY,turn:touch.moveX}; },
     setFalconView(active,initialYaw=cameraYaw) { touchLook=null;flightTouchLook=null;falconView=active?{yaw:initialYaw,pitch:0}:null; },
+    setFreakScreenSteering(active){touchLook=null;flightTouchLook=null;resetJoystick();freakScreen.enable(active);},
+    getFreakScreenSteer(){return freakScreen.value;},
     getActiveFlightView() { return falconView; },
     getFalconView() { return falconView || {yaw:cameraYaw,pitch:0}; },
     focusOnRoof,

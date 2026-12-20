@@ -1,0 +1,16 @@
+import assert from 'node:assert/strict';
+import {createFreakScreenSteering} from '../src/freak-screen-steering.mjs';
+const s=createFreakScreenSteering();
+assert.equal(s.start(2,400,740),false);
+s.enable(true);assert(s.start(2,400,740));
+assert.equal(s.move(3,500),false);assert.equal(s.value,0);
+assert(s.move(2,400));assert.equal(s.value,0);
+s.move(2,406);assert.equal(s.value,0);
+s.move(2,447);assert(s.value>.39&&s.value<.42);
+s.move(2,310);assert(s.value<-.85);
+s.move(2,200);assert.equal(s.value,-1);
+s.move(2,620);assert.equal(s.value,1);
+assert.equal(s.release(3),false);assert.equal(s.value,1);
+assert(s.release(2));assert.equal(s.value,0);
+s.enable(false);assert(!s.start(3,180,740));
+console.log('Freak screen touch is horizontal only; neutral dead zone, signed turns, other finger ignored, release resets.');

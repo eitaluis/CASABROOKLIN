@@ -2,7 +2,7 @@ import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFl
 import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-three-pull-20261219';
 import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-three-pull-20261219';
 
-export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false}) {
+export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false,fixedCamera=()=>false}) {
   const station=roofBerth?FREAK_ROOF_BERTH:MOORING;
   const leaveAt=roofBerth?station.exit:WALKING_EXIT;
   const atStation=roofBerth?atRoofBerth:atRiverDock;
@@ -12,6 +12,8 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
   if(roofBerth)riverBounds=roofFlightBounds(riverBounds);
   let routeLeg=0, tripStarted=false, cameraSet=false, dt=0;
   let returnPath=null, returnStall=0, previewOwns=false, usingView=false;
+  let followedYaw=null;
+  const followView={yaw:0,pitch:0};
   let flightObstacles=[], towTension=0, riderPitch=0, riderBank=0, wideSkyEdge=false;
   let boardFrom=null,boardMoveAge=0;
   const chaseFocus=new THREE.Vector3();
@@ -86,7 +88,13 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
           phase==='landing'?1-THREE.MathUtils.clamp(Math.hypot(hull.x-station.x,hull.y-station.y,hull.z-station.z)/(roofBerth?5.85:2.35),0,1):null,
         roofTakeoff:roofBerth&&Number.isFinite(launchProgress),
         pitch:attitude.pullerPitch,bank:attitude.pullerBank,effort:wingEffort});
-      const view=phase==='flight'&&!returnPath?controller.getActiveFlightView?.():null;
+      let view=phase==='flight'&&!returnPath?controller.getActiveFlightView?.():null;
+      if(phase==='flight'&&!returnPath&&fixedCamera()){
+        if(followedYaw==null)followedYaw=flightYaw;
+        const error=flightYaw-followedYaw;
+        followedYaw+=Math.atan2(Math.sin(error),Math.cos(error))*(1-Math.exp(-5.7*dt));
+        followView.yaw=followedYaw;view=followView;
+      }else followedYaw=null;
       if(view){
         chaseFocus.set(hull.x,hull.y,hull.z).lerp(target.set(puller.x,puller.y,puller.z),.48);
         if(!usingView)cameraAnchor.copy(chaseFocus);

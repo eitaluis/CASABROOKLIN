@@ -73,3 +73,29 @@ assert.match(pilot.interact(),/desembarcou/);
 assert.deepEqual(player.toArray(),makeVector(WALKING_EXIT).toArray());
 assert.equal(lock,false);assert.equal(towed,null);
 console.log('Papyri live-host API tests passed with exact Three: rig gate, ownership, rollback, dock cancel, sequence and safe dismount.');
+
+// The roof shortcut and the mobile action must agree before the high-detail
+// rig is ready, and the first tap must board, never start flight by itself.
+const {FREAK_ROOF_BERTH:berth}=await import('../src/freak-roof-berth.mjs');
+player.copy(makeVector(berth.exit));
+ready=false;
+let nativeError=null,retryRequested=false;
+freak.nativeStatus=()=>({error:nativeError});
+freak.prepareTow=({retry=false}={})=>{retryRequested=retry;};
+const roofPilot=createFreakRiverPilot({THREE,character,controller,camera:new THREE.PerspectiveCamera(),
+ boat,freak,colliders:[],toast:()=>{},canBoardCarter:()=>true,roofBerth:true});
+assert.equal(roofPilot.actionLabel(),'CARREGANDO FREAK');
+assert.equal(roofPilot.isBoardingAvailable(),false);
+nativeError='network';
+assert.equal(roofPilot.actionLabel(),'TENTAR DE NOVO');
+assert.match(roofPilot.interact(),/de novo/);
+assert.equal(retryRequested,true);
+nativeError=null;
+ready=true;
+assert.equal(roofPilot.actionLabel(),'EMBARCAR');
+assert.match(roofPilot.interact(),/acomoda/);
+assert.equal(roofPilot.snapshot().phase,'boarded');
+assert.equal(roofPilot.actionLabel(),'DECOLAR');
+assert.match(roofPilot.interact(),/Freak salta/);
+assert.equal(roofPilot.snapshot().phase,'takeoff');
+console.log('Roof shortcut and mobile tap phases verified, including load failure retry and separate takeoff.');

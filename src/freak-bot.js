@@ -1,4 +1,4 @@
-import {createFreakNativeView} from './freak-native-view.mjs?v=freak-air-streamline-01';
+import {createFreakNativeView} from './freak-native-view.mjs?v=freak-boarding-20261219';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.
@@ -450,8 +450,8 @@ export function createFreakCompanion({
     });
   }
   let requested = false;
-  function requestAssets() {
-    native.prepare();
+  function requestAssets(options) {
+    native.prepare(options);
     if (nativePreview || requested || disposed) return;
     requested = true;
     loadLocalAssets();
@@ -502,9 +502,9 @@ export function createFreakCompanion({
     return towRigReady() && (!carriagePose || carriagePose.owner === owner);
   }
 
-  function prepareTow() {
+  function prepareTow(options) {
     if (disposed) return false;
-    requestAssets();
+    requestAssets(options);
     if((failed||native.snapshot().error)&&!native.ready)return false;
     return true;
   }

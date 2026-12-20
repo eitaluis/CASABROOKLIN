@@ -77,9 +77,9 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
  const retiring=new Map();
  const info={requested:false,ready:false,error:null,mode:null,runSeamFades:0};
  const url=new URL('../assets/models/'+FREAK_NATIVE_FILE+'?v=freak-native-pigeon-smilodon-fullbody-02',import.meta.url).href;
- function prepare(){
-   if(!enabled||loading||info.requested||disposed)return;
-   info.requested=true;
+ function prepare({retry=false}={}){
+   if(!enabled||loading||disposed||(info.requested&&!(retry&&info.error)))return;
+   info.requested=true;info.error=null;
    loading=loader.loadAsync(url).then(gltf=>{
       if(disposed)return;
       const clips=new Map(gltf.animations.map(c=>[c.name,c]));

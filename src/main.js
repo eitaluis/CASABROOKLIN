@@ -56,9 +56,9 @@ import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-202
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
-import { createFreakCompanion } from './freak-bot.js?v=freak-air-streamline-01';
+import { createFreakCompanion } from './freak-bot.js?v=boarding-freak-air-streamline-01';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-roof-01';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-flex-tow-01';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-boarding-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
@@ -372,7 +372,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
-  ...(observeRoomWarmup?{jump:character.jumpMotion}:{}),
+  ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{phase:freakRiverPilot?.snapshot()?.phase,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
@@ -1128,13 +1128,17 @@ function teleportToFreak() {
   if(falconSpell?.active)return false;
   // Reentra primeiro na camada externa para manter Freak, a escada e o telhado visíveis.
   if (!controller.teleport('dock')) return false;
-  controller.placeAt(
-    new THREE.Vector3(25.9, 13.10, 11.0),
-    new THREE.Vector3(28.55, 13.10, 11.0)
-  );
+  const berth=FREAK_ROOF_BERTH;
+  if(freakRoofBoat){
+    const {x,y,z}=berth.exit;
+    controller.placeAt(new THREE.Vector3(x,y,z),new THREE.Vector3(berth.x,y,berth.z));
+    freakBot.prepareTow();
+  }else{
+    controller.placeAt(new THREE.Vector3(25.9,13.10,11.0),new THREE.Vector3(28.55,13.10,11.0));
+  }
   syncNavTarget('freak');
   document.getElementById('startscreen').classList.add('hidden');
-  toast('Telhado do armazém — Freak está à sua frente. Pressione E para interagir.');
+  toast(freakRoofBoat?'Ninho de Freak. Embarque pelo lado da canoa.':'Freak está no telhado. Aproxime-se para interagir.');
   return true;
 }
 
@@ -1940,7 +1944,7 @@ function interactWithNearby() {
     return;
   }
 
-  if(freakRiverPilot.isBoardingAvailable()) return toast(freakRiverPilot.interact());
+  if(freakRiverPilot.actionLabel()) return toast(freakRiverPilot.interact());
   const nearest=nearestInteraction();
   if (!nearest) {
     character.lookAt?.(null);
@@ -2359,7 +2363,7 @@ function animate(now) {
   }
   const interactButton = document.getElementById('interactButton');
   const touchLayout=touchHud.matches;
-  const readyToBoard=freakRiverPilot.isBoardingAvailable();
+  const boardingAction=!ridingFreak?freakRiverPilot.actionLabel():null;
   const waltDuel=Boolean(waltPilot?.active());
   if(document.body.hasAttribute('data-duel-shortcuts')!==waltDuel)document.body.toggleAttribute('data-duel-shortcuts',waltDuel);
   const touchMode=steeringFreak||falconSpell?.phase==='flight'||falconSpell?.phase==='landing'||falconSpell?.phase==='reverting'?'flight':
@@ -2372,7 +2376,7 @@ function animate(now) {
   if(touchPlace.textContent!==place)touchPlace.textContent=place;
   document.body.classList.toggle('freak-riding',ridingFreak);
   if(touchLayout&&!ridingFreak&&!activeSeat)nearbyTrainingItem=nearestInteraction();
-  if (readyToBoard) nearbyTrainingItem=freakPapyrusBoat.interactable;
+  if (boardingAction) nearbyTrainingItem=freakPapyrusBoat.interactable;
   let actionText=activeSeat&&touchLayout?'Levantar':'INTERAGIR';
   let showAction=Boolean(activeSeat);
   let prompt='';
@@ -2386,7 +2390,7 @@ function animate(now) {
     prompt=typeof nearbyTrainingItem.prompt==='function'?nearbyTrainingItem.prompt():nearbyTrainingItem.prompt;
     if(!prompt)prompt=nearbyTrainingItem.label||nearbyTrainingItem.name;
     if(nearbyTrainingItem===freakPapyrusBoat.interactable){
-      if(readyToBoard){actionText='EMBARCAR';showAction=true;}
+      if(boardingAction){actionText=boardingAction;showAction=true;}
     }else showAction=true;
   }
   if(!prompt&&falconSpell?.phase==='flight')prompt=touchLayout?'FALCÃO · joystick para dirigir · deslize para olhar':'FALCÃO · W/S avançar ou recuar · A/D virar · Espaço/Ctrl subir/descer · Shift impulso';
@@ -2405,7 +2409,7 @@ function animate(now) {
         if(actionText==='Abrir as portas da Biblioteca')actionText='Abrir biblioteca';
         if(actionText.length>30){prompt=actionText;actionText='Interagir';}
         else prompt='';
-      }else if(actionText!=='INTERAGIR'&&showAction)prompt='';
+      }else if(actionText!=='INTERAGIR'&&showAction&&boardingAction!=='CARREGANDO FREAK'&&boardingAction!=='TENTAR DE NOVO')prompt='';
       else prompt=String(prompt).replace(/(?:E \/ INTERAGIR|\bE) · /g,'').replace(/ · G · HA-DI/g,'').replace(/F \/ USAR/g,'Atacar');
     }
   }
@@ -2417,6 +2421,7 @@ function animate(now) {
       interactButton.setAttribute('aria-label',actionText==='INTERAGIR'?'Interagir com objeto próximo':actionText);
     }
     interactButton.hidden=!touchLayout||!showAction;
+    interactButton.disabled=boardingAction==='CARREGANDO FREAK'&&!waltDuel;
   }
   if (haDiButton) {
     const waltDueling=Boolean(waltPilot?.active());

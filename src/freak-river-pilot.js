@@ -119,7 +119,11 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     if(!s.occupied){
       if(!canApproach())return roofBerth?'Suba ao ninho de Freak e aproxime-se pelo lado da canoa.':'Vá pela margem seca até a corda da canoa, junto ao cabeço de amarração.';
       if(!canClaimCarter())return 'Não é seguro embarcar com uma ação ativa. Fique de pé e encerre a magia.';
-      if(!rigReady()){freak.prepareTow?.();return 'A canoa está atracada. Freak ainda não está pronto para rebocá-la.';}
+      if(!rigReady()){
+        const retry=Boolean(freak.nativeStatus?.().error);
+        freak.prepareTow?.({retry});
+        return retry?'Tentando carregar Freak de novo. O barco continua no ninho.':'A canoa está atracada. Freak ainda não está pronto para rebocá-la.';
+      }
       flightObstacles=riverBounds===RIVER_BOUNDS
         ? colliders.filter(c=>c.maxX>=31&&c.minX<=75&&c.maxZ>=15&&c.minZ<=85&&c.minY<=RIVER_BOUNDS.assemblyCeiling)
         : [...colliders,...riverSolids].filter(c=>c.maxX>=riverBounds.x[0]-1&&
@@ -186,13 +190,18 @@ export function createFreakRiverPilot({THREE,character,controller,camera,boat,fr
     if(s.occupied)return returnPath?('FREAK · retorno assistido: '+stationName):'FREAK · decolando';
     if(!canApproach())return roofBerth?'CANOA DE FREAK · embarque pelo lado no ninho do telhado.':'CANOA DE FREAK · siga pela margem seca até a amarra.';
     if(!canClaimCarter())return 'CANOA DE FREAK · fique de pé e encerre a magia ativa.';
-    return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':'CANOA DE FREAK · preparando o reboque…';
+    return rigReady()?'E / INTERAGIR · embarcar na canoa de Freak':
+      freak.nativeStatus?.().error?'Freak não carregou. Tente de novo para embarcar.':'Preparando Freak para o voo. Aguarde aqui.';
   }
   const isBoardingAvailable=()=>!isRiding()&&canClaimCarter()&&rigReady();
   const actionLabel=()=>{
     const s=bridge.snapshot();
     if(s.phase==='boarded')return tripStarted?'SAIR':'DECOLAR';
-    return isBoardingAvailable()?'EMBARCAR':null;
+    if(!canApproach())return null;
+    if(!canClaimCarter())return roofBerth?'EMBARCAR':null;
+    if(rigReady())return 'EMBARCAR';
+    if(!roofBerth)return null;
+    return freak.nativeStatus?.().error?'TENTAR DE NOVO':'CARREGANDO FREAK';
   };
   const cancelAtDock = () => bridge.snapshot().phase==='boarded' && bridge.interact();
   const isPreviewing=()=>previewOwns;

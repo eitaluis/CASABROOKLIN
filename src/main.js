@@ -52,7 +52,7 @@ import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-min
 import { buildLibrarySteps } from './library.js?v=nut-geb-finish-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
-import { buildGrandSalonSteps } from './grand-salon.js?v=hq-interior-finish-01';
+import { buildGrandSalonSteps } from './grand-salon.js?v=hq-interior-finish-02';
 import { buildTrainingRoomSteps } from './training-room.js?v=ra-finish-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=carter-finish-01';
@@ -1117,7 +1117,7 @@ const controller = createThirdPersonController({
       hall: 'Grande Salão · Thoth no centro, Biblioteca atrás do Olho de Hórus.',
       library: 'Biblioteca subterrânea — câmara circular escavada na rocha.',
       bedroom: bedroomWingPilot?'Ala dos quartos — portas laterais de Carter, Sadie e hóspedes.':'Quarto de Carter — suíte com banheiro e deck sobre o East River.',
-      training: 'Sala de Treinamento — quadra, cestas solares de Rá e desafios mágicos.'
+      training: 'Sala de Treinamento — prática de magia e desafios de Rá.'
     };
     if(!walkedFromAdjacent)toast(name === 'training' && previousTrainingEntry?.active
       ? 'Sala de treinamento — modo de recuperação: scans externos suspensos nesta sessão.'

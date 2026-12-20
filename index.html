@@ -378,8 +378,8 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <button class="active" data-zone="dock"><span class="num" aria-hidden="true">⚓</span><span>Doca e fachada<small>O armazém escondido</small></span></button>
     <button data-zone="hall"><span class="num" aria-hidden="true">◈</span><span>Grande Salão<small>O coração da casa</small></span></button>
     <button data-zone="library"><span class="num" aria-hidden="true">▤</span><span>Biblioteca<small>Três níveis abaixo</small></span></button>
-    <button data-zone="training"><span class="num" aria-hidden="true">⚔</span><span>Sala de Treinamento<small>Quadra e desafios mágicos</small></span></button>
-    <button data-zone="bedroom"><span class="num" aria-hidden="true">◇</span><span>Ala dos quartos<small>Espaço reconstruído</small></span></button>
+    <button data-zone="training"><span class="num" aria-hidden="true">⚔</span><span>Sala de Treinamento<small>Salão de prática e duelos</small></span></button>
+    <button data-zone="bedroom"><span class="num" aria-hidden="true">◇</span><span>Ala dos quartos<small>Corredor da terceira galeria</small></span></button>
     <button data-place="freak"><span class="num" aria-hidden="true">⌂</span><span>Freak · Telhado<small>Ninho e embarque na canoa</small></span></button>
   </nav>
   <details class="house-audio" id="houseAudio">
@@ -532,7 +532,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=brooklyn-hq-finish-pass-01');
+        await import('./src/main.js?v=brooklyn-hq-finish-pass-02');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

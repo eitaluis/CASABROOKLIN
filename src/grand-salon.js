@@ -970,7 +970,7 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
   const upperBottom=16.20,upperTop=28.35,columns=3,rows=8;
   const blockW=6.1/columns-.045,blockH=(upperTop-upperBottom)/rows-.06;
   for(let row=0;row<rows;row++)for(let col=0;col<columns;col++) {
-    addBlock(-3.05+(col+.5)*6.1,upperBottom+(row+.5)*(upperTop-upperBottom)/rows,
+    addBlock(-3.05+(col+.5)*6.1/columns,upperBottom+(row+.5)*(upperTop-upperBottom)/rows,
       blockW,blockH,'bloco de calcário acima da entrada da Biblioteca');
   }
   for(const {name,w,h,positions} of courses.values()){

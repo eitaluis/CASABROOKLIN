@@ -1,4 +1,4 @@
-import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-pull-20261219';
+import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
 import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
 import {iosFixedRenderRatio,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-static-clear-01';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
@@ -58,8 +58,8 @@ import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-vinish-canoe-20261219';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-vinish-boarding-20261219';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
 import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';

@@ -1,6 +1,6 @@
 import {followFreakFlightCamera,freakCameraOrbit} from './freak-flight-camera.mjs?v=freak-camera-pitch-20261219';
-import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs?v=freak-three-pull-20261219';
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-camera-pitch-20261219';
+import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs?v=freak-three-deep-pulls-20261219';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-three-deep-pulls-20261219';
 import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-three-pull-20261219';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false,fixedCamera=()=>false}) {

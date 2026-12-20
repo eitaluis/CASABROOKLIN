@@ -20,12 +20,19 @@ let maxStep=0,last=ss.pose;
 for(let i=0;i<180&&go.snapshot().phase==='takeoff';i++){
   ss=go.update(dt);maxStep=Math.max(maxStep,Math.abs(ss.pose.freak.y-last.freak.y));last=ss.pose;
 }
-assert.equal(ss.phase,'flight');assert(ss.pose.hull.y>b.y+5.9);assert(maxStep>.12&&maxStep<.38);
+assert.equal(ss.phase,'flight');assert(ss.pose.hull.y>b.y+14.5);assert(maxStep>.35&&maxStep<.76);
 assert(ss.pose.freak.x>ss.pose.hull.x+8&&ss.pose.freak.y>ss.pose.hull.y+2.7);
 for(const u of [.24,.58,.86])assert(freakLaunchProfile(u).impulse>.94);
 for(const u of [.08,.38,.71,1])assert(freakLaunchProfile(u).impulse<.04);
 assert(freakLaunchProfile(.17).boatY===0&&freakLaunchProfile(.17).birdY>.4);
-for(const [from,to] of [[.20,.40],[.49,.70],[.77,.99]])assert(freakLaunchProfile(to).boatY>freakLaunchProfile(from).boatY+1.2);
+for(const [from,to,expected] of [[.19,.42,4.3],[.47,.73,4.8],[.75,1,5.5]]){
+ const h=t=>freakLaunchProfile(t).boatY;
+ assert(Math.abs(h(to)-h(from)-expected)<1e-6);
+ const e=.01,m=(from+to)/2;
+ assert(h(m+e)-h(m)>6*(h(from+e)-h(from)));
+ assert(h(m)-h(m-e)>6*(h(to)-h(to-e)));
+}
+assert(Math.abs(freakLaunchProfile(1).boatY-launch.rise)<1e-6);
 for(let i=0;i<150;i++)ss=go.update(dt,{manual:true,throttle:1,lift:.6});
 assert(ss.pose.hull.x>45);
 for(const waypoint of roofReturnWaypoints(ss.pose,bounds)){
@@ -40,6 +47,6 @@ assert(go.land(b,b.yaw));
 for(let i=0;i<930&&go.snapshot().phase==='landing';i++)go.update(dt);
 ss=go.snapshot();assert.equal(ss.phase,'boarded');assert(atRoofBerth(ss.pose.hull,ss.pose.yaw));
 assert.deepEqual(ss.pose.freak,moored.freak);assert(go.leave(b.exit));assert.equal(go.snapshot().phase,'idle');
-const blocked=craft([...rails,{minX:44,maxX:48,minZ:8,maxZ:13,minY:15.72,maxY:18}]);
+const blocked=craft([...rails,{minX:43,maxX:54,minZ:8,maxZ:13,minY:17.5,maxY:24}]);
 assert(blocked.board(dock));assert(!blocked.takeoff());assert.equal(blocked.snapshot().phase,'boarded');assert(blocked.leave(b.exit));
 console.log('Roof berth, dry gate, collision-blocked preflight rollback, grounded Freak-first leap, cruise and exact nest return passed.');

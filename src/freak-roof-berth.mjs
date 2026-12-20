@@ -5,7 +5,7 @@ export const FREAK_ROOF_BERTH=f({
  board:f({minX:34.45,maxX:40.0,minZ:12.03,maxZ:13.74}),
  deck:f({minX:33.30,maxX:48.58,minZ:7.70,maxZ:14.05}),approachY:19.0
 });
-export const FREAK_ROOF_LAUNCH=f({duration:1.88,delay:.35,rise:6.13,advance:7.16});
+export const FREAK_ROOF_LAUNCH=f({duration:1.88,delay:.35,rise:14.6,advance:10.84});
 export function atRoofBerth(p,yaw){
  const b=FREAK_ROOF_BERTH;
  return Math.hypot(p.x-b.x,p.z-b.z)<.16&&Math.abs(p.y-b.y)<.06&&Math.cos(yaw-b.yaw)>.998;

@@ -1,4 +1,4 @@
-import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-pull-20261219';
+import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
 const VFX=new URL('../assets/vfx/freak/',import.meta.url);
 const MAX=19,LIFE=.41;
 const mask=(T,x,a,b)=>T.MathUtils.smoothstep(x,a,b);

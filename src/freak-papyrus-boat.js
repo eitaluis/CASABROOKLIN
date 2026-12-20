@@ -1,4 +1,4 @@
-import {createFreakBoatMagic} from './freak-boat-magic.mjs?v=freak-joystick-sparkle-20261219';
+import {createFreakBoatMagic} from './freak-boat-magic.mjs?v=freak-three-deep-pulls-20261219';
 import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=freak-three-pull-20261219';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 const CANOE_ASSET=new URL('../assets/models/vinish-freak-papyrus-canoe-open.glb',import.meta.url).href;

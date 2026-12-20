@@ -1,5 +1,6 @@
-import {dressDockArrival,DOCK_SPAWN,DOCK_WALK} from './dock-arrival-dressing.mjs?v=dock-solid-pier-02';
-import {installGreatHallCedarRoof} from './great-hall-skylight.mjs?v=great-hall-hq-20261219';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {dressDockArrival,installDockPlan,DOCK_SPAWN,DOCK_WALK} from './dock-arrival-dressing.mjs?v=dock-graphic-plan-01';
+import {installGreatHallCedarRoof} from './great-hall-skylight.mjs?v=great-hall-hq-plan-02';
 export function buildWorld(ctx){
  const {THREE,scene,colliders,animated,box,cyl,line,texCanvas,addWindow,glyphPanel,addStatue,addColumn,makeGraffiti,addRoomLabel,canvasSign,rugTex,limestone,concrete,metal,gold,stone,brickMat,darkBrick,woodMat,cedarMat,darkGlass,plaster,walkableRoof=false} = ctx;
  const groundSurfaces=[];
@@ -20,33 +21,12 @@ const yardFloor=box('pátio industrial',[-7,-.28,18],[74,.55,94],asphalt,false);
 const waterMat=new THREE.MeshStandardMaterial({color:0x2f7180,metalness:.2,roughness:.26,transparent:true,opacity:.96});
 const water=box('East River',[70,-.65,16],[80,.28,190],waterMat,false,false);
 for(let i=0;i<34;i++){const z=-70+i*5.5;const wav=line([[30,-.45,z],[49,-.48,z+.5],[68,-.46,z-.3],[90,-.5,z+.25],[112,-.46,z]],new THREE.MeshBasicMaterial({color:0x9bb4b1,transparent:true,opacity:.15}),.018);animated.push({obj:wav,phase:i*.4})}
-// Pequena doca de embarque junto ao muro do East River.
-const dockBase=new THREE.Mesh(new THREE.BoxGeometry(10,.22,8),cedarMat);
-dockBase.name='plataforma compacta da doca do Brooklyn';
-dockBase.position.set(26,.14,29);
-dockBase.castShadow=true;dockBase.receiveShadow=true;scene.add(dockBase);groundSurfaces.push(dockBase);
-const dockTransition=box('degrau de madeira da doca',[23.0,.045,24.72],[3.05,.15,.60],cedarMat,false);
-groundSurfaces.push(dockTransition);
+// Doca longitudinal: piso de concreto junto ao galpão e faixa de tábuas sobre o rio.
 const dockWalkingPlatforms=DOCK_WALK;
-for(let x=21.25;x<=30.75;x+=.48){
- const plank=new THREE.Mesh(new THREE.BoxGeometry(.40,.09,7.72),woodMat);
- plank.name='tábua individual da pequena doca';
- plank.position.set(x,.25,29);
- plank.castShadow=true;plank.receiveShadow=true;scene.add(plank);
-}
-for(const x of [21.4,30.6]){
- const stringer=new THREE.Mesh(new THREE.BoxGeometry(.32,.34,8.25),darkBrick);
- stringer.name='longarina sob a doca';
- stringer.position.set(x,-.11,29);scene.add(stringer);
- for(const z of [25.55,32.45]) cyl('estaca de sustentação da pequena doca',[x,-.62,z],.19,.23,1.9,woodMat,12);
-}
-for(const z of [25.6,32.4]){
- const cleat=new THREE.Mesh(new THREE.BoxGeometry(.42,.18,.22),metal);
- cleat.name='cabeço baixo de amarração da doca';
- cleat.position.set(29.8,.49,z);cleat.castShadow=true;scene.add(cleat);
- const ring=new THREE.Mesh(new THREE.TorusGeometry(.15,.035,8,16),metal);
- ring.name='argola de amarração da pequena doca';
- ring.position.set(29.8,.61,z);ring.rotation.x=Math.PI/2;scene.add(ring);
+if(walkableRoof)installDockPlan({THREE,scene,groundSurfaces,registerCollider,brickMat,cedarMat,metal,asphalt,addWindow});
+else{
+ const oldDock=box('plataforma compacta da doca do Brooklyn',[26,.18,29],[10,.23,8],cedarMat,false);
+ groundSurfaces.push(oldDock);
 }
 // Armazém, paredes de tijolo, janelas quebradas e portões.
 const WH={w:43,d:31,h:12,cx:0,cz:0};
@@ -280,10 +260,10 @@ const interiorBuildStart=scene.children.length;
 // no módulo src/exterior.js para manter a área externa independente dos interiores.
 // Grande Salão: salão de quatro alturas, pilares, sacadas e teto de cedro.
 const hallFloorY=12.95;
-const hallFloor=box('piso do Grande Salão',[0,hallFloorY,-.5],[29,.45,20],new THREE.MeshStandardMaterial({color:0x9d8c70,map:limestone,roughness:.85}),false);groundSurfaces.push(hallFloor);
+const hallFloor=box('piso do Grande Salão',[0,hallFloorY,(plan.front+plan.rear)/2],[plan.width,.45,plan.front-plan.rear],new THREE.MeshStandardMaterial({color:0x9d8c70,map:limestone,roughness:.85}),false);groundSurfaces.push(hallFloor);
 for(let z of [-10.2,9.2])box('parede interna do salão',[0,20.6,z],[29,15.5,.55],stone,false);
 for(let x of [-14.2,14.2])box('parede lateral do salão',[x,20.6,-.5],[.55,15.5,20],stone,false);
-for(let i=0;i<4;i++)box('viga de cedro do teto',[0,28.25,-8.4+i*5.2],[28,.35,.36],cedarMat,false);
+for(const z of [-12.5,-8.4,-3.2,2.0,7.2])box('viga de cedro do teto',[0,28.25,z],[28,.35,.36],cedarMat,false);
 if(!walkableRoof)box('forro de cedro',[0,28.55,-.5],[28.5,.38,20],cedarMat,false);
 for(let x of [-8.8,8.8])for(let z of [-6.7,6.3])addColumn(x,z,13.2,14.9,true);
 for(let level=0;level<3;level++){const y=16.6+level*3.75;for(let side of [-1,1]){
@@ -373,8 +353,8 @@ for(let x of [-8,0,8])for(let z of [-6,5]){const lamp=new THREE.PointLight(0xffd
  // A geometria e os colisores do quarto são registrados por src/bedroom.js.
  
  const zones={
- dock:{label:'DOCA · BROOKLYN',pos:[...DOCK_SPAWN],yaw:0,bounds:[-34,34,-14,58],base:0},
- hall:{label:'GRANDE SALÃO',pos:[0,13.175,7.0],yaw:0,bounds:[-21,21,-15,32],base:13.175},
+ dock:{label:'DOCA · BROOKLYN',pos:walkableRoof?[...DOCK_SPAWN]:[24.52,.30,29.45],yaw:0,bounds:[-34,34,-14,58],base:0},
+ hall:{label:'GRANDE SALÃO',pos:[0,13.175,8.75],yaw:0,bounds:[-21,21,-18.2,32],base:13.175},
  library:{label:'BIBLIOTECA SUBTERRÂNEA',pos:[0,-17.4,2.5],yaw:0,bounds:[-15.15,15.15,-15.65,14.65],base:-17.4},
  bedroom:{label:'QUARTO DE CARTER',pos:[25,20.625,2.5],yaw:0,bounds:[18.15,39.0,-6.55,5.45],base:20.625}
 };

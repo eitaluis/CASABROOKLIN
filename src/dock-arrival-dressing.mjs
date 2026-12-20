@@ -1,14 +1,54 @@
-/* A lightweight coat on the existing route. Sources: docs/DOCK-ARRIVAL-ASSETS.md. */
-export const DOCK_SPAWN=Object.freeze([24.52,.30,29.45]);
+/* Physical entrance plan, materials and industrial furnishings. Sources: docs/DOCK-ARRIVAL-ASSETS.md. */
+export const DOCK_SPAWN=Object.freeze([24.22,.295,31.3]);
+const deck=(name,minX,maxX,minZ,maxZ,height,kind)=>Object.freeze({name,minX,maxX,minZ,maxZ,height,kind});
 export const DOCK_WALK=Object.freeze([
- Object.freeze({minX:21,maxX:31,minZ:25,maxZ:33,height:.295}),
- Object.freeze({minX:21.475,maxX:24.525,minZ:24.42,maxZ:25.02,height:.12})
+ deck('Corredor de concreto do desembarque',21.55,29.70,19.8,35.3,.295,'concrete'),
+ deck('Cais longitudinal de tábuas',29.67,31.71,22.45,35.3,.295,'wood'),
+ deck('Píer transversal da embarcação de chegada',29.67,33.35,29.25,31.3,.295,'wood')
 ]);
+export function installDockPlan({THREE:T,scene,groundSurfaces,registerCollider,brickMat,cedarMat,metal,asphalt,addWindow}){
+ const mesh=(name,x,y,z,w,h,d,material)=>{
+  const o=new T.Mesh(new T.BoxGeometry(w,h,d),material);
+  o.name=name;o.position.set(x,y,z);o.receiveShadow=true;scene.add(o);
+  return o;
+ };
+ for(const d of DOCK_WALK){
+  const concrete=d.kind==='concrete',thickness=concrete?.58:.28;
+  groundSurfaces.push(mesh(d.name,(d.minX+d.maxX)/2,d.height-thickness/2,(d.minZ+d.maxZ)/2,d.maxX-d.minX,thickness,d.maxZ-d.minZ,concrete?asphalt:cedarMat));
+ }
+ // Service wing adjoining the industrial shell: a continuous left-hand elevation,
+ // not an isolated box in the middle of the playable arrival court.
+ mesh('Ala ribeirinha de tijolos do galpão',17.72,5.25,22.15,7.66,10.5,15.9,brickMat);
+ registerCollider(17.72,5.25,22.15,7.66,10.5,15.9);
+ mesh('Coroamento da ala industrial',17.82,10.62,22.10,7.8,.25,16.16,metal);
+ for(const z of [18,22,26,28.8]){
+  addWindow(21.57,6.7,z,2.6,2.0,'side');
+  for(const y of [6.05,6.48])mesh('Painéis de madeira dos vãos industriais',21.72,y,z,.16,.37,2.67,cedarMat);
+  mesh('Pilastra de tijolo da ala ribeirinha',21.59,5.16,z-1.42,.23,10.3,.32,brickMat);
+ }
+ const posts=new T.InstancedMesh(new T.CylinderGeometry(.16,.185,1.96,8),cedarMat,12);
+ posts.name='Estacas do embarcadouro e defensas de amarração';
+ const m=new T.Matrix4();let i=0;
+ for(const x of [29.86,31.48])for(const z of [23.1,25.8,28.4,32.3,34.9])posts.setMatrixAt(i++,m.makeTranslation(x,-.25,z));
+ for(const z of [29.46,31.16])posts.setMatrixAt(i++,m.makeTranslation(33.10,-.25,z));
+ posts.computeBoundingSphere();scene.add(posts);
+ // Open on the water at the gangway only; use real shortened collision guards instead of invisible bounds.
+ for(const [a,b] of [[22.47,29.25],[31.3,35.3]]){
+  mesh('Defensa de madeira da borda do rio',31.67,.53,(a+b)/2,.17,.14,b-a,cedarMat);
+  registerCollider(31.67,.66,(a+b)/2,.17,.86,b-a);
+ }
+ // A textured apron leaves a clear first-person line of travel alongside the warehouse.
+ const emit=new T.MeshBasicMaterial({color:0xffc477});
+ for(const z of [20.4,25.0,29.4]){
+  mesh('Braço da luminária da doca',21.82,3.16,z,.51,.09,.10,metal);
+  mesh('Lente âmbar embutida no galpão',22.04,3.11,z,.23,.07,.23,emit);
+ }
+}
 const recipe={
- brick:['red-brick.webp',0xb1a398,1.40,.94,['massa do armazém','parede lateral armazém']],
- paving:['gravel-concrete.webp',0x9a9387,2.10,.97,['pátio industrial']],
- planks:['weathered-planks.webp',0xb59c82,1.75,.91,['plataforma compacta da doca do Brooklyn','tábua individual da pequena doca','tábua na janela','degrau de madeira da doca','caixote industrial de madeira','longarina sob a doca','travessa do caixote']],
- steel:['rusty-metal-sheet.webp',0x9fa8a4,1.6,.86,['portão de carga','ripas do portão','viga vertical industrial','viga de reforço lateral','chapa de metal descartada','caixa de ferramentas','estrutura de guindaste','braço do guindaste']]
+ brick:['red-brick.webp',0xb1a398,1.40,.94,['massa do armazém','parede lateral armazém','Ala ribeirinha de tijolos do galpão','Pilastra de tijolo da ala ribeirinha']],
+ paving:['gravel-concrete.webp',0x9a9387,2.10,.97,['pátio industrial','Corredor de concreto do desembarque']],
+ planks:['weathered-planks.webp',0xb59c82,1.75,.91,['plataforma compacta da doca do Brooklyn','tábua individual da pequena doca','tábua na janela','degrau de madeira da doca','caixote industrial de madeira','longarina sob a doca','travessa do caixote','Painéis de madeira dos vãos industriais','Cais longitudinal de tábuas','Píer transversal da embarcação de chegada','Defensa de madeira da borda do rio']],
+ steel:['rusty-metal-sheet.webp',0x9fa8a4,1.6,.86,['portão de carga','ripas do portão','viga vertical industrial','viga de reforço lateral','chapa de metal descartada','caixa de ferramentas','estrutura de guindaste','braço do guindaste','Coroamento da ala industrial']]
 };
 export function dressDockArrival(T,scene,first){
  const layers=scene.children.slice(first);
@@ -45,14 +85,9 @@ export function dressDockArrival(T,scene,first){
  for(const ix of [-4.55,4.55])part('steel',ix,4.12,16.02,.12,7.86,.23);
  part('steel',0,8.02,16.04,9.24,.23,.25);
  for(let ix=-4.25;ix<=4.3;ix+=.66)part('steel',ix,7.94,16.18,.12,.09,.08);
- // Lead around the toolbox and onto the true bottom landing (x≈23.63,
- // z≈19.3); do not paint on top of the earlier inactive spiral staircase.
- const wayfinding=[[23.72,28.0,.306],[22.68,26.6,.306],[22.04,25.1,.020],
-  [21.77,23.69,.020],[21.68,22.42,.020],[21.93,21.14,.020],[22.95,20.22,.020]];
- for(let i=0;i<wayfinding.length;i++){
-  const [x,z,y]=wayfinding[i],q=wayfinding[i+1]??[23.63,19.31],yaw=Math.atan2(q[0]-x,q[1]-z);
-  for(const sign of [-1,1])part('line',x+sign*.12*Math.cos(yaw),y,z-sign*.12*Math.sin(yaw),.32,.01,.057,0,yaw+sign*.74);
- }
+ // Direction now follows the actual axis of the unveiled first stair flight.
+ for(const z of [25.45,27.25,29.05,30.85])for(const side of [-1,1])
+  part('line',24.42+side*.12,.306,z,.32,.011,.057,0,-side*.74);
 
  const box=new T.BoxGeometry(1,1,1),dummy=new T.Object3D();
  const hues={paint:0x98784a,steel:0x41494b,rubber:0x272a2a,line:0xb39347};

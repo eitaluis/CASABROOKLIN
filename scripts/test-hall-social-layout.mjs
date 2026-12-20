@@ -4,7 +4,7 @@ const footprint=[f.table,...f.sofas].map(i=>({
   left:i.x-(i.width??i.span)/2,right:i.x+(i.width??i.span)/2,
   front:i.z-(i.depth??i.span)/2,back:i.z+(i.depth??i.span)/2,
 }));
-assert(footprint.every(b=>b.right< -6.9&&b.left>-14.2&&b.front>-10.4&&b.back<9.7));
+assert(footprint.every(b=>b.left>8.6&&b.right<14.2&&b.front>-10.4&&b.back<9.7));
 for(let i=0;i<footprint.length;i++)for(let j=i+1;j<footprint.length;j++){
  const a=footprint[i], b=footprint[j];
  assert(a.left>=b.right||a.right<=b.left||a.back<=b.front||a.front>=b.back,'lounge furniture must not intersect');

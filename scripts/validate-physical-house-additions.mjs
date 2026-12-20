@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import {pathToFileURL} from 'node:url';
 import {resolve} from 'node:path';
-import {installPhysicalHouseAdditions, INFIRMARY_RECOVERY as recovery, TRAINING_NEW_OPENINGS, FREAK_SHELTER} from '../src/physical-house-additions.mjs';
+import {installPhysicalHouseAdditions, INFIRMARY_RECOVERY as recovery, TRAINING_NEW_OPENINGS, FREAK_SHELTER, ARSENAL_STAFF} from '../src/physical-house-additions.mjs';
 import {installRoofHouseWalkway} from '../src/roof-house-walkway.mjs';
 import {createThirdPersonController} from '../src/third-person.js';
 const THREE=await import(pathToFileURL(resolve(process.argv[2])).href);
@@ -15,7 +15,7 @@ function element(){
 for(const touch of [false,true]){
  const wnd=element(),stick=element(),knob={...element(),getBoundingClientRect:()=>({width:36,height:36})};
  globalThis.window={...wnd,innerWidth:touch?760:1100,innerHeight:560,matchMedia:()=>({matches:touch})};
- globalThis.document={...element(),querySelectorAll:()=>[],getElementById:id=>id==='joystick'?stick:id==='joystickKnob'?knob:null};
+ globalThis.document={...element(),createElementNS:()=>element(),querySelectorAll:()=>[],getElementById:id=>id==='joystick'?stick:id==='joystickKnob'?knob:null};
  const roof=new THREE.Group(),rooms={},materials={stone:metal,wood:metal,cedar:metal,metal,brass:metal},
  colliders=[],groundSurfaces=[],stairRamps=[],walkablePlatforms=[{minX:-35.55,maxX:-15.15,minZ:-16.65,maxZ:15.65,height:y}],portals=[],interactables=[];
  const zones={training:{base:y,bounds:[-35.65,-13,-16.75,15.75],pos:[x,y,0]},dock:{base:0,bounds:[-34,34,-14,58],pos:[0,0,31]}};
@@ -23,6 +23,26 @@ for(const touch of [false,true]){
  const doses=[];
  const features=installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,portals,colliders,groundSurfaces,walkablePlatforms,interactables,plaque(){},onJazPotion:()=>{doses.push('prepared');return 'Poção preparada.';}});
  assert.equal(features.retrieve.kind,'arsenal-staff');
+ const stage=(x,z)=>walkablePlatforms.some(q=>q.height===y&&x>=q.minX&&x<=q.maxX&&z>=q.minZ&&z<=q.maxZ);
+ const walls=(x,z,r=.24)=>colliders.some(q=>x>q.minX-r&&x<q.maxX+r&&z>q.minZ-r&&z<q.maxZ+r&&y+.16<q.maxY&&y+1.6>q.minY);
+ const routeClear=(waypoints)=>{
+   for(let k=1;k<waypoints.length;k++){
+     const [sx,sz]=waypoints[k-1],[tx,tz]=waypoints[k];
+     for(let j=0;j<=36;j++){
+       const t=j/36,px=sx+(tx-sx)*t,pz=sz+(tz-sz)*t;
+       assert(stage(px,pz)&&!walls(px,pz),'usable clear route '+[px,pz]);
+     }
+   }
+ };
+ routeClear([[x,-16.31],[x,-17.36],[-21.10,-17.36]]);
+ routeClear([[x,-19.05],[-23.73,-19.05],[-23.73,-20.44]]);
+ routeClear([[x,16.32],[x,18.9],[x,21.55],[x,22.15],[ARSENAL_STAFF.retrieve[0],ARSENAL_STAFF.retrieve[2]]]);
+ assert(!stage(-23.8,-17.2),'vestibule must stop at outer wall, not open onto a false floor');
+ const secret=features.arsenal.children.filter(n=>n.name==='Pilastra estrutural do arsenal');
+ assert.equal(secret.length,4,'equipment rooms require real structural frames');
+ assert.equal(features.ward.children.filter(n=>n.name.startsWith('Dispensário de cedro')).length,4);
+ assert.equal(features.ward.children.filter(n=>n.name==='Janela alta para Nova York').length,2);
+
  const names=features.ward.children.map(x=>x.name);
  for(const name of ['Cortina lateral de linho • recolhida','Manta de algodão com dobra caída','Bandeja de instrumentos · aço escovado','Cabeceira de cedro']){
    assert.equal(names.filter(x=>x===name).length,4,name);
@@ -63,7 +83,7 @@ for(const touch of [false,true]){
    ['infirmary',{continuous:true,from:'training'}],['training',{continuous:true,from:'infirmary'}],
    ['arsenal',{continuous:true,from:'training'}],['training',{continuous:true,from:'arsenal'}]
  ]);
- c.teleport('dock');c.placeAt(new THREE.Vector3(23.63,13.10,6.35));drive('x',1,27);
+ c.teleport('dock');c.placeAt(new THREE.Vector3(25.12,13.10,4.90));drive('x',1,27.38);
  drive('z',1,10.71);assert(c.getPosition().distanceTo(new THREE.Vector3(...FREAK_SHELTER.home))<1.75);
  drive('z',-1,7.39);drive('x',1,30.65);
  assert.equal(c.zone,'dock');assert.equal(c.getPosition().y,13.10);

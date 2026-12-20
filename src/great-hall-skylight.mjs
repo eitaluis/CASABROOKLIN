@@ -1,3 +1,4 @@
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 // One intentional opening through two real roof layers. Book cedar remains
 // around the perimeter; the central glazed lightwell is the approved adaptation.
 export const GREAT_HALL_SKYLIGHT=Object.freeze({x:0,z:-.5,w:8.5,d:7.15,soffitY:28.55,roofY:30.45});
@@ -54,10 +55,22 @@ export function restoreCedarRafters({THREE,root}){
 export function installGreatHallCedarRoof({THREE,roof,soffit,cedar}){
  const {x,z,roofY,soffitY}=spec;
  for(const [parent,name,y,w,h,d] of [
-   [soffit,'Forro contínuo de cedro do Grande Salão',soffitY,28.5,.38,20],
-   [roof,'Cobertura contínua do Grande Salão',roofY,33,.8,24],
+   [soffit,'Forro contínuo de cedro do Grande Salão',soffitY,28.5,.38,plan.front-plan.rear],
+   [roof,'Cobertura contínua do Grande Salão',roofY,33,.8,plan.roofDepth],
  ]){
    const mesh=new THREE.Mesh(new THREE.BoxGeometry(w,h,d),cedar);
-   mesh.name=name;mesh.position.set(x,y,z);mesh.receiveShadow=true;parent.add(mesh);
+   mesh.name=name;mesh.position.set(x,y,plan.roofCenterZ);mesh.receiveShadow=true;parent.add(mesh);
+ }
+ const glaze=new THREE.MeshStandardMaterial({color:0x193848,metalness:.49,roughness:.44,emissive:0x071b29,emissiveIntensity:.35});
+ const brass=new THREE.MeshStandardMaterial({color:0x826451,metalness:.45,roughness:.51});
+ for(let i=0;i<8;i++){
+   const pane=new THREE.Mesh(new THREE.BoxGeometry(2.35,.10,1.00),glaze);
+   pane.name='Painel escuro quadriculado no eixo do forro';pane.position.set(0,soffitY-.232,7.4-i*2.40);soffit.add(pane);
+   for(let j=-2;j<=2;j++){
+     const m=new THREE.Mesh(new THREE.BoxGeometry(.035,.031,1.02),brass);
+     m.position.set(j*.46,soffitY-.291,pane.position.z);soffit.add(m);
+   }
+   const m=new THREE.Mesh(new THREE.BoxGeometry(2.34,.031,.037),brass);
+   m.position.set(0,soffitY-.291,pane.position.z);soffit.add(m);
  }
 }

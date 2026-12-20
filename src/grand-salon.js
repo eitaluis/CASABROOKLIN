@@ -1,4 +1,5 @@
-import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-axis-01';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-plan-02';
 import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
 import {installFilipe} from './filipe-terrace.mjs?v=filipe-terrace-01';
 import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
@@ -235,7 +236,7 @@ function createHallBatchCuller(scene) {
 function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
   const {
     centerX,baseY,topY,startZ,direction,width=1.9,depth=.53,count=18,
-    landingWidth=2.45,landingDepth=1.75,colliders=[]
+    landingWidth=2.45,landingDepth=1.75,roundedLanding=false,colliders=[]
   }=options;
   const rise=(topY-baseY)/count,thick=.19;
   const left=[],right=[],lowL=[],lowR=[];
@@ -338,6 +339,14 @@ function stairFlight(scene,stone,treadMaterial,brass,wood,options) {
       addBoxCollider(colliders,edgeX,baseY+riseTotal*t+.48,startZ+direction*run*t,
         .13,1.12,run/guardPieces+.02);
     }
+  }
+  if(roundedLanding){
+    // Rounded apron of the lower stair, deliberately on the hall floor.
+    const apron=new THREE.Mesh(new THREE.CylinderGeometry(1,1,.13,lightBuild?20:38),stone);
+    apron.name='Patamar inferior arredondado à maneira da HQ';
+    apron.scale.set(width*.71,1,.88);
+    apron.position.set(centerX,baseY-.046,startZ-direction*.16);
+    apron.receiveShadow=true;scene.add(apron);
   }
   const landing=new THREE.Mesh(hallRounded(scene,landingWidth,.25,landingDepth,12,.045),stone);
   landing.name='patamar amplo de calcário da escadaria monumental';
@@ -545,7 +554,7 @@ function addBalconyDoorRows(scene,stone,wood,brass,colliders,interactables,groun
 
 const HALL_GALLERY_HEIGHTS=[16.875,20.625,24.375];
 const HALL_FLIGHTS=[
-  {x:5.65,baseY:13.175,topY:16.875,startZ:7.95,direction:-1,width:1.9,depth:.53,count:18,landingWidth:2.45,landingDepth:1.75},
+  plan.first,
   {x:10.02,baseY:16.875,topY:20.625,startZ:1.47,direction:1,width:1.72,depth:.34,count:18,landingWidth:2.35,landingDepth:1.35},
   {x:12,baseY:20.625,topY:24.375,startZ:7.8,direction:-1,width:1.65,depth:.53,count:18,landingWidth:2.45,landingDepth:1.75}
 ];
@@ -580,6 +589,7 @@ function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders,bedr
   for(const floorY of HALL_GALLERY_HEIGHTS)for(const side of [-1,1]) {
     const pieces=[
       {x:side*8.3,z:-.5,w:1.4,d:19.0},
+      {x:side*10.45,z:-11.40,w:5.70,d:3.86},
       {x:side*12.55,z:-.5,w:1.7,d:19.0},
       {x:side*10.35,z:-5.65,w:2.7,d:7.7},
       {x:side*10.35,z:8.55,w:2.7,d:1.3},
@@ -610,7 +620,7 @@ function addGalleryWalkways(scene,stone,wood,brass,groundSurfaces,colliders,bedr
     // Extend the approved gallery rail profile on the exposed inside edge.
     // Keep the first-floor crossing and the stair side entries unobstructed.
     const innerX=side*7.61;
-    const exposed=floorY===16.875?[[-9.98,-5.38],[-1.42,8.98]]:bedroomLanding?[[-9.98,4.62],[8.75,8.98]]:[[-9.98,8.98]];
+    const exposed=floorY===16.875?[[-13.33,-12.25],[-10.10,8.98]]:bedroomLanding?[[-13.33,4.62],[8.75,8.98]]:[[-13.33,8.98]];
     for(const [a,b] of exposed)addGuard(floorY,innerX,a,innerX,b);
     if(bedroomLanding){
       addGuard(floorY,innerX,4.62,6.67,4.62);
@@ -873,7 +883,7 @@ function centerTable(scene,wood,brass) {
   const group=new THREE.Group();
   group.name='mesa baixa circular de nogueira e bronze do Grande Salão';
   group.position.set(HALL_LOUNGE.table.x,13.175,HALL_LOUNGE.table.z);
-  group.scale.set(1.82,1,1.82);
+  group.scale.set(1.31,1,1.31);
 
   const base=new THREE.Mesh(new THREE.LatheGeometry([
     new THREE.Vector2(.18,0),new THREE.Vector2(.27,.05),new THREE.Vector2(.34,.12),
@@ -915,7 +925,7 @@ function centerTable(scene,wood,brass) {
 }
 
 function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
-  const wallZ=-9.58,wallDepth=.78;
+  const wallZ=plan.rear,wallDepth=.78;
   const courses=new Map();
   const addBlock=(x,y,w,h,name='bloco de calcário aparelhado da parede posterior')=>{
     if(w<.08||h<.08)return;
@@ -927,11 +937,9 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
   // Lower wall wings contain two real openings; the middle bay is reserved for the fireplace.
   for(const side of [-1,1]) {
     const wingStart=side<0?-14.5:3.05,wingEnd=side<0?-3.05:14.5;
-    const passageX=side*8.45,openWidth=2.85;
     const lowerBands=[[13.2,14.65],[14.72,16.18]];
     for(const [y0,y1] of lowerBands) {
-      const openA=passageX-openWidth/2,openB=passageX+openWidth/2;
-      const spans=[[wingStart,openA],[openB,wingEnd]];
+      const spans=[[wingStart,wingEnd]];
       for(const [a,b] of spans) {
         const span=b-a;if(span<.15)continue;
         const count=Math.max(1,Math.ceil(span/2.15)),gap=.045;
@@ -947,12 +955,18 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
         upperBottom+(row+.5)*upperH/rows,blockW,blockH);
     }
   }
-  // Solid upper masonry and the lintel bridge above the monumental fireplace.
-  const upperBottom=17.34,upperTop=28.35,columns=3,rows=8;
+  // The Eye of Horus doors stand on the entrance axis, between the twin stair banks.
+  const doorHalf=1.47;
+  for(const sign of [-1,1]){
+    const w=3.14-doorHalf;
+    addBlock(sign*(doorHalf+w*.5),14.66,w,2.97,'ombreira do Olho de Hórus');
+  }
+
+  const upperBottom=16.20,upperTop=28.35,columns=3,rows=8;
   const blockW=6.1/columns-.045,blockH=(upperTop-upperBottom)/rows-.06;
   for(let row=0;row<rows;row++)for(let col=0;col<columns;col++) {
     addBlock(-3.05+(col+.5)*6.1,upperBottom+(row+.5)*(upperTop-upperBottom)/rows,
-      blockW,blockH,'bloco superior de calcário sobre a lareira');
+      blockW,blockH,'bloco de calcário acima da entrada da Biblioteca');
   }
   for(const {name,w,h,positions} of courses.values()){
     addOpaqueInstances(scene,hallRounded(scene,w,h,wallDepth,6,.035),stone,positions,name,true,true);
@@ -961,15 +975,7 @@ function addGreatHallRearWall(scene,stone,brass,colliders=[]) {
     color:0x9a8768,map:stone.map,normalMap:stone.normalMap,
     normalScale:new THREE.Vector2(.48,.48),roughnessMap:stone.roughnessMap,roughness:.9
   });
-  // Recessed fireplace jambs and lintel are embedded in the wall plane.
-  for(const side of [-1,1]) {
-    const jamb=new THREE.Mesh(new RoundedBoxGeometry(.32,4.05,.92,8,.045),trim);
-    jamb.name='ombreira integrada do nicho da lareira';
-    jamb.position.set(side*2.88,15.18,-9.08);jamb.castShadow=true;jamb.receiveShadow=true;scene.add(jamb);
-  }
-  const header=new THREE.Mesh(new RoundedBoxGeometry(6.05,.25,.9,8,.045),trim);
-  header.name='verga integrada do nicho da lareira';
-  header.position.set(0,17.43,-9.1);header.castShadow=true;scene.add(header);
+
 }
 
 function addRearTerraceOpenings(scene,stone,colliders) {
@@ -987,8 +993,8 @@ function addRearTerraceOpenings(scene,stone,colliders) {
       colliders.splice(i,1);
     }
   }
-  const z=-12.0,depth=.85,lowerBottom=12.65,lowerTop=16.2;
-  const passageWidth=2.85,centres=[-8.45,8.45];
+  const z=-15.70,depth=.85,lowerBottom=12.65,lowerTop=16.2;
+  const passageWidth=2.85,centres=[plan.library.x];
   const gaps=centres.map(x=>[x-passageWidth/2,x+passageWidth/2]).sort((a,b)=>a[0]-b[0]);
   const spans=[];
   let cursor=-16;
@@ -1014,8 +1020,8 @@ function addRearTerraceOpenings(scene,stone,colliders) {
 
 function addLowerPassages(scene,stone,brass,colliders,walkablePlatforms,groundSurfaces) {
   const trim=new THREE.MeshStandardMaterial({color:0x9a8058,metalness:.38,roughness:.58});
-  for(const centre of [-8.45,8.45]) {
-    const archZ=-9.08;
+  for(const centre of [plan.library.x]) {
+    const archZ=plan.rear+.36;
     const pierMat=stone;
     for(const x of [centre-1.48,centre+1.48]) {
       const pier=new THREE.Mesh(new RoundedBoxGeometry(.28,2.82,.82,8,.05),pierMat);
@@ -1035,36 +1041,36 @@ function addLowerPassages(scene,stone,brass,colliders,walkablePlatforms,groundSu
     scene.add(tube(curvePoints,.13,trim,72,14));
     const corridorFloor=new THREE.Mesh(new RoundedBoxGeometry(2.85,.22,2.85,8,.035),stone);
     corridorFloor.name='piso de calcário da passagem inferior';
-    corridorFloor.position.set(centre,13.08,-11.25);corridorFloor.receiveShadow=true;scene.add(corridorFloor);
+    corridorFloor.position.set(centre,13.065,-14.86);corridorFloor.receiveShadow=true;scene.add(corridorFloor);
     groundSurfaces?.push(corridorFloor);
     walkablePlatforms.push({
-      minX:centre-1.38,maxX:centre+1.38,minZ:-12.65,maxZ:-9.82,height:13.175
+      minX:centre-1.38,maxX:centre+1.38,minZ:-16.28,maxZ:-13.42,height:13.175
     });
     for(const side of [-1,1]) {
       const wall=new THREE.Mesh(new RoundedBoxGeometry(.16,2.82,2.85,6,.025),stone);
       wall.name='parede lateral da passagem inferior';
-      wall.position.set(centre+side*1.4,14.48,-11.25);
+      wall.position.set(centre+side*1.4,14.48,-14.86);
       wall.castShadow=true;wall.receiveShadow=true;scene.add(wall);
       const collider={minX:centre+side*1.4-.08,maxX:centre+side*1.4+.08,
-        minY:13.25,maxY:15.72,minZ:-12.68,maxZ:-9.82};
+        minY:13.25,maxY:15.72,minZ:-16.28,maxZ:-13.42};
       colliders.push(collider);
     }
     const endHeader=new THREE.Mesh(new RoundedBoxGeometry(2.85,.2,.24,8,.035),trim);
     endHeader.name='verga do portal no fim da passagem';
-    endHeader.position.set(centre,16.0,-12.0);scene.add(endHeader);
+    endHeader.position.set(centre,16.0,-15.70);scene.add(endHeader);
     for(const x of [centre-1.42,centre+1.42]) {
       const endPier=new THREE.Mesh(new RoundedBoxGeometry(.18,2.8,.24,6,.025),stone);
-      endPier.position.set(x,14.55,-12.0);scene.add(endPier);
+      endPier.position.set(x,14.55,-15.70);scene.add(endPier);
     }
     const exitArch=tube([
-      [centre-1.42,16.0,-12.0],[centre-1.3,16.35,-12.0],
-      [centre-.9,16.62,-12.0],[centre,16.74,-12.0],
-      [centre+.9,16.62,-12.0],[centre+1.3,16.35,-12.0],
-      [centre+1.42,16.0,-12.0]
+      [centre-1.42,16.0,-15.70],[centre-1.3,16.35,-15.70],
+      [centre-.9,16.62,-15.70],[centre,16.74,-15.70],
+      [centre+.9,16.62,-15.70],[centre+1.3,16.35,-15.70],
+      [centre+1.42,16.0,-15.70]
     ],.095,trim,64,10);
-    exitArch.name='arco externo de calcário da passagem ao terraço posterior';
+    exitArch.name='arco de calcário do patamar da Biblioteca';
     const glow=new THREE.PointLight(0xffc783,.42,5,1.8);
-    glow.position.set(centre,15.0,-12.2);scene.add(glow);
+    glow.position.set(centre,15.0,-15.90);scene.add(glow);
   }
 }
 
@@ -1278,7 +1284,7 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables, 
   // The original front facade is split at the portal. Restore a full, opaque
   // limestone backing behind the locked leaves so the East River cannot show
   // through the door wall, including the tall masonry above the lintel.
-  group.position.set(library?8.45:0,13.175,library?-9.38:10.75);
+  group.position.set(library?plan.library.x:0,13.175,library?plan.library.doorZ:10.75);
   if(library){group.rotation.y=Math.PI;group.scale.set(.69,.59,.81);}
   const leaves=[];let opening=0,libraryOpen=false,lastTime=null;
   const portalBacking = new THREE.Mesh(
@@ -1508,14 +1514,14 @@ function addGreatHallDoors(scene, stone, wood, brass, colliders, interactables, 
 
   if(library){
     const wallIndex=colliders.length;
-    addBoxCollider(colliders,8.45,14.58,-9.10,2.83,2.85,.24);
+    addBoxCollider(colliders,plan.library.x,14.58,plan.library.doorZ+.18,2.83,2.85,.24);
     const gate=colliders[wallIndex];
     gate.walkingCollisionClass='archive';gate.walkingZones=['hall','archive'];
     const off={...gate,minY:-110,maxY:-109};
     const item={
       name:'Portas de madeira da Biblioteca · Olho de Hórus',kind:'library-eye-door',label:'Abrir biblioteca',
       prompt:'E / INTERAGIR · abrir as portas da Biblioteca',
-      position:new THREE.Vector3(8.45,13.78,-8.80),radius:2.5,
+      position:new THREE.Vector3(plan.library.x,13.78,plan.library.doorZ+.58),radius:2.5,
       acousticMaterial:'wood',acousticState:()=>libraryOpen?true:'locked',
       onInteract:()=>{
         if(libraryOpen)return 'A escadaria da Biblioteca já está aberta.';
@@ -2140,11 +2146,11 @@ function createTaperedTube(points,radii,material,tubularSegments=48,radialSegmen
 }
 
 function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
-  const group=new THREE.Group();group.name='estátua monumental de Thoth em mármore negro';group.position.set(0,13.175,-.5);
-  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.96,2.08,.48,96),pale);plinth.name='base cilíndrica integrada de calcário de Thoth';plinth.position.y=.24;plinth.castShadow=true;plinth.receiveShadow=true;group.add(plinth);
-  const step=new THREE.Mesh(new THREE.CylinderGeometry(1.72,1.82,.28,96),marble);step.name='degrau circular de mármore negro sob Thoth';step.position.y=.6;step.castShadow=true;group.add(step);
+  const group=new THREE.Group();group.name='estátua monumental de Thoth em mármore negro';group.position.set(plan.thoth.x,13.175,plan.thoth.z);
+  const plinth=new THREE.Mesh(new THREE.CylinderGeometry(1.30,1.63,1.06,4),pale);plinth.name='Pedestal trapezoidal de calcário de Thoth';plinth.position.y=.53;plinth.rotation.y=Math.PI/4;plinth.castShadow=true;plinth.receiveShadow=true;group.add(plinth);
+  const step=new THREE.Mesh(new THREE.CylinderGeometry(1.18,1.30,.12,4),marble);step.name='Coroamento de mármore negro sob Thoth';step.rotation.y=Math.PI/4;step.position.y=1.055;step.castShadow=true;group.add(step);
   const footRing=new THREE.Mesh(new THREE.TorusGeometry(.96,.055,10,56),brass);footRing.rotation.x=Math.PI/2;footRing.position.y=.78;group.add(footRing);
-  const dais=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.68,0),new THREE.Vector2(.82,.14),new THREE.Vector2(.88,.31),new THREE.Vector2(.78,.52),new THREE.Vector2(.7,.65)],48),marble);dais.position.y=.72;dais.castShadow=true;group.add(dais);
+  const dais=new THREE.Mesh(new THREE.LatheGeometry([new THREE.Vector2(.68,0),new THREE.Vector2(.82,.14),new THREE.Vector2(.88,.31),new THREE.Vector2(.78,.52),new THREE.Vector2(.7,.65)],48),marble);dais.position.y=.77;dais.castShadow=true;group.add(dais);
   const fallbackStart=group.children.length;
   // Human body, visible shendyt kilt and legs rather than a single robe silhouette.
   const legsProfile=[
@@ -2321,8 +2327,8 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
   const disc=new THREE.Mesh(new THREE.SphereGeometry(.38,24,16),goldL);disc.position.set(0,5.86,-.18);disc.scale.set(1,1,.18);group.add(disc);
   group.add(tube([[-.58,5.78,-.18],[-.55,6.08,-.18],[-.3,6.23,-.18],[0,6.28,-.18],[.3,6.23,-.18],[.55,6.08,-.18],[.58,5.78,-.18]],.055,gold,36,8));
   const fallback=group.children.slice(fallbackStart);
-  const plaque=new THREE.Mesh(new RoundedBoxGeometry(1.15,.42,.09,4,.04),new THREE.MeshStandardMaterial({color:0x322116,roughness:.82}));plaque.position.set(0,.3,1.52);group.add(plaque);
-  const panel=new THREE.Mesh(new THREE.PlaneGeometry(.97,.23),new THREE.MeshBasicMaterial({map:reliefTex}));panel.position.set(0,.3,1.571);group.add(panel);
+  const plaque=new THREE.Mesh(new RoundedBoxGeometry(1.15,.42,.09,4,.04),new THREE.MeshStandardMaterial({color:0x322116,roughness:.82}));plaque.position.set(0,.53,.91);group.add(plaque);
+  const panel=new THREE.Mesh(new THREE.PlaneGeometry(.39,.38),new THREE.MeshBasicMaterial({map:perAnkhTexture,transparent:true,depthWrite:false}));panel.position.set(0,.53,.965);group.add(panel);
   group.scale.setScalar(1.45);
   scene.add(group);
   // User's four-view Tripo sculpture. Keep the original visible until the GLB loads.
@@ -2331,7 +2337,7 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
     const bounds=new THREE.Box3().setFromObject(sculpture);
     const height=bounds.max.y-bounds.min.y;
     if (!Number.isFinite(height) || height<.01) return;
-    const ratio=4.92/height; // match the former crest elevation above the existing dais
+    const ratio=(plan.thoth.height/1.45)/height; // match the former crest elevation above the existing dais
     sculpture.name='Thoth — escultura Multiview';
     sculpture.scale.setScalar(ratio);
     sculpture.position.set(-(bounds.min.x+bounds.max.x)*ratio*.5,1.37-bounds.min.y*ratio,0);
@@ -2342,7 +2348,7 @@ function* addThoth(scene,marble,pale,brass,reliefTex,wood) {
       group.remove(part);
     }
   },undefined,(err)=>console.warn('Thoth: escultura padrão mantida',err));
-  const spot=new THREE.SpotLight(0xe9d2a0,46,27,Math.PI/7,.62,1.15);spot.position.set(-3.6,27.2,3);spot.target.position.set(0,18.2,-.5);scene.add(spot,spot.target);
+  const spot=new THREE.SpotLight(0xe9d2a0,46,27,Math.PI/7,.62,1.15);spot.position.set(-3.6,27.2,3);spot.target.position.set(plan.thoth.x,18.2,plan.thoth.z);scene.add(spot,spot.target);
   const fill=new THREE.PointLight(0x8ea4a5,1,14,1.8);fill.position.set(2.3,19.4,2.6);scene.add(fill);
 }
 
@@ -2603,7 +2609,7 @@ function addModernTelevision(scene,brass,colliders,interactables) {
   };
 
   scene.add(group);
-  interactables.push({
+  const inspect={
     name:'Televisor do Grande Salão',
     kind:'toggle',
     label:'TV acima da lareira',
@@ -2611,50 +2617,31 @@ function addModernTelevision(scene,brass,colliders,interactables) {
     position:new THREE.Vector3(0,19.0,-8.4),
     radius:6.5,
     onInteract:togglePower
-  });
+  };
+  group.userData.inspect=inspect;interactables.push(inspect);
   addBoxCollider(colliders,0,19.0,-8.98,4.65,2.5,.28);
   return group;
 }
 
-function addCentralCrossBridge(scene,stone,wood,brass,groundSurfaces,walkablePlatforms,colliders) {
-  const deck=new THREE.Mesh(new RoundedBoxGeometry(16.4,.48,2.1,12,.055),stone);
-  deck.name='passarela elevada central entre as duas alas';
-  deck.position.set(0,16.635,-4.28);
-  deck.castShadow=true;deck.receiveShadow=true;scene.add(deck);groundSurfaces?.push(deck);
-  walkablePlatforms.push({
-    minX:-8.16,maxX:8.16,minZ:-5.31,maxZ:-3.25,height:16.875
-  });
-  for(const side of [-1,1]) {
-    const railZ=-4.28+side*.94;
-    // The south rail already has two intended side entries at the stair
-    // connectors. The visual rail and walking collision use the same cuts.
-    const intervals=side<0?[[-8.1,8.1]]:[[-8.1,-7.33],[-4.1,4.1],[7.33,8.1]];
-    for(const [left,right] of intervals){
-      addBoxCollider(colliders,(left+right)/2,17.34,railZ,right-left,.94,.12);
-      scene.add(tube([[left,17.78,railZ],[right,17.78,railZ]],.065,wood,80,12));
-      scene.add(tube([[left,17.71,railZ],[right,17.71,railZ]],.018,brass,80,8));
+function addCentralCrossBridge(scene,stone,blue,brass,groundSurfaces,walkablePlatforms,colliders) {
+  const z=plan.crossZ,depth=plan.crossDepth;
+  const deck=new THREE.Mesh(new RoundedBoxGeometry(16.45,.48,depth,10,.055),stone);
+  deck.name='Passarela de ligação das escadas sobre o Olho de Hórus';
+  deck.position.set(0,16.635,z);deck.receiveShadow=true;scene.add(deck);groundSurfaces?.push(deck);
+  walkablePlatforms.push({minX:-8.16,maxX:8.16,minZ:z-depth/2+.02,maxZ:z+depth/2-.02,height:16.875});
+  for(const sign of [-1,1]){
+    const edge=z+sign*(depth*.5-.08);
+    const spans=sign<0?[[-7.61,7.61]]:[[-7.61,-6.77],[-4.45,4.45],[6.77,7.61]];
+    for(const [a,b] of spans){
+      // Curved blue fascia around each opening, with walking clearance
+      // reflected in the actual rails, not merely an ornamental cap.
+      const points=[[a,17.79,edge],[(a+b)*.5,17.79,edge+sign*.12],[b,17.79,edge]];
+      scene.add(tube(points,.065,blue,24,8));
+      const n=Math.ceil((b-a)/.51),posts=[];
+      for(let i=0;i<=n;i++)posts.push([a+(b-a)*i/n,17.33,edge]);
+      addOpaqueInstances(scene,new THREE.CylinderGeometry(.041,.045,.88,6),brass,posts,'Montantes escuros da passarela');
+      addBoxCollider(colliders,(a+b)*.5,17.35,edge,b-a,.95,.13);
     }
-    for(let x=-7.9;x<=7.91;x+=1.65) {
-      if(!intervals.some(([left,right])=>x>=left&&x<=right))continue;
-      const post=new THREE.Mesh(new THREE.LatheGeometry([
-        new THREE.Vector2(.045,0),new THREE.Vector2(.065,.16),
-        new THREE.Vector2(.04,.42),new THREE.Vector2(.08,.62),
-        new THREE.Vector2(.045,.82)
-      ],16),brass);
-      post.name='poste torneado da passarela elevada';
-      post.position.set(x,16.9,railZ);post.castShadow=true;scene.add(post);
-    }
-  }
-  for(const side of [-1,1]) {
-    const connector=new THREE.Mesh(new RoundedBoxGeometry(3.25,.34,1.75,8,.04),stone);
-    connector.name='patamar de ligação da escadaria central à passarela';
-    connector.position.set(side*5.72,16.705,-3.0);
-    connector.castShadow=true;connector.receiveShadow=true;scene.add(connector);
-    groundSurfaces?.push(connector);
-    walkablePlatforms.push({
-      minX:side<0?-7.36:4.1,maxX:side<0?-4.1:7.36,
-      minZ:-3.88,maxZ:-2.12,height:16.875
-    });
   }
 }
 
@@ -2711,6 +2698,8 @@ function* buildHall({
   const rugMap=hallAuthoredMap('leather',[1.5,3]);
   const wovenMap=hallAuthoredMap('woven',[1.5,1]);
 
+  const bridgeBlue=new T.MeshStandardMaterial({color:0x284e66,roughness:.66,metalness:.20});
+  const darkTreads=new T.MeshStandardMaterial({color:0x675951,map:floorMaterial.map,roughness:.89});
   const darkWood=new T.MeshStandardMaterial({
     color:0x76543b,
     map:walnut.map,
@@ -2794,6 +2783,12 @@ function* buildHall({
     scene,stone,darkWood,brass,colliders,interactables,groundSurfaces,bedroomWingPilot,walkableTrainingDoor
   ));
   yield 'hall-gallery-doors';
+  for(const side of [-1,1]){
+    const wall=new T.Mesh(new T.BoxGeometry(.56,15.25,4.23),stone);
+    wall.name='Extensão longitudinal da nave';
+    wall.position.set(side*14.2,20.76,-11.47);scene.add(wall);
+    addBoxCollider(colliders,side*14.2,20.76,-11.47,.56,15.25,4.23);
+  }
   addGreatHallRearWall(scene,stone,brass,colliders);
   addRearTerraceOpenings(scene,stone,colliders);
   addLowerPassages(scene,stone,brass,colliders,walkablePlatforms,groundSurfaces);
@@ -2801,7 +2796,7 @@ function* buildHall({
   yield 'hall-shell';
   for(const side of [-1,1]) {
     // Ground floor to first gallery: broad central pair that flanks the statue.
-    const central=stairFlight(scene,stone,pale,brass,railWood,{
+    const central=stairFlight(scene,stone,darkTreads,brass,bridgeBlue,{
       ...HALL_FLIGHTS[0],centerX:side*HALL_FLIGHTS[0].x,colliders
     });
     stairRamps.push(central);walkablePlatforms.push(central.landingPlatform);
@@ -2851,7 +2846,7 @@ function* buildHall({
     yield 'hall-third-flight';
   }
   yield 'hall-stairs';
-  addCentralCrossBridge(scene,stone,railWood,brass,groundSurfaces,walkablePlatforms,colliders);
+  addCentralCrossBridge(scene,stone,bridgeBlue,brass,groundSurfaces,walkablePlatforms,colliders);
   // Detect unbacked sides of the actual upper landings after all gallery
   // connectors are in place. Guard only the exposed portions, never a stair
   // mouth, door, or the transfer onto an adjoining balcony.
@@ -2899,7 +2894,15 @@ function* buildHall({
   addWallKhopesh(scene,-10.4,15.9,8.82,Math.PI,walnut,brass,interactables);
   addWallKhopesh(scene,10.4,15.9,8.82,Math.PI,walnut,brass,interactables);
   yield 'hall-khopesh';
-  addModernTelevision(scene,brass,colliders,interactables);
+  const fireBay=new T.Group();fireBay.name='Lareira e TV da sala de estar à direita';
+  fireBay.rotation.y=-Math.PI/2;fireBay.scale.set(.66,.56,.66);
+  fireBay.position.set(plan.hearth.x-9.02*.66,13.175*(1-.56),plan.hearth.z);scene.add(fireBay);
+  const tv=addModernTelevision(fireBay,brass,[],[]);
+  tv.position.y=17.66;
+  const screenItem={...tv.userData.inspect,
+    position:new T.Vector3(12.74,15.55,plan.hearth.z),radius:2.05};
+  interactables.push(screenItem);
+  addBoxCollider(colliders,13.45,14.53,plan.hearth.z,.9,2.72,4.22);
 
   yield 'hall-instruments-weapons';
   addWallReliefs(scene,brass,darkWood,stone,relief);
@@ -2911,7 +2914,7 @@ function* buildHall({
     medallion.scale.set(.84,1,.84);
     ceilingOrnament(medallion,brass,darkWood,0);scene.add(medallion);
   }else ceilingOrnament(scene,brass,darkWood);
-  addFireplaceSurround(scene,stone,brass,darkWood);
+  addFireplaceSurround(fireBay,stone,brass,darkWood);
 
   // Sourced iconography enriches the existing physical props without duplicating them.
   yield 'hall-ceiling-hearth';
@@ -2934,7 +2937,7 @@ function* buildHall({
 
   yield 'hall-glass-and-plaques';
   const upholstery=new T.MeshStandardMaterial({
-    color:0x65402f,
+    color:0x465968,map:wovenMap,
     roughness:.86,
     bumpMap:walnut.normalMap,
     bumpScale:.012
@@ -2959,31 +2962,29 @@ function* buildHall({
   });
 
   yield 'hall-rug-furniture';
-  addFireplaceHearth(scene,stone,brass);
-  const fire=addFire(scene,animated,camera,isTouchDevice,logMat);
+  addFireplaceHearth(fireBay,stone,brass);
+  const fire=addFire(fireBay,animated,camera,isTouchDevice,logMat);
   const fireLight=fire.fireLight;
-  addBoxCollider(colliders,0,14.55,-8.3,3.2,2.4,.9);
   interactables.push({
     name:'Lareira monumental',
     kind:'inspect',
     label:'Lareira do Grande Salão',
     description:'Lareira monumental com lenha, brasas e chamas volumétricas animadas',
-    position:new T.Vector3(0,15.0,-7.9),
+    position:new T.Vector3(12.70,14.45,plan.hearth.z-.64),
     radius:2.2
   });
 
   yield 'hall-hearth-fire';
   yield* addThoth(scene,marble,pale,brass,relief,walnut);
   yield 'hall-thoth';
-  addThothBaseSeating(scene,stone,marble,walnut,brass,colliders,interactables,wovenMap);
-  addBoxCollider(colliders,0,17.75,-.5,2.7,9.2,2.7);
+  addBoxCollider(colliders,plan.thoth.x,18.10,plan.thoth.z,3.30,9.85,3.30);
   interactables.push({
     name:'Estátua de Thoth',
     kind:'inspect',
     action:'look_around',
     label:'Thoth, deus da escrita',
     description:'Carter observa a escultura monumental de Thoth: mármore negro, cabeça e pescoço longos de íbis, bico curvo, kilt, faixa, colar, estilete de escriba e papiro aberto com o sinal Per Ankh.',
-    position:new T.Vector3(0,15.0,-.5),
+    position:new T.Vector3(plan.thoth.x,15.0,plan.thoth.z),
     radius:4.8
   });
 

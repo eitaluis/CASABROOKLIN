@@ -5,20 +5,20 @@ import {BEDROOM_WING as w,bedroomWingLabel,bedroomWingProximity,buildBedroomWing
 const T=await import(pathToFileURL(resolve(process.argv[2])).href);
 const m=new T.MeshStandardMaterial(),root=new T.Group(),colliders=[],groundSurfaces=[],walkablePlatforms=[],labels=[],interactables=[];
 buildBedroomWing({THREE:T,root,stone:m,wood:m,brass:m,plaster:m,colliders,groundSurfaces,walkablePlatforms,interactables,plaque:(name,p)=>labels.push([name,p])});
-assert.equal(labels.length,8);
-assert.equal(interactables.length,4);
+assert.equal(labels.length,9);
+assert.equal(interactables.length,5);
 assert(colliders.some(c=>c.minX<18.4&&c.maxX>18.4&&c.minZ<0&&c.maxZ>0));
 const carter=interactables.find(x=>x.name==='QUARTO DE CARTER');
 assert(carter);assert.equal(carter.position.z,3.25);
 assert.equal(carter.acousticState(),false);assert.match(carter.onInteract(new T.Vector3(17,20.625,3.25)),/abre/);assert.equal(carter.acousticState(),true);
 for(const i of interactables)if(i!==carter)i.onInteract(new T.Vector3(17.2,20.625,-.1));
-assert.equal(groundSurfaces.length,7);
+assert.equal(groundSurfaces.length,8);
 for(const mobile of [true,false]){
  assert.equal(bedroomWingProximity('hall',{x:12.55,y:w.y,z:0},mobile,null).secondary,'bedroom');
  assert.equal(bedroomWingProximity('hall',{x:12.55,y:16.875,z:0},mobile,null),null);
 }
 const joins=[
- [[14.49,0],[17.13,0]],[[17.13,0],[17.13,3.25]],[[17.13,3.25],[18.40,3.25]],[[17.13,3.25],[17.13,8.25]],[[17.13,8.25],[24.5,8.25]],
+ [[14.49,0],[17.13,0]],[[17.13,0],[17.13,3.25]],[[17.13,3.25],[18.40,3.25]],[[17.13,3.25],[17.13,8.25]],[[17.13,8.25],[24.5,8.25]],[[24.5,8.25],[24.5,8.65]],[[24.5,8.65],[34.1,8.65]],
  [[17.13,0],[17.13,-9.43]],[[17.13,-9.43],[21.4,-9.43]],
  [[17.13,-9.43],[17.13,-14.52]],[[17.13,-14.52],[14.25,-14.52]],
 ];
@@ -36,4 +36,4 @@ assert.equal(bedroomWingLabel({x:14,z:-14.52}),'QUARTO DE HÓSPEDES 02');
 assert.equal(bedroomWingLabel({x:24,z:0}),'QUARTO DE CARTER');
 assert(root.children.some(o=>o.isInstancedMesh));
 assert(!root.children.some(o=>o.isLight));
-console.log('Physical bedroom wing: seven walking axes, furnished rooms, flush floors, no additional dynamic lights');
+console.log('Physical bedroom wing: continuous walking axes, furnished rooms, flush floors, no additional dynamic lights');

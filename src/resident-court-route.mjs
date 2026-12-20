@@ -1,4 +1,5 @@
-import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=brooklyn-fountain-clay-01';
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
+import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=hq-annex-plan-01';
 // Authored traversable spines, with actual library/approach curve points supplied
 // by the house. Each segment is checked against the live collision host.
 const H=13.175,T=16.875,B=20.625;
@@ -8,17 +9,16 @@ export const EXHIBITION_RINGS=Object.freeze([train(-26.05,5.1),train(-26.05,-4.9
 const tip=stage=>[
  train(-16.63,0),train(-18.80,0),train(-23.65,.35),train(-26.05,.35),stage
 ];
-const west=[
- hall(-5.65,H,8.65),hall(-5.65,H,7.95),hall(-5.65,T,-1.59),hall(-5.65,T,-1.93),
- hall(-8.3,T,-1.93),hall(-8.3,T,0),hall(-12.38,T,0),hall(-15.44,T,0)
-];
+const ws=firstHallStairAnchors(-1),es=firstHallStairAnchors(1);
+const west=[hall(...ws.foot),hall(...ws.start),hall(...ws.top),hall(...ws.landing),
+ hall(-8.3,T,plan.crossZ),hall(-8.3,T,0),hall(-12.38,T,0),hall(-15.44,T,0)];
 const high=[
  hall(12.55,B,0),hall(12.55,B,-.53),hall(8.3,B,-.53),hall(8.3,B,4.91),
  hall(7.24,B,4.91),hall(7.24,B,8.25),hall(10.02,B,8.27),hall(10.02,B,7.67),
- hall(10.02,T,1.20),hall(8.3,T,1.20),hall(8.3,T,-2.05),hall(7.25,T,-2.05),
- hall(5.65,T,-1.93),hall(5.65,T,-1.59),hall(5.65,H,7.95),hall(5.65,H,8.65)
+ hall(10.02,T,1.20),hall(8.3,T,1.20),hall(8.3,T,plan.crossZ),
+ hall(...es.landing),hall(...es.top),hall(...es.start),hall(...es.foot)
 ];
-const archMouth=[hall(8.45,H,-10.25),hall(8.45,H,-8.15)];
+const archMouth=[hall(plan.library.x,H,plan.library.mouthZ),hall(plan.library.x,H,plan.library.doorZ+1.95)];
 const d2=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const same=(a,b)=>Math.abs(a.x-b.x)+Math.abs(a.y-b.y)+Math.abs(a.z-b.z)<.025;
 const seq=(points,zone)=>points.map(p=>V(p.x,p.y,p.z,zone));
@@ -46,7 +46,7 @@ export function createResidentCourtRoute({readCurves=()=>[],clear=()=>true}={}){
    const score=(p)=>Math.hypot(p.x-goal.x,p.z-goal.z);
    function push(i,j,prev,d){
      const k=id(i,j),p=world(i,j);
-     if(p.x<-13.1||p.x>13.1||p.z<-9.48||p.z>9.46||seen.get(k)?.d<=d)return;
+     if(p.x<-13.1||p.x>13.1||p.z<plan.rear+.15||p.z>9.46||seen.get(k)?.d<=d)return;
      const here={p,i,j,d,prev,s:d+score(p)};open.push(here);seen.set(k,here);
    }
    for(let di=-1;di<=1;di++)for(let dj=-1;dj<=1;dj++){

@@ -510,16 +510,25 @@ export function* buildTrainingRoomSteps({
   fresco.wrapS = THREE.RepeatWrapping; fresco.wrapT = THREE.ClampToEdgeWrapping;
   const vertices = [], uvs = [], indices = [];
   const segmentsAcross = 56, segmentsLong = 48;
+  // HQ2 pp. 29–30: a faixa longitudinal de luz ocupa o eixo entre as duas
+  // efígies de Rá, sem tomar as superfícies laterais pintadas da abóbada.
+  const skylight = { firstX:26, lastX:30, firstZ:3, lastZ:45 };
+  const vaultX = ix => Math.cos(Math.PI * ix / segmentsAcross) * vaultRadius;
+  const vaultY = ix => springY + Math.sin(Math.PI * ix / segmentsAcross) * vaultRadius;
+  const vaultZ = iz => room.minZ + .22 + (roomLength - .44) * iz / segmentsLong;
+  const lightHalfWidth = vaultX(skylight.firstX);
+  const lightMinZ = vaultZ(skylight.firstZ), lightMaxZ = vaultZ(skylight.lastZ);
+  const lightY = vaultY(skylight.firstX) + .025;
   for (let iz = 0; iz <= segmentsLong; iz++) {
-    const z = room.minZ + 0.22 + (roomLength - 0.44) * iz / segmentsLong;
+    const z = vaultZ(iz);
     for (let ix = 0; ix <= segmentsAcross; ix++) {
-      const a = Math.PI * ix / segmentsAcross;
-      vertices.push(centerX + Math.cos(a) * vaultRadius, springY + Math.sin(a) * vaultRadius, z);
+      vertices.push(centerX + vaultX(ix), vaultY(ix), z);
       uvs.push(ix / segmentsAcross, iz / segmentsLong);
     }
   }
   for (let iz = 0; iz < segmentsLong; iz++) {
     for (let ix = 0; ix < segmentsAcross; ix++) {
+      if (ix >= skylight.firstX && ix < skylight.lastX && iz >= skylight.firstZ && iz < skylight.lastZ) continue;
       const a = iz * (segmentsAcross + 1) + ix;
       const b = a + segmentsAcross + 1;
       indices.push(a, b, a + 1, b, b + 1, a + 1);
@@ -537,14 +546,43 @@ export function* buildTrainingRoomSteps({
   vault.name = 'abóbada afrescada com cenas do Egito Antigo';
   vault.receiveShadow = true;
   scene.add(vault);
-  for (let z = room.minZ + 1.0; z < room.maxZ; z += 4.0) {
-    const arch = [];
-    for (let i = 0; i <= 48; i++) {
-      const a = Math.PI * i / 48;
-      arch.push([centerX + Math.cos(a) * (vaultRadius - 0.08), springY + Math.sin(a) * (vaultRadius - 0.08), z]);
-    }
-    addTube('nervura de bronze da abóbada', arch, 0.075, darkBronze, scene, 96);
+  const lightLength = lightMaxZ - lightMinZ;
+  // Vidro fosco propositalmente sem transparência: lê como luz do dia
+  // sem expor a geometria da cobertura acima nem adicionar luzes ao mobile.
+  const glass = addBox('claraboia longitudinal • vidro fosco', [centerX,lightY,centerZ],
+    [2*lightHalfWidth,.04,lightLength], new THREE.MeshBasicMaterial({color:0xafc5cb}), false, false);
+  glass.receiveShadow = false;
+  const skylightBars = [];
+  function addSkylightBar(x,z,w,d) {
+    skylightBars.push(new THREE.BoxGeometry(w,.12,d).translate(x,lightY-.055,z));
   }
+  for (const x of [centerX-lightHalfWidth, centerX, centerX+lightHalfWidth])
+    addSkylightBar(x,centerZ,x===centerX?.065:.15,lightLength+.1);
+  for (let n=0; n<=12; n++) addSkylightBar(centerX,lightMinZ+n*lightLength/12,2*lightHalfWidth+.12,n===0||n===12?.15:.085);
+  const frame = new THREE.Mesh(mergeGeometries(skylightBars),darkBronze);
+  skylightBars.forEach(geometry=>geometry.dispose());
+  frame.name = 'caixilho segmentado da claraboia de treinamento';
+  scene.add(frame);
+  const ribGap = Math.asin(lightHalfWidth/(vaultRadius-.08));
+  const ribs = [];
+  for (let z = room.minZ + 1.0; z < room.maxZ; z += 4.0) {
+    const spans=z<=lightMinZ||z>=lightMaxZ
+      ? [[0,Math.PI]] : [[0,Math.PI/2-ribGap],[Math.PI/2+ribGap,Math.PI]];
+    for (const [start,end] of spans) {
+      const arch = [];
+      const steps = spans.length===1 ? 32 : 16;
+      for (let i=0; i<=steps; i++) {
+        const a = start+(end-start)*i/steps;
+        arch.push([centerX + Math.cos(a)*(vaultRadius-.08), springY + Math.sin(a)*(vaultRadius-.08), z]);
+      }
+      const curve = new THREE.CatmullRomCurve3(arch.map(point=>new THREE.Vector3(...point)));
+      ribs.push(new THREE.TubeGeometry(curve,steps*2,.075,6,false));
+    }
+  }
+  const ribMesh = new THREE.Mesh(mergeGeometries(ribs),darkBronze);
+  ribMesh.name = 'nervuras de bronze da abóbada';
+  ribs.forEach(geometry=>geometry.dispose());
+  scene.add(ribMesh);
 
   // Wall skirting must end at the doorway, not span its open middle.
   // Neither historical skirting had collision, so walking worked through

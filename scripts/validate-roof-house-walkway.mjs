@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {resolve} from 'node:path';
 import {pathToFileURL} from 'node:url';
 import {ROOF_HOUSE_PATH as points,installRoofHouseWalkway,roofHouseProximity} from '../src/roof-house-walkway.mjs';
+import {DOCK_SPAWN,DOCK_WALK} from '../src/dock-arrival-dressing.mjs';
 import {createThirdPersonController} from '../src/third-person.js';
 const THREE=await import(pathToFileURL(resolve(process.argv[2])).href);
 assert.deepEqual(roofHouseProximity('dock',{x:10,y:4,z:12}),{warmHall:false,showHall:false,showExterior:true});
@@ -20,18 +21,19 @@ for(const touch of [false,true]){
  globalThis.document={...element(),querySelectorAll:()=>[],getElementById:id=>id==='joystick'?stick:id==='joystickKnob'?knob:null};
  const root=new THREE.Group(), material=new THREE.MeshStandardMaterial(), groundSurfaces=[],colliders=[],stairRamps=[];
  const walkablePlatforms=[
+   ...DOCK_WALK,
    {minX:22.45,maxX:30.55,minZ:8.25,maxZ:13.75,height:13.10},
    {minX:-.2,maxX:25.25,minZ:10.7,maxZ:13.5,height:13.16},
    {minX:-14.4,maxX:14.4,minZ:-10.4,maxZ:9.7,height:13.175}
  ];
  installRoofHouseWalkway({THREE,root,steel:material,rail:material,stone:material,colliders,groundSurfaces,stairRamps,walkablePlatforms});
- assert.equal(stairRamps.length,3);
- assert(root.children.some(x=>x.isInstancedMesh&&x.count===72));
+ assert.equal(stairRamps.length,2);
+ assert(root.children.some(x=>x.isInstancedMesh&&x.count===80));
  assert(groundSurfaces.some(x=>x.name.includes('sob a porta')));
  const camera=new THREE.PerspectiveCamera(58,1.6), model=new THREE.Object3D(), changes=[];
  const character={model,height:1.78,updateFallback(){}};
  const zones={
-   dock:{bounds:[-34,34,-14,58],pos:[23.63,0,26],yaw:0,base:0},
+   dock:{bounds:[-34,34,-14,58],pos:[...DOCK_SPAWN],yaw:0,base:0},
    hall:{bounds:[-21,21,-15,32],pos:[0,13.175,7],yaw:0,base:13.175}
  };
  const common={axis:'z',rangeMin:-2.15,rangeMax:2.15,minY:12.65,maxY:13.85,continuous:true,passable:()=>true};
@@ -65,7 +67,7 @@ for(const touch of [false,true]){
  for(const p of points)go(p);
  assert.equal(ctr.zone,'hall');
  for(const p of points.slice(0,-1).reverse())go(p);
- go([23.63,0,22.0]);
+ go(DOCK_SPAWN);
  assert.equal(ctr.zone,'dock');
  assert.equal(maxY,13.175);
  assert(maxStep<.18,'no snapping to another flight');

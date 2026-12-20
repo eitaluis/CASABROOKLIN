@@ -1,6 +1,7 @@
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
 import {createKhufuMotion} from './khufu-movement.mjs?v=khufu-moves-20261217a';
 // Private route preview; approved Mint baboon mesh or approved diagnostic marker.
-import {WALT_ROUTE} from './walt-escort.mjs?v=walt-circle-draw-20261217';
+import {WALT_ROUTE} from './walt-escort.mjs?v=great-hall-hq-plan-02';
 import {BEDROOM_WING} from './bedroom-wing.mjs?v=wing-route-complete-01';
 const base=13.175,court=16.875,bed=BEDROOM_WING.y;
 const P=(x,y,z)=>({x,y,z}),from=p=>Array.isArray(p)?P(...p):P(p.x,p.y,p.z);
@@ -19,10 +20,10 @@ export function khufuLeg(id,{archive=[],library=[]}={}){
  let r;
  if(id==='training')r=nodes([at('hall'),...W.slice(1),P(-21.55,court,.8),P(-22.65,court,7.15),P(-25.35,court,8.35),at(id)],p=>p.x<-15.45?'training':'hall');
  if(id==='terrace')r=nodes([at('hall'),P(-8.325,base,9.23),P(-8.325,base,13.30),P(1.70,base,13.30),P(1.70,base,14.05),P(8.50,base,14.05),P(10.45,base,15.35),at(id)],'hall');
- if(id==='library'&&archive.length>2&&library.length>18)r=[...nodes([at('hall'),P(1.44,base,4.48),P(3.68,base,2.08),P(6.08,base,-2.4),P(8.45,base,-11.8)],'hall'),
- ...nodes(archive.map(from),p=>p.z<-12.52||p.y<12?'archive':'hall'),...nodes([...library.map(from),P(10.35,-17.4,1.1),P(8.7,-17.4,1.45),at(id)],'library')];
- if(id==='bedroom'&&BEDROOM_WING.entry<17)r=[...nodes([at('hall'),P(-5.45,base,8.95),P(4.15,base,8.95),P(5.65,base,8.65),P(5.65,base,7.95),
- P(5.65,court,-1.59),P(5.65,court,-1.93),P(8.30,court,-1.93),P(8.30,court,1.13),P(9.72,court,1.13),P(10.02,court,1.47),P(10.02,bed,7.59),
+ if(id==='library'&&archive.length>2&&library.length>18)r=[...nodes([at('hall'),P(1.44,base,4.48),P(3.68,base,2.08),P(2.10,base,-3.4),P(plan.library.x,base,plan.library.mouthZ)],'hall'),
+ ...nodes(archive.map(from),p=>p.z<plan.library.enterZ||p.y<12?'archive':'hall'),...nodes([...library.map(from),P(10.35,-17.4,1.1),P(8.7,-17.4,1.45),at(id)],'library')];
+ if(id==='bedroom'&&BEDROOM_WING.entry<17)r=[...nodes([at('hall'),P(-5.45,base,8.95),P(4.15,base,8.95),P(...firstHallStairAnchors(1).foot),P(...firstHallStairAnchors(1).start),
+ P(...firstHallStairAnchors(1).top),P(...firstHallStairAnchors(1).landing),P(8.30,court,plan.crossZ),P(8.30,court,1.13),P(9.72,court,1.13),P(10.02,court,1.47),P(10.02,bed,7.59),
  P(10.02,bed,8),P(12.55,bed,8),P(12.55,bed,0),P(BEDROOM_WING.hallExit,bed,0)],'hall'),
  ...nodes([P(BEDROOM_WING.entry,bed,0),P(17.55,bed,0),at(id)],'bedroom')];
  return r?.filter((row,i)=>!i||dist(row.p,r[i-1].p)>.0001)??null;

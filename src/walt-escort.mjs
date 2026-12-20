@@ -1,6 +1,7 @@
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
 // The route follows the salon's west stair and existing training portal.
 // Positions follow the same walkable ramps as the player, without moving Carter.
-import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
+import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
 const FLOOR=13.175, COURT=corridor.floorY;
 export const WALT_CARVING=[-7.18,FLOOR,8.95];
 export const WALT_RINGS={
@@ -8,9 +9,10 @@ export const WALT_RINGS={
   npc:{center:{x:-26.05,y:COURT,z:-4.9},radius:1.4}
 };
 const wp=(x,y,z)=>Object.freeze([x,y,z]);
+const west=firstHallStairAnchors(-1);
 export const WALT_ROUTE=Object.freeze([
-  wp(...WALT_CARVING), wp(-5.65,FLOOR,8.65), wp(-5.65,FLOOR,7.95),
-  wp(-5.65,COURT,-1.59), wp(-5.65,COURT,-1.93), wp(-8.3,COURT,-1.93),
+  wp(...WALT_CARVING),wp(-7.6,FLOOR,1.05),wp(...west.foot),wp(...west.start),
+  wp(...west.top),wp(...west.landing),wp(-8.3,COURT,plan.crossZ),
   wp(-8.3,COURT,corridor.centerZ), wp(...corridor.hallStart), wp(corridor.toTrainingX,COURT,corridor.centerZ),
   wp(corridor.farX,COURT,corridor.centerZ), wp(...corridor.trainingArrival), wp(-19.4,COURT,.35), wp(-23.65,COURT,.35),
   wp(-26.05,COURT,-1.45), wp(-26.05,COURT,-4.9),

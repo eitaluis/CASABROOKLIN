@@ -26,8 +26,8 @@ for(const touch of [false,true]){
    {minX:-14.4,maxX:14.4,minZ:-10.4,maxZ:9.7,height:13.175}
  ];
  installRoofHouseWalkway({THREE,root,steel:material,rail:material,stone:material,colliders,groundSurfaces,stairRamps,walkablePlatforms});
- assert.equal(stairRamps.length,3);
- assert(root.children.some(x=>x.isInstancedMesh&&x.count===72));
+ assert.equal(stairRamps.length,2);
+ assert(root.children.some(x=>x.isInstancedMesh&&x.count===80));
  assert(groundSurfaces.some(x=>x.name.includes('sob a porta')));
  root.updateMatrixWorld(true);
  // At every step, the shaft must physically clear Carter's full body.
@@ -82,20 +82,20 @@ for(const touch of [false,true]){
  }
  for(let i=0;i<25;i++)ctr.update(1/60);
  assert(Math.abs(ctr.getPosition().y-.295)<.004,'the planks are a physical floor');
- go([23.63,.295,25.10]);go([23.63,.12,24.70]);go([23.63,0,23.70]);
+ go([32.3,.295,30.2]);go([24.42,.295,30.2]);
  // Interleave short landings at each bend; no teleport or placing the actor again.
  for(const p of points)go(p);
  assert.equal(ctr.zone,'hall');
  for(const p of points.slice(0,-1).reverse())go(p);
- go([23.63,0,22.0]);
+ go(DOCK_SPAWN);
  assert.equal(ctr.zone,'dock');
  assert.equal(maxY,13.175);
  assert(maxStep<.18,'no snapping to another flight');
  // Deliberately walk into the edge from the roof in both directions.
  ctr.teleport('dock');
- go([23.63,.295,25.10]);go([23.63,.12,24.70]);go([23.63,0,23.70]);
+ go([32.3,.295,30.2]);go([24.42,.295,30.2]);
  for(const p of points.slice(0,-2))go(p);
- go([21.46,13.10,12.36]);
+ go([21.5,13.10,12.1]);
  const before=ctr.getPosition().clone();
  if(touch)stick.dispatch('pointerdown',{pointerId:1,clientX:50,clientY:71});
  else win.dispatch('keydown',{code:'KeyS'});

@@ -3,7 +3,7 @@ import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=sandstone-wall-01";
 import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=terracotta-family-01';
 import {mountWardFountain} from './ward-fountain.mjs?v=1';
 import {mountArsenalShield} from './arsenal-shield-display.mjs?v=round-shield-01';
-// Private blockout: existing materials, native geometry, common desktop/mobile paths.
+// Training annexes share continuous geometry and collision on desktop and touch.
 const Y=16.875,S=13.10,X=-19.2;
 const f=Object.freeze;
 export const INFIRMARY_RECOVERY=f({
@@ -58,28 +58,45 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
     {from:'training',to:name,axis:'z',direction:north?'lt':'gt',threshold:entry+facing*.22,rangeMin,rangeMax,minY,maxY,continuous:true},
     {from:name,to:'training',axis:'z',direction:north?'gt':'lt',threshold:entry-facing*.12,rangeMin,rangeMax,minY,maxY,continuous:true});
  };
- register('infirmary','ENFERMARIA',-16.43,-19.1,-1,-28.3,-16.19);
+ register('infirmary','ENFERMARIA',-16.43,-19.1,-1,-27.36,-16.19);
  register('arsenal','ARSENAL',15.43,18.0,1,15.24,24.55);
- for(const [g,n,zStart,zEnd,front,facing] of [[ward,'Enfermaria',-28.15,-16.28,-17.93,-1],[arsenal,'Arsenal',15.26,24.5,16.89,1]]){
-   const wallH=g===ward?4.85:3.6;
+ // The north annex is a compact ward, not one undifferentiated extension of Training.
+ // The south annex frames a clear delivery aisle and two work bays already furnished by the treasury.
+ for(const [g,n,zStart,zEnd,front,facing] of [[ward,'Enfermaria',-27.23,-16.28,-17.93,-1],[arsenal,'Arsenal',15.26,24.5,16.89,1]]){
+   const wallH=g===ward?4.85:4.10;
    const min=-24.8,max=-15.65,back=facing===-1?zStart:zEnd,center=(back+front)/2,depth=Math.abs(back-front);
-   floor(g,n+' • piso de calcário',stone,min,max,zStart,zEnd,Y);
-   const aisleStart=facing===-1?front:15.30,aisleEnd=facing===-1?-16.32:front;
-   for(const x of [X-1.34,X+1.34])alongZ(g,'Batente axial de pedra',shell,aisleStart,aisleEnd,Y,x,3.22);
+   floor(g,n+' • piso de calcário',stone,min,max,Math.min(back,front),Math.max(back,front),Y);
+   if(g===ward){
+     // The short threshold opens into a safe waiting alcove beside the north training wall.
+     floor(g,'Enfermaria • patamar dos acompanhantes',stone,X-2.90,X+1.34,front,-16.28,Y);
+     alongZ(g,'Retorno oeste do patamar',shell,front,-16.63,Y,X-2.90,3.22);
+     alongX(g,'Fundo do nicho do banco',shell,X-2.90,X-1.34,Y,-16.63,3.22);
+     alongZ(g,'Batente axial de pedra',shell,front,-16.32,Y,X+1.34,3.22);
+     alongZ(g,'Batente axial de pedra',shell,-16.67,-16.33,Y,X-1.34,3.22);
+     box(g,'Banco dos acompanhantes · assento de cedro',cedar,X-2.49,Y+.46,-17.28,.52,.11,.95,true);
+     for(const z of [-17.62,-16.96])box(g,'Banco dos acompanhantes · pé',wood,X-2.49,Y+.20,z,.35,.40,.063);
+     box(g,'Enfermaria • teto do patamar',cedar,X-.78,Y+3.22,-17.1,4.24,.17,1.66);
+   }else{
+     floor(g,'Arsenal • limiar de entrega',stone,X-1.34,X+1.34,15.26,front,Y);
+     for(const x of [X-1.34,X+1.34])alongZ(g,'Batente axial de pedra',shell,15.30,front,Y,x,3.22);
+     box(g,'Arsenal • teto do limiar',cedar,X,Y+3.22,16.07,2.68,.18,1.63);
+   }
    alongX(g,'Retorno da entrada',shell,min,X-1.19,Y,front,wallH);
    alongX(g,'Retorno da entrada',shell,X+1.19,max,Y,front,wallH);
    alongX(g,n+' • parede posterior',shell,min,max,Y,back,wallH);
    alongZ(g,n+' • parede oeste',shell,Math.min(back,front),Math.max(back,front),Y,min,wallH);
-   if(g===arsenal)alongZ(g,n+' • parede leste',shell,Math.min(back,front),Math.max(back,front),Y,max);
+   if(g===arsenal)alongZ(g,n+' • parede leste',shell,Math.min(back,front),Math.max(back,front),Y,max,wallH);
    else {
      // Recesses are real windows into the existing NY exterior, not printed backgrounds.
-     const z0=back,z1=-26.52,z2=-24.28,z3=-22.94,z4=-20.72,z5=front;
+     const z0=back,z1=-26.79,z2=-23.98,z3=-23.30,z4=-20.49,z5=front;
      for(const [a,b] of [[z0,z1],[z2,z3],[z4,z5]])alongZ(g,'Pilar de calcário na face do rio',shell,a,b,Y,max,wallH);
      for(const [a,b] of [[z1,z2],[z3,z4]]){
        alongZ(g,'Peitoril',shell,a,b,Y,max,.83);
        alongZ(g,'Verga',shell,a,b,Y+3.65,max,wallH-3.65);
        box(g,'Janela alta para Nova York',glass,max,Y+2.24,(a+b)/2,.05,2.82,b-a,true);
        box(g,'Moldura da janela',cedar,max-.12,Y+2.24,(a+b)/2,.10,2.82,.10);
+       for(const h of [.83,3.65])box(g,'Travessa de cedro da janela',cedar,max-.13,Y+h,(a+b)/2,.16,.11,b-a);
+
      }
    }
    box(g,n+' • forro de cedro',cedar,(min+max)/2,Y+wallH,center,max-min,.18,depth);
@@ -132,7 +149,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    const cover=mesh(ward,'Manta de algodão com dobra caída',shape,fitted,0,0,0);
    return cover;
  };
- for(const [i,[x,z]] of [[-21.30,-22.50],[-21.30,-25.57],[-23.64,-22.50],[-23.64,-25.57]].entries()){
+ for(const [i,[x,z]] of [[-21.30,-22.50],[-21.30,-25.27],[-23.64,-22.50],[-23.64,-25.27]].entries()){
    const inboard=i<2, head=z-1.02, foot=z+1.02;
    box(ward,'Cama de cedro · estrado ventilado',cedar,x,Y+.35,z,1.08,.19,2.12,true);
    for(const dx of [-.43,.43])for(const dz of [-.91,.91]){
@@ -172,6 +189,17 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    const lamp=cyl(ward,'Luz de cabeceira',lightAmber,x,Y+1.44,head-.015,.10,.08,.12,10);
    const holder=box(ward,'Suporte de luz de bronze',gold,x,Y+1.36,head-.015,.22,.06,.14);
  }
+ // The cedar dispensary is part of the plan: visible across the entry,
+ // with space in front to read the labels without stepping into a bed bay.
+ for(const [i,label] of ['REMÉDIOS','PRIMEIROS SOCORROS','ENCANTOS','POÇÕES'].entries()){
+   const z=-18.87-i*.53;
+   box(ward,'Dispensário de cedro · '+label,cedar,-24.42,Y+1.05,z,.62,2.10,.52,true);
+   // Recess the faces behind a continuous frame, rather than using four loose props.
+   box(ward,'Painel do dispensário',wood,-24.095,Y+.86,z,.047,1.49,.41);
+   box(ward,'Puxador de bronze do dispensário',gold,-24.058,Y+1.04,z+.103,.034,.11,.039);
+   plaque(ward,label,{x:-24.036,y:Y+1.84,z,yaw:Math.PI/2,width:.47});
+ }
+ box(ward,'Cornija contínua do dispensário',wood,-24.41,Y+2.125,-19.66,.66,.075,2.15);
  // Jaz's counter is inside the east aisle, separate from the recovery bed and actor.
  const dx=-16.2,dz=-21.32;
  const counterTop=box(ward,'Mesa de Jaz · tampo de cedro',cedar,dx,Y+.92,dz,.67,.105,1.70,true);
@@ -190,7 +218,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    prompt:()=> 'E / INTERAGIR · Pedir uma poção de cura à Jaz',
    onInteract:()=>onJazPotion?.()});
  // Native sculpture proxy. Its sculptural design is not a claim about canon or final art.
- const fx=-17.3,fz=-26.55,sekhmetFallback=[];
+ const fx=-17.13,fz=-25.68,sekhmetFallback=[];
  cyl(ward,'Bacia de Sekhmet',stone,fx,Y+.229,fz,1.19,1.06,.46,36);
  const rim=mesh(ward,'Borda lavrada da bacia',new THREE.TorusGeometry(1.118,.078,8,48),stone,fx,Y+.539,fz);
  rim.rotation.x=Math.PI/2;
@@ -207,11 +235,24 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
    .then(mod=>Promise.all([mod.addWardKayKitProps(ward,wardFurnishings),
       mod.addWardSekhmet(ward,{position:[fx,Y+1.415,fz],scale:1.63,hide:sekhmetFallback})]))
    .catch(()=>[false,false]);
- block(fx,Y+.45,fz,1.68,.9,1.68);
- for(const [x,z] of [[-24.3,-21],[-24.3,-24],[-16.1,-24.0],[-16.1,-26.1]]){
+ block(fx,Y+.45,fz,2.31,.9,2.31);
+ for(const [x,z] of [[-24.3,-18.38],[-16.1,-23.93]]){
    box(ward,'Aparador de pedra',stone,x,Y+.49,z,.39,.97,.40,true);
    cyl(ward,'Vela',linen,x,Y+1.06,z,.07,.08,.18);round(ward,'Chama',flame,x,Y+1.20,z,.044,.63,1.62,.63);
  }
+ // Open structural frames give the equipment wing distinct bays instead of a
+ // single classroom with wall shelving. The main aisle stays through to the niches.
+ const bayHead=(z,label)=>{
+   for(const x of [X-1.51,X+1.51]){
+     box(arsenal,'Pilastra estrutural do arsenal',shell,x,Y+1.49,z,.23,2.98,.35,true);
+     box(arsenal,'Capitel do arsenal',wood,x,Y+2.93,z,.36,.13,.42);
+   }
+   box(arsenal,'Vão do arsenal · viga transversal',cedar,X,Y+3.18,z,9.15,.44,.34);
+   plaque(arsenal,label,{x:X,y:Y+3.19,z:z-.183,yaw:Math.PI,width:1.68});
+ };
+ bayHead(18.02,'BANCADAS E EQUIPAMENTO');
+ bayHead(22.81,'RESERVA DE CAJADOS');
+ box(arsenal,'Viga mestra longitudinal',wood,X,Y+3.78,20.65,.26,.31,7.49);
  for(const [x,z] of [[-24.27,20.39],[-16.26,20.39]]){
    for(const dy of [.35,1.44,2.32])box(arsenal,'Prateleira',cedar,x,Y+dy,z,.76,.16,4.3,true);
    for(const offset of [-1.85,1.85])box(arsenal,'Montante',wood,x,Y+1.26,z+offset,.73,2.5,.13,true);
@@ -243,7 +284,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
  floor(roof,'Passadiço para o abrigo',metal,24.69,28.20,5.62,9.01,S);
  floor(roof,'Pátio de Freak',stone,24.7,33.4,8.97,14.09,S);
  floor(roof,'Platô de aproximação da Esfinge',stone,28.16,33.41,5.62,9.01,S);
- guard(24.7,33.4,5.64,5.64);guard(24.7,24.7,7.23,14.05);
+ guard(24.7,26.72,5.64,5.64);guard(28.20,33.4,5.64,5.64);guard(24.7,24.7,7.23,14.05);
  if(roofBoat){
    const d=FREAK_ROOF_BERTH.deck;
    guard(33.36,33.36,5.64,11.78);guard(33.36,33.36,13.73,14.05);

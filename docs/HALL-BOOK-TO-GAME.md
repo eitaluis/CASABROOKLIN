@@ -49,3 +49,13 @@ Mapas de cor leves (WebP 512 px). Os materiais usam rugosidade do próprio jogo;
 ### Critério de entrega dos cômodos
 
 Inclui o trajeto desde o cômodo adjacente: chegada orientável, portas e alturas alcançáveis, piso/corrimão até o próximo espaço e caminho de volta. Uma ligação indireta pela galeria ou escada já é válida. Não criar teleporte adicional nem inventar uma porta para ligar todas as salas. Registrar lacunas e opções adotadas para encaixar interiores no jogo.
+
+### Planta substituída
+
+- **Chegada:** galpão junto ao eixo de concreto, cais de madeira transversal, dois lances externos retos, patamar e passadiço até a porta de cedro. A ponte continua na posição do mapa. O caminho para o ninho e a Esfinge ramifica no patamar sem sair do telhado.
+- **Átrio (HQ1 pp.24–27; HQ2 pp.17–18):** nave longitudinal de 24 × 15,2 m de largura livre, quatro alturas, três galerias, par de lances lineares ao fundo e passagem central sob a ponte. As medidas horizontais são estimativas de jogo. Thoth (30 pés no romance) está à esquerda de quem entra, sobre plinto claro; o estar fica à direita. O teto permanece em cedro, com faixa escura estreita, sem presumir uma cobertura toda de vidro.
+- **Biblioteca (HQ1 p.41):** porta do Olho de Hórus no fundo do eixo, descida visível e percorrível, três faixas de nichos na parede circular, luminárias baixas e mesa azul sob o vazio.
+- **Treino (HQ2 pp.29–30):** abóbada rasgada por claraboia longitudinal, com madeira contínua e figuras de Rá. Corredores no mesmo piso levam aos anexos.
+- **Quartos:** compartilham a parede e a porta entre Carter e Sadie conforme o romance; a composição do quarto de Sadie segue HQ2 p.20. A saída privativa adicional de Sadie é adaptação de jogo, não confirmação da HQ.
+- **Enfermaria e arsenal:** vestíbulo aberto, armários médicos e fonte de Sekhmet no canto da enfermaria, com conexão a pé ao treino; vãos visíveis separam equipamento e reserva no arsenal. Posicionamento exato dos anexos é adaptação.
+- **A continuar:** planta e mobiliário do terraço/piscina, aprofundar o abrigo de Freak e o patamar da Esfinge, e substituir detalhes provisórios por ativos licenciados sem comprometer Safari.

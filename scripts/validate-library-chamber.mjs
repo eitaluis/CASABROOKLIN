@@ -1,3 +1,5 @@
+import {HALL_HQ as plan} from '../src/hall-hq-plan.mjs';
+const door=plan.library;
 import assert from 'node:assert/strict';
 import * as T from 'three';
 import {buildLibraryApproach} from '../src/library-approach.js';
@@ -11,7 +13,7 @@ const keyboard=el();
 globalThis.window={...keyboard,innerWidth:1130,innerHeight:560,matchMedia:()=>({matches:false})};
 globalThis.document={...el(),querySelectorAll:()=>[],getElementById(){return null;}};
 const root=new T.Group(),walkableCurves=[],colliders=[],groundSurfaces=[],walkablePlatforms=[
- {minX:6.95,maxX:10.1,minZ:-12.68,maxZ:-7,height:13.175}
+ {minX:-1.40,maxX:1.40,minZ:-16.45,maxZ:-12.55,height:13.175}
 ];
 const chamber=buildLibraryApproach({THREE:T,scene:root,colliders,groundSurfaces,walkableCurves,walkablePlatforms});
 // Real warehouse shell occupies the same coordinates in another room.
@@ -22,20 +24,20 @@ const seam=root.getObjectByName('Soleira contínua do Grande Salão à Bibliotec
 const hallFloor=new T.MeshStandardMaterial({color:0xc3b495});
 chamber.setHallFinish(hallFloor);
 assert.equal(seam.material,hallFloor);
-const atDoor=new T.Vector3(8.45,13.175,-8.75);
+const atDoor=new T.Vector3(door.x,13.175,door.doorZ+.60);
 chamber.update(atDoor,'hall',null,false);assert.equal(gallery.visible,false);
 chamber.update(atDoor,'hall',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,false);
 chamber.update(atDoor,'archive',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,true);
 const path=walkableCurves[0].points;
 const camera=new T.PerspectiveCamera(58,1.5),character={model:new T.Object3D(),height:1.78,updateFallback(){},resumeLocomotion(){}};
 const zones={
- hall:{bounds:[-21,21,-15,32],pos:[8.45,13.175,-9.3],base:13.175},
- archive:{bounds:[-17.4,17.4,-17.9,16.9],pos:[8.45,13.175,-12.85],base:-17.4,walkingCollisionClass:'archive'},
+ hall:{bounds:[-21,21,-18.2,32],pos:[door.x,13.175,door.doorZ+.70],base:13.175},
+ archive:{bounds:[-17.4,17.4,-17.9,16.9],pos:[door.x,13.175,door.landZ],base:-17.4,walkingCollisionClass:'archive'},
  library:{bounds:[-15.15,15.15,-15.65,14.65],pos:[0,-17.4,2.5],base:-17.4}
 };
 const zonePortals=[
- {from:'hall',to:'archive',axis:'z',direction:'lt',threshold:-12.52,rangeMin:7.49,rangeMax:9.41,minY:12.75,maxY:13.65,continuous:true},
- {from:'archive',to:'hall',axis:'z',direction:'gt',threshold:-12.24,rangeMin:7.49,rangeMax:9.41,minY:12.75,maxY:13.65,continuous:true},
+ {from:'hall',to:'archive',axis:'z',direction:'lt',threshold:door.enterZ,rangeMin:door.minimumX,rangeMax:door.maximumX,minY:12.75,maxY:13.65,continuous:true},
+ {from:'archive',to:'hall',axis:'z',direction:'gt',threshold:door.leaveZ,rangeMin:door.minimumX,rangeMax:door.maximumX,minY:12.75,maxY:13.65,continuous:true},
  {from:'archive',to:'library',axis:'z',direction:'lt',threshold:-.58,rangeMin:9.10,rangeMax:11.74,minY:-7.48,maxY:-6.68,continuous:true},
  {from:'library',to:'archive',axis:'z',direction:'gt',threshold:-.34,rangeMin:9.10,rangeMax:11.74,minY:-7.48,maxY:-6.68,continuous:true}
 ];
@@ -62,14 +64,14 @@ function march(targets){
  }
 }
 const V=(x,y,z)=>new T.Vector3(x,y,z);
-march([V(8.45,13.175,-11.2),...path.filter((_,i)=>i%3===1),path.at(-1),V(10.35,-7,-.86)]);
+march([V(door.x,13.175,-14.5),...path.filter((_,i)=>i%3===1),path.at(-1),V(10.35,-7,-.86)]);
 assert.equal(controller.zone,'library');
 chamber.update(controller.getPosition(),'archive');
 assert(root.getObjectByName('Alvenaria da câmara circular').visible);
 assert(root.getObjectByName('Forro opaco da câmara redonda').visible);
 chamber.update(controller.getPosition(),'hall');
 assert(!root.getObjectByName('Alvenaria da câmara circular').visible);
-march([...path.slice().reverse().filter((_,i)=>i%3===0),V(8.45,13.175,-10.9),V(8.45,13.175,-8.9)]);
+march([...path.slice().reverse().filter((_,i)=>i%3===0),V(door.x,13.175,-14.22),V(door.x,13.175,door.doorZ+.55)]);
 assert.equal(controller.zone,'hall');assert(largest<.33);
 assert.deepEqual(transitions.map(t=>t.name),['hall','archive','library','archive','hall']);
 assert(transitions.slice(1).every(e=>e.details.continuous));

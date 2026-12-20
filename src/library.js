@@ -20,9 +20,15 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   const rows = 30;
   const nicheRadius = 0.17;
   const nicheCount = columns * rows;
-  const rowCenters = Array.from({ length: rows }, (_, row) =>
-    floorY + 0.58 + row * ((wallHeight - 1.16) / (rows - 1))
-  );
+  // Organize the uninterrupted circular archive into three readable wall tiers.
+  // Reserve a clear band between tiers so the stone courses cannot cover any openings.
+  const tierHeight = wallHeight / 3;
+  const rowsPerTier = rows / 3;
+  const rowCenters = Array.from({length: rows}, (_, row) => {
+    const tier = Math.floor(row / rowsPerTier);
+    return floorY + tier * tierHeight + .58
+      + (row % rowsPerTier) * ((tierHeight - 1.02) / (rowsPerTier - 1));
+  });
 
   // Limpa somente os antigos módulos da biblioteca; preserva o Grande Salão.
   const legacyNames = new Set([
@@ -306,19 +312,61 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   wall.castShadow = true;
   scene.add(wall);
 
-  // Luzes discretas de leitura e lavagem mural para a câmara mais alta.
-  for (let i = 0; i < 4; i++) {
-    const angle = i * Math.PI / 2 + Math.PI / 4;
-    const wash = new THREE.PointLight(0xffd39b, 0.72, 15, 1.7);
-    wash.name = 'luz de leitura da biblioteca';
-    wash.position.set(Math.sin(angle) * 10.8, -9.2, Math.cos(angle) * 10.8 + centerZ);
-    scene.add(wash);
+  // HQ1: two intermediate circular masonry courses divide the papyrus wall
+  // into three tiers. They are shallow trims, not false floors across the shaft.
+  const tierCourseGeometry = new THREE.CylinderGeometry(radius - .20, radius - .20, .27, 96, 1, true);
+  const tierCourseMaterial = stone.clone();
+  tierCourseMaterial.side = THREE.DoubleSide;
+  const courseBeadGeometry = new THREE.TorusGeometry(radius - .15, .055, 5, 96).rotateX(Math.PI / 2);
+  for (let tier = 1; tier <= 2; tier++) {
+    const height = floorY + tier * tierHeight;
+    const course = new THREE.Mesh(tierCourseGeometry, tierCourseMaterial);
+    course.name = 'cinta de pedra entre níveis do arquivo ' + tier;
+    course.position.set(0, height, centerZ);
+    course.receiveShadow = true;
+    scene.add(course);
+    for (const end of [-1, 1]) {
+      const bead = new THREE.Mesh(courseBeadGeometry, darkStone);
+      bead.name = 'filete horizontal do arquivo ' + tier;
+      bead.position.set(0, height + .135 * end, centerZ);
+      scene.add(bead);
+    }
   }
-  const floorFill = new THREE.PointLight(0x9bb9b5, 0.5, 20, 1.6);
+
+  // Lamps sit low at the foot of the circular wall; the existing stair path,
+  // stair exits and reading station remain free. Use two light sources for all
+  // six visible fixtures so mobile does not pay for six dynamic point lights.
+  const lowLampCount = 6;
+  const lampStand = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(.14, .19, .36, 10), darkStone, lowLampCount);
+  const lampBowl = new THREE.InstancedMesh(
+    new THREE.CylinderGeometry(.28, .14, .12, 12, 1, true), tierCourseMaterial, lowLampCount);
+  const lampGlow = new THREE.InstancedMesh(
+    new THREE.SphereGeometry(.105, 8, 6), new THREE.MeshBasicMaterial({color:0xffc878}), lowLampCount);
+  lampStand.name = 'bases dos lampiões baixos da biblioteca';
+  lampBowl.name = 'bacias dos lampiões baixos da biblioteca';
+  lampGlow.name = 'brasas dos lampiões baixos da biblioteca';
+  const lampTransform = new THREE.Matrix4();
+  for (let i = 0; i < lowLampCount; i++) {
+    const angle = (i + .5) * Math.PI * 2 / lowLampCount;
+    const x = Math.cos(angle) * 13.45;
+    const z = centerZ + Math.sin(angle) * 13.45;
+    lampStand.setMatrixAt(i, lampTransform.makeTranslation(x, floorY + .18, z));
+    lampBowl.setMatrixAt(i, lampTransform.makeTranslation(x, floorY + .40, z));
+    lampGlow.setMatrixAt(i, lampTransform.makeTranslation(x, floorY + .45, z));
+    if (i % 3 === 0) {
+      const lowWash = new THREE.PointLight(0xffd39b, 1.15, 19, 1.7);
+      lowWash.name = 'luz rente ao piso da biblioteca';
+      lowWash.position.set(x * .86, floorY + 1.55, centerZ + (z - centerZ) * .86);
+      scene.add(lowWash);
+    }
+  }
+  scene.add(lampStand, lampBowl, lampGlow);
+  const floorFill = new THREE.PointLight(0x9bb9b5, .66, 20, 1.6);
   floorFill.name = 'luz suave do piso de Geb';
   floorFill.position.set(0, floorY + 2.4, centerZ);
   scene.add(floorFill);
-  const upperFill = new THREE.PointLight(0x9cbac0, 0.42, 18, 1.7);
+  const upperFill = new THREE.PointLight(0x9cbac0, .6, 18, 1.7);
   upperFill.name = 'luz de preenchimento sob a cúpula de Nut';
   upperFill.position.set(0, wallTop - 1.2, centerZ);
   scene.add(upperFill);
@@ -917,6 +965,12 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   tableTop.castShadow = true;
   tableTop.receiveShadow = true;
   table.add(tableTop);
+  const workSurface = new THREE.Mesh(new THREE.BoxGeometry(6.12, .026, 2.16),
+    new THREE.MeshStandardMaterial({color:0x346682, roughness:.63, metalness:.04}));
+  workSurface.name = 'superfície azul da mesa de trabalho';
+  workSurface.position.y = tableTopY + .128;
+  workSurface.receiveShadow = true;
+  table.add(workSurface);
   for (const x of [-2.05, 2.05]) {
     const support = new THREE.Mesh(new THREE.BoxGeometry(0.52, 0.88, 1.8), stone);
     support.position.set(x, 0.45, 0);

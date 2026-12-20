@@ -1,3 +1,4 @@
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 // Named physical anchors shared by the room builder, player, and future escorts.
 export const HALL_TRAINING_WALKWAY = Object.freeze({
   floorY:16.875, centerZ:0, innerX:-12.38, farX:-16.48,
@@ -88,7 +89,7 @@ export function otherHouseProximity(zone,p,touch=false,shownRoom=null){
   }
   // Stair itself stays visible in hall, archive and library; only keep the
   // room at the open end visible while the player is still at that end.
-  if(zone==='archive'&&inBand(p.y,13.175,.88)&&inBand(p.x,8.45,1.38)&&inBand(p.z,-12.5,touch?1.25:1.9))
+  if(zone==='archive'&&inBand(p.y,13.175,.88)&&inBand(p.x,plan.library.x,1.38)&&inBand(p.z,plan.library.mouthZ,touch?1.25:1.9))
     return {prepare:'hall',secondary:'hall'};
   if(zone==='archive'&&inBand(p.y,-7,.70)&&inBand(p.z,-.5,2.6)&&inBand(p.x,11,5.4)){
     // The stair landing is always drawn in both rooms, so only the heavier

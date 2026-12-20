@@ -7,7 +7,7 @@ export function bedroomWingProximity(zone,p,touch,shown){
   return {prepare:'bedroom',secondary:p.x>=(touch?9.2:8.55)-hold&&Math.abs(p.z)<=(touch?2.5:3.2)+hold?'bedroom':null};
 }
 export function bedroomWingLabel(p){
-  if(p.x>=18.39){if(p.z>5.81)return 'QUARTO DE SADIE'; if(p.z< -6.89)return 'QUARTO DE HÓSPEDES 01';return 'QUARTO DE CARTER';}
+  if(p.x>=18.39){if(p.z>5.81)return p.x>31.40?'VARANDA PRIVATIVA DE SADIE':'QUARTO DE SADIE'; if(p.z< -6.89)return 'QUARTO DE HÓSPEDES 01';return 'QUARTO DE CARTER';}
   return p.x<16.30&&p.z<-12.68?'QUARTO DE HÓSPEDES 02':'ALA DOS QUARTOS';
 }
 export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,groundSurfaces,walkablePlatforms,interactables=[],plaque}){
@@ -15,7 +15,7 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   const solidGeometry=new THREE.BoxGeometry(1,1,1);
   const batches=new Map();
   const linen=new THREE.MeshStandardMaterial({color:0xeee7da,roughness:.94});
-  const accents=[0x284951,0x715b70,0x746047].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
+  const accents=[0x284951,0x536a81,0x746047].map(color=>new THREE.MeshStandardMaterial({color,roughness:.91}));
   const lid=plaster.clone();lid.color.set(0xc5b496);lid.emissive.set(0x4d381f);lid.emissiveIntensity=.39;
   const amber=new THREE.MeshStandardMaterial({color:0xffe1a7,emissive:0xe5a653,emissiveIntensity:.47});
   function box(n,m,x,dy,z,dx,dySize,dz,solid=false){
@@ -26,12 +26,12 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
     return o;
   }
   const span=(n,m,x0,x1,z0,z1,dy,h,s)=>box(n,m,(x0+x1)/2,dy,(z0+z1)/2,x1-x0,h,z1-z0,s);
-  function shell(name,m,x0,x1,z0,z1){
+  function shell(name,m,x0,x1,z0,z1,covered=true){
     const floor=new THREE.Mesh(solidGeometry,m);
     floor.name='Piso contínuo · '+name;floor.position.set((x0+x1)/2,y-.095,(z0+z1)/2);
     floor.scale.set(x1-x0,.19,z1-z0);floor.receiveShadow=true;root.add(floor);groundSurfaces.push(floor);
     walkablePlatforms.push({minX:x0,maxX:x1,minZ:z0,maxZ:z1,height:y});
-    span('Forro · '+name,lid,x0,x1,z0,z1,ceiling,.15,true);
+    if(covered)span('Forro · '+name,lid,x0,x1,z0,z1,ceiling,.15,true);
   }
   const wallX=(x,a,b)=>box('Parede da ala',plaster,x,ceiling/2,(a+b)/2,.16,ceiling,b-a,true);
   const wallZ=(z,a,b)=>box('Parede da ala',plaster,(a+b)/2,ceiling/2,z,b-a,ceiling,.16,true);
@@ -120,10 +120,43 @@ export function buildBedroomWing({THREE,root,stone,wood,brass,plaster,colliders,
   box('Tapete corredor norte',accents[0],17.27,.012,-8.53,1.10,.025,13.2);
   box('Tapete corredor sul',accents[0],17.27,.012,6.22,1.10,.025,9.8);
   box('Tapete junto à entrada',accents[0],16.55,.012,0,1.9,.025,1.12);
-  shell('Sadie',wood,18.40,31.32,5.87,11.41);
-  wallX(31.32,5.78,11.49);
-  furnish('Sadie',18.4,31.32,5.91,11.41,accents[1]);
-  // Shared north wall is Carter’s existing south wall, with the original locked interdoor.
+  // HQ2 PDF p.20: low lamp, ajar wardrobe, photographs and blue-grey duvet.
+  shell('Sadie',wood,18.40,31.32,5.70,11.41);
+  wallX(31.32,5.70,7.79);wallX(31.32,9.51,11.49);
+  roomDoor('VARANDA PRIVATIVA DE SADIE',31.32,8.65,1);
+  box('Estrado baixo · Sadie',wood,25.5,.23,6.91,2.24,.45,1.73,true);
+  box('Colchão · Sadie',linen,25.5,.55,6.91,2.17,.20,1.66);
+  box('Cabeceira · Sadie',wood,26.60,.58,6.91,.16,1.14,1.77);
+  box('Colcha azul-cinza · Sadie',accents[1],25.28,.67,6.91,1.65,.06,1.65);
+  for(const z of [6.54,7.24])box('Travesseiro · Sadie',linen,26.20,.70,z,.46,.13,.52);
+  box('Mesa de cabeceira baixa · Sadie',wood,27.08,.28,6.39,.72,.55,.62,true);
+  box('Pé do abajur de Sadie',brass,27.09,.65,6.40,.10,.20,.10);
+  box('Cúpula do abajur de Sadie',amber,27.09,.82,6.40,.32,.25,.29);
+  box('Tapete · Sadie',accents[1],24.0,.012,9.25,2.7,.021,1.75);
+  box('Armário alto de nogueira · Sadie',wood,28.05,1.24,10.96,1.72,2.48,.78,true);
+  box('Painel interior do armário',accents[0],28.02,1.23,10.558,1.56,2.26,.026);
+  for(const h of [.36,1.20,1.67,2.18])box('Prateleira do armário',wood,28.02,h,10.53,1.52,.046,.065);
+  const wardrobeLeaf=new THREE.Mesh(solidGeometry,wood);
+  wardrobeLeaf.name='Folha entreaberta do armário · Sadie';
+  wardrobeLeaf.position.set(28.54,y+1.24,10.31);wardrobeLeaf.scale.set(.78,2.36,.096);
+  wardrobeLeaf.rotation.y=.58;root.add(wardrobeLeaf);
+  colliders.push({minX:28.14,maxX:28.96,minY:y,maxY:y+2.43,minZ:10.04,maxZ:10.58});
+  box('Puxador do armário · Sadie',brass,28.23,1.18,10.06,.04,.18,.05);
+  box('Mesa de lembranças · Sadie',wood,22.75,.42,10.85,1.75,.83,.69,true);
+  for(const [i,dx,h] of [[0,-.60,1.78],[1,-.16,2.04],[2,.25,1.87],[3,.66,2.15]]){
+    box('Moldura de fotografia · Sadie',wood,22.75+dx,h,11.38,.34,.46,.047);
+    box('Papel fotográfico · Sadie',linen,22.75+dx,h,11.35,.27,.38,.017);
+    box('Imagem da fotografia · Sadie',accents[i%3],22.75+dx,h+.017,11.336,.22,.27,.012);
+  }
+  light(31.03,7.37);
+  // Game interpretation; not canon and distinct from the common pool terrace.
+  shell('varanda privativa de Sadie',wood,31.32,35.14,5.87,11.41,false);
+  for(const z of [5.94,11.34]){
+    box('Parapeito lateral · Sadie',stone,33.23,.40,z,3.82,.80,.17,true);
+    box('Corrimão lateral · Sadie',brass,33.23,.86,z,3.82,.12,.13);
+  }
+  box('Parapeito sobre o rio · Sadie',stone,35.06,.41,8.64,.16,.82,5.48,true);
+  box('Corrimão sobre o rio · Sadie',brass,35.06,.86,8.64,.17,.12,5.48);
 
   plaque('PORTA PARA CARTER',{x:21.25,y:y+2.72,z:5.90,yaw:0,width:1.70});
   shell('hóspedes 01',wood,18.40,26.64,-16.49,-6.99);

@@ -1,3 +1,4 @@
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
 import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
 import {iosFixedRenderRatio,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-static-clear-01';
@@ -11,7 +12,7 @@ import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
 import {createWaxGuardian} from './wax-guardian.mjs?v=ios-entry-pacing-20261219';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
-import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=freak-roof-01';
+import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=hq-annex-plan-01';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
@@ -20,13 +21,13 @@ import {drawHouseRouteMap} from './house-route-map.mjs?v=private-house-physical-
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
 import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
-import {mountKhufuMarker} from './khufu-marker.mjs?v=brooklyn-duel-veil-20261217';
+import {mountKhufuMarker} from './khufu-marker.mjs?v=great-hall-hq-plan-02';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
 import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
-import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=joinery-01';
-import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=dock-amber-guide-01';
-import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=brooklyn-training-match-reactions-20261217';
+import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=adjoining-02';
+import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=dock-graphic-plan-01';
+import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
 import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
 import * as THREE from 'three';
 import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
@@ -36,8 +37,8 @@ import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=flight-speed-hull-wave-20261219';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
-import { createHousePopulation } from './house-population.js?v=kinemiq-social-and-fire-01';
-import { buildWorld } from './world.js?v=great-hall-hq-20261219';
+import { createHousePopulation } from './house-population.js?v=great-hall-hq-plan-02';
+import { buildWorld } from './world.js?v=brooklyn-plan-hall-dock-02';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
@@ -48,11 +49,11 @@ import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsbu
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
-import { buildLibrarySteps } from './library.js?v=round-library-terrace-05';
+import { buildLibrarySteps } from './library.js?v=hq-library-plan-01';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
-import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-20261219';
-import { buildGrandSalonSteps } from './grand-salon.js?v=great-hall-hq-20261219';
-import { buildTrainingRoomSteps } from './training-room.js?v=mobile-training-20261219';
+import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
+import { buildGrandSalonSteps } from './grand-salon.js?v=great-hall-hq-plan-02';
+import { buildTrainingRoomSteps } from './training-room.js?v=hq-training-plan-01';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=joinery-01';
 import { createInventory } from './inventory.js?v=duat-combat-parity-02';
@@ -64,7 +65,7 @@ import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
 import { createCharacter } from './character.js?v=freak-vinish-boarding-20261219';
-import { createThirdPersonController } from './third-person.js?v=great-hall-hq-20261219';
+import { createThirdPersonController } from './third-person.js?v=great-hall-hq-plan-02';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -484,7 +485,7 @@ const walkablePlatforms = [
   ]),
   // Passarela elevada que conduz do patamar até o portal da mansão.
   { minX: -0.2, maxX: walkableHouseEnabled?21.95:25.25, minZ: 10.7, maxZ: 13.5, height: 13.16 },
-  { minX: -14.4, maxX: 14.4, minZ: -10.4, maxZ: 9.7, height: 13.175 }
+  { minX: -14.4, maxX: 14.4, minZ: plan.rear-.20, maxZ: 9.7, height: 13.175 }
 ];
 // Opt-in staging pilot, sharing the untouched exterior scene and controls.
 const williamsburgQuery = new URLSearchParams(window.location.search);
@@ -546,12 +547,12 @@ const zonePortals = [
   { from:'training', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'x', direction:'gt', threshold:HALL_TRAINING_WALKWAY.toHallX, rangeMin:-HALL_TRAINING_WALKWAY.halfOpening, rangeMax:HALL_TRAINING_WALKWAY.halfOpening, minY:16.55, maxY:17.38, continuous:walkableHouseEnabled },
   { from:'hall', to:'bedroom', passable:()=>connectedRoomReady('bedroom'), axis:'x', direction:'gt', threshold:bedroomWingPilot?BEDROOM_WING.entry:18.43, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
   { from:'bedroom', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'x', direction:'lt', threshold:bedroomWingPilot?BEDROOM_WING.hallExit:18.32, continuous:walkableHouseEnabled, rangeMin:bedroomWingPilot?-BEDROOM_WING.halfGate:-.58, rangeMax:bedroomWingPilot?BEDROOM_WING.halfGate:.58, minY:20.3, maxY:21.13 },
-  { from:'hall', to:'archive', passable:()=>connectedRoomReady('archive'), axis:'z', direction:'lt', threshold:-12.52, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
-  { from:'archive', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'z', direction:'gt', threshold:-12.24, continuous:walkableHouseEnabled, rangeMin:7.49, rangeMax:9.41, minY:12.75, maxY:13.65 },
+  { from:'hall', to:'archive', passable:()=>connectedRoomReady('archive'), axis:'z', direction:'lt', threshold:plan.library.enterZ, continuous:walkableHouseEnabled, rangeMin:plan.library.minimumX, rangeMax:plan.library.maximumX, minY:12.75, maxY:13.65 },
+  { from:'archive', to:'hall', passable:()=>connectedRoomReady('hall'), axis:'z', direction:'gt', threshold:plan.library.leaveZ, continuous:walkableHouseEnabled, rangeMin:plan.library.minimumX, rangeMax:plan.library.maximumX, minY:12.75, maxY:13.65 },
   { from:'archive', to:'library', passable:()=>connectedRoomReady('library'), axis:'z', direction:'lt', threshold:-.58, continuous:walkableHouseEnabled, rangeMin:9.10, rangeMax:11.74, minY:-7.48, maxY:-6.68 },
   { from:'library', to:'archive', passable:()=>connectedRoomReady('archive'), axis:'z', direction:'gt', threshold:-.34, continuous:walkableHouseEnabled, rangeMin:9.10, rangeMax:11.74, minY:-7.48, maxY:-6.68 }
 ];
-zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[8.45,13.175,-14],yaw:0,bounds:[-17.4,17.4,-17.9,16.9],base:-17.4,walkingCollisionClass:'archive'};
+zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[plan.library.x,13.175,plan.library.landZ],yaw:0,bounds:[-17.4,17.4,-17.9,16.9],base:-17.4,walkingCollisionClass:'archive'};
 let libraryApproachBuilt=false,libraryApproach=null;
 
 // O controlador valida zones[to] antes de trocar de ambiente. A geometria da sala
@@ -578,7 +579,7 @@ if(walkableHouseEnabled){
   installRoofHouseWalkway({THREE,root:visibleRoofWalkway,steel:steelRiser,rail:steelRailing,stone,colliders,groundSurfaces,stairRamps,walkablePlatforms,sideLanding:true});
   const toolbox=scene.getObjectByName('caixa de ferramentas');
   if(toolbox)toolbox.position.set(28.85,1.05,20.45); // clear the foot of the stairs
-  addRoomPlaque(THREE,visibleRoofWalkway,'TELHADO  ↑',{x:22.52,y:1.22,z:19.91,width:1.42});
+  addRoomPlaque(THREE,visibleRoofWalkway,'TELHADO  ↑',{x:22.73,y:1.29,z:24.83,width:1.42});
   const additional=installPhysicalHouseAdditions({
     THREE,rooms:roomRoots,roof:visibleRoofWalkway,materials:{stone,wood:woodMat,cedar:cedarMat,metal:steelRailing,brass:gold},
     zones,portals:zonePortals,colliders,groundSurfaces,walkablePlatforms,interactables,
@@ -622,11 +623,11 @@ function updateHallTrainingWalkway(zone,position){
     advanceRoomWarmup(queuedRoomBuilds.has(first)?first:pendingTravel?.target==='hall'?'training':null);
   }
   if(zone==='hall'){
-    const behindLibraryDoor=position.z< -9.70&&position.y<15.0&&Math.abs(position.x-8.45)<1.55;
+    const behindLibraryDoor=position.z<plan.library.doorZ-.30&&position.y<15.0&&Math.abs(position.x-plan.library.x)<1.55;
     waterfrontEnvironment.visible=!behindLibraryDoor;
   }
   libraryApproach?.update(position,zone,camera,grandSalon?.libraryDoor?.open);
-  const stairNeighbor=zone==='archive'&&position.y>12.32&&position.z>-12.55?'hall':null;
+  const stairNeighbor=zone==='archive'&&position.y>12.32&&position.z>plan.library.enterZ-.05?'hall':null;
   shownWalkwaySecondary=canShowHall?'hall':(!graphicsDegraded&&finalizedRooms.has(stairNeighbor)?stairNeighbor:null);
   syncWalkableRoomVisibility();
   updateHouseRenderFocus(zone!=='dock'||canShowHall);
@@ -712,7 +713,7 @@ function* buildRoomSteps(name) {
   }
   if (['hall','archive','library'].includes(name) && !libraryApproachBuilt) {
     libraryApproach=buildLibraryApproach({THREE,scene:libraryApproachRoot,limestone,colliders,groundSurfaces,walkableCurves,walkablePlatforms});
-    addRoomPlaque(THREE,libraryApproachRoot,'BIBLIOTECA  ↓',{x:8.45,y:15.82,z:-12.49});
+    addRoomPlaque(THREE,libraryApproachRoot,'BIBLIOTECA  ↓',{x:plan.library.x,y:15.82,z:plan.library.mouthZ+.15});
     addRoomPlaque(THREE,libraryApproachRoot,'GRANDE SALÃO  ↑',{x:11.54,y:-4.6,z:-.13,yaw:-Math.PI/2});
     libraryApproachBuilt=true;
     yield 'library-approach';
@@ -730,12 +731,9 @@ function* buildRoomSteps(name) {
     libraryApproach?.setHallFinish?.(grandSalon.floorMaterial);
     addRoomPlaque(THREE,roomRoots.hall,'SALA DE TREINAMENTO',{x:-13.88,y:19.82,z:0,yaw:Math.PI/2,width:1.85});
     if(walkableHouseEnabled){
-      addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:8.45,y:16.90,z:-8.92,yaw:0,width:1.90});
+      addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:plan.library.x,y:16.66,z:plan.library.doorZ+.48,yaw:0,width:1.90});
       addRoomPlaque(THREE,roomRoots.hall,'PISCINA E TERRAÇO',{x:8.325,y:16.32,z:10.41,yaw:Math.PI,width:2.05});
-      addRoomPlaque(THREE,roomRoots.hall,'TERRAÇO POSTERIOR  ↑',{x:-8.45,y:16.90,z:-8.92,yaw:0,width:2.20});
-      addRoomPlaque(THREE,roomRoots.hall,'VOLTA AO GRANDE SALÃO',{x:-8.45,y:16.28,z:-12.48,yaw:Math.PI,width:2.10});
-      addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:8.45,y:16.30,z:-12.45,yaw:Math.PI,width:1.72});
-      addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  →',{x:2.9,y:14.80,z:-7.88,yaw:0,width:1.77});
+      addRoomPlaque(THREE,roomRoots.hall,'BIBLIOTECA  ↓',{x:plan.library.x,y:16.17,z:plan.library.mouthZ,yaw:Math.PI,width:1.72});
       addRoomPlaque(THREE,roomRoots.hall,'TERRAÇO  →',{x:-11.2,y:15.62,z:4.12,yaw:Math.PI/2,width:1.70});
       addRoomPlaque(THREE,roomRoots.hall,'GRANDE SALÃO  ←',{x:-14.42,y:16.21,z:4.88,yaw:-Math.PI/2,width:1.87});
     }
@@ -1911,7 +1909,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=duznot-shabti-parity-02').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=great-hall-hq-plan-02').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});

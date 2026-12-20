@@ -1,11 +1,12 @@
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 // The genuine library's circular void continues above its retained lower room.
 // The Hall portal opens directly onto the upper landing and down the wall.
 const CENTER_Z=-.5,R=15.50,TOP=13.175,LOW=-7,W=2.76;
-const THETA=Math.atan2(-12.85-CENTER_Z,8.45),END=-Math.PI*2,STEPS=120;
+const door=plan.library,THETA=-Math.PI/2,END=-Math.PI*2,STEPS=120;
 const mix=(a,b,t)=>a+(b-a)*t;
-export const LIBRARY_UPPER_LANDING=Object.freeze([8.45,TOP,-12.85]);
+export const LIBRARY_UPPER_LANDING=Object.freeze([door.x,TOP,door.landZ]);
 export function libraryApproachPoint(t){
- const theta=mix(THETA,END,t),r=mix(Math.hypot(8.45,-12.85-CENTER_Z),10.35,t);
+ const theta=mix(THETA,END,t),r=mix(Math.abs(door.landZ-CENTER_Z),10.35,t);
  return [Math.cos(theta)*r,mix(TOP,LOW,t),CENTER_Z+Math.sin(theta)*r];
 }
 export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurfaces,walkableCurves,walkablePlatforms}) {
@@ -18,9 +19,9 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
   if(register)walkablePlatforms?.push({minX:x-w/2,maxX:x+w/2,minZ:z-d/2,maxZ:z+d/2,height:y});
   return m;
  }
- slab('Patamar de entrada da Biblioteca com vista da câmara',8.45,TOP,-12.47,2.84,2.8);
+ slab('Patamar de entrada da Biblioteca com vista da câmara',door.x,TOP,door.mouthZ,2.84,2.8);
  // Side guards leave the Hall doorway and the westerly stair mouth open.
- for(const [x,z,w,d] of [[9.86,-12.51,.10,2.72],[7.04,-11.89,.10,1.52],[9.46,-13.87,.82,.10]]){
+ for(const [x,z,w,d] of [[1.41,door.mouthZ,.10,2.72],[-1.41,door.mouthZ+.55,.10,1.6],[1.18,door.mouthZ-1.37,.44,.10]]){
   const handrail=new THREE.Mesh(new THREE.BoxGeometry(w,.105,d),railMat);
   handrail.name='Guarda do patamar sobre a Biblioteca';handrail.position.set(x,TOP+1.03,z);body.add(handrail);
   const railBase=new THREE.Mesh(new THREE.BoxGeometry(w,.08,d),railMat);
@@ -34,8 +35,8 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
   colliders.push({minX:x-w/2,maxX:x+w/2,minY:TOP+.04,maxY:TOP+1.08,minZ:z-d/2,maxZ:z+d/2,walkingCollisionClass:'archive',walkingZones:['hall','archive']});
  }
  const lintel=new THREE.Mesh(new THREE.BoxGeometry(3.03,.21,2.75),stone);
- lintel.name='Forro contínuo sobre a entrada da Biblioteca';lintel.position.set(8.45,16.23,-11.28);body.add(lintel);
- const path=[new THREE.Vector3(8.45,TOP,-11.2)],postList=[],mat=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3();
+ lintel.name='Forro contínuo sobre a entrada da Biblioteca';lintel.position.set(door.x,16.23,-14.48);body.add(lintel);
+ const path=[new THREE.Vector3(door.x,TOP,-14.5)],postList=[],mat=new THREE.Matrix4(),q=new THREE.Quaternion(),s=new THREE.Vector3();
  const vec=new THREE.Vector3(),Y=new THREE.Vector3(0,1,0);
  const steps=new THREE.InstancedMesh(new THREE.BoxGeometry(1,1,1),stone,STEPS);
  steps.name='Degraus de pedra da espiral principal';steps.receiveShadow=true;body.add(steps);groundSurfaces.push(steps);
@@ -83,7 +84,7 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
  };
  // The only cut is the Library portal at the foot of the Hall threshold.
  shellWall(12.92,LOW,17.05);
- shellWall(16.50,12.88,17.05,2.79,Math.PI*2-.53);
+ shellWall(16.50,12.88,17.05,Math.PI+.13,Math.PI*2-.26);
  const lid=new THREE.Mesh(new THREE.CircleGeometry(17.1,104),wallMat);
  lid.position.set(0,16.48,CENTER_Z);lid.rotation.x=-Math.PI/2;lid.name='Forro opaco da câmara redonda';shell.add(lid);
  const lights=[];
@@ -95,11 +96,11 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
  // to the circular chamber's bronze rail and warm stone. No extra blocker.
  const threshold=new THREE.Mesh(new THREE.PlaneGeometry(2.68,1.56),stone);
  threshold.name='Soleira contínua do Grande Salão à Biblioteca';
- threshold.rotation.x=-Math.PI/2;threshold.position.set(8.45,TOP+.014,-10.1);
+ threshold.rotation.x=-Math.PI/2;threshold.position.set(door.x,TOP+.014,-14.1);
  threshold.receiveShadow=true;body.add(threshold);
  const brassSill=new THREE.Mesh(new THREE.BoxGeometry(2.68,.015,.073),railMat);
  brassSill.name='Filete embutido que marca a escadaria da Biblioteca';
- brassSill.position.set(8.45,TOP+.012,-10.88);body.add(brassSill);
+ brassSill.position.set(door.x,TOP+.012,-14.88);body.add(brassSill);
  walkableCurves.push({stair:true,points:path,width:W,maxSnapHeight:.90,followCenterline:true});
  return {setHallFinish(material){if(material)threshold.material=material;},update(p,zone,camera,openFromHall=false){
   if(zone==='archive'&&camera?.position){
@@ -109,7 +110,7 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
    c.y=Math.min(16.13,c.y);
   }
   const interior=zone==='archive'||zone==='library';
-  const viewFromHall=openFromHall&&zone==='hall'&&p.y>12.8&&p.z< -6.55&&Math.abs(p.x-8.45)<3.10;
+  const viewFromHall=openFromHall&&zone==='hall'&&p.y>12.8&&p.z<plan.rear+3&&Math.abs(p.x-door.x)<3.10;
   shell.visible=interior||viewFromHall;
   // The lower chamber is visible through the opened doorway, but its low
   // lid must never draw through the Great Hall's four-storey void.

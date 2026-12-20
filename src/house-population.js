@@ -1,11 +1,12 @@
+import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
 import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
-import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=brooklyn-fountain-clay-01';
+import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=hq-annex-plan-01';
 import {createPracticeShabtis} from './practice-shabti.mjs?v=brooklyn-shared-npcs-20261217';
-import {createResidentCourtRoute} from './resident-court-route.mjs?v=brooklyn-four-rooms-20261217';
+import {createResidentCourtRoute} from './resident-court-route.mjs?v=great-hall-hq-plan-02';
 import {createResidentExhibition} from './resident-exhibition.mjs?v=brooklyn-four-rooms-20261217';
 import {createConversationAudio} from './combat-audio.mjs?v=voice-preview-01';
-import {thothSeatAnchor} from './thoth-seating.mjs?v=thoth-outward-seats-01';
+import {hallSofaSeat} from './hall-social-layout.mjs?v=hq-plan-02';
 import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
 import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a';
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
@@ -46,7 +47,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench=(name,angle,skin,hair,clothes,age='adult',extras={})=>{
-    const {x,y,z,yaw,floorY}=thothSeatAnchor(angle);
+    const {x,y,z,yaw,floorY}=hallSofaSeat(angle);
     return person(name,age,x,y,z,yaw,'sit',skin,hair,clothes,{...extras,seatFloorY:floorY});
   };
   const specs = {
@@ -55,8 +56,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       bench('Amir',1.10,0xbb8761,0x3a261b,p.linen,'teen'),
       bench('Maya',4.12,0xa56d4c,0x251c19,p.plum,'adult',{seatPartner:'Samir'}),
       bench('Samir',4.46,0xd3a77f,0x433227,p.indigo,'teen',{seatPartner:'Maya'}),
-      person('Leila','adult',-6.1,13.175,3.9,Math.PI/2,'talk',0x754a35,0x211a16,p.olive,{hairStyle:'bun'}),
-      person('Ibrahim','adult',-4.75,13.175,3.9,-Math.PI/2,'listen',0xc08b66,0x47352b,p.ochre),
+      person('Leila','adult',-9.0,13.175,3.9,Math.PI/2,'talk',0x754a35,0x211a16,p.olive,{hairStyle:'bun'}),
+      person('Ibrahim','adult',-7.65,13.175,3.9,-Math.PI/2,'listen',0xc08b66,0x47352b,p.ochre),
       person('Yasmin','child',5.6,13.175,3.7,.5,'read',0xb77c53,0x201915,p.plum,{hairStyle:'long'}),
       person('Omar','teen',6.9,13.175,4.8,-2.1,'walk',0x87553d,0x241e19,p.teal,{path:.65})
     ],
@@ -534,7 +535,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     if(!player||Math.hypot(n.x-player.x,n.y-player.y,n.z-player.z)>4.5)return false;
     const pair=(a,b)=>n.zone===a&&name===b||n.zone===b&&name===a;
     return pair('hall','training')&&Math.abs(n.y-16.875)<.24&&Math.abs(n.x+15.48)<1.5&&Math.abs(n.z)<.96
-      ||pair('hall','archive')&&Math.abs(n.y-13.175)<.24&&Math.abs(n.x-8.45)<1&&Math.abs(n.z+12.35)<1.7
+      ||pair('hall','archive')&&Math.abs(n.y-13.175)<.24&&Math.abs(n.x-plan.library.x)<1&&Math.abs(n.z-plan.library.mouthZ)<1.7
       ||pair('archive','library')&&Math.abs(n.y+7)<.24&&Math.abs(n.x-11.10)<1.45&&Math.abs(n.z+.5)<1.14
       ||pair('hall','bedroom')&&Math.abs(n.y-20.625)<.24&&Math.abs(n.x-15.08)<1.25&&Math.abs(n.z)<.92;
   }

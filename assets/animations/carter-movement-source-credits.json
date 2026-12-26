@@ -7,9 +7,9 @@
     "file": "assets/models/carter/innerscene-crossbody-bag.glb",
     "bytes": 3687552
   },
-  "sourceLibrary": "KinemIQ public animation library; all nine selected clips are Quaternius Universal Animation Library / Universal Animation Library 2",
+  "sourceLibrary": "KinemIQ public animation library; all eleven selected clips are Quaternius Universal Animation Library / Universal Animation Library 2",
   "sourceCreditsPage": "https://kinemiq.app/sources/",
-  "licensingNote": "Each of the nine selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these nine selected clips. Page-level source and licence are recorded on each clip below.",
+  "licensingNote": "Each of the eleven selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these eleven selected clips. Page-level source and licence are recorded on each clip below.",
   "clips": [
     {
       "id": "overhandthrow",
@@ -118,6 +118,32 @@
       "sourceClip": "Armature",
       "glbBytes": 410904,
       "assetExtras": null
+    },
+    {
+      "id": "ninjajump_double",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_double.glb",
+      "sourcePage": "https://kinemiq.app/animations/jump-ninja-double/",
+      "sourceLibrary": "Universal Animation Library 2 by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 138176,
+      "assetExtras": null,
+      "sha256": "7dd0ea206395952fdb5ab1dbeb8d019bd99b965a1fa440603e24a928b0e0c9c7"
+    },
+    {
+      "id": "ninjajump_land",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/ninjajump_land.glb",
+      "sourcePage": "https://kinemiq.app/animations/jump-ninja-landing/",
+      "sourceLibrary": "Universal Animation Library by Quaternius",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 167108,
+      "assetExtras": null,
+      "sha256": "b2ca5c0135d280c0802248330bdf375e6c9453836d216bc460813eb2ad361cb1"
     }
   ]
 }

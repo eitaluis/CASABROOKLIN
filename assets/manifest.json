@@ -449,11 +449,11 @@
         "credits": "assets/animations/carter-movement-source-credits.json"
       },
       "author": "Quaternius (Universal Animation Library / Universal Animation Library 2), distributed by KinemIQ",
-      "version": "9 clips; Ara content pack carter-moves",
+      "version": "11 clips; Ara content pack carter-moves",
       "license": "CC0-1.0",
       "format": "Ara pack JSON",
       "runtimeImported": true,
-      "role": "Nine Quaternius CC0 clips retargeted to Ara: sprint without object, sprint with object, ninja jump take-off, landing, defensive block entry, crouching guard, two melee combos and the approved overhand staff throw. Shared desktop/mobile runtime; src/third-person.js retains physical root movement."
+      "role": "Eleven Quaternius CC0 clips retargeted to Ara: sprint without object, sprint with object, ninja jump take-off, double jump, ninja landing, original landing, defensive block entry, crouching guard, two melee combos and the approved overhand staff throw. Shared desktop/mobile runtime; src/third-person.js retains physical root movement."
     },
     {
       "id": "innerscene-cc0-carter-crossbody-bag",

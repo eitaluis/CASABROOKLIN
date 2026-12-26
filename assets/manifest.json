@@ -431,8 +431,8 @@
         0.548,
         0.82
       ],
-      "runtimeImported": true,
-      "role": "Frigobar sob bancada da kitchenette; URL direta incluída no código. CORS/carga ainda não validados no navegador; fallback procedural de escala proporcional permanece ativo."
+      "runtimeImported": false,
+      "role": "Frigobar sob a bancada; URL original passou a redirecionar para HTML sem CORS. O fallback local proporcional permanece ativo, sem requisição quebrada."
     },
     {
       "id": "three-r165-ktx2-loader-basis-transcoder",

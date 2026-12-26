@@ -61,3 +61,13 @@ assert.deepEqual(collectIOSSkinnedTextures({
  }
 }),[texture]);
 console.log('Skin upload path: unique initialized textures and one rigged mesh admitted per frame.');
+
+const isolatedDraws=[];
+const hidden=createIOSDockWarmup({cohortOnly:true,ticketsPerFrame:3,minimumFrames:3,
+ collect:()=>nodes.map(n=>({node:n,rank:n.i,cost:1})),
+ draw:()=>isolatedDraws.push(nodes.filter(n=>n.layers.mask).map(n=>n.i))});
+let q=hidden.step();assert.deepEqual(isolatedDraws[0],[0,1,2]);
+q=hidden.step();assert.deepEqual(isolatedDraws[1],[3,4,5]);
+for(let i=0;i<20&&!q.done;i++)q=hidden.step();
+assert.equal(q.done,true);assert.deepEqual(isolatedDraws.at(-1),nodes.map(n=>n.i));assert.deepEqual(nodes.map(n=>n.layers.mask),base);
+console.log('Room loading draws only new cohorts behind the loading overlay, then complete scene.');

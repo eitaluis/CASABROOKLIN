@@ -1,3 +1,4 @@
+import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
 import {createFreakLaunchClip} from './freak-launch-motion.mjs?v=freak-three-pull-20261219';
 // Pose-only adapter. The carriage still owns translation, collision, yaw and pitch.
 export const FREAK_NATIVE_FILE='freak-native-fullbody-pigeon-smilodon.glb';
@@ -79,11 +80,41 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
  const retiring=new Map();
  const info={requested:false,ready:false,error:null,mode:null,runSeamFades:0};
  const url=new URL('../assets/models/'+FREAK_NATIVE_FILE+'?v=freak-native-pigeon-smilodon-fullbody-02',import.meta.url).href;
+ const source=typeof loader.parseAsync==='function'?createFlightAssetBuffer(url,{timeoutMs:90000}):null;
+ function prefetchAssets(){
+   if(!enabled||disposed)return Promise.resolve(false);
+   if(info.ready)return Promise.resolve(true);
+   if(loading)return loading;
+   return source?source.prefetch():Promise.resolve(false);
+ }
+ function releaseModel(node){
+  if(!node)return;
+  const geometries=new Set(),materials=new Set(),textures=new Set();
+  node.traverse(child=>{
+   if(child.geometry)geometries.add(child.geometry);
+   for(const material of (Array.isArray(child.material)?child.material:[child.material])){
+    if(!material)continue;materials.add(material);
+    for(const value of Object.values(material))if(value?.isTexture)textures.add(value);
+   }
+  });
+  for(const item of [...geometries,...materials,...textures])item.dispose();
+ }
  function prepare({retry=false}={}){
-   if(!enabled||loading||disposed||(info.requested&&!(retry&&info.error)))return;
+   if(!enabled||disposed)return Promise.resolve(false);
+   if(loading)return loading;
+   if(info.requested&&!(retry&&info.error))return Promise.resolve(info.ready);
    info.requested=true;info.error=null;
-   loading=loader.loadAsync(url).then(gltf=>{
-      if(disposed)return;
+   const start=performance.now();let candidate=null;
+   const request=source?source.take().then(bytes=>parseFlightAsset(async()=>{
+      if(disposed)throw Error('Freak descartado');
+      const begin=performance.now();
+      const gltf=await loader.parseAsync(bytes,new URL('.',url).href);
+      info.parseMs=performance.now()-begin;
+      return gltf;
+   })):loader.loadAsync(url);
+   loading=request.then(gltf=>{
+      candidate=gltf.scene;
+      if(disposed){releaseModel(candidate);candidate=null;return false;}
       const clips=new Map(gltf.animations.map(c=>[c.name,c]));
       let skinned=0;gltf.scene.traverse(n=>{if(n.isSkinnedMesh)skinned++;});
       if(!skinned||clips.size!==REQUIRED.length||!REQUIRED.every(n=>clips.get(n)?.tracks.length)
@@ -121,8 +152,12 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
       // Last/first source key in Run differ. Seam uses an overlap of actual
       // frames from two instances of the same source, not modified keys.
       runCopies=[actions.get('Smilodon_Run'),mixer.clipAction(clips.get('Smilodon_Run').clone())];
-      info.ready=true;info.clips=REQUIRED.map(n=>({name:n,duration:clips.get(n).duration}));
-   }).catch(e=>{info.error=String(e?.message??e);}).finally(()=>{loading=null;});
+      info.ready=true;info.prepareMs=performance.now()-start;info.clips=REQUIRED.map(n=>({name:n,duration:clips.get(n).duration}));candidate=null;return true;
+   }).catch(e=>{
+      if(candidate){root.remove(candidate);releaseModel(candidate);if(candidate===model)model=null;}
+      if(!disposed)info.error=String(e?.message??e);return false;
+   }).finally(()=>{loading=null;});
+   return loading;
  }
  function stopLater(action,seconds){
    retiring.set(action,mixer.time+seconds);
@@ -210,6 +245,6 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
    for(const [action,end] of retiring)if(mixer.time>=end){action.stop();retiring.delete(action);}
    return true;
  }
- function dispose(){disposed=true;for(const t of trails){t.geo.dispose();t.mesh.material.dispose();}trails=[];mixer?.stopAllAction();if(model){mixer.uncacheRoot(model);root.remove(model);}model=null;}
- return {prepare,play,dispose,hide:()=>{hideTrails();if(model)model.visible=false;},snapshot:()=>({...info,visible:!!model?.visible,time:active?.time??0,bodyOverlay:null,bodyMotion:'baked-pigeon-smilodon-fullbody'}),get ready(){return info.ready&&!disposed;}};
+ function dispose(){disposed=true;source?.dispose();for(const t of trails){t.mesh.removeFromParent();t.geo.dispose();t.mesh.material.dispose();}trails=[];mixer?.stopAllAction();if(model){mixer.uncacheRoot(model);root.remove(model);releaseModel(model);}model=null;}
+ return {prepare,prefetchAssets,play,dispose,hide:()=>{hideTrails();if(model)model.visible=false;},snapshot:()=>({...info,transfer:source?.status()??null,visible:!!model?.visible,time:active?.time??0,bodyOverlay:null,bodyMotion:'baked-pigeon-smilodon-fullbody'}),get ready(){return info.ready&&!disposed;}};
 }

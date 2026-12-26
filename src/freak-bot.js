@@ -1,4 +1,4 @@
-import {createFreakNativeView} from './freak-native-view.mjs?v=freak-three-pull-20261219';
+import {createFreakNativeView} from './freak-native-view.mjs?v=mobile-flight-prefetch-20261226';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.
@@ -683,6 +683,7 @@ export function createFreakCompanion({
     get failed() { return failed; },
     get following() { return following; },
     canTow,
+    prefetchAssets:()=>native.prefetchAssets(),
     prepareTow,
     beginTow,
     setTowPose,

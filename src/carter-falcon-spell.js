@@ -1,3 +1,4 @@
+import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
 import {PIGEON_SOURCE,PIGEON_FULL_BODY_SOURCE,PIGEON_POWER_PHASE_OFFSET,createDudeconPeregrineClips} from './carter-pigeon-motion.mjs?v=pigeon-fullbody-tail-01';
 import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=falcon-wing-boost-20261217';
 import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
@@ -92,6 +93,10 @@ export function createCarterFalconSpell({
   loadBird=null,dudeconPreview=false,dudeconFullBody=false
 }) {
   const loader = new GLTFLoader();
+  const motionUrl=(dudeconFullBody?PIGEON_FULL_BODY_SOURCE:PIGEON_SOURCE).href;
+  const birdBuffer=loadBird?null:createFlightAssetBuffer(assetUrl,{timeoutMs:60000});
+  const motionBuffer=dudeconPreview?createFlightAssetBuffer(motionUrl,{timeoutMs:60000}):null;
+  let measuredLoad={parseMs:null,prepareMs:null};
   let actor=null,mixer=null,actions=null,running=null,verticalPose=null;
   const verticalMotion=createPeregrineVerticalEnvelope();
   let verticalWeights={climb:0,dive:0,recovery:0,clock:0};
@@ -124,29 +129,40 @@ export function createCarterFalconSpell({
     for(const val of [...meshes,...materials,...textures])val.dispose();
   }
 
+  async function prefetchAssets() {
+    if(disposed)return false;
+    if(loadState==='ready')return true;
+    if(busy)return busy;
+    // Two small transfers may overlap; only their bytes are retained.
+    const parts=[birdBuffer,motionBuffer].filter(Boolean);
+    if(!parts.length)return false;
+    return (await Promise.all(parts.map(part=>part.prefetch()))).every(Boolean);
+  }
   async function ensureBird() {
     if(disposed)return false;
     if(loadState==='ready')return true;
     if(busy)return busy;
     loadState='loading';
     const abort=new AbortController();
-    const timer=setTimeout(()=>abort.abort(),16000);
+    const timer=setTimeout(()=>abort.abort(),60000);
+    const start=performance.now();
     busy=(async()=>{
       let working;
       try {
-        const gltf=loadBird?await loadBird(abort.signal):await (async()=>{
-          const result=await fetch(assetUrl,{signal:abort.signal});
-          if(!result.ok)throw new Error('Falcon GLB HTTP '+result.status);
-          return loader.parseAsync(await result.arrayBuffer(),new URL('.', assetUrl).href);
-        })();
+        // Download the GLB and its unchanged motion JSON together. Wait for
+        // bytes before entering the shared (serial) decode lane.
+        const [bird,motion]=await Promise.all([
+          birdBuffer?birdBuffer.take():loadBird(abort.signal),
+          motionBuffer?motionBuffer.take():null
+        ]);
+        if(disposed){if(loadBird)disposeActor(bird?.scene);return false;}
+        const parseStart=performance.now();
+        const gltf=loadBird?bird:await parseFlightAsset(()=>{if(disposed)throw Error('Falcão descartado');return loader.parseAsync(bird,new URL('.',assetUrl).href);});
         working=gltf.scene;
         if(disposed){disposeActor(working);return false;}
         let clips=new Map((gltf.animations||[]).map(clip=>[key(clip.name),clip]));
-        if(dudeconPreview){
-          const response=await fetch((dudeconFullBody?PIGEON_FULL_BODY_SOURCE:PIGEON_SOURCE).href,{signal:abort.signal});
-          if(!response.ok)throw Error('Arquivo de movimentos do dudecon HTTP '+response.status);
-          clips=createDudeconPeregrineClips(THREE,working,await response.json(),{fullBody:dudeconFullBody});
-        }
+        if(dudeconPreview)clips=createDudeconPeregrineClips(THREE,working,JSON.parse(new TextDecoder().decode(motion)),{fullBody:dudeconFullBody});
+        measuredLoad.parseMs=performance.now()-parseStart;
         if(disposed){disposeActor(working);return false;}
         if(!working||!clips.has('fly')||!clips.has('glide')||!clips.has('land')) {
           throw Error('Faltam os clipes Fly, Glide e Land no modelo aprovado.');
@@ -161,7 +177,7 @@ export function createCarterFalconSpell({
         for(const action of (dudeconPreview?['takeoff','fly','glide','land','idle']:['fly','glide','land']))actions[action]=mixer.clipAction(clips.get(action));
         for(const node of [actor])installReveal(THREE,node,birdReveal);
         shell.add(actor);
-        loadState='ready';
+        loadState='ready';measuredLoad.prepareMs=performance.now()-start;
         return true;
       } catch(error) {
         if(working)disposeActor(working);
@@ -344,13 +360,14 @@ export function createCarterFalconSpell({
     return true;
   }
   return {
-    handleToggle,update,abort,ensureBird,
+    handleToggle,update,abort,ensureBird,prefetchAssets,
+    loadingStatus:()=>({state:loadState,...measuredLoad,model:birdBuffer?.status()??null,motion:motionBuffer?.status()??null}),
     get active(){return owned;},
     get phase(){return flight.snapshot().phase;},
     get loadState(){return loadState;},
     getFlightState(){return flight.snapshot();},
     getVerticalPresentation(){return {...verticalWeights};},
     motionStatus(){return {variant:dudeconPreview?'dudecon':'original',clip:running?.getClip().name??null,time:running?.time??null,visible:shell.visible};},
-    dispose(){disposed=true;abort();motes.dispose();mixer?.stopAllAction();disposeActor(actor);scene.remove(shell);}
+    dispose(){disposed=true;birdBuffer?.dispose();motionBuffer?.dispose();abort();motes.dispose();mixer?.stopAllAction();disposeActor(actor);scene.remove(shell);}
   };
 }

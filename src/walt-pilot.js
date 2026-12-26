@@ -1,5 +1,5 @@
 import {duelArenaHeight,duelArenaAvailable} from './duel-airborne.mjs?v=double-jump-20261226';
-import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=mobile-donor-expression-20261226';
 import {RESIDENT_CHEST_HIT_SECONDS,RESIDENT_SUMMON_HITS,residentImpactSeconds} from './resident-chest-hit.mjs';
 import {haDiTargetInMark} from './hadi-impact.mjs';
 import {MAGE_KIT} from './shared-mage-kit.mjs?v=1';

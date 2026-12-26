@@ -702,9 +702,9 @@ export function* buildBedroomSteps({
       [29.45, floorY, 1.85], -Math.PI / 2, 1.0, fallback.desk);
     loadModel('Armário de pia da kitchenette', 'kitchen-base-unit-sink', 'v1',
       [26.1, floorY, -6.15], 0, 1.0, fallback.kitchenSink);
-    loadDirectModel('Geladeira compacta da kitchenette',
-      'https://files.innerscene.com/library/undercounter-fridge-bef8ea56/b0630c86bd61b5170a0c/undercounter-fridge.glb',
-      [29.55, floorY, -6.15], 0, 1.0, fallback.fridge);
+    // The approved supplier GLB endpoint now redirects to an HTML page
+    // without CORS. The existing proportional local fridge is already in
+    // place; retain it rather than throwing a failed cross-origin request.
     loadModel('Gaveteiro da kitchenette', 'kitchen-base-unit-drawers', 'v1',
       [27.45, floorY, -6.15], 0, 1.0, fallback.kitchenDrawers);
     loadModel('Pia de banheiro', 'bathroom-vanity', 'v1',

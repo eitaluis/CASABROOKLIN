@@ -566,6 +566,20 @@
   ],
   "localGeneratedAssets": [
     {
+      "id": "freak-flight-streamline-20261226",
+      "path": "src/freak-flight-streamline.mjs",
+      "source": "Original pose concept approved by the user; actual existing Freak native skinned GLB",
+      "license": "Original project pose layer; existing model and donor clips retain their attribution",
+      "role": "Seventeen existing neck and limb bones aligned for forward flight; bounded cervical extension, forepaws tucked, hind limbs swept backward; exact ground pose restoration, no added mesh."
+    },
+    {
+      "id": "freak-cruise-body-wave-20261226",
+      "path": "src/freak-flight-wave.mjs",
+      "source": "Original CASABROOKLIN animation layer; visual study of https://vimeo.com/235764194, no external scene, keyframes, textures or rig imported",
+      "license": "Original project layer; existing model and Pigeon/Smilodon retargeted clips retain CC BY 4.0 attribution",
+      "role": "Phase-delayed head-to-tail flex over the original native creature GLB; 10 existing bones, no added geometry, ground clips unchanged, wing rate approximately 15 beats per second."
+    },
+    {
       "id": "brooklyn-npc-jaz-bandana",
       "path": "assets/models/house-npcs/jaz-bandana.glb",
       "source": "https://ara3dgen.com/docs/characters/",

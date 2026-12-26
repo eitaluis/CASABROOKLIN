@@ -1,4 +1,4 @@
-import {createFreakNativeView} from './freak-native-view.mjs?v=mobile-flight-prefetch-20261226';
+import {createFreakNativeView} from './freak-native-view.mjs?v=freak-streamline-20261226';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.

@@ -1,3 +1,4 @@
+import {duelProjectileImpactAt,duelProjectileHits,projectileFallbackEnd} from './duel-projectile-dodge.mjs?v=duel-airdodge-20261226';
 import {mageFrontalWard} from './shared-mage-kit.mjs?v=1';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
 import {makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs';
@@ -44,7 +45,7 @@ function validSpell(s) {
 }
 export function createCircleDuel({
   arenaAvailable, npcEligible, ringLayoutClear, lineOfSight, sweepPush,
-  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true,alternateTarget=()=>null,alternateImpact=()=>false
+  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true,alternateTarget=()=>null,alternateImpact=()=>false,projectileRelease=()=>null,projectileTravel=()=>null
 } = {}) {
   const kit=Object.freeze(Object.fromEntries(Object.values(spells).filter(validSpell).map(s=>[s.id,Object.freeze({...s})])));
   let phase='idle', t=0, deadline=Infinity, npcId=null, rings=null, actors=null, poses=null, result=null, nextNpcThink=0;
@@ -140,9 +141,13 @@ export function createCircleDuel({
       actor.wardUntil=t+s.duration;actor.wardReady=t+s.duration+s.cooldown;
     }else{
       reveal(id,'attack');
-      actor.action={id:s.id,at:t+s.impact,started:t,release:s.fixedImpact?t+s.release:null,marked:false,mark:null,source:null,alternate:alternateTarget(id,s,poses,perimeter(id))};actor.busyUntil=t+s.recover;
+      const travelRelease=projectileRelease(s);
+      const projectile=finite(travelRelease)&&travelRelease>=0&&travelRelease<s.impact&&!s.fixedImpact;
+      const requestedTravel=projectile?projectileTravel(s,distance(poses[id].position,poses[other(id)].position)):null;
+      const impact=finite(requestedTravel)&&requestedTravel>0?Math.min(s.recover,travelRelease+requestedTravel):s.impact;
+      actor.action={id:s.id,at:t+impact,started:t,release:s.fixedImpact?t+s.release:projectile?t+travelRelease:null,marked:false,mark:null,source:null,alternate:alternateTarget(id,s,poses,perimeter(id)),projectile,projectileAim:null,projectileValid:false,projectileCircle:null};actor.busyUntil=t+s.recover;
     }
-    emit('cast',{actor:id,spell,impactAfter:s.impact??null,duration:s.duration??null,alternate:actor.action?.alternate??null});return true;
+    emit('cast',{actor:id,spell,impactAfter:actor.action?.id===s.id?actor.action.at-t:s.impact??null,duration:s.duration??null,alternate:actor.action?.alternate??null});return true;
   }
   function tryVeil(){
     const npc=actors.npc;
@@ -297,8 +302,14 @@ export function createCircleDuel({
     const target=other(from), state=actors[target];
     const diverted=alternateImpact(from,s,before,action);
     if(!s.fixedImpact&&diverted)return;
-    if(s.fixedImpact?(!action?.source||concealed(target)||!haDiTargetInMark(before[target].position,action.mark)||lineOfSight?.(action.source,action.mark,from,target)!==true):!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
-    const contact=circleShields?(s.fixedImpact&&state.circleHits>0?circleEntry(action.source,before[target].position,rings[target]):perimeter(from,before)):null;
+    if(action?.projectile){
+      // A visible bolt follows its fixed release endpoint. It cannot magically
+      // rotate towards the new player pose after a double jump or sidestep.
+      const hits=action.projectileValid&&action.source&&action.projectileAim&&
+        (action.projectileCircle?state.circleHits>0:(duelProjectileHits(before[target].position,action.projectileAim)&&!concealed(target)));
+      if(!hits){emit('miss',{actor:from,target,spell:s.id,reason:action.projectileValid?'evaded':'aim',point:action.projectileAim});return;}
+    }else if(s.fixedImpact?(!action?.source||concealed(target)||!haDiTargetInMark(before[target].position,action.mark)||lineOfSight?.(action.source,action.mark,from,target)!==true):!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
+    const contact=action?.projectile?action.projectileCircle:circleShields?(s.fixedImpact&&state.circleHits>0?circleEntry(action.source,before[target].position,rings[target]):perimeter(from,before)):null;
     if(contact){
       const broken=state.circleHits===1;
       if(!broken)state.circleHits--;
@@ -354,6 +365,18 @@ export function createCircleDuel({
             action.source=xyz(before[id].position);action.mark=makeHaDiMark(action.source,extra?.position??before[other(id)].position);
             if(action.mark)emit('hadi-mark',{actor:id,spell:s.id,mark:action.mark,seconds:Math.max(0,action.at-t)});
           }
+        }
+        if(action.projectile&&!action.marked&&t>=action.release){
+          action.marked=true;
+          action.source=xyz(before[id].position);
+          const target=other(id),extra=action.alternate;
+          action.projectileValid=Boolean(extra||aimOK(id,s,before));
+          if(action.projectileValid){
+            const aimed=extra?.position??before[target].position;
+            action.projectileCircle=!extra&&circleShields&&actors[target].circleHits>0?circleEntry(action.source,aimed,rings[target]):null;
+            action.projectileAim=action.projectileCircle?{...action.projectileCircle,y:action.projectileCircle.y+1.12}:duelProjectileImpactAt(aimed,target);
+          }else action.projectileAim=projectileFallbackEnd(action.source,before[id].forward,Math.min(8,s.maxRange),id);
+          emit('projectile-release',{actor:id,target,spell:s.id,point:xyz(action.projectileAim),seconds:Math.max(.06,action.at-t)});
         }
         if(action.at>t+1e-8)continue;
         a.action=null;resolveHit(id,s,before,action);

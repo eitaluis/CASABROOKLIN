@@ -24,11 +24,11 @@ assert(on.play('ground','walk',0,.04));assert.equal(on.snapshot().mode,'Smilodon
 for(let i=0;i<200;i++)on.play('ground','run',0,.016);
 assert(on.snapshot().runSeamFades>=3);
 assert.equal(on.snapshot().mode,'Smilodon_Run');
-on.play('takeoff','flap',0,.016,true,.3);assert.equal(on.snapshot().bodyOverlay,null);assert.equal(on.snapshot().bodyMotion,'baked-pigeon-smilodon-fullbody');
+on.play('takeoff','flap',0,.016,true,.3);assert.equal(on.snapshot().bodyOverlay.weight,0);assert.equal(on.snapshot().bodyMotion,'baked-pigeon-smilodon-fullbody-with-cruise-wave');
 assert(on.play('takeoff','flap',.7,.016,true,.58,true));
 assert.equal(on.snapshot().mode,'Dragon_ThreePull_Takeoff');
 assert(Math.abs(on.snapshot().time-1.88*.58)<.001);
-on.play('flight','flap',0,.016);assert.equal(on.snapshot().bodyOverlay,null);
+on.play('flight','flap',0,.016);assert(on.snapshot().bodyOverlay.weight>0);
 assert.equal(on.snapshot().clips.length,11);
 for(let i=0;i<60;i++)on.play('flight','glide',.5,1/60);
 const banked=on.snapshot();

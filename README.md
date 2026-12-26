@@ -21,6 +21,7 @@ Também pode ser executado por um servidor estático local. Abrir o HTML diretam
 | Mouse | Girar a câmera em terceira pessoa |
 | Shift | Correr |
 | Espaço | Saltar |
+| L / botão Mira travada (mobile) | Alternar foco no adversário durante um duelo |
 | Esc | Liberar o mouse |
 | I | Abrir/fechar inventário |
 | F | Usar arma equipada |

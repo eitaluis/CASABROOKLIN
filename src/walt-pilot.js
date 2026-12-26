@@ -11,7 +11,7 @@ import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-202
 import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=great-hall-hq-plan-02';
-import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=walt-bones-parity-02';
+import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=duel-airdodge-20261226';
 import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=duznot-shabti-parity-02';
 import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
@@ -257,7 +257,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   }
   const duel=createCircleDuel({
     formalHealth:()=>formal?.snapshot().phase==='active',sharedMage:true,uniqueWalt:()=>opponent===ID,alternateTarget,alternateImpact,arenaAvailable,npcEligible:(id)=>id===opponent,ringLayoutClear:ringOK,lineOfSight,sweepPush:sweep,
-    npcSpell:'a-max',npcWard:'protection',hidden:id=>Boolean(stealth?.isHidden(id==='npc'?'walt':'carter')),tactical:true,npcSummonReady:()=>jaguar.ready(),npcSkeletonReady:()=>bones.canSummon(npc,statePos()),circleShields:true,
+    npcSpell:'a-max',projectileRelease:s=>s.id==='a-max'?AMAX_DONOR.release:null,projectileTravel:(s,gap)=>s.id==='a-max'?Math.min(.70,Math.max(.48,gap/12)):null,npcWard:'protection',hidden:id=>Boolean(stealth?.isHidden(id==='npc'?'walt':'carter')),tactical:true,npcSummonReady:()=>jaguar.ready(),npcSkeletonReady:()=>bones.canSummon(npc,statePos()),circleShields:true,
     insideArena:(p,id)=>insideCourt(p,.14)&&duelArenaHeight(p.y,rings.carter.center.y,id,controller.isAirborne),
     spells:{
       ...MAGE_KIT,
@@ -352,12 +352,6 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
   const carterChest=()=>v(statePos()).add(new T.Vector3(0,1.14,0));
   const sourceWalt=()=>liveLook()?.getSpellSocket(new T.Vector3())??chest();
   const sourceEmber=()=>liveLook()?.getSpellSocket(new T.Vector3(),AMAX_DONOR.side)??chest();
-  const endpoint=(from)=>()=>{
-    if(from==='npc'&&!canSeeCarter())return v(carterLastSeen).add(new T.Vector3(0,1.14,0));
-    if(from==='carter'&&!canSeeWalt())return v(waltLastSeen).add(new T.Vector3(0,1.12,0));
-    const edge=duel.perimeter(from);
-    return edge?v(edge).add(new T.Vector3(0,1.12,0)):from==='npc'?carterChest():chest();
-  };
   let fireDelay=null,waltFireDelay=null;
   interactables.push(item);
   function goHome(){jaguar.reset();bones.reset();stealth?.reveal('walt');stealth?.reveal('carter');if(visitorLook){
@@ -383,6 +377,11 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
         circleFx[e.target].ended=clock;
         toast(e.target==='carter'?'Seu círculo se desfez. N’dah ainda protege.':'O círculo de '+opponentName()+' se desfez.');
       }
+      if(e.type==='projectile-release'&&e.spell==='a-max'){
+        const delay=e.actor==='npc'?waltFireDelay:fireDelay;
+        if(delay){delay.endpoint=v(e.point);delay.flight=e.seconds;}
+      }
+      if(e.type==='miss'&&e.spell==='a-max'&&e.reason==='evaded'&&e.target==='carter')toast('Esquivou do feitiço!');
       if(e.type==='hadi-mark')onHaDi('mark',v(e.mark).add(new T.Vector3(0,.94,0)),e.seconds);
       if(e.type==='cast'){
         if(e.actor==='npc'){npcCastAge=0;npcCastId=e.spell;}
@@ -608,15 +607,16 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       if(fireDelay){
         fireDelay.left-=dt;
         const pose=character.amaxMotionStatus;
-        if(pose?.exact&&pose.elapsed>=pose.release){
+        if(pose?.exact&&pose.elapsed>=pose.release&&fireDelay.endpoint){
           const t=fireDelay.alternate, target=t&&bones.targets().find(b=>b.id===t.id);
-          const hitPoint=target?.chest()??(t?v(t.position).add(new T.Vector3(0,.97,0)):null);
-          onFire('launch',{chest:hitPoint?()=>hitPoint:endpoint('carter'),duration:fireDelay.flight,requiredStaff:true});fireDelay=null;
+          const hitPoint=target?.chest()??(t?v(t.position).add(new T.Vector3(0,.97,0)):null)??fireDelay.endpoint;
+          onFire('launch',{chest:()=>hitPoint,duration:fireDelay.flight,requiredStaff:true});fireDelay=null;
         }
         else if(fireDelay.left<-.15&&!pose)fireDelay=null;
       }
-      if(waltFireDelay&&(waltFireDelay.left-=dt)<=0){emberRelease=waltFireDelay;waltFireDelay=null;}
+      if(waltFireDelay)waltFireDelay.left-=dt;
       updateEvasion(dt,observed);duel.update(dt,ctx(),pose());events();
+      if(waltFireDelay&&waltFireDelay.endpoint&&waltFireDelay.left<=.02){emberRelease=waltFireDelay;waltFireDelay=null;}
     }
     stage.visible=['arrived','active'].includes(phase)&&zone==='training';
     const view=duel.snapshot();
@@ -709,7 +709,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
       }
       if(mode)visibleCombat={mode,age,applied:look?.sampleCombat?.(mode,age)===true};
     }
-    if(emberRelease)onFire('launch',{origin:sourceEmber,chest:endpoint('npc'),duration:emberRelease.flight});
+    if(emberRelease)onFire('launch',{origin:sourceEmber,chest:()=>emberRelease.endpoint,duration:emberRelease.flight});
     if(phase==='active'){avatar.updateMatrixWorld(true);jaguar.update(dt,npc,observed);bones.update(dt,observed,canSeeCarter());events();}
     const lives=avatar.visible&&casting&&view.actors?.npc?.casting!=='ha-di'&&Number.isFinite(pulseAge);
     flare.visible=lives&&progress<.78;pulse.visible=lives&&progress>=.72;

@@ -1,3 +1,4 @@
+import {createDuelHud} from './duel-hud.mjs?v=duel-hud-v2-20261226b';
 import {createLivedInDressing} from './house-lived-in-props.mjs';
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
@@ -25,7 +26,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=great-hall-hq-plan-02';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=cast-sprite-pool-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=lockon-staff-20261226';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=brooklyn-finishes-04';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=brooklyn-finishes-04';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
@@ -57,16 +58,18 @@ import { buildGrandSalonSteps } from './grand-salon.js?v=brooklyn-finishes-04';
 import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-finishes-04';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=brooklyn-finishes-04';
-import { createInventory } from './inventory.js?v=duat-combat-parity-02';
+import { createInventory } from './inventory.js?v=duat-palm-20261226';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
 import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
-import { createMagicSystem } from './magic-system.js?v=mobile-entry-20261219';
+import { createMagicSystem } from './magic-system.js?v=lockon-staff-20261226';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=freak-vinish-boarding-20261219';
-import { createThirdPersonController } from './third-person.js?v=great-hall-hq-plan-02';
+import { createCharacter } from './character.js?v=double-jump-20261226';
+import {duelStaffReady,duelStaffHint,requiresDuelStaff} from './duel-staff-rules.mjs?v=lockon-staff-20261226';
+import {duelCastBraced} from './shoulder-camera.mjs?v=tenkaichi-lock-20261226';
+import { createThirdPersonController } from './third-person.js?v=double-jump-20261226';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -962,27 +965,29 @@ duelCircleBar.track.setAttribute('aria-valuemax','34');
 duelCircleBar.value.style.width='54px';
 const duelLockButton=document.createElement('button');
 duelLockButton.type='button';duelLockButton.hidden=true;
-duelLockButton.style.cssText='margin-top:3px;padding:3px 6px;pointer-events:auto;touch-action:manipulation;border:1px solid #af9365;border-radius:7px;background:#211b16;color:#eed7a7;font:600 10px DM Sans,sans-serif';
+duelLockButton.style.cssText='margin-top:3px;padding:6px 9px;min-height:34px;pointer-events:auto;touch-action:manipulation;border:1px solid #af9365;border-radius:7px;background:#211b16;color:#eed7a7;font:600 10px DM Sans,sans-serif';
 duelLockButton.setAttribute('aria-label','Focar no oponente');
 duelLockButton.title='Alternar foco no oponente (L)';
 vitalsHud.appendChild(duelLockButton);
 let duelLockEnabled=true,duelLockContext=false,duelLockReadout='';
-function toggleDuelLock(){if(!duelLockContext)return false;duelLockEnabled=!duelLockEnabled;return true;}
+function toggleDuelLock(){if(!duelLockContext)return false;duelLockEnabled=!duelLockEnabled;updateDuelLock();return true;}
 duelLockButton.addEventListener('click',toggleDuelLock);
 document.addEventListener('keydown',e=>{
-  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&toggleDuelLock())e.preventDefault();
+  if(e.code==='KeyL'&&!e.repeat&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&!e.target?.matches?.('input,textarea,select,[contenteditable]')&&toggleDuelLock())e.preventDefault();
 });
 function updateDuelLock(){
   const active=controller.zone==='training'&&Boolean(waltPilot?.active())&&!inFormalCinematic();
   if(active&&!duelLockContext)duelLockEnabled=true;
   if(active!==duelLockContext){duelLockContext=active;duelLockButton.hidden=!active;}
   const targetVisible=active&&!stealth?.isHidden('walt');
+  controller.setDuelActive(active);
   controller.setDuelTarget(targetVisible&&duelLockEnabled?waltPilot.actorPosition():null);
   if(active){
-    const label=duelLockEnabled?(targetVisible?'Visão de duelo [L]':'Rival oculto [L]'):'Câmera livre [L]';
+    const label=duelLockEnabled?(targetVisible?'◎ Mira travada [L]':'Rival oculto [L]'):'◎ Câmera livre [L]';
     const copy=touchHud.matches?label.replace(' [L]',''):label;
     if(copy!==duelLockReadout){duelLockReadout=copy;duelLockButton.textContent=copy;
-      duelLockButton.setAttribute('aria-pressed',String(duelLockEnabled));}
+      duelLockButton.setAttribute('aria-pressed',String(duelLockEnabled));
+      duelLockButton.title=duelLockEnabled?'Soltar foco no oponente (L)':'Travar foco no oponente (L)';}
   }
 }
 function updateDuelCircleHud(){
@@ -1207,6 +1212,7 @@ const magicSystem = createMagicSystem({
   canSpendEnergy: playerVitals.canSpendEnergy,
   spendEnergy: playerVitals.spendEnergy,
   onSpellAudio:combatSound,
+  getStaffMuzzle:mode=>inventory?.getStaffMuzzle(mode),
   spellCost: 30
 });
 protectionSystem = createProtectionSystem({
@@ -1474,6 +1480,7 @@ const touchPlace=document.getElementById('mobilePlace');
 const zoneLabel={dock:'Doca',hall:'Grande Salão',training:'Sala de treinamento',library:'Biblioteca',bedroom:'Ala dos quartos',infirmary:'Enfermaria',arsenal:'Arsenal',terrace:'Varanda'};
 let grimoireTrigger=wordToggle;
 function openGrimoire(trigger=wordToggle){
+  if(duelHud?.active){if(grimoire.open)grimoire.close();duelHud.open();return;}
   if(grimoire.open){grimoire.close();return;}
   if(appleTouch)void inventory.preloadStaff();
   if(!document.getElementById('startscreen').classList.contains('hidden'))return;
@@ -1485,12 +1492,21 @@ function openGrimoire(trigger=wordToggle){
 grimoire.addEventListener('close',()=>grimoireTrigger.focus({preventScroll:true}));
 wordToggle.addEventListener('click',()=>openGrimoire());
 touchGrimoire.addEventListener('click',()=>openGrimoire(touchGrimoire));
-for(const quick of document.querySelectorAll('[data-quick-spell]')){
+const quickSpellButtons=[...document.querySelectorAll('[data-quick-spell]')];
+for(const quick of quickSpellButtons){
  quick.addEventListener('click',()=>castWord(GRIMOIRE_WORDS.find(w=>w.id===quick.dataset.quickSpell)));
 }
 document.getElementById('touchDuelGrimoire').addEventListener('click',event=>openGrimoire(event.currentTarget));
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
 const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS);
+const duelHud=createDuelHud({onLock:toggleDuelLock,onOpen:()=>controller.clearUiInputs?.(),onCast:spell=>{
+  if(!waltPilot?.active()||inFormalCinematic())return;
+  if(spell.id==='carter-leopard'||spell.id==='wax-guardian'){
+    if(inventory.activeItem!==spell.item){toast(spell.item==='staff'?'Equipe o cajado no inventário.':'Equipe a massinha de cera no inventário.');return;}
+    inventory.use();return;
+  }
+  castWord(GRIMOIRE_WORDS.find(w=>w.id===spell.id));
+}});
 void horusFists.warm();
 function castWord(spell){
   if(!spell?.id||spell.reserved||inFormalCinematic())return;
@@ -1511,8 +1527,8 @@ function castWord(spell){
     const raw=castHaDi({quiet:true});
     result={ok:raw?.success,message:raw?.message??'HA-DI indisponível.'};
   }else if(waltPilot?.active()&&spell.id==='a-max'){
-    result=inventory.equipped==='staff'&&!inventory.usesStaffChannel('ember')
-      ?{ok:false,message:'O cajado ainda não está pronto para conjurar.'}:waltPilot.castAmax();
+    result=!duelStaffReady('a-max',inventory)
+      ?{ok:false,message:duelStaffHint('a-max')}:waltPilot.castAmax();
   }else if(waltPilot?.active()&&spell.id==='l-mun'){
     // Never divert through player-world mana when an arena owns the action.
     result=waltPilot.castLmun?.()??{ok:false,message:'L’MUN indisponível neste momento.'};
@@ -1528,6 +1544,11 @@ document.addEventListener('keydown',event=>{
   if(event.code==='KeyB'){event.preventDefault();openGrimoire();return;}
   const key=/^(?:Digit|Numpad)([0-9])$/.exec(event.code)?.[1];
   if(key===undefined||!document.getElementById('startscreen').classList.contains('hidden'))return;
+  if(duelHud.active){
+    event.preventDefault();event.stopPropagation();
+    if(!duelHud.openNow&&key>='1'&&key<='4')duelHud.cast(Number(key)-1);
+    return;
+  }
   const spell=GRIMOIRE_WORDS.find(w=>w.shortcut===key);if(!spell)return;
   event.preventDefault();event.stopPropagation();if(!spell.reserved)castWord(spell);
 },true);
@@ -1918,9 +1939,9 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=great-hall-hq-plan-02').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=double-jump-20261226').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
@@ -2252,7 +2273,7 @@ function animate(now) {
     falconAirBoost.hidden=steeringFreak||falconSpell?.phase!=='flight';
     for(const button of [falconClimbButton,falconDiveButton])button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
-  controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||Boolean(character.amaxMotionStatus?.exact));
+  controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||duelCastBraced(character.amaxMotionStatus,Boolean(waltPilot?.active())));
   updateDuelLock();
   let movementState,freakFlightFrame=null;
   if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
@@ -2395,6 +2416,17 @@ function animate(now) {
   const boardingAction=!ridingFreak?freakRiverPilot.actionLabel():null;
   const waltDuel=Boolean(waltPilot?.active());
   if(document.body.hasAttribute('data-duel-shortcuts')!==waltDuel)document.body.toggleAttribute('data-duel-shortcuts',waltDuel);
+  for(const button of quickSpellButtons){
+    const need=waltDuel&&requiresDuelStaff(button.dataset.quickSpell)&&!duelStaffReady(button.dataset.quickSpell,inventory);
+    if(button.hasAttribute('data-needs-staff')!==need){
+      button.toggleAttribute('data-needs-staff',need);
+      button.title=need?'Equipe o cajado no inventário para conjurar':'';
+    }
+  }
+  const dstate=waltDuel?waltPilot.snapshot():null;
+  duelHud.update({duel:dstate?.duel,opponent:dstate?.opponent,enabled:waltDuel&&!inFormalCinematic(),lock:duelLockEnabled,
+    visible:!stealth?.isHidden('walt'),equipped:inventory.activeItem,jumpStatus:controller.jumpStatus,
+    staffReady:id=>id==='carter-leopard'?inventory.equipped==='staff'&&!inventory.isTransitioning:duelStaffReady(id,inventory)});
   const touchMode=steeringFreak||falconSpell?.phase==='flight'||falconSpell?.phase==='landing'||falconSpell?.phase==='reverting'?'flight':
     ridingFreak?'boarding':waltDuel||trainingStatus.challengeActive||trainingStatus.targetPracticeActive?'duel':'exploration';
   if(document.body.dataset.touchMode!==touchMode){
@@ -2459,7 +2491,7 @@ function animate(now) {
     haDiButton.hidden = !showHaDi;
     haDiButton.setAttribute('aria-label',waltDueling ? 'Conjurar HA-DI no duelo com Walt' : propTarget ? 'Conjurar HA-DI no objeto' : 'Conjurar HA-DI no ponto à frente');
     haDiButton.disabled = !showHaDi || !(waltDueling?waltPilot.canCast('ha-di'):magicSystem.canCastHaDi());
-    haDiButton.title = waltDueling ? 'HA-DI no círculo de Walt · mire em Walt' : haDiButton.disabled
+    haDiButton.title = waltDueling ? (!duelStaffReady('ha-di',inventory)?duelStaffHint('ha-di'):'HA-DI no círculo de Walt · mire em Walt') : haDiButton.disabled
       ? (playerVitals.energy < 30 ? 'Energia insuficiente: HA-DI custa 30 pontos.' : 'Aguarde a conjuração ou volte ao chão.')
       : 'Conjurar HA-DI · custo 30 de energia';
   }

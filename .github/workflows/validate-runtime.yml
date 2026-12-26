@@ -55,7 +55,9 @@ jobs:
             assert.match(main, new RegExp("\\./" + name + "\\.js\\?v=[\\w.-]+"));
           }
           const leopard = read('src/staff-leopard.js');
-          assert.match(leopard, /assets\/models\/leopard-vinish\.glb\?v=[\w.-]+/);
+          assert.match(leopard, /assets\/models\/leopard-gremory\.glb\?v=[\w.-]+/);
+          assert.equal(readFileSync('assets/models/leopard-gremory.glb').subarray(0,4).toString(), 'glTF');
+          assert.match(read('licenses/leopard-gremory-CC-BY.md'), /CC BY 4\.0|CC-BY-4\.0/);
           assert.doesNotMatch(leopard, /https:\/\/(vinish-models\.pages\.dev|models\.vinish\.dev)\/big-cats\/leopard\.glb/);
           JSON.parse(read('assets/manifest.json'));
           JS

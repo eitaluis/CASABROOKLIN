@@ -2064,7 +2064,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=summon-skeletal-aim-dec26').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=summon-skeletal-target-dec26').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       playerName,trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,
       playerSummons:()=>[staffLeopard?.combatTarget?.('training'),waxGuardian?.combatTarget?.('training'),...(waltPilot?.boneFriendlyTargets?.()??[]).map(t=>({...t,kind:t.kind??'bone',engaged:true}))].filter(Boolean),readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration,actor)=>magicSystem.duelHaDi(phase,point,duration,actor),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onFeedback:kind=>duelCameraFeedback.trigger(kind),

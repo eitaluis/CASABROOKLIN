@@ -254,6 +254,14 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     }
     if(id!=='carter'||!['ha-di','a-max',HAWI_SPELL.id].includes(sample.id))return null;
     const from=poses.carter,to=poses.npc,aim=v(from.forward).setY(0).normalize(),delta=v(to.position).sub(v(from.position)).setY(0);
+    // The locked skeleton is the intended target even when Walt stands on the
+    // same line. The rival-circle perimeter is relevant only to free aim.
+    if(controller.hasDuelTarget&&focusedBone!==null&&!repairDelay){
+      const locked=bones.targets().find(t=>t.id===focusedBone);
+      const gap=locked?flat(from.position,locked.position):Infinity;
+      if(locked&&gap>=sample.minRange&&gap<=sample.maxRange&&Math.abs(locked.position.y-from.position.y)<.85&&lineOfSight(from.position,locked.position))
+        return {id:locked.id,position:locked.position.clone(),chest:locked.chest()};
+    }
     const onRival=canSeeWalt()&&delta.lengthSq()>.01&&delta.clone().normalize().dot(aim)>=sample.minFacing&&Math.abs(aim.x*delta.z-aim.z*delta.x)<.75;
     const target=bones.targetAlong(from.position,from.forward,{...sample,radius:sample.id==='ha-di'?.88:.60,
       limit:onRival?rivalDistance(from,to,edge):Infinity});

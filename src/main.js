@@ -1,8 +1,9 @@
+import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=mobile-rooms-20261226b';
 import {createDuelHud} from './duel-hud.mjs?v=duel-hud-v2-20261226b';
 import {createLivedInDressing} from './house-lived-in-props.mjs';
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
-import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=iphone-skin-first-20261219';
+import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-room-cohorts-20261226';
 import {iosFixedRenderRatio,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-static-clear-01';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
@@ -18,7 +19,7 @@ import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, IN
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
 import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createExhibitionView} from './resident-exhibition-view.mjs?v=amax-staff-tip-01';
+import {createExhibitionView} from './resident-exhibition-view.mjs?v=mobile-donor-expression-20261226';
 import {drawHouseRouteMap} from './house-route-map.mjs?v=hq-map-finish-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
@@ -36,10 +37,10 @@ import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan
 import { createTrainingLook } from './training-look.mjs?v=joinery-01';
 import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=flight-speed-hull-wave-20261219';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=mobile-flight-prefetch-20261226';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
-import { createHousePopulation } from './house-population.js?v=great-hall-hq-plan-02';
+import { createHousePopulation } from './house-population.js?v=mobile-donor-expression-20261226';
 import { buildWorld } from './world.js?v=brooklyn-finishes-04';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
@@ -54,13 +55,13 @@ import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-min
 import { buildLibrarySteps } from './library.js?v=brooklyn-recessed-niches-05';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
-import { buildGrandSalonSteps } from './grand-salon.js?v=brooklyn-finishes-04';
+import { buildGrandSalonSteps } from './grand-salon.js?v=mobile-hall-batches-20261226';
 import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-finishes-04';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
-import { buildBedroomSteps } from './bedroom.js?v=brooklyn-finishes-04';
+import { buildBedroomSteps } from './bedroom.js?v=mobile-rooms-20261226';
 import { createInventory } from './inventory.js?v=duat-palm-20261226';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
-import { createFreakCompanion } from './freak-bot.js?v=freak-three-pull-20261219';
+import { createFreakCompanion } from './freak-bot.js?v=mobile-flight-prefetch-20261226';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
 import { createMagicSystem } from './magic-system.js?v=lockon-staff-20261226';
@@ -101,6 +102,8 @@ const iosFrameGate=appleTouch?createIOSFrameGate():null;
 const iosLite=new URLSearchParams(location.search).get('leve')==='1';
 const iosEntryGate=appleTouch?createIOSEntryGate():null;
 let iosWarmup=null,iosLightBudget=null;
+let iosRoomWarm=null;const iosRoomPrepared=new Set(['dock']);
+let iosRoomReclaimer=null;
 const markIOS=stage=>window.brooklynMarkEntry?.(stage);
 if(appleTouch)markIOS('Preparando a cena 3D');
 const mobileResolution = isTouchDevice && !appleTouch ? createAdaptiveResolution({initialTier:'fallback'}) : null;
@@ -371,6 +374,7 @@ const waterfrontEnvironment = buildWaterfrontEnvironment({
   THREE, scene, isTouchDevice, brickTexture: brick, realNYC:wantsRealNYC
 });
 const groundFogDensity=scene.fog.density;
+iosRoomReclaimer=appleTouch?createIOSRoomReclaimer({scene,roots:roomRoots,onEvict:name=>iosRoomPrepared.delete(name)}):null;
 const hallWindowDetail=lightHall?waterfrontEnvironment.children
   .filter(node=>node.isMesh&&(node.userData.hallDistantFeature||HALL_DISTANT_FEATURE.test(node.name)))
   .map(node=>({node,mask:node.layers.mask})):[];
@@ -387,7 +391,8 @@ window.brooklynPerformance = () => ({
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
-  gpuTextures: renderer.info.memory.textures
+  gpuTextures: renderer.info.memory.textures,
+  ...(appleTouch?{roomGpuBudget:iosRoomReclaimer?.stats(),roomWarm:iosRoomWarm?.name??null,flightAssets:{falcon:falconSpell?.loadingStatus?.(),freak:freakBot?.nativeStatus()?.transfer}}:{})
 });
 // Exterior lamps do not illuminate the magical interior. Keep exterior geometry
 // visible through windows and on terraces, but omit its irrelevant light uniforms.
@@ -541,8 +546,8 @@ const visibilityStreaming = createVisibilityStreaming({ THREE, camera, root: wat
 const iosGroundScenery={distanceLimit:88};
 const walkableCurves = [];
 function connectedRoomReady(name){
-  if(!walkableHouseEnabled||!roomWarmProgressive||graphicsDegraded)return true;
-  return finalizedRooms.has(name) && (name!=='hall'||previousTrainingEntry?.active||finalizedRooms.has('training'));
+  if(!walkableHouseEnabled||!roomWarmProgressive||(graphicsDegraded&&!isTouchDevice))return true;
+  return roomReadyForEntry(name,finalizedRooms,{mobile:isTouchDevice,recovery:Boolean(previousTrainingEntry?.active)});
 }
 const zonePortals = [
   { from:'dock', to:'hall', axis:'z', direction:'lt', threshold:11.8, rangeMin:-2.15, rangeMax:2.15, minY:12.65, maxY:13.85, continuous:walkableHouseEnabled, passable:walkableHouseEnabled?()=>exterior.isRoofDoorPassable()&&connectedRoomReady('hall'):null },
@@ -625,13 +630,24 @@ function updateHallTrainingWalkway(zone,position){
   visibleRoofWalkway.visible=showExterior;
   magicalInteriorGroup.visible=zone!=='dock'||canShowHall;
   const outdoorsInFlight=zone==='dock'&&(falconSpell?.active||freakRiverPilot?.isRiding());
-  if(!graphicsDegraded&&roomWarmProgressive&&!outdoorsInFlight){
-    const first=pendingTravel?.target??(zone==='dock'?(!finalizedRooms.has('hall')?'hall':'training'):
-      zone==='hall'&&position.x>5?'bedroom':zone==='archive'||zone==='hall'&&position.z< -6?'library':'training');
-    if(zone!=='dock')for(const name of CONNECTED_INTERIORS){
-      if(name!=='training'||!previousTrainingEntry?.active||pendingTravel?.target==='training'||zone==='hall'&&position.y>14.0)requestRoomWarmup(name);
+  if((!graphicsDegraded||isTouchDevice)&&roomWarmProgressive&&!outdoorsInFlight){
+    if(isTouchDevice){
+      // Building all adjacent rooms at once needlessly compounds CPU/GPU and
+      // network pressure on an iPhone. Explicit travel always takes priority;
+      // physical approaches start the correct neighbor before its doorway.
+      const nearDockHall=zone==='dock'&&position.x>20&&position.x<29&&position.y>1.2&&position.z>5&&position.z<21;
+      const useful=mobileRoomCandidates(zone,position,{warmHall:warmHall||nearDockHall});
+      for(const name of useful)requestRoomWarmup(name);
+      const preferred=pendingTravel?.target??useful.find(name=>queuedRoomBuilds.has(name));
+      if(preferred)advanceRoomWarmup(preferred);
+    }else{
+      const first=pendingTravel?.target??(zone==='dock'?(!finalizedRooms.has('hall')?'hall':'training'):
+        zone==='hall'&&position.x>5?'bedroom':zone==='archive'||zone==='hall'&&position.z< -6?'library':'training');
+      if(zone!=='dock')for(const name of CONNECTED_INTERIORS){
+        if(name!=='training'||!previousTrainingEntry?.active||pendingTravel?.target==='training'||zone==='hall'&&position.y>14.0)requestRoomWarmup(name);
+      }
+      advanceRoomWarmup(queuedRoomBuilds.has(first)?first:pendingTravel?.target==='hall'?'training':null);
     }
-    advanceRoomWarmup(queuedRoomBuilds.has(first)?first:pendingTravel?.target==='hall'?'training':null);
   }
   if(zone==='hall'){
     const behindLibraryDoor=position.z<plan.library.doorZ-.30&&position.y<15.0&&Math.abs(position.x-plan.library.x)<1.55;
@@ -645,6 +661,7 @@ function updateHallTrainingWalkway(zone,position){
   if(zone==='hall'&&position.x>5&&position.y>18.5)bedroomScene?.startFurnitureModels?.();
   if(pendingTravel&&connectedRoomReady(pendingTravel.target)){
     const {target,after}=pendingTravel;pendingTravel=null;
+    clearTravelProgress();
     if(!freakRiverPilot?.isRiding()&&controller.teleport(target))after?.();
   }
   if(skylightTop)skylightTop.visible=roomRoots.hall.visible||mansionRevealGroup.visible;
@@ -1120,11 +1137,13 @@ const controller = createThirdPersonController({
     if(!walkedFromAdjacent||!finalizedRooms.has(name))ensureRoom(name);
     activateRoom(name);
     roomEntry.record(name, 'room-built');
+    if(appleTouch&&roomRoots[name]&&!iosRoomPrepared.has(name))beginIOSRoomWarmup(name,zone.label);
     if (name === 'training') trainingBreadcrumb('room-built');
     mansionRevealGroup.visible = name === 'dock';
     magicalInteriorGroup.visible = name !== 'dock';
     document.getElementById('zoneName').textContent = zone.label;
     syncNavTarget(name);
+    if(name==='dock')scheduleFlightAssetPrefetch();
     const notices = {
       dock: 'Margem do Brooklyn — do lado de fora, o que se vê é apenas o antigo galpão industrial.',
       hall: 'Grande Salão · Thoth no centro, Biblioteca atrás do Olho de Hórus.',
@@ -1939,7 +1958,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=double-jump-20261226').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=mobile-donor-expression-20261226').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -2080,17 +2099,30 @@ for(const [button,panel] of touchDrawers)button.addEventListener('click',()=>{
   if(show){panel.classList.add('portrait-open');button.setAttribute('aria-expanded','true');}
 });
 for(const id of ['touchGrimoire','inventoryMobileToggle','scene'])document.getElementById(id)?.addEventListener('click',closeTouchDrawers);
+let travelProgress=null;
+function clearTravelProgress(){travelProgress?.remove();travelProgress=null;}
+function showTravelProgress(target){
+  clearTravelProgress();
+  const tray=document.createElement('aside');
+  tray.style.cssText='margin:6px auto;padding:8px 12px;background:#0a1719f0;border:1px solid #a68b56;border-radius:10px;color:#eee;font:13px system-ui;pointer-events:auto;display:flex;align-items:center;gap:9px;width:max-content;max-width:96%';
+  const label=document.createElement('span');label.textContent='Carregando '+zones[target].label+'…';label.setAttribute('role','status');
+  const cancel=document.createElement('button');cancel.textContent='Cancelar';cancel.type='button';
+  cancel.style.cssText='background:#243636;color:#e8d8ad;border:1px solid #a68b56;border-radius:6px;padding:6px;font:12px system-ui';
+  cancel.addEventListener('click',()=>{pendingTravel=null;clearTravelProgress();});
+  tray.append(label,cancel);document.getElementById('bottomMessages').append(tray);travelProgress=tray;
+}
 function travelToRoom(target,after){
   if(!target||!zones[target])return false;
-  pendingTravel=null;
+  pendingTravel=null;clearTravelProgress();
   if(connectedRoomReady(target)||target==='dock'){
     if(!controller.teleport(target))return false;
     after?.();return true;
   }
   pendingTravel={target,after};
   requestRoomWarmup(target);
-  if(target==='hall')requestRoomWarmup('training');
-  toast('Preparando o ambiente. Carter continua na sala atual.');
+  if(target==='hall'&&!isTouchDevice)requestRoomWarmup('training');
+  if(isTouchDevice)showTravelProgress(target);
+  else toast('Preparando o ambiente. Carter continua na sala atual.');
   return true;
 }
 document.querySelectorAll('.nav button').forEach(button => {
@@ -2220,6 +2252,61 @@ const renderScene = () => {
   }else submitScene();
 };
 
+// First view of a large room is submitted in cohorts, like the stable iOS
+// dock entry. The existing loading card hides the partial draws; no second
+// world/geometry or render target is allocated.
+function beginIOSRoomWarmup(name,label){
+  if(iosRoomWarm?.name===name)return;
+  controller.setLocked(true,{haltMomentum:true});
+  iosRoomWarm={name,label,job:null,frustum:new THREE.Frustum(),projection:new THREE.Matrix4(),point:new THREE.Vector3()};
+  document.getElementById('loadingMessage').textContent='Preparando '+label+'…';
+  document.getElementById('bootRetry').hidden=true;
+  document.getElementById('loading').classList.remove('done');
+}
+function finishIOSRoomWarmup(w){
+  iosRoomPrepared.add(w.name);iosRoomWarm=null;
+  controller.setLocked(false);
+  document.getElementById('loading').classList.add('done');
+  roomEntry.rendered(w.name,{calls:renderer.info.render.calls,triangles:renderer.info.render.triangles,geometries:renderer.info.memory.geometries,textures:renderer.info.memory.textures});
+}
+function stepIOSRoomWarmup(){
+  const w=iosRoomWarm;if(!w)return;
+  if(!w.job){
+    controller.update(1/60);syncWalkableRoomVisibility();
+    if(waterfrontEnvironment.visible)visibilityStreaming.update(clock.elapsedTime,iosGroundScenery);
+    w.job=createIOSDockWarmup({
+      collect:()=>{
+        if(roomRoots.hall.visible)grandSalon?.prepareRender?.(camera,canvas.height);
+        return collectIOSDrawables(scene,camera,w.frustum,w.projection,w.point,character.model).filter(info=>{
+          for(let node=info.node;node;node=node.parent)if(node===magicalInteriorGroup)return true;
+          return false;
+        });
+      },
+      draw:({cohortOnly})=>{
+        if(!cohortOnly)return renderScene();
+        // Loading card covers these passes. Draw only the newly admitted
+        // interior cohort; already-prepared outside geometry would waste a
+        // large draw per batch. Restore visibility before the full reveal.
+        const muted=scene.children.filter(node=>node.visible&&node!==magicalInteriorGroup&&node!==character.model&&!node.isLight);
+        try{for(const node of muted)node.visible=false;renderScene();}
+        finally{for(const node of muted)node.visible=true;}
+      },ticketsPerFrame:64,minimumFrames:3,maxFrames:180,cohortOnly:true,
+      canWarm:()=>!graphicsContextLost&&!document.hidden
+    });
+  }
+  try{
+    const next=w.job.step();
+    if(next.done){finishIOSRoomWarmup(w);return;}
+    if(next.stalled)throw new Error('Preparação em lotes não terminou');
+    if(next.frames%5===0)document.getElementById('loadingMessage').textContent='Preparando '+w.label+' · '+next.remaining+' elementos…';
+  }catch(error){
+    iosRoomWarm=null;graphicsDegraded=true;applySceneResolution();
+    document.getElementById('loading').classList.add('done');
+    controller.teleport('dock');
+    toast('Não foi possível terminar o ambiente. Carter voltou à doca; tente novamente.');
+  }
+}
+
 const khufuMode=new URLSearchParams(location.search).get('khufuPrototype');
 const khufuDiagnostic=khufuMode==='1'||khufuMode==='model';
 const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
@@ -2241,6 +2328,7 @@ function animate(now) {
   if (iosFrameGate&&!iosFrameGate.run(now))return;
   const frameDelta = clock.getDelta();
   const dt = Math.min(frameDelta, 0.04);
+  if(iosRoomWarm){stepIOSRoomWarmup();return;}
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
   const steeringFreak = freakRiverPilot.isManual();
@@ -2527,7 +2615,8 @@ function animate(now) {
     const far=iosVisibleDistance(Boolean(actualAirPosition));
     if(camera.far!==far){camera.far=far;camera.updateProjectionMatrix();}
   }
-  if(waterfrontEnvironment.visible)visibilityStreaming.update(time,appleTouch&&activeRoomName==='dock'&&!actualAirPosition?iosGroundScenery:undefined);
+  if(waterfrontEnvironment.visible)visibilityStreaming.update(time,appleTouch&&!actualAirPosition?iosGroundScenery:undefined);
+  iosRoomReclaimer?.step(now,{allow:!pendingTravel&&!iosRoomWarm&&!actualAirPosition});
   if(realCity){
     if(appleTouch&&actualAirPosition?.x>380)prepareCityStreetDetail();
     if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);
@@ -2544,6 +2633,7 @@ function animate(now) {
     // Record class activation even if WebGL is interrupted on the first class draw.
     if (trainingPhase) trainingBreadcrumb('before-render:' + trainingPhase);
   }
+  if(iosRoomWarm)return; // the destination camera and first GPU batch are prepared next frame
   if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
   else if (activeRoomName === 'training' && trainingRoomImpl?.canCullExteriorBridge(camera)) {
     renderWithOccludedBridge(exterior.bridgeGroup, true, renderScene);
@@ -2575,6 +2665,7 @@ canvas.addEventListener('webglcontextlost', event => {
   graphicsDegraded = true;
   mobileResolution?.resetSamples();
   roomEntry.record(activeRoomName, 'webgl-context-lost');
+  if(iosRoomWarm){document.getElementById('loadingMessage').textContent='Recuperando o motor 3D…';document.getElementById('bootRetry').hidden=false;}
   if (activeRoomName === 'training') {
     trainingBreadcrumb('webgl-context-lost');
     try { sessionStorage.setItem('brooklyn.training.recovery', '1'); } catch {}
@@ -2589,6 +2680,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   applySceneResolution();
   renderer.setSize(window.innerWidth, window.innerHeight);
   roomEntry.contextRestored(activeRoomName);
+  if(iosRoomWarm){iosRoomWarm.job=null;document.getElementById('bootRetry').hidden=true;document.getElementById('loadingMessage').textContent='Preparando '+iosRoomWarm.label+'…';}
   toast('Contexto 3D recuperado. Qualidade reduzida para manter a estabilidade.');
 });
 
@@ -2610,6 +2702,19 @@ window.addEventListener('resize', () => {
   }
 });
 
+let flightPrefetchScheduled=false;
+function scheduleFlightAssetPrefetch(){
+  if(!isTouchDevice||flightPrefetchScheduled)return;
+  flightPrefetchScheduled=true;
+  setTimeout(async()=>{
+    const safe=()=>!document.hidden&&!graphicsContextLost&&controller.zone==='dock'&&!pendingTravel&&!iosRoomWarm&&!falconSpell.active&&!freakRiverPilot.isRiding()&&!navigator.connection?.saveData;
+    try{
+      if(!safe())return;
+      await falconSpell.prefetchAssets?.();
+      if(safe())await freakBot.prefetchAssets?.();
+    }finally{flightPrefetchScheduled=false;}
+  },1800);
+}
 function finishEntry(){
   document.getElementById('startscreen').classList.add('hidden');
   document.getElementById('zoneName').textContent = zones.dock.label;
@@ -2618,6 +2723,7 @@ function finishEntry(){
 
   if (window.__brooklynWatchdog) clearTimeout(window.__brooklynWatchdog);
   document.getElementById('loading').classList.add('done');
+  scheduleFlightAssetPrefetch();
   if (roomEntry.previous && roomEntry.previous.room !== 'dock') {
     const tray = document.createElement('aside');
     tray.style.cssText = 'max-width:100%;width:max-content;box-sizing:border-box;padding:8px;' +

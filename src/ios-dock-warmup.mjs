@@ -1,7 +1,7 @@
 // Submit the actual opening scene in small cohorts. This does not own any
 // traversal, collision, placement, lights, animations, or room state.
 export function createIOSDockWarmup({
- collect, draw, canWarm=()=>true, ticketsPerFrame=16, minimumFrames=4, maxFrames=120
+ collect, draw, canWarm=()=>true, ticketsPerFrame=16, minimumFrames=4, maxFrames=120,cohortOnly=false
 }){
  const admitted=new WeakSet();
  let frames=0,steady=0,remaining=0,lastNew=0;
@@ -11,22 +11,24 @@ export function createIOSDockWarmup({
   const waiting=candidates.filter(info=>!admitted.has(info.node));
   waiting.sort((a,b)=>a.rank-b.rank);
   let budget=ticketsPerFrame;
+  const fresh=new Set();
   lastNew=0;
   for(const {node,cost} of waiting){
    const weight=Math.max(1,Math.min(ticketsPerFrame,Math.ceil(cost)||1));
    if(lastNew&&(budget<weight||node.isSkinnedMesh))break;
-   budget-=weight;admitted.add(node);lastNew++;
+   budget-=weight;admitted.add(node);fresh.add(node);lastNew++;
    if(budget<=0||node.isSkinnedMesh)break;
   }
   remaining=waiting.length-lastNew;
   const restore=[];
   // Layers are changed only across this submit, restored even on thrown
   // errors. They do not affect picking, physics or the next render.
-  for(const {node} of waiting){
-   if(admitted.has(node))continue;
+  const onlyNew=cohortOnly&&lastNew>0;
+  for(const {node} of (onlyNew?candidates:waiting)){
+   if(onlyNew?fresh.has(node):admitted.has(node))continue;
    restore.push([node,node.layers.mask]);node.layers.mask=0;
   }
-  try{draw();}finally{for(const [node,mask] of restore)node.layers.mask=mask;}
+  try{draw({cohortOnly:onlyNew,lastNew,remaining});}finally{for(const [node,mask] of restore)node.layers.mask=mask;}
   frames++;
   steady=remaining===0?steady+1:0;
   return {frames,remaining,lastNew,done:frames>=minimumFrames&&steady>=2,

@@ -1319,6 +1319,43 @@
       }
     ]
   },
+  "vinish-freak-papyrus-canoe-open.glb": {
+    "bytes": 166408,
+    "triangleEstimate": 0,
+    "nodeCount": 1,
+    "meshCount": 1,
+    "skinCount": 0,
+    "animationCount": 0,
+    "animations": [],
+    "skins": [],
+    "nodes": [
+      {
+        "index": 0,
+        "name": "Vinish_Papyrus_Canoe_Open",
+        "parent": null,
+        "children": [],
+        "mesh": 0,
+        "skin": null,
+        "translation": [
+          0,
+          -0.0782,
+          0.107141
+        ],
+        "rotation": null,
+        "scale": [
+          1.38,
+          0.77,
+          0.754522
+        ]
+      }
+    ],
+    "materials": [
+      "Reed",
+      "Reed_Dark",
+      "Mat_Roof"
+    ],
+    "images": []
+  },
   "vinish-lion-freak.glb": {
     "bytes": 1731920,
     "triangleEstimate": 0,

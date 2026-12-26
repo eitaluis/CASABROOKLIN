@@ -30,6 +30,9 @@ export function createExhibitionRig(THREE,readCharacter){
   const actor=readCharacter?.();
   if(!actor?.ara?.scene)return null;
   const copy=clone(actor.ara.scene);copy.position.set(0,0,0);copy.rotation.set(0,0,0);
+  // SkeletonUtils clones the bones, not the custom Ara expression channel.
+  // Donor clips bind to it even when only skeletal rotations are sampled.
+  if(Array.isArray(actor.ara.scene.araFace))copy.araFace=actor.ara.scene.araFace.map(()=>0);
   copy.traverse(n=>{if(n.isSkinnedMesh)n.skeleton.pose();});
   const joints=bind(copy),mixer=new THREE.AnimationMixer(copy);
   const clips=Object.fromEntries(RESIDENT_POSE_CLIPS.map(id=>[id,actor.ara.clip(id)]));clips.fall=actor.haDiFallClip;clips.victory=actor.formalCelebrationClip;

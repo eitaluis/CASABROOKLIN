@@ -1,5 +1,6 @@
 import { mkdir, rm, writeFile, copyFile, readFile } from 'node:fs/promises';
 import path from 'node:path';
+import {createHash} from 'node:crypto';
 
 const root = process.cwd();
 const buildDir = path.join(root, 'assets/animations/_carter-motion-build');
@@ -33,6 +34,18 @@ const selectedClips = [
     category: 'Actions', loop: false,
     sourcePage: 'https://kinemiq.app/animations/?q=jump&a=k%3Aninjajump_start',
     sourceLibrary: 'Universal Animation Library 2 by Quaternius'
+  },
+  {
+    slug: 'ninjajump_double', id: 'ninjajump_double', name: 'Salto ninja — impulso aéreo',
+    category: 'Actions', loop: false,
+    sourcePage: 'https://kinemiq.app/animations/jump-ninja-double/',
+    sourceLibrary: 'Universal Animation Library 2 by Quaternius'
+  },
+  {
+    slug: 'ninjajump_land', id: 'ninjajump_land', name: 'Salto ninja — aterrissagem',
+    category: 'Actions', loop: false,
+    sourcePage: 'https://kinemiq.app/animations/jump-ninja-landing/',
+    sourceLibrary: 'Universal Animation Library by Quaternius'
   },
   {
     slug: 'idle_shield_break', id: 'protection_block', name: 'Bloqueio defensivo — entrada da proteção',
@@ -148,6 +161,7 @@ async function prepare() {
       licenseUrl: 'https://creativecommons.org/publicdomain/zero/1.0/',
       sourceClip: sourceClips[0]?.name || null,
       glbBytes: buffer.byteLength,
+      ...(clip.id==='ninjajump_double'||clip.id==='ninjajump_land'?{sha256:createHash('sha256').update(buffer).digest('hex')}:{ }),
       assetExtras: gltf.asset?.extras || null
     });
     console.log('Baixado e validado: ' + filename + ' (' + buffer.byteLength + ' bytes; ' + sourceClips.length + ' clip(s)).');
@@ -160,16 +174,16 @@ async function prepare() {
     author: 'Quaternius (Universal Animation Library / Universal Animation Library 2), distributed by KinemIQ',
     license: 'CC0-1.0',
     homepage: 'https://kinemiq.app/animations/',
-    description: 'Nove clipes CC0 escolhidos para Carter Kane, baixados do catálogo KinemIQ e retargetados para o rig Ara por ara3d pack.',
+    description: 'Onze clipes CC0 escolhidos para Carter Kane, baixados do catálogo KinemIQ e retargetados para o rig Ara por ara3d pack.',
     animations
   };
   await writeFile(path.join(buildDir, 'pack.json'), JSON.stringify(pack, null, 2) + '\n');
   await writeFile(path.join(buildDir, 'source-credits.json'), JSON.stringify({
     generatedAt: new Date().toISOString(),
     bagAsset: { source: 'Innerscene - original model', url: 'https://www.innerscene.com/tools/library/3d-parts/crossbody-bag-42a4ebf2', license: 'CC0-1.0', file: 'assets/models/carter/innerscene-crossbody-bag.glb', bytes: bagBuffer.byteLength },
-    sourceLibrary: 'KinemIQ public animation library; all nine selected clips are Quaternius Universal Animation Library / Universal Animation Library 2',
+    sourceLibrary: 'KinemIQ public animation library; all eleven selected clips are Quaternius Universal Animation Library / Universal Animation Library 2',
     sourceCreditsPage: 'https://kinemiq.app/sources/',
-    licensingNote: 'Each of the nine selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these nine selected clips. Page-level source and licence are recorded on each clip below.',
+    licensingNote: 'Each of the eleven selected clip pages identifies the motion as CC0 1.0 and names the corresponding Quaternius Universal Animation Library or Universal Animation Library 2. The wider KinemIQ catalogue also contains CC BY 3.0 and CC BY 4.0 motions, but those licences do not apply to these eleven selected clips. Page-level source and licence are recorded on each clip below.',
     clips: creditRecords
   }, null, 2) + '\n');
   console.log('Pack source preparado com ' + animations.length + ' animações.');

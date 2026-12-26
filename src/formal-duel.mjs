@@ -1,8 +1,8 @@
 export const FORMAL_CELEBRATION_SECONDS=4.28;
-export function createFormalDuel({launch=()=>false,eligible=()=>true,onReserve=()=>{},onIntro=()=>{},onStart=()=>{},onOutro=()=>{},onFinish=()=>{}}={}){
+export function createFormalDuel({playerName='Carter Kane',launch=()=>false,eligible=()=>true,onReserve=()=>{},onIntro=()=>{},onStart=()=>{},onOutro=()=>{},onFinish=()=>{}}={}){
  let phase='idle',name=null,direction=null,age=0,expected=0,outcome=null,resultReason=null,health=null,roundId=0;
  const change=(p,t=0)=>{phase=p;age=0;expected=t;};
- const snap=()=>({phase,roundId,name,opponentName:name,direction,outcome,resultReason,health,phaseSeconds:age,phaseRemaining:Math.max(0,expected-age),canAccept:phase==='offer'&&direction==='incoming',
+ const snap=()=>({phase,roundId,name,playerName,opponentName:name,direction,outcome,resultReason,health,phaseSeconds:age,phaseRemaining:Math.max(0,expected-age),canAccept:phase==='offer'&&direction==='incoming',
   objective:phase==='travel'?'Vá à Sala de Treinamento e entre no seu círculo.':null});
  function finish(reason){
   if(phase==='idle')return false;

@@ -42,13 +42,13 @@ function installReveal(THREE, root, uniform) {
   });
 }
 
-function createFlightMotes(THREE,scene) {
+function createFlightMotes(THREE,scene,actorLabel='Carter') {
   const count=20, p=new THREE.Vector3(), q=new THREE.Quaternion(), s=new THREE.Vector3(), m=new THREE.Matrix4();
   const geometry=new THREE.PlaneGeometry(.062,.16);
   geometry.translate(0,.055,0);
   const material=new THREE.MeshBasicMaterial({color:0xffcc80,opacity:.8,transparent:true,side:THREE.DoubleSide,depthWrite:false});
   const mesh=new THREE.InstancedMesh(geometry,material,count);
-  mesh.name='Carter · partículas da transfiguração';
+  mesh.name=actorLabel+' · partículas da transfiguração';
   mesh.frustumCulled=false;
   mesh.visible=false;
   const x=new THREE.Vector3(1,0,0);
@@ -90,7 +90,8 @@ export function createCarterFalconSpell({
   getGroundedContext, getLandingPoint, sweptClear,safeLanding,
   claimControls=()=>false, releaseControls=()=>{}, placeHuman=()=>{},
   isAllowed=()=>true, onMessage=()=>{}, onState=()=>{}, onPose=()=>{},
-  loadBird=null,dudeconPreview=false,dudeconFullBody=false
+  loadBird=null,dudeconPreview=false,dudeconFullBody=false,
+  actorLabel='Carter',birdLabel='falcão',birdScale=1
 }) {
   const loader = new GLTFLoader();
   const motionUrl=(dudeconFullBody?PIGEON_FULL_BODY_SOURCE:PIGEON_SOURCE).href;
@@ -103,7 +104,8 @@ export function createCarterFalconSpell({
   let busy=null,loadState='unloaded',disposed=false,owned=false,pendingTakeoff=false;
   let phaseName='human', phaseTime=0, approachSpan=0, home=null, savedVisibility=true, wasCameraFlying=false;
   const shell=new THREE.Group();
-  shell.name='Carter · peregrino em voo';
+  shell.name=actorLabel==='Carter'&&birdLabel==='falcão'?'Carter · peregrino em voo':actorLabel+' · '+birdLabel+' em voo';
+  shell.scale.setScalar(Number.isFinite(birdScale)&&birdScale>0?birdScale:1);
   shell.rotation.order='YXZ';
   shell.visible=false;
   scene.add(shell);
@@ -111,7 +113,7 @@ export function createCarterFalconSpell({
   const cameraTarget=new THREE.Vector3();
   const cameraAnchor=new THREE.Vector3();
   const lookAt=new THREE.Vector3();
-  const motes=createFlightMotes(THREE,scene);
+  const motes=createFlightMotes(THREE,scene,actorLabel);
   const flight=createCarterFalconFlight({
     isReady:()=>loadState==='ready'&&(owned||isAllowed()),
     sweptClear,safeLanding
@@ -183,7 +185,7 @@ export function createCarterFalconSpell({
         if(working)disposeActor(working);
         if(!disposed) {
           loadState='unavailable';
-          onMessage('Não consegui carregar o falcão. Toque em Falcão para tentar novamente.');
+          onMessage(actorLabel==='Carter'&&birdLabel==='falcão'?'Não consegui carregar o falcão. Toque em Falcão para tentar novamente.':'Não consegui carregar o '+birdLabel+'. Tente a transformação novamente.');
           console.warn('[Falcão] Modelo de voo não disponível.',error);
         }
         return false;
@@ -248,15 +250,15 @@ export function createCarterFalconSpell({
     if(state.phase==='human') {
       if(!isAllowed())return false;
       let ctx=getGroundedContext?.();
-      if(!ctx?.grounded){onMessage('Use a transformação com Carter no chão da doca.');return false;}
+      if(!ctx?.grounded){onMessage('Use a transformação com '+actorLabel+' no chão da doca.');return false;}
       if(loadState!=='ready') {
         if(pendingTakeoff)return false;
         pendingTakeoff=true;
-        onMessage('Carregando o falcão…');
+        onMessage('Carregando o '+birdLabel+'…');
         try{
           if(!await ensureBird()||disposed||!isAllowed()||flight.snapshot().phase!=='human')return false;
           ctx=getGroundedContext?.();
-          if(!ctx?.grounded){onMessage('Use a transformação com Carter no chão da doca.');return false;}
+          if(!ctx?.grounded){onMessage('Use a transformação com '+actorLabel+' no chão da doca.');return false;}
         }finally{pendingTakeoff=false;}
       }
       if(!flight.toggle(ctx)) {onMessage('Afaste-se da parede para abrir espaço para a transformação.');return false;}

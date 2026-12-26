@@ -164,6 +164,7 @@ html[data-ios-play] :is(#startscreen,.startcard,.nav,#minimap,.joystick-ring,#mo
 .inventory-item em{margin-left:auto;font-style:normal;font-size:7px;letter-spacing:.1em;color:var(--gold)}
 .inventory-footer{display:flex;gap:8px;margin-top:10px}
 .inventory-footer button{flex:1;padding:9px 6px;border:1px solid var(--line);background:rgba(208,173,105,.13);color:#f0d7a0;font:600 8px "DM Sans";letter-spacing:.08em;cursor:pointer}
+.inventory-item[hidden]{display:none!important}
 .inventory-footer button:disabled,#inventoryMobileUse:disabled{opacity:.4;cursor:not-allowed}
 @media (max-width:1100px) and (pointer:coarse){
  #inventoryToggle{display:none}
@@ -364,7 +365,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 .house-audio label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.house-audio input{width:55%;accent-color:#d0ad69}.house-audio a{color:inherit}
 </style>
 <link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=ninja-shared-jump-20261219">
-<link rel="stylesheet" href="./src/duel-hud.css?v=duel-hud-v2-20261226c">
+<link rel="stylesheet" href="./src/duel-hud.css?v=duel-primary-action-20261226">
 <link rel="stylesheet" href="./src/exploration-hud.css?v=exploration-hud-20261226">
 </head>
 <body>
@@ -390,7 +391,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     <label>Efeitos <input id="houseAudioFx" type="range" min="0" max="100" value="65"></label>
     <label>Ambiente <input id="houseAudioBed" type="range" min="0" max="100" value="53"></label>
     <label>Música <input id="houseAudioMusic" type="range" min="0" max="100" value="32"></label>
-    <a href="https://afk.ai/auto-rig/dragon" target="_blank" rel="noopener noreferrer">Decolagem de Freak · afk.ai (CC0)</a> · <a href="https://vinish.dev/free-vfx" target="_blank" rel="noopener noreferrer">Rastro e brilho da canoa · Vinish.dev (CC BY 4.0, recoloridos)</a> · <a href="./assets/audio/credits.html" target="_blank" rel="noopener noreferrer">Créditos do áudio</a><p class="asset-credit">Esqueletos de Walt: <a href="https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5" target="_blank" rel="noopener noreferrer">Skeleton on the Run! · Duznot</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · adaptação: olhos violetas, rig animado e escala.</p>
+    <a href="https://afk.ai/auto-rig/dragon" target="_blank" rel="noopener noreferrer">Decolagem de Freak · afk.ai (CC0)</a> · <a href="https://vinish.dev/free-vfx" target="_blank" rel="noopener noreferrer">Rastro e brilho da canoa e HA-WI: Sword Slash Arc, Impact Ring · Vinish.dev (CC BY 4.0; retiming/recolor do impacto)</a> · <a href="https://openvfx.ai/effects/slash/crescent-wave/" target="_blank" rel="noopener noreferrer">HA-WI: Sword Wave — OpenVFX (Zlib; quadros recentralizados)</a> · <a href="./assets/audio/credits.html" target="_blank" rel="noopener noreferrer">Créditos do áudio</a><p class="asset-credit">Esqueletos de Walt: <a href="https://sketchfab.com/3d-models/skeleton-on-the-run-rigged-dl-27722410dcff46faa292a3972b80c0d5" target="_blank" rel="noopener noreferrer">Skeleton on the Run! · Duznot</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a> · adaptação: olhos violetas, rig animado e escala.</p>
     <p class="asset-credit">Balanço da canoa: <a href="https://lottiefiles.com/free-animation/rocking-boat-kX3FGkQjNR" target="_blank" rel="noopener noreferrer">Rocking Boat · Chase Hasper</a> · <a href="./licenses/ROCKING-BOAT-LOTTIE.txt" target="_blank" rel="noopener noreferrer">Lottie Simple License</a> · rotação do casco adaptada.</p>
   </details>
 </aside>
@@ -455,14 +456,14 @@ body.freak-manual-air #mobile .actions{display:none!important}
   <div class="inventory-footer"><button id="inventoryUse" type="button"><span id="inventoryUseLabel">Atacar</span><kbd aria-hidden="true"> · F</kbd></button><button id="inventoryUnequip" type="button">GUARDAR NO DUAT</button></div>
 </aside>
 <div id="rotateNotice"><div class="rotate-card"><span class="phone">▱</span><h2>Gire seu celular</h2><p>A Brooklyn House foi preparada para explorar em modo paisagem. Vire o aparelho de lado para continuar.</p></div></div>
-<div id="startscreen"><div class="startcard"><img class="start-symbol" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt="Olho de Hórus"><div class="kicker">As Crônicas dos Kane · Uma experiência em terceira pessoa</div><h2>BROOKLYN<br><span>HOUSE</span></h2><p>À margem do East River, um antigo armazém esconde muito mais do que aparenta. Atravesse a doca, descubra a entrada e explore a casa dos Kane.</p><div class="startmeta"><span>Brooklyn, New York</span><span>Exploração · Mistério · Magia</span></div><button id="enter">Explorar em terceira pessoa&nbsp; ↗</button>
+<div id="startscreen"><div class="startcard"><img class="start-symbol" src="./assets/decor/game-icons/eye-of-horus-app.svg" alt="Olho de Hórus"><div class="kicker">As Crônicas dos Kane · Uma experiência em terceira pessoa</div><h2>BROOKLYN<br><span>HOUSE</span></h2><p>À margem do East River, um antigo armazém esconde muito mais do que aparenta. Atravesse a doca, descubra a entrada e explore a casa dos Kane.</p><div class="startmeta"><span>Brooklyn, New York</span><span>Exploração · Mistério · Magia</span></div><button id="enter" disabled>Explorar em terceira pessoa&nbsp; ↗</button>
       <div id="buildEntry" class="build-ui">
         <span id="buildLabel">Versão desta sessão</span>
         <button id="buildCheck" type="button">Buscar atualização</button>
         <small id="buildMessage" aria-live="polite"></small>
       </div>
       </div></div>
-<script src="./menu/menu.js?v=brooklyn-mobile-entry-20261219"></script><script type="importmap">
+<script type="importmap">
 {
   "imports": {
     "three": "https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js",
@@ -472,6 +473,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   }
 }
 </script>
+<script type="module" src="./menu/menu.js?v=sadie-native-06"></script>
 <script id="brooklynBootstrap">
   // A tela inicial é independente do motor 3D. O jogo só começa a importar
   // Three.js, Carter e os ambientes depois de uma ação explícita do usuário.
@@ -513,6 +515,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
     enter.addEventListener('click', async (event) => {
       if (starting) return;
       event.preventDefault();
+      if(!window.__brooklynSelectedActor)return;
       starting = true;
       window.__brooklynStartRequested = true;
       mark('Entrada solicitada');
@@ -534,7 +537,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=exploration-freak-airdodge-20261226');
+        await import('./src/main.js?v=brooklyn-full-mobile-dec26-final-rc1');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

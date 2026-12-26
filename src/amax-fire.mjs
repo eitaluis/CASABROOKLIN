@@ -34,9 +34,9 @@ export function createAmaxTimeline({impact,burn,endBurn,zoneOf}){
 // Scope the broad ray to tangible, visible scene meshes. Roof/floor/wall still
 // collide with the shot, but are never removed or left burning.
 export function makeFireSurfacePicker(T,root){
-  const ray=new T.Raycaster(),direction=new T.Vector3(),n=new T.Vector3(),size=new T.Vector3();
+  const ray=new T.Raycaster(),direction=new T.Vector3(),n=new T.Vector3(),size=new T.Vector3(),normalMatrix=new T.Matrix3();
   const decoration=/coluna|estante|mesa|cadeira|banco|tapete|tecido|livro|papiro|caix|vas[oo]|barril|wooden crate|urn|shelf|table|chair|book|barrel|cart|basket/i;
-  const frame=/parede|wall|porta|door|escada|stair|piso|floor|fundação|alvenaria|solo|ground|telhado|roof|ponte|bridge|grade|rail/i;
+  const frame=/calcário opaco|parede|wall|porta|door|escada|stair|piso|floor|fundação|alvenaria|solo|ground|telhado|roof|ponte|bridge|grade|rail/i;
   const skip=/grimório · efeitos|carter ara|player model|névoa|spark|particle|fire renderer|sky|atmosfera|câmera|círculos ·|occlusion collider|invisible/i;
   const ignored=new Set();
   return function pick(origin,forward,distance=AMAX_RANGE){
@@ -58,10 +58,10 @@ export function makeFireSurfacePicker(T,root){
     const scale=object.getWorldScale(new T.Vector3());
     object.geometry.boundingBox.getSize(size).multiply(scale.set(Math.abs(scale.x),Math.abs(scale.y),Math.abs(scale.z)));
     const big=[size.x,size.y,size.z].filter(x=>x>6).length>=2;
-    if(face)n.copy(face.normal).transformDirection(object.matrixWorld);
+    if(face)n.copy(face.normal).applyNormalMatrix(normalMatrix.getNormalMatrix(object.matrixWorld));
     else n.copy(direction).negate();
     const contact=point.clone().addScaledVector(n,.085);
-    return {key:'surface:'+object.uuid,point:contact,solid:names.some(x=>frame.test(x)) || (big&&!names.some(x=>decoration.test(x))),
+    return {key:'surface:'+object.uuid,point:contact,mesh:object,surfacePoint:point.clone(),normal:n.clone(),solid:names.some(x=>frame.test(x)) || (big&&!names.some(x=>decoration.test(x))),
       alive:()=>Boolean(object.parent)&&object.visible, follow:()=>contact};
   };
 }

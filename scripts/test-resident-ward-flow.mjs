@@ -18,7 +18,7 @@ const recovery=createDuelRecovery({
  onPhase:s=>phases.push(s.phase)
 });
 const {plan}=createResidentCourtRoute();
-const system=createResidentExhibition({plan,list:()=>actors,formalRounds:true,secondsBeforeInvite:1000,
+const system=createResidentExhibition({staffReady:()=>true,plan,list:()=>actors,formalRounds:true,secondsBeforeInvite:1000,
  onDefeat:r=>{result=r;return recovery.request(r);}});
 assert(system.start(player,actors.map(a=>a.name)));
 for(let i=0;i<6000;i++){

@@ -1,26 +1,36 @@
+import {selectedPlayer,profileCanCast,profileItemAction} from './player-profiles.mjs?v=sadie-native-06';
+import {installIOSSharedTextureSources} from './ios-shared-texture-sources.mjs?v=mobile-memory-shared-fx-20261226';
+import {createIOSDormantActorReclaimer} from './ios-dormant-actors.mjs?v=mobile-duel-20261226';
+import {reclaimOpenVfxSpellAtlases,openVfxAtlasStatus} from './openvfx-charge-embers.mjs?v=mobile-duel-20261226';
+import {createSpellImpactResidue,amaxExposure} from './spell-impact-residue.mjs?v=fracture-opening-20261226';
+import {createTrainingFractures} from './training-fracture.mjs?v=fracture-opening-20261226';
+import {createAmaxImpactFeedback} from './amax-impact-feedback.mjs?v=amax-impact-glitch-20261226';
+import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=larger-spells-xl-20261226';
+import {createDuelCameraFeedback} from './duel-camera-feedback.mjs?v=20261226';
 import {createExplorationHud} from './exploration-hud.mjs?v=exploration-hud-20261226';
-import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=mobile-rooms-20261226b';
-import {createDuelHud} from './duel-hud.mjs?v=duel-hud-v2-20261226b';
+import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=mobile-memory-transition-20261226';
+import {createDuelHud} from './duel-hud.mjs?v=sadie-native-06';
 import {createLivedInDressing} from './house-lived-in-props.mjs';
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
-import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-room-cohorts-20261226';
-import {iosFixedRenderRatio,iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-static-clear-01';
+import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-amax-local-light-20261226';
+import {iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-global-clarity-20261226';
+import {createIOSMobileQuality,iosQualityRatio,iosQualityCeiling} from './ios-mobile-quality.mjs?v=adaptive-hd-20261226';
 import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
 import {clearGuardianLane} from './guardian-lane.mjs';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
-import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {stairBelow} from './stair-gait.mjs?v=stairs-native-20261226';
 import {createVoicePreview} from './voice-preview.mjs?v=studio-jaz-counter-02';
-import {grimoireEntries} from './grimoire-layout.mjs?v=brooklyn-mage-shortcuts-01';
+import {grimoireEntries} from './grimoire-layout.mjs?v=sadie-native-06';
 import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists-bright-01';
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
 import {createWaxGuardian} from './wax-guardian.mjs?v=ios-entry-pacing-20261219';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
 import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=brooklyn-finishes-04';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createFormalDuel} from './formal-duel.mjs?v=brooklyn-four-rooms-20261217';
+import {createFormalDuel} from './formal-duel.mjs?v=sadie-profile-20261226';
 import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createExhibitionView} from './resident-exhibition-view.mjs?v=mobile-donor-expression-20261226';
+import {createExhibitionView} from './resident-exhibition-view.mjs?v=npc-hadi-charge-20261226';
 import {drawHouseRouteMap} from './house-route-map.mjs?v=hq-map-finish-01';
 import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
 import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
@@ -28,7 +38,7 @@ import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-2
 import {mountKhufuMarker} from './khufu-marker.mjs?v=great-hall-hq-plan-02';
 import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=lockon-staff-20261226';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=sadie-training-fracture-20261226';
 import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=brooklyn-finishes-04';
 import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=brooklyn-finishes-04';
 import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
@@ -38,12 +48,14 @@ import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan
 import { createTrainingLook } from './training-look.mjs?v=joinery-01';
 import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=mobile-flight-prefetch-20261226';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=sadie-generic-flight-label-20261226';
+import {createSadieKiteSpell} from './sadie-kite-spell.js?v=sadie-kite-01';
+import {createStaffGiantKite} from './staff-giant-kite.js?v=sadie-kite-02';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
-import { createHousePopulation } from './house-population.js?v=mobile-donor-expression-20261226';
+import { createHousePopulation } from './house-population.js?v=natural-idles-dec26';
 import { buildWorld } from './world.js?v=brooklyn-finishes-04';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-boot-budget-20261219';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-duel-20261226';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
 import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
 import { buildExterior } from './exterior.js?v=mobile-scene-20261219';
@@ -53,25 +65,25 @@ import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsbu
 import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
 import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
 import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
-import { buildLibrarySteps } from './library.js?v=brooklyn-recessed-niches-05';
+import { buildLibrarySteps } from './library.js?v=stairs-native-20261226';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
-import { buildLibraryApproach } from './library-approach.js?v=great-hall-hq-plan-02';
+import { buildLibraryApproach } from './library-approach.js?v=dec26-interior-wall-stairs-02';
 import { buildGrandSalonSteps } from './grand-salon.js?v=mobile-hall-batches-20261226';
-import { buildTrainingRoomSteps } from './training-room.js?v=brooklyn-finishes-04';
+import { buildTrainingRoomSteps } from './training-room.js?v=mobile-clarity-gable-20261226';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=mobile-rooms-20261226';
-import { createInventory } from './inventory.js?v=duat-palm-20261226';
-import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
-import { createFreakCompanion } from './freak-bot.js?v=freak-streamline-20261226';
+import { createInventory } from './inventory.js?v=staff-tip-dart-20261226';
+import { createStaffLeopard } from './staff-leopard.js?v=staff-tip-dart-20261226';
+import { createFreakCompanion } from './freak-bot.js?v=freak-scale-20261226';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
-import { createMagicSystem } from './magic-system.js?v=lockon-staff-20261226';
+import { createMagicSystem } from './magic-system.js?v=mobile-duel-20261226';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=double-jump-20261226';
-import {duelStaffReady,duelStaffHint,requiresDuelStaff} from './duel-staff-rules.mjs?v=lockon-staff-20261226';
-import {duelCastBraced} from './shoulder-camera.mjs?v=tenkaichi-lock-20261226';
-import { createThirdPersonController } from './third-person.js?v=double-jump-20261226';
+import { createCharacter } from './character.js?v=natural-idles-dec26';
+import {duelStaffReady,duelStaffHint,requiresDuelStaff} from './duel-staff-rules.mjs?v=hawi-01';
+import {duelCastBraced} from './shoulder-camera.mjs?v=duel-approved-close-20261226';
+import { createThirdPersonController } from './third-person.js?v=stairs-native-20261226';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -80,6 +92,10 @@ import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 
 
 
+const player=selectedPlayer(window.__brooklynSelectedActor);
+const playerName=player.name,playerShort=player.shortName;
+const birdLabel=player.birdForm==='kite'?'Milhafre':'Falcão',staffFormLabel=player.staffSummon==='giant-kite'?'milhafre':'leopardo';
+document.body.dataset.playerCharacter=player.id;
 let falconSpell=null;
 let waltPilot=null;
 let divineWords=null;
@@ -99,12 +115,21 @@ let graphicsDegraded = false;
 let graphicsContextLost = false;
 const appleTouch = isTouchDevice && (/iPhone|iPad|iPod/i.test(navigator.userAgent) ||
   (/Macintosh/i.test(navigator.userAgent)&&navigator.maxTouchPoints>1));
+const iosSharedTextureStats=appleTouch?installIOSSharedTextureSources(THREE):null;
 const iosFrameGate=appleTouch?createIOSFrameGate():null;
 const iosLite=new URLSearchParams(location.search).get('leve')==='1';
+const qualityPreference=new URLSearchParams(location.search).get('quality');
+// A process kill while trying a larger buffer must never trigger the same
+// high-tier allocation immediately on the next load in that browser tab.
+const iosHighTrialKey='brooklyn.ios-render-high-trial';
+let iosRestartGuard=false;
+if(appleTouch){try{iosRestartGuard=sessionStorage.getItem(iosHighTrialKey)==='1';}catch{}}
+const iosQuality=appleTouch?createIOSMobileQuality({restartGuard:iosRestartGuard,preference:qualityPreference==='high'?'high':qualityPreference==='balanced'?'balanced':'auto'}):null;
+let iosQualityDirty=false,iosAppliedRenderProfile='ios-entry';
 const iosEntryGate=appleTouch?createIOSEntryGate():null;
 let iosWarmup=null,iosLightBudget=null;
 let iosRoomWarm=null;const iosRoomPrepared=new Set(['dock']);
-let iosRoomReclaimer=null;
+let iosRoomReclaimer=null,iosActorReclaimer=null;
 const markIOS=stage=>window.brooklynMarkEntry?.(stage);
 if(appleTouch)markIOS('Preparando a cena 3D');
 const mobileResolution = isTouchDevice && !appleTouch ? createAdaptiveResolution({initialTier:'fallback'}) : null;
@@ -142,11 +167,30 @@ window.addEventListener('unhandledrejection', event => {
     roomEntry.record(activeRoomName, 'promise-rejection', event.reason);
   }
 });
-const applySceneResolution = () => applyRenderPixelRatio(renderer, window.devicePixelRatio,
-  appleTouch ? iosFixedRenderRatio(window.innerWidth,window.innerHeight,{lite:iosLite||graphicsDegraded}) : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+const applySceneResolution = () => {
+  const changed=applyRenderPixelRatio(renderer, window.devicePixelRatio,
+    appleTouch ? iosQualityRatio(iosQuality.tier,window.innerWidth,window.innerHeight,window.devicePixelRatio,{lite:iosLite||graphicsDegraded}) : graphicsDegraded ? CONTEXT_RECOVERY_PIXEL_RATIO : mobileResolution?.cap ?? (cinematicQuality ? 1.35 : 1));
+  if(appleTouch)iosAppliedRenderProfile=iosLite?'ios-lite':iosQuality.tier;
+  return changed;
+};
 // iPhones/iPads have a tighter GPU memory budget than desktop browsers.
 // Render the same scene directly on touch devices, at a capped resolution,
 // without allocating the full-screen post-processing render targets.
+function holdIOSQuality(reason){if(iosQuality?.hold(reason))iosQualityDirty=true;}
+function recordIOSQualityTrial(){
+ if(!iosQuality)return;
+ try{
+  // Keep the breadcrumb through a restart-guarded page; a deliberate
+  // navigation/pagehide below clears it for the next ordinary session.
+  if(iosRestartGuard)return;
+  const raised=!graphicsDegraded&&!iosLite&&iosQualityRatio(iosQuality.tier,innerWidth,innerHeight,devicePixelRatio)>iosQualityRatio('ios-clarity',innerWidth,innerHeight,devicePixelRatio)+.001;
+  if(raised)sessionStorage.setItem(iosHighTrialKey,'1');else sessionStorage.removeItem(iosHighTrialKey);
+ }catch{}
+}
+function flushIOSQuality(){
+ if(iosQualityDirty&&!graphicsContextLost){iosQualityDirty=false;recordIOSQualityTrial();applySceneResolution();}
+}
+if(appleTouch)window.addEventListener('pagehide',()=>{try{sessionStorage.removeItem(iosHighTrialKey);}catch{}});
 let renderer;
 try {
   const attrs={alpha:false,depth:true,stencil:false,antialias:false,
@@ -158,7 +202,10 @@ try {
     canvas,context,...(appleTouch?attrs:{}),
     antialias:cinematicQuality,
     powerPreference:appleTouch?'low-power':cinematicQuality?'high-performance':'default',
-    precision:isTouchDevice?'mediump':'highp'
+    // WebGL2 highp keeps distant geometry, lighting and procedural patterns stable.
+    // mediump quantises world positions at the scale of our city and can
+    // overflow squared distances. No extra render target or geometry.
+    precision:'highp'
   });
 } catch (cause) {
   throw Object.assign(new Error('Contexto WebGL indisponível.',{cause}),{code:'BROOKLYN_WEBGL_UNAVAILABLE'});
@@ -169,7 +216,13 @@ renderer.shadowMap.enabled=cinematicQuality;
 renderer.shadowMap.type=THREE.PCFSoftShadowMap;
 renderer.outputColorSpace=THREE.SRGBColorSpace;renderer.toneMapping=THREE.ACESFilmicToneMapping;renderer.toneMappingExposure=1.18;
 const scene=new THREE.Scene();scene.background=new THREE.Color(0x83949a);scene.fog=new THREE.FogExp2(0x87979a,.0048);
-const camera=new THREE.PerspectiveCamera(window.innerHeight > window.innerWidth ? 70 : 58,window.innerWidth/window.innerHeight,.1,appleTouch?iosVisibleDistance(false):1200);
+const camera=new THREE.PerspectiveCamera(window.innerHeight > window.innerWidth ? 70 : 58,window.innerWidth/window.innerHeight,appleTouch?.18:.1,appleTouch?iosVisibleDistance(false):1200);
+const hawiPulseVfx=createHawiPulseVfx({T:THREE,root:scene,camera,mobile:isTouchDevice});
+const duelImpactOverlay=document.createElement('div');duelImpactOverlay.setAttribute('aria-hidden','true');
+duelImpactOverlay.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:18;opacity:0;background:linear-gradient(0deg,transparent 0%,rgba(255,255,255,.7) 19%,transparent 22%,transparent 43%,rgba(255,255,255,.92) 46%,transparent 49%,transparent 78%,rgba(255,255,255,.55) 80%,transparent 84%),radial-gradient(ellipse at center,transparent 35%,rgba(255,255,255,.7) 100%)';
+document.body.appendChild(duelImpactOverlay);
+const duelCameraFeedback=createDuelCameraFeedback({T:THREE,camera,touch:matchMedia('(pointer:coarse)').matches,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,overlay:duelImpactOverlay});
+
 
 camera.rotation.order='YXZ';
 
@@ -329,7 +382,7 @@ for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
 const exhibitionView=createExhibitionView({THREE,root:roomRoots.training,readActor:name=>housePopulation.loadedActor(name),voicePreview,
-  onHaDiImpact:p=>magicSystem.duelHaDi('impact',new THREE.Vector3(p.x,p.y+.94,p.z))});
+  onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onHaDiCharge:(id,p,t)=>magicSystem.duelHaDi('charge',p,t,id),onHaDiImpact:p=>magicSystem.duelHaDi('impact',new THREE.Vector3(p.x,p.y+.94,p.z))});
 function residentRouteClear(a,b){
   const margin=.245,broadX0=Math.min(a.x,b.x)-margin,broadX1=Math.max(a.x,b.x)+margin;
   const broadZ0=Math.min(a.z,b.z)-margin,broadZ1=Math.max(a.z,b.z)+margin;
@@ -376,6 +429,7 @@ const waterfrontEnvironment = buildWaterfrontEnvironment({
 });
 const groundFogDensity=scene.fog.density;
 iosRoomReclaimer=appleTouch?createIOSRoomReclaimer({scene,roots:roomRoots,onEvict:name=>iosRoomPrepared.delete(name)}):null;
+iosActorReclaimer=appleTouch?createIOSDormantActorReclaimer({scene}):null;
 const hallWindowDetail=lightHall?waterfrontEnvironment.children
   .filter(node=>node.isMesh&&(node.userData.hallDistantFeature||HALL_DISTANT_FEATURE.test(node.name)))
   .map(node=>({node,mask:node.layers.mask})):[];
@@ -388,12 +442,14 @@ window.brooklynPerformance = () => ({
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
   population: housePopulation.getStatus(),
   pixelRatio: renderer.getPixelRatio(),
-  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? "ios-stable" : mobileResolution?.tier ?? "desktop",
+  renderBuffer:{width:canvas.width,height:canvas.height,cssWidth:window.innerWidth,cssHeight:window.innerHeight,shaderPrecision:renderer.capabilities.precision},
+  renderProfile: graphicsDegraded ? "recovery" : appleTouch ? iosAppliedRenderProfile : mobileResolution?.tier ?? "desktop",
+  ...(iosQuality?{iosQuality:iosQuality.snapshot()}:{}),
   drawCalls: renderer.info.render.calls,
   triangles: renderer.info.render.triangles,
   gpuGeometries: renderer.info.memory.geometries,
   gpuTextures: renderer.info.memory.textures,
-  ...(appleTouch?{roomGpuBudget:iosRoomReclaimer?.stats(),roomWarm:iosRoomWarm?.name??null,flightAssets:{falcon:falconSpell?.loadingStatus?.(),freak:freakBot?.nativeStatus()?.transfer}}:{})
+  ...(appleTouch?{roomGpuBudget:iosRoomReclaimer?.stats(),dormantActors:iosActorReclaimer?.stats(),sharedTextureSources:iosSharedTextureStats?.(),spellAtlases:openVfxAtlasStatus(THREE),audioBudget:houseAudio.diagnostics(),roomWarm:iosRoomWarm?.name??null,flightAssets:{falcon:falconSpell?.loadingStatus?.(),freak:freakBot?.nativeStatus()?.transfer}}:{})
 });
 // Exterior lamps do not illuminate the magical interior. Keep exterior geometry
 // visible through windows and on terraces, but omit its irrelevant light uniforms.
@@ -451,6 +507,7 @@ function syncWalkableRoomVisibility(){
   }
 }
 function activateRoom(name) {
+  if(name!==activeRoomName)holdIOSQuality('room-change');
   shownWalkwaySecondary=null;
   activeRoomName = name;
   if (name === 'training' && trainingRoomImpl && !walkableHouseEnabled) trainingLook?.setActive(true);
@@ -562,7 +619,7 @@ const zonePortals = [
   { from:'archive', to:'library', passable:()=>connectedRoomReady('library'), axis:'z', direction:'lt', threshold:-.58, continuous:walkableHouseEnabled, rangeMin:9.10, rangeMax:11.74, minY:-7.48, maxY:-6.68 },
   { from:'library', to:'archive', passable:()=>connectedRoomReady('archive'), axis:'z', direction:'gt', threshold:-.34, continuous:walkableHouseEnabled, rangeMin:9.10, rangeMax:11.74, minY:-7.48, maxY:-6.68 }
 ];
-zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[plan.library.x,13.175,plan.library.landZ],yaw:0,bounds:[-17.4,17.4,-17.9,16.9],base:-17.4,walkingCollisionClass:'archive'};
+zones.archive={label:'ESCADA DA BIBLIOTECA',pos:[plan.library.x,13.175,plan.library.landZ],yaw:Math.PI*.60,bounds:[-17.4,17.4,-17.9,16.9],base:-17.4,walkingCollisionClass:'archive'};
 let libraryApproachBuilt=false,libraryApproach=null;
 
 // O controlador valida zones[to] antes de trocar de ambiente. A geometria da sala
@@ -889,7 +946,7 @@ function handlePlayerHit(hit) {
   const wasInjured = playerVitals.injured;
   playerVitals.takeDamage(damage);
   if(damage>0)stealth.reveal('carter');
-  if(hit.attackSound){combatSound(hit.attackSound,hit.playerPosition);if(damage>0)voicePreview.breath('recoil','Carter',carterVoicePoint());}
+  if(hit.attackSound){combatSound(hit.attackSound,hit.playerPosition);if(damage>0&&player.id==='carter')voicePreview.breath('recoil',playerShort,carterVoicePoint());}
   syncCarterInjury();
   const toAttacker = hit.attacker && hit.playerPosition
     ? hit.attacker.clone().sub(hit.playerPosition).setY(0).normalize()
@@ -905,7 +962,7 @@ function handlePlayerHit(hit) {
   controller.triggerHit?.();
   flashPlayerDamage();
   if (!wasInjured && playerVitals.injured) {
-    toast('Carter está ferido. Os movimentos ficam mais pesados.');
+    toast('Os movimentos ficam mais pesados com os ferimentos.');
   }
   return { blocked:false, health:playerVitals.health, maxHealth:playerVitals.maxHealth };
 }
@@ -977,7 +1034,7 @@ const duelCircleBar = makeVitalBar('CÍRCULO', 'duelCircleFill', 'linear-gradien
 duelCircleBar.row.id='duelCircleHud';
 duelCircleBar.row.style.display='none';
 duelCircleBar.track.setAttribute('role','progressbar');
-duelCircleBar.track.setAttribute('aria-label','Tempo do círculo de proteção de Carter');
+duelCircleBar.track.setAttribute('aria-label','Tempo do círculo de proteção de '+playerShort);
 duelCircleBar.track.setAttribute('aria-valuemin','0');
 duelCircleBar.track.setAttribute('aria-valuemax','34');
 duelCircleBar.value.style.width='54px';
@@ -1081,9 +1138,10 @@ function toast(message) {
   toast.timer = setTimeout(() => element.classList.remove('show'), 2600);
 }
 
-markIOS('Carregando Carter');
+markIOS('Carregando '+playerShort);
 const character = await createCharacter({
   scene, lowMemory:isTouchDevice, limitActorTextures:appleTouch,
+  ...(player.source?{characterSource:player.sourceKind==='native-glb'?{model:new URL(player.source,import.meta.url).href,name:playerName}:player.source}:{}),characterName:playerName,attachCarterAccessories:player.attachCarterAccessories,sharedPlayerMotion:player.sharedMotion,preserveNativeAppearance:player.sourceKind==='native-glb',allowHorusAvatar:player.horusAvatar,
   ground: groundSurfaces,
   onModeChange: (mode) => {
     const status = document.getElementById('status');
@@ -1091,7 +1149,13 @@ const character = await createCharacter({
   }
 });
 character.model.position.set(...zones.dock.pos);
-markIOS('Carter pronto');
+markIOS(playerShort+' pronto');
+const inventoryPanel=document.getElementById('inventoryPanel');
+if(inventoryPanel)inventoryPanel.setAttribute('aria-label','Inventário de '+playerShort);
+const hint=document.getElementById('hint');
+if(!player.horusAvatar&&hint)hint.innerHTML=hint.innerHTML.replace(/<span class="key">H<\/span> Avatar de Hórus &nbsp; /,'');
+if(!player.birdReady&&hint)hint.innerHTML=hint.innerHTML.replace(/<span class="key">T<\/span> Falcão &nbsp; /,'');
+else if(hint&&player.birdForm==='kite')hint.innerHTML=hint.innerHTML.replace('Falcão',birdLabel);
 const carterVeilGhost=createVeilRefraction(THREE,character.model);
 const stealth=createVeilStealth({
  smoke(actor){
@@ -1197,6 +1261,17 @@ const spellProps = createSpellProps({
 });
 spellProps.ensure('dock');
 const haDiFloorRay=new THREE.Raycaster(undefined,undefined,.03,2.25),haDiDown=new THREE.Vector3(0,-1,0);
+const spellResidueFloorRay=new THREE.Raycaster(undefined,undefined,.01,2.6);
+const spellResidue=createSpellImpactResidue({T:THREE,scene,camera,mobile:isTouchDevice,readFloor:(p)=>{spellResidueFloorRay.set(p.clone().add(new THREE.Vector3(0,.12,0)),haDiDown);return spellResidueFloorRay.intersectObjects(groundSurfaces,false).find(h=>{for(let b=h.object;b;b=b.parent)if(!b.visible)return false;return true;})?.point.y??null;}});
+const trainingFractures=createTrainingFractures({T:THREE,scene,mobile:isTouchDevice,readFloorMesh:()=>trainingRoomImpl?.floorMesh,readRoomRoot:()=>roomRoots.training});
+// Scene-only overlay stays below vignette and all interactive HUD (z-index >=4).
+const amaxImpactOverlay=document.createElement('div');amaxImpactOverlay.setAttribute('aria-hidden','true');amaxImpactOverlay.hidden=true;
+amaxImpactOverlay.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:1;opacity:0;background:linear-gradient(0deg,transparent 0%,rgba(255,255,255,.87) 16%,transparent 20%,transparent 42%,rgba(255,255,255,.92) 45%,transparent 49%,transparent 76%,rgba(255,255,255,.70) 81%,transparent 85%),radial-gradient(ellipse at center,rgba(255,255,255,.66),rgba(255,255,255,.04) 82%)';
+document.body.appendChild(amaxImpactOverlay);
+const amaxImpactFeedback=createAmaxImpactFeedback({T:THREE,scene,camera,overlay:amaxImpactOverlay,touch:isTouchDevice,
+ reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,readZone:()=>controller.zone,
+ readVisible:zone=>zone==='dock'||roomRoots[zone]?.visible===true,colliders});
+const presentSpellImpact=data=>{amaxImpactFeedback.impact(data);const fractured=trainingFractures.hit(data);return spellResidue.hit({...data,fractured});};
 const canUseGroundHaDi=()=>controller.hasGroundContact&&!activeSeat&&!character.isHaDiDown
   &&!freakRiverPilot?.isRiding()&&!falconSpell?.active;
 function findHaDiGroundFocus({position,forward,zone}){
@@ -1232,7 +1307,7 @@ const magicSystem = createMagicSystem({
   readGroundFocus:findHaDiGroundFocus, canUseWorldCast:canUseGroundHaDi,
   canSpendEnergy: playerVitals.canSpendEnergy,
   spendEnergy: playerVitals.spendEnergy,
-  onSpellAudio:combatSound,
+  onSpellAudio:combatSound,onSpellResidue:presentSpellImpact,
   getStaffMuzzle:mode=>inventory?.getStaffMuzzle(mode),
   spellCost: 30
 });
@@ -1255,7 +1330,7 @@ function activateProtection() {
   if (freakRiverPilot?.isRiding()||falconSpell?.active||character.amaxMotionStatus||inventory?.isTransitioning||inventory?.committedAttack) return;
   const result = protectionSystem.activate();
   if(result?.success)inventory?.setWardPresentation(true);
-  if(result?.success){combatSound('conjure',controller.getPosition());voicePreview.spell('protection','Carter',carterVoicePoint());}
+  if(result?.success){combatSound('conjure',controller.getPosition());voicePreview.spell('protection',playerShort,carterVoicePoint());}
   if (result?.message) toast(result.message);
 }
 protectionButton?.addEventListener('pointerdown', event => {
@@ -1286,7 +1361,7 @@ function castHaDi({quiet=false}={}) {
     return result;
   }
   const result = magicSystem.castHaDi();
-  if(result?.success){divineWords?.breakVeil();voicePreview.spell('ha-di','Carter',carterVoicePoint());}
+  if(result?.success){divineWords?.breakVeil();voicePreview.spell('ha-di',playerShort,carterVoicePoint());}
   if(!quiet&&result?.message)toast(result.message);
   return result;
 }
@@ -1300,6 +1375,7 @@ const HORUS_AVATAR_COST = 40;
 const horusAvatarButton = document.getElementById('horusAvatarButton');
 let horusSummonPending=false;
 async function toggleHorusAvatar() {
+  if(!profileCanCast(player,'horus-avatar'))return false;
   if(waltPilot?.active())return toast('Neste duelo, use HA-DI e N’dah.');
   if (freakRiverPilot?.isRiding()||falconSpell?.active) return;
   if (character.isHorusAvatarActive) {
@@ -1334,7 +1410,7 @@ horusAvatarButton?.addEventListener('click', event => {
   toggleHorusAvatar();
 });
 
-const waxGuardian=new URL(location.href).searchParams.get('waxGuardian')!=='0'?createWaxGuardian({
+const waxGuardian=player.waxGuardian&&new URL(location.href).searchParams.get('waxGuardian')!=='0'?createWaxGuardian({
   THREE,scene,notify:toast,interactables,deferAssets:appleTouch,
   place:onRelease=>character.startGuardianPlace({onRelease}),
   markHand:()=>character.getCastPalmPosition('Right'),
@@ -1371,19 +1447,20 @@ const waxGuardian=new URL(location.href).searchParams.get('waxGuardian')!=='0'?c
   }
 }):null;
 const horusHandsFree=()=>!inventory.activeItem&&!inventory.isTransitioning;
-const horusFistAvailable=()=>horusHandsFree()&&!inFormalCinematic()&&!waltPilot?.active()&&
+const horusFistAvailable=()=>player.horusFists&&horusHandsFree()&&!inFormalCinematic()&&!waltPilot?.active()&&
   !freakRiverPilot?.isRiding()&&!falconSpell?.active&&!activeSeat&&playerVitals.health>0&&!character.isHorusAvatarActive;
-const horusFists=createHorusFists({
+const horusFists=player.horusFists?createHorusFists({
  THREE,scene,character,read:readBodyCaster,spend:playerVitals.spendEnergy,
  available:horusFistAvailable,
  canSummon:()=>horusFistAvailable()&&!controller.isAirborne&&!character.activeActionId&&
    !character.amaxMotionStatus&&!magicSystem.isCasting&&!protectionSystem.isActive,
  onPunch:ctx=>divineWords.hitHorusFists(ctx,FIST_RANGE)
-});
+}):{warm:async()=>false,strike:()=>false,update:()=>{},status:()=>({active:false}),summon:()=>({ok:false,message:'Espaço reservado.'})};
 let staffLeopard = null;
 const inventory = createInventory({
-  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,
-  onMeleeEffort:()=>voicePreview.breath('effort','Carter',carterVoicePoint()),
+  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,canEquip:id=>(id!=='wax_lump'||player.waxGuardian)&&(id!=='staff'||player.staffEquipmentReady),
+  staffModel:player.staffModel?{...player.staffModel,url:new URL(player.staffModel.source,import.meta.url).href}:undefined,
+  onMeleeEffort:()=>player.id==='carter'&&voicePreview.breath('effort',playerShort,carterVoicePoint()),
   healPotion: amount=>{
     if(inFormalCinematic()||freakRiverPilot?.isRiding()||falconSpell?.active||
        activeSeat||controller.isAirborne||magicSystem.isCasting||character.isHorusAvatarActive||
@@ -1409,13 +1486,14 @@ const inventory = createInventory({
   },
   canUse: weapon => {
     if(inFormalCinematic())return false;
+    if(weapon==='staff'&&!player.staffSummonReady)return false;
     if((waltPilot?.active()&&(weapon==='staff'?(!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded'):!waltPilot.canMeleeBones()))||protectionSystem.isActive||character.isProtectionPoseActive||character.amaxMotionStatus||controller.isAirborne)return false;
     if (freakRiverPilot?.isRiding()||falconSpell?.active) return false;
     if (weapon !== 'staff') return true;
     return Boolean(zones[controller.zone]);
   },
   onBlockedUse: weapon => {
-    if (weapon === 'staff') toast('Não foi possível usar o cajado neste ambiente.');
+    if(weapon==='staff')toast('Não foi possível usar o cajado neste ambiente.');
   },
   onUse: (weapon) => {
     divineWords?.breakVeil();
@@ -1437,12 +1515,13 @@ const inventory = createInventory({
       return;
     }
     if (weapon === 'staff') {
+      if(!player.staffSummonReady)return;
       const inDuel=Boolean(waltPilot?.active());
       if(inDuel&&(!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded')){
-        toast('O cajado precisa estar pronto e Carter precisa de energia para invocar.');return;
+        toast('O cajado precisa estar pronto e '+playerShort+' precisa de energia para invocar.');return;
       }
       if(appleTouch&&staffLeopard.status.loadState!=='loaded'){
-        staffLeopard.prepare(true);toast('Preparando o leopardo. Tente lançar o cajado de novo em instantes.');return;
+        staffLeopard.prepare(true);toast('Preparando o '+staffFormLabel+'. Tente lançar o cajado de novo em instantes.');return;
       }
       const staffObject = inventory.releaseStaff();
       if (!staffObject) return;
@@ -1467,7 +1546,7 @@ const inventory = createInventory({
 });
 
 divineWords=createDivineWords({
-  THREE,scene,camera,touch:isTouchDevice,readCaster:readBodyCaster,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
+  THREE,scene,camera,touch:isTouchDevice,playerName:playerShort,readCaster:readBodyCaster,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
   inventory,stealth,blocked:id=>Boolean((waltPilot?.active()&&id!=='l-mun')||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
       controller.isAirborne||character.isHorusAvatarActive||magicSystem.isCasting||playerVitals.health<=0),
   fireRoot:()=>roomRoots[controller.zone]??scene,fireProps:spellProps.fireTargets,repairProps:spellProps,
@@ -1478,7 +1557,7 @@ divineWords=createDivineWords({
   })),
   handOrigin:side=>character.getCastPalmPosition(side),
   staffMuzzle:mode=>inventory.getStaffMuzzle(mode),
-  onSpellAudio:combatSound,
+  onSpellAudio:combatSound,onSpellResidue:presentSpellImpact,
   onVeilSound:position=>houseAudio.play('lmun-whoosh',position,.50),
   onAmaxAudio:(phase,position)=>houseAudio.play('amax-'+phase,position,{conjure:.48,release:.82,impact:.94}[phase]??.75),
   beginSpellMotion:mode=>character.startGrimoireMotion(mode),readSpellMotion:()=>character.amaxMotionStatus,stopSpellMotion:()=>character.stopAmaxMotion(),
@@ -1520,18 +1599,30 @@ for(const quick of quickSpellButtons){
 }
 document.getElementById('touchDuelGrimoire').addEventListener('click',event=>openGrimoire(event.currentTarget));
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
-const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS);
-const duelHud=createDuelHud({onLock:toggleDuelLock,onOpen:()=>controller.clearUiInputs?.(),onCast:spell=>{
-  if(!waltPilot?.active()||inFormalCinematic())return;
-  if(spell.id==='carter-leopard'||spell.id==='wax-guardian'){
-    if(inventory.activeItem!==spell.item){toast(spell.item==='staff'?'Equipe o cajado no inventário.':'Equipe a massinha de cera no inventário.');return;}
-    inventory.use();return;
+const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS,player);
+function duelPrimaryAttack(){
+  if(!waltPilot?.active()||inFormalCinematic()||inventory.isTransitioning)return false;
+  if(inventory.activeItem==='staff'){
+    // Arena engine, not the world spell system, owns this repeatable pulse.
+    const result=waltPilot.castHawi?.()??{ok:false,message:'Pulso mágico indisponível neste momento.'};
+    if(result?.message)toast(result.message);
+    return typeof result==='boolean'?result:Boolean(result?.ok);
   }
+  return inventory.useMelee();
+}
+function duelObjectUse(){
+  if(!waltPilot?.active()||inFormalCinematic()||inventory.isTransitioning||!profileItemAction(player,inventory.activeItem)?.ready)return false;
+
+  inventory.use();return true;
+}
+const duelHud=createDuelHud({playerProfile:player,onLock:toggleDuelLock,onOpen:()=>controller.clearUiInputs?.(),
+  onMainAttack:duelPrimaryAttack,onObjectUse:duelObjectUse,onCast:spell=>{
+  if(!waltPilot?.active()||inFormalCinematic())return;
   castWord(GRIMOIRE_WORDS.find(w=>w.id===spell.id));
 }});
 void horusFists.warm();
 function castWord(spell){
-  if(!spell?.id||spell.reserved||inFormalCinematic())return;
+  if(!spell?.id||spell.reserved||inFormalCinematic()||!profileCanCast(player,spell.id))return;
   let result;
   if(spell.id==='horus-avatar'){
     if(grimoire.open)grimoire.close();
@@ -1543,7 +1634,7 @@ function castWord(spell){
     result=horusFists.summon();
     if(result.ok&&horusFists.status().active){
       if(matchMedia('(pointer: coarse)').matches)result={...result,message:'KHEFA · Punhos de Hórus nas duas mãos. Toque em ATACAR de perto.'};
-      voicePreview.spell('khefa','Carter',carterVoicePoint());
+      voicePreview.spell('khefa',playerShort,carterVoicePoint());
     }
   }else if(spell.id==='ha-di'){
     const raw=castHaDi({quiet:true});
@@ -1554,16 +1645,21 @@ function castWord(spell){
   }else if(waltPilot?.active()&&spell.id==='l-mun'){
     // Never divert through player-world mana when an arena owns the action.
     result=waltPilot.castLmun?.()??{ok:false,message:'L’MUN indisponível neste momento.'};
-  }else {result=divineWords.cast(spell.id);if(result.ok)voicePreview.spell(spell.id,'Carter',carterVoicePoint());}
+  }else {result=divineWords.cast(spell.id);if(result.ok)voicePreview.spell(spell.id,playerShort,carterVoicePoint());}
   wordsFeedback.textContent=result.message;
   if(result.ok&&grimoire.open)grimoire.close();
   toast(result.message);
 }
 document.addEventListener('keydown',event=>{
-  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||event.shiftKey||
+  if(event.repeat||event.altKey||event.ctrlKey||event.metaKey||(event.shiftKey&&!(duelHud.active&&(event.code==='KeyF'||event.code==='KeyR')))||
     event.target?.matches?.('input,textarea,select,[contenteditable="true"]')||
     document.activeElement?.matches('input,textarea,select,[contenteditable="true"]'))return;
   if(event.code==='KeyB'){event.preventDefault();openGrimoire();return;}
+  if(duelHud.active&&(event.code==='KeyF'||event.code==='KeyR')){
+    event.preventDefault();event.stopImmediatePropagation();
+    if(event.code==='KeyF')duelHud.attack();else duelHud.useObject();
+    return;
+  }
   const key=/^(?:Digit|Numpad)([0-9])$/.exec(event.code)?.[1];
   if(key===undefined||!document.getElementById('startscreen').classList.contains('hidden'))return;
   if(duelHud.active){
@@ -1597,11 +1693,13 @@ for(const spell of GRIMOIRE_WORDS){
   if(!spell.reserved)card.addEventListener('click',()=>castWord(spell));
   wordButtons.append(card);
 }
+if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynTrainingFractures=()=>trainingFractures.status();
+if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynAmaxImpact=()=>amaxImpactFeedback.status();
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGrimoire=()=>({
   ...divineWords.status(),horusFists:horusFists.status(),motion:character.amaxMotionStatus,energy:playerVitals.energy,health:playerVitals.health,zone:controller.zone
 });
 
-staffLeopard = createStaffLeopard({
+staffLeopard = player.staffSummonReady?(player.staffSummon==='giant-kite'?createStaffGiantKite:createStaffLeopard)({
   THREE,
   scene,
   colliders,deferAssets:appleTouch,
@@ -1617,7 +1715,7 @@ staffLeopard = createStaffLeopard({
   targetVisible:target=>!stealth.isHidden(target.actorId??target.state?.actorId??(target.waltDuel?'walt':undefined)),
   onPickup: () => inventory.reclaimStaff(),
   onMessage: message => toast(message)
-});
+}):null;
 
 // Exterior-only pilot: the human can land on the existing dock, not on water
 // or a rooftop. A subsequent route can add explicit validated landing anchors.
@@ -1696,19 +1794,20 @@ function freakAirControlState(){
     vertical:THREE.MathUtils.clamp((stick?.forward??0)+Number(freakAirKeys.has('Space')||freakAirKeys.has('ArrowUp'))-Number(freakAirKeys.has('ControlLeft')||freakAirKeys.has('ControlRight')||freakAirKeys.has('ArrowDown')),-1,1)};
 }
 function toggleFalconInteraction(){
+  if(!player.birdReady||!falconSpell)return false;
   if(!character.hasFalconPoses()){
-    toast('As animações do falcão ainda não carregaram. Reabra o jogo para tentar novamente.');
+    toast('As animações do '+birdLabel.toLowerCase()+' ainda não carregaram. Reabra o jogo para tentar novamente.');
     return;
   }
   void falconSpell.handleToggle();
 }
-falconSpell=createCarterFalconSpell({
+falconSpell=player.birdReady?(player.birdForm==='kite'?createSadieKiteSpell:createCarterFalconSpell)({
   THREE,scene,camera,character,
   dudeconPreview:new URLSearchParams(location.search).get('falconDudeconBody')!=='0',
   dudeconFullBody:new URLSearchParams(location.search).get('falconDudeconBody')!=='0',
-  assetUrl:new URL(new URLSearchParams(location.search).get('falconDudeconBody')!=='0'
+  ...(player.birdForm==='falcon'?{assetUrl:new URL(new URLSearchParams(location.search).get('falconDudeconBody')!=='0'
     ?'../assets/models/carter-peregrine-pigeon-fullbody.glb?v=pigeon-slim-torso-01'
-    :'../assets/models/carter-peregrine-restore50.glb?v=restore50-rig-20261211a',import.meta.url).href,
+    :'../assets/models/carter-peregrine-restore50.glb?v=restore50-rig-20261211a',import.meta.url).href}:{}),
   isAllowed:()=>!freakRiverPilot?.isRiding()&&controller.zone==='dock'&&document.getElementById('inventoryPanel')?.hidden!==false
     &&!character.isSitting&&!character.isProtectionPoseActive&&!character.isHorusAvatarActive&&!(character.horusVisual?.fit > .045)&&!(staffLeopard?.active),
   getGroundedContext:()=>{
@@ -1744,11 +1843,12 @@ falconSpell=createCarterFalconSpell({
     document.body.classList.toggle('falcon-active',active);
     document.body.classList.toggle('falcon-in-flight',flying);
     if(falconPager)falconPager.hidden=!flying;
-    if(falconTouch)falconTouch.textContent=active?'Cancelar':'Falcão';
+    if(falconTouch)falconTouch.textContent=active?'Cancelar':birdLabel;
     if(stage!=='flight')clearAirBoost();
     if(!active)falconKeys.clear();
   }
-});
+}):null;
+if(falconTouch)falconTouch.textContent=birdLabel;
 falconTouch?.addEventListener('click',toggleFalconInteraction);
 const airLandButton=document.getElementById('falconLand');
 airLandButton?.addEventListener('click',()=>{
@@ -1786,7 +1886,7 @@ window.addEventListener('keydown',event=>{
   if(freakRiverPilot?.isManual()&&flightKeys.has(event.code)){
     event.preventDefault();freakAirKeys.add(event.code);event.stopImmediatePropagation();return;
   }
-  if(!falconSpell.active||event.code==='Escape')return;
+  if(!falconSpell?.active||event.code==='Escape')return;
   if(flightKeys.has(event.code)){event.preventDefault();falconKeys.add(event.code);}
   event.stopImmediatePropagation();
 },true);
@@ -1849,7 +1949,7 @@ const duelRecovery=createDuelRecovery({
    const model=character.ara.scene;
    recoveryPlayerPose={model,rotation:model.quaternion.clone(),position:model.position.clone()};
    model.rotateX(-Math.PI/2);model.position.y+=ward.mattressHeight??.79;model.position.z+=.76;
-   toast('Carter recupera os sentidos na enfermaria.');
+   toast(playerShort+' recupera os sentidos na enfermaria.');
    return true;
  },
  rise(c,ward){
@@ -1899,7 +1999,7 @@ const duelRecovery=createDuelRecovery({
    if(reason==='ward-unavailable')toast('A enfermaria ainda não está pronta.');
  }
 });
-const formal=createFormalDuel({
+const formal=createFormalDuel({playerName,
  eligible:name=>Boolean(waltPilot&&!waltPilot.bookingCourt()&&(!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting)&&
   !trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive&&
   (name==='Walt'?controller.zone==='hall':housePopulation.loadedActor(name))),
@@ -1919,7 +2019,7 @@ const formal=createFormalDuel({
   formalEncounterDelay=45;
   if(['intro','outro','active'].includes(s.phase))controller.setLocked(false);
   if(reason==='complete'&&s.resultReason==='ko'&&['player','opponent'].includes(s.outcome)){
-    const npc={id:'resident:'+s.name,name:s.name},carter={id:'carter',name:'Carter Kane'};
+    const npc={id:'resident:'+s.name,name:s.name},carter={id:'carter',name:playerName};
     const defeated=s.outcome==='player'?npc:carter, winner=s.outcome==='player'?carter:npc;
     if(winner.id!=='carter')waltPilot?.holdFormalWinner();
     if(!duelRecovery.request({round:'formal:'+s.roundId,loser:defeated,winner,reason:'ko'}))waltPilot?.formalReturn();
@@ -1961,9 +2061,9 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=duel-airdodge-20261226').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=natural-idles-dec26').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
+      playerName,trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration,actor)=>magicSystem.duelHaDi(phase,point,duration,actor),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onFeedback:kind=>duelCameraFeedback.trigger(kind),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }
@@ -1997,15 +2097,15 @@ function interactWithNearby() {
       controller.placeAt(seat.exitPosition, seat.exitFacing);
       controller.setLocked(false);
       activeSeat = null;
-      toast('Carter se levanta do banco.');
+      toast(playerShort+' se levanta do banco.');
     });
     if (!started) {
       controller.placeAt(seat.exitPosition, seat.exitFacing);
       controller.setLocked(false);
       activeSeat = null;
-      toast('Carter voltou a ficar de pé.');
+      toast(playerShort+' voltou a ficar de pé.');
     } else {
-      toast('Carter está se levantando. Aguarde a animação terminar.');
+      toast('Aguarde a animação de levantar terminar.');
     }
     return;
   }
@@ -2028,14 +2128,14 @@ function interactWithNearby() {
     const started = placed && character.sitDown?.();
     if (!started) {
       controller.placeAt(originalPosition, originalPosition.clone().add(originalForward));
-      toast('As animações de sentar não estão disponíveis neste carregamento do Carter.');
+      toast('As animações de sentar não estão disponíveis neste carregamento.');
       return;
     }
     activeSeat = nearest;
     controller.setLocked(true);
     character.lookAt?.(nearest.sitFacing, { amount: 0.58, smoothing: 0.34 });
     lookingAtInspectedObject = false;
-    toast(touchHud.matches?'Carter se sentou. Toque em Levantar para continuar.':'Carter se acomoda no banco. Pressione E novamente para levantar.');
+    toast(touchHud.matches?playerShort+' se sentou. Toque em Levantar para continuar.':playerShort+' se acomoda no banco. Pressione E novamente para levantar.');
     return;
   }
 
@@ -2067,7 +2167,7 @@ function interactWithNearby() {
 window.addEventListener('keydown', event => {
   if(event.code==='Escape'&&!event.repeat&&waltPilot?.leave()){event.preventDefault();return;}
   if(freakRiverPilot.isRiding() && event.code==='Escape' && freakRiverPilot.cancelAtDock()) {
-    event.preventDefault(); toast('Carter desembarcou na margem.'); return;
+    event.preventDefault(); toast(playerShort+' desembarcou na margem.'); return;
   }
   if (freakRiverPilot.isRiding() && event.code !== 'KeyE') return;
   if (event.code === 'KeyE' && !event.repeat && document.getElementById('startscreen').classList.contains('hidden')) {
@@ -2117,6 +2217,7 @@ function showTravelProgress(target){
 }
 function travelToRoom(target,after){
   if(!target||!zones[target])return false;
+  if(target!==activeRoomName)holdIOSQuality('travel');
   pendingTravel=null;clearTravelProgress();
   if(connectedRoomReady(target)||target==='dock'){
     if(!controller.teleport(target))return false;
@@ -2126,7 +2227,7 @@ function travelToRoom(target,after){
   requestRoomWarmup(target);
   if(target==='hall'&&!isTouchDevice)requestRoomWarmup('training');
   if(isTouchDevice)showTravelProgress(target);
-  else toast('Preparando o ambiente. Carter continua na sala atual.');
+  else toast('Preparando o ambiente. '+playerShort+' continua na sala atual.');
   return true;
 }
 document.querySelectorAll('.nav button').forEach(button => {
@@ -2134,7 +2235,7 @@ document.querySelectorAll('.nav button').forEach(button => {
     if (freakRiverPilot.isRiding()) {
       if (button.dataset.zone==='dock' && freakRiverPilot.cancelAtDock()) {
         closeTouchDrawers();
-        return toast('Carter desembarcou na margem.');
+        return toast(playerShort+' desembarcou na margem.');
       }
       return toast('Desembarque antes de trocar de ambiente.');
     }
@@ -2249,11 +2350,11 @@ const renderScene = () => {
       camera.lookAt(mid.add(new THREE.Vector3(0,1.05,0)));
     }
     camera.quaternion.copy(savedDuelOrientation.clone().slerp(camera.quaternion,formalCameraBlend));
-    try{submitScene();}finally{
+    try{amaxImpactFeedback.draw(submitScene);}finally{
       camera.position.copy(savedDuelCamera);camera.quaternion.copy(savedDuelOrientation);
       if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     }
-  }else submitScene();
+  }else duelCameraFeedback.draw(()=>amaxImpactFeedback.draw(submitScene));
 };
 
 // First view of a large room is submitted in cohorts, like the stable iOS
@@ -2261,6 +2362,7 @@ const renderScene = () => {
 // world/geometry or render target is allocated.
 function beginIOSRoomWarmup(name,label){
   if(iosRoomWarm?.name===name)return;
+  holdIOSQuality('room-warmup');
   controller.setLocked(true,{haltMomentum:true});
   iosRoomWarm={name,label,job:null,frustum:new THREE.Frustum(),projection:new THREE.Matrix4(),point:new THREE.Vector3()};
   document.getElementById('loadingMessage').textContent='Preparando '+label+'…';
@@ -2299,6 +2401,11 @@ function stepIOSRoomWarmup(){
     });
   }
   try{
+    // The loading card already hides the transition. Reclaim the previous
+    // genuinely hidden room before admitting the next GPU cohort, rather
+    // than retaining both rooms' textures until the card disappears.
+    iosRoomReclaimer?.step(performance.now(),{urgent:true,protect:new Set([w.name])});
+    iosActorReclaimer?.step(performance.now());
     const next=w.job.step();
     if(next.done){finishIOSRoomWarmup(w);return;}
     if(next.stalled)throw new Error('Preparação em lotes não terminou');
@@ -2307,7 +2414,7 @@ function stepIOSRoomWarmup(){
     iosRoomWarm=null;graphicsDegraded=true;applySceneResolution();
     document.getElementById('loading').classList.add('done');
     controller.teleport('dock');
-    toast('Não foi possível terminar o ambiente. Carter voltou à doca; tente novamente.');
+    toast('Não foi possível terminar o ambiente. '+playerShort+' voltou à doca; tente novamente.');
   }
 }
 
@@ -2325,14 +2432,16 @@ const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
 }) : null;
 if(khufuPreview&&khufuDiagnostic)window.brooklynKhufuPreview={status:khufuPreview.snapshot,request:khufuPreview.request};
 
-let nextTouchMap=0,wasScreenSteering=false;
+let nextTouchMap=0,wasScreenSteering=false,lastIOSWorkload='explore';
 function animate(now) {
   requestAnimationFrame(animate);
   if (graphicsContextLost || document.hidden) { clock.getDelta(); return; }
   if (iosFrameGate&&!iosFrameGate.run(now))return;
   const frameDelta = clock.getDelta();
   const dt = Math.min(frameDelta, 0.04);
-  if(iosRoomWarm){stepIOSRoomWarmup();return;}
+  if(iosRoomWarm){flushIOSQuality();stepIOSRoomWarmup();return;}
+  // Apply queued tier changes just before a new draw, never clear the
+  // displayed canvas to allocate a larger buffer after presenting a frame.
   if (!graphicsDegraded && mobileResolution?.sample(frameDelta * 1000)) applySceneResolution();
   const ridingFreak = freakRiverPilot.isRiding();
   const steeringFreak = freakRiverPilot.isManual();
@@ -2368,7 +2477,7 @@ function animate(now) {
   controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||duelCastBraced(character.amaxMotionStatus,Boolean(waltPilot?.active())));
   updateDuelLock();
   let movementState,freakFlightFrame=null;
-  if(falconTouch)falconTouch.hidden=controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
+  if(falconTouch)falconTouch.hidden=!player.birdReady||controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
   if(ridingFreak){
     freakFlightFrame=freakRiverPilot.update(dt,freakAirControlState());
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
@@ -2378,6 +2487,11 @@ function animate(now) {
     movementState={position:controller.getPosition(),speed:0,zone:controller.zone};
   } else movementState=controller.update(dt);
   updateHallTrainingWalkway(controller.zone,controller.getPosition());
+  // A room that finished its queued warmup can teleport here, AFTER the
+  // controller calculated this frame's camera. Do not submit that old
+  // camera against the new room's geometry; let the next frame place it
+  // at the arrival anchor (including archive, which has no loader root).
+  if(movementState?.zone!==controller.zone)return;
   if(!graphicsDegraded&&!graphicsContextLost)livedInDressing.update(performance.now(),controller.zone,controller.getPosition());
   if(roomRoots.infirmary?.visible)roomRoots.infirmary.userData.animateFountain?.(performance.now()/1000);
   connectedInteriorLights?.update(controller.getPosition(),controller.zone!=='dock',dt);
@@ -2449,6 +2563,9 @@ function animate(now) {
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
   divineWords?.update(dt);
+  spellResidue.update(dt,controller.zone);
+  trainingFractures.update(dt,controller.zone);
+  renderer.toneMappingExposure=amaxExposure(renderer.toneMappingExposure,divineWords?.amaxInFlight(),dt);
   spellProps.update(Math.min(frameDelta,.14));
   protectionSystem.update(dt);
   updateVitalsHud(dt);
@@ -2456,6 +2573,10 @@ function animate(now) {
   ensureWalt(controller.zone);
   stealth.update(dt);
   waltPilot?.update(dt,movementState?.speed);
+  const hawiDuelActive=Boolean(waltPilot?.active())&&!inFormalCinematic();
+  if(hawiDuelActive&&inventory.activeItem==='staff'&&!inventory.isTransitioning)hawiPulseVfx.prepare();
+  duelCameraFeedback.update(dt,Boolean(waltPilot?.active())&&!inFormalCinematic());
+  amaxImpactFeedback.update(dt);
   updateFormal(dt);
   duelRecovery.update(dt);
   wardShabtiAide.update(duelRecovery.snapshot(),roomRoots.infirmary?.visible===true);
@@ -2467,7 +2588,12 @@ function animate(now) {
       dt,isolated:formalReserved,blocked:formalReserved||!!(waltPilot?.usingCourt()||waltPilot?.bookingCourt?.()),
       ready:walkableHouseEnabled&&finalizedRooms.has('training')&&finalizedRooms.has('hall')
     });
-  exhibitionView.update(housePopulation.exhibitionState(),activeRoomName==='training'&&!graphicsDegraded,dt);
+  const exhibitionFrame=housePopulation.exhibitionState();
+  const exhibitionVisible=activeRoomName==='training'&&!graphicsDegraded;
+  const hawiExhibitionActive=exhibitionVisible&&['preparing','exhibition'].includes(exhibitionFrame.phase);
+  if(hawiExhibitionActive)hawiPulseVfx.prepare();
+  exhibitionView.update(exhibitionFrame,exhibitionVisible,dt);
+  hawiPulseVfx.update(dt,hawiDuelActive||hawiExhibitionActive);
   let nearbyTrainingItem=null, nearbyTrainingDistance=Infinity;
   if(controller.zone==='training' || controller.zone==='library' || controller.zone==='bedroom'){
     const player=controller.getPosition();
@@ -2517,8 +2643,8 @@ function animate(now) {
   }
   const dstate=waltDuel?waltPilot.snapshot():null;
   duelHud.update({duel:dstate?.duel,opponent:dstate?.opponent,enabled:waltDuel&&!inFormalCinematic(),lock:duelLockEnabled,
-    visible:!stealth?.isHidden('walt'),equipped:inventory.activeItem,jumpStatus:controller.jumpStatus,
-    staffReady:id=>id==='carter-leopard'?inventory.equipped==='staff'&&!inventory.isTransitioning:duelStaffReady(id,inventory)});
+    visible:!stealth?.isHidden('walt'),equipped:inventory.activeItem,jumpStatus:controller.jumpStatus,objectAvailable:!inventory.isTransitioning,
+    staffReady:id=>duelStaffReady(id,inventory)});
   const touchMode=steeringFreak||falconSpell?.phase==='flight'||falconSpell?.phase==='landing'||falconSpell?.phase==='reverting'?'flight':
     ridingFreak?'boarding':waltDuel||trainingStatus.challengeActive||trainingStatus.targetPracticeActive?'duel':'exploration';
   if(document.body.dataset.touchMode!==touchMode){
@@ -2546,7 +2672,7 @@ function animate(now) {
       if(boardingAction){actionText=boardingAction;showAction=true;}
     }else showAction=true;
   }
-  if(!prompt&&falconSpell?.phase==='flight')prompt=touchLayout?'FALCÃO · joystick para dirigir · deslize para olhar':'FALCÃO · W/S avançar ou recuar · A/D virar · Espaço/Ctrl subir/descer · Shift impulso';
+  if(!prompt&&falconSpell?.phase==='flight')prompt=touchLayout?birdLabel.toUpperCase()+' · joystick para dirigir · deslize para olhar':birdLabel.toUpperCase()+' · W/S avançar ou recuar · A/D virar · Espaço/Ctrl subir/descer · Shift impulso';
   if(!prompt)prompt=waltPilot?.prompt()||'';
   if(waltPilot?.active()){actionText='SAIR';showAction=true;prompt=waltPilot.prompt();}
   if(touchLayout){
@@ -2592,11 +2718,12 @@ function animate(now) {
       : 'Conjurar HA-DI · custo 30 de energia';
   }
   if (horusAvatarButton) {
+    horusAvatarButton.hidden=!player.horusAvatar;
     const avatarActive = character.isHorusAvatarActive;
     horusAvatarButton.textContent = avatarActive ? 'RETIRAR' : 'HÓRUS';
     horusAvatarButton.setAttribute('aria-pressed', avatarActive ? 'true' : 'false');
     horusAvatarButton.setAttribute('aria-label', avatarActive ? 'Desativar Avatar de Hórus' : 'Invocar Avatar de Hórus');
-    horusAvatarButton.disabled = !avatarActive && playerVitals.energy < HORUS_AVATAR_COST;
+    horusAvatarButton.disabled = !player.horusAvatar||(!avatarActive && playerVitals.energy < HORUS_AVATAR_COST);
     horusAvatarButton.title = avatarActive
       ? 'Desativar o Avatar de Hórus'
       : 'Invocar Avatar de Hórus · custo 40 de energia';
@@ -2625,6 +2752,9 @@ function animate(now) {
   }
   if(waterfrontEnvironment.visible)visibilityStreaming.update(time,appleTouch&&!actualAirPosition?iosGroundScenery:undefined);
   iosRoomReclaimer?.step(now,{allow:!pendingTravel&&!iosRoomWarm&&!actualAirPosition});
+  iosActorReclaimer?.step(now,{allow:!pendingTravel&&!iosRoomWarm});
+  if(appleTouch&&!pendingTravel&&!iosRoomWarm&&!hawiDuelActive&&!hawiExhibitionActive)
+    reclaimOpenVfxSpellAtlases(THREE,now);
   if(realCity){
     if(appleTouch&&actualAirPosition?.x>380)prepareCityStreetDetail();
     if(actualAirPosition?.x>591.2)clampNYCCamera(camera,actualAirPosition);
@@ -2642,17 +2772,30 @@ function animate(now) {
     if (trainingPhase) trainingBreadcrumb('before-render:' + trainingPhase);
   }
   if(iosRoomWarm)return; // the destination camera and first GPU batch are prepared next frame
-  if (composer && !graphicsDegraded && activeRoomName === 'dock') composer.render();
+  // A flight or battle can bring in new rigs, flipbook atlases and lights.
+  // Release optional framebuffer headroom before the first heavier draw;
+  // the new workload can independently earn it once stable.
+  if(iosQuality){
+    const workload=ridingFreak||falconSpell?.active?'flight':hawiDuelActive||hawiExhibitionActive||trainingStatus.challengeActive||trainingStatus.targetPracticeActive||inFormalCinematic()?'combat':'explore';
+    if(workload!==lastIOSWorkload&&workload!=='explore')holdIOSQuality(workload+'-entry');
+    lastIOSWorkload=workload;
+  }
+  flushIOSQuality();
+  if (composer && !graphicsDegraded && activeRoomName === 'dock') amaxImpactFeedback.draw(()=>composer.render());
   else if (activeRoomName === 'training' && trainingRoomImpl?.canCullExteriorBridge(camera)) {
     renderWithOccludedBridge(exterior.bridgeGroup, true, renderScene);
   } else renderScene();
+  if(!iosLite&&!graphicsDegraded&&iosQuality?.sample(frameDelta*1000,{
+    eligible:!pendingTravel&&document.documentElement.dataset.appReady==='true',
+    ceiling:iosQualityCeiling({gpuTextures:renderer.info.memory.textures,drawCalls:renderer.info.render.calls,saveData:navigator.connection?.saveData})
+  }))iosQualityDirty=true;
   if(iosEntryGate){
     const entry=iosEntryGate.advance(now);
     if(entry.ready)markIOS('Primeiros quadros jogáveis');
     if(entry.optional)markIOS('Jogo rodando');
     // A duel cannot happen on the initial dock. Start the follower assets
     // on approaching play that needs them, not during the startup burst.
-    if(activeRoomName!=='dock')staffLeopard.prepare();
+    if(activeRoomName!=='dock')staffLeopard?.prepare();
   }
   if (!roomEntry.latest() || ['room-built', 'context-restored'].includes(roomEntry.latest().stage)) {
     roomEntry.rendered(activeRoomName, { calls:renderer.info.render.calls, triangles:renderer.info.render.triangles,
@@ -2671,7 +2814,7 @@ canvas.addEventListener('webglcontextlost', event => {
   graphicsContextLost = true;
   markIOS('Contexto 3D interrompido');
   graphicsDegraded = true;
-  mobileResolution?.resetSamples();
+  mobileResolution?.resetSamples();holdIOSQuality('context-loss');
   roomEntry.record(activeRoomName, 'webgl-context-lost');
   if(iosRoomWarm){document.getElementById('loadingMessage').textContent='Recuperando o motor 3D…';document.getElementById('bootRetry').hidden=false;}
   if (activeRoomName === 'training') {
@@ -2685,7 +2828,7 @@ canvas.addEventListener('webglcontextrestored', () => {
   markIOS('Contexto 3D recuperado');
   iosFrameGate?.reset();
   renderer.shadowMap.enabled = false;
-  applySceneResolution();
+  recordIOSQualityTrial();applySceneResolution();iosQualityDirty=false;
   renderer.setSize(window.innerWidth, window.innerHeight);
   roomEntry.contextRestored(activeRoomName);
   if(iosRoomWarm){iosRoomWarm.job=null;document.getElementById('bootRetry').hidden=true;document.getElementById('loadingMessage').textContent='Preparando '+iosRoomWarm.label+'…';}
@@ -2693,16 +2836,16 @@ canvas.addEventListener('webglcontextrestored', () => {
 });
 
 document.addEventListener('visibilitychange', () => {
-  mobileResolution?.resetSamples();iosFrameGate?.reset();if(document.hidden)clock.getDelta();
+  mobileResolution?.resetSamples();holdIOSQuality('visibility');iosFrameGate?.reset();if(document.hidden)clock.getDelta();
 });
 
 window.addEventListener('resize', () => {
-  mobileResolution?.resetSamples();
+  mobileResolution?.resetSamples();holdIOSQuality('resize');
   camera.aspect = window.innerWidth / window.innerHeight;
   camera.fov = window.innerHeight > window.innerWidth ? 70 : 58;
   camera.updateProjectionMatrix();
   if (graphicsContextLost) return;
-  applySceneResolution();
+  recordIOSQualityTrial();applySceneResolution();iosQualityDirty=false;
   renderer.setSize(window.innerWidth, window.innerHeight);
   if (composer) {
     composer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.12));
@@ -2715,10 +2858,10 @@ function scheduleFlightAssetPrefetch(){
   if(!isTouchDevice||flightPrefetchScheduled)return;
   flightPrefetchScheduled=true;
   setTimeout(async()=>{
-    const safe=()=>!document.hidden&&!graphicsContextLost&&controller.zone==='dock'&&!pendingTravel&&!iosRoomWarm&&!falconSpell.active&&!freakRiverPilot.isRiding()&&!navigator.connection?.saveData;
+    const safe=()=>!document.hidden&&!graphicsContextLost&&controller.zone==='dock'&&!pendingTravel&&!iosRoomWarm&&!falconSpell?.active&&!freakRiverPilot.isRiding()&&!navigator.connection?.saveData;
     try{
       if(!safe())return;
-      await falconSpell.prefetchAssets?.();
+      await falconSpell?.prefetchAssets?.();
       if(safe())await freakBot.prefetchAssets?.();
     }finally{flightPrefetchScheduled=false;}
   },1800);

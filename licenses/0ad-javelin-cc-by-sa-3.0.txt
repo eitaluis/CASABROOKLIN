@@ -1,0 +1,15 @@
+0 A.D. Javelin Attack animation — Wildfire Games
+Source: https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/art/animation/biped/infantry/javelinist/attack_ranged.dae
+Author: Wildfire Games — https://wildfiregames.com/
+Art licensing: https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/art/LICENSE.txt
+Creative Commons Attribution-ShareAlike 3.0 Unported:
+https://creativecommons.org/licenses/by-sa/3.0/
+Legal code: https://creativecommons.org/licenses/by-sa/3.0/legalcode
+
+Modified: Collada coordinate conversion, retarget to Ara human skeleton, speed adjustment,
+and native motion-bank compilation for Sadie. Source geometry is not included.
+The two animation-only derived files are independently licensed CC BY-SA 3.0:
+  assets/animations/carter-0ad-javelin.ara-pack.json
+  assets/animations/sadie-0ad-javelin.bin
+The source-credit JSON describes provenance and hashes. This notice does not
+alter the licensing of separate works in this collection.

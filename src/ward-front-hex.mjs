@@ -66,6 +66,15 @@ export function frontWardContactUV(angle,height,halfAngle,heightScale=1){
   const cap=Math.max(1,Math.hypot(x,y)/.91);
   return [x/cap,y/cap];
 }
+// Actual visual front-disc surface, for contact-only projectile effects.
+export function frontWardSurface(pos,yaw,source,halfAngle,heightScale=1,height=0){
+ const dx=source.x-pos.x,dz=source.z-pos.z,angle=Math.atan2(dx*Math.cos(yaw)-dz*Math.sin(yaw),dx*Math.sin(yaw)+dz*Math.cos(yaw));
+ if(Math.abs(angle)>halfAngle+1e-6)return null;
+ const [x,y]=frontWardContactUV(angle,height,halfAngle,heightScale);
+ const px=x*WIDTH*heightScale*.5,pz=(RADIUS+.075-.22*x*x-.084*y*y)*heightScale;
+ const sin=Math.sin(yaw),cos=Math.cos(yaw);
+ return {point:{x:pos.x+px*cos+pz*sin,y:pos.y+(1.12+y*HEIGHT*.5)*heightScale,z:pos.z-px*sin+pz*cos},normal:{x:sin,y:0,z:cos},angle};
+}
 function shallowDisc(T,scale){
   const geo=new T.PlaneGeometry(WIDTH*scale,HEIGHT*scale,26,26);
   const xyz=geo.getAttribute('position');

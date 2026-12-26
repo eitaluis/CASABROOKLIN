@@ -15,7 +15,7 @@ assert(physically.some(p=>p.zone==='hall'&&p.y===13.175));
 assert(reversed.some(p=>p.zone==='hall'&&p.y===16.875));
 assert.equal(createResidentCourtRoute({clear:(a,b)=>a.zone!=='bedroom'&&b.zone!=='bedroom'}).plan(npc('Adult','bedroom','adult',20,20.625,0)),null);
 let held=new Set(), events=[];
-const e=createResidentExhibition({list:()=>people,plan:route.plan,hold:n=>held.add(n),release:n=>held.delete(n),
+const e=createResidentExhibition({staffReady:()=>true,list:()=>people,plan:route.plan,hold:n=>held.add(n),release:n=>held.delete(n),
  onInvite:n=>events.push(['invite',n]),onRound:n=>events.push(['round',n]),onFinish:n=>events.push(['finish',n]),
  secondsBeforeInvite:0,cooldown:4});
 const player={x:5,y:13.175,z:10,zone:'hall'};

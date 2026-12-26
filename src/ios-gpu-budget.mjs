@@ -1,9 +1,28 @@
 // Reduce the resource envelope rather than change collision, actors or room layout.
-export const IOS_RENDER_RATIO=.8;
+export const IOS_ENTRY_RENDER_RATIO=.8;
+export const IOS_RENDER_RATIO=1.2;
+export const IOS_RENDER_PIXEL_BUDGET=420000;
 export const IOS_SAFE_RENDER_RATIO=.5;
-export function iosFixedRenderRatio(width,height,{lite=false}={}){
- if(lite)return IOS_SAFE_RENDER_RATIO;
- return Math.min(IOS_RENDER_RATIO,Math.sqrt(420000/Math.max(1,width*height)));
+export function iosFixedRenderRatio(width,height,{lite=false,entry=false}={}){
+ // Keep the same hard pixel budget on every viewport, including iPads.
+ // A phone previously ran at only 0.8 CSS pixels per pixel (600x273).
+ // Warm up with that exact budget, then use the available headroom once.
+ const base=lite?IOS_SAFE_RENDER_RATIO:entry?IOS_ENTRY_RENDER_RATIO:IOS_RENDER_RATIO;
+ return Math.min(base,Math.sqrt(IOS_RENDER_PIXEL_BUDGET/Math.max(1,width*height)));
+}
+// Never resize repeatedly between rooms/duels or in flight. Promote just once
+// after a sequence of completed game draws, then keep it for the session.
+export function createIOSClarityLatch(frames=6){
+ let presented=0,settled=false;
+ return {
+   present(eligible=true){
+     if(settled)return false;
+     if(!eligible){presented=0;return false;}
+     if(++presented<frames)return false;
+     settled=true;return true;
+   },
+   get settled(){return settled;}
+ };
 }
 export const IOS_GROUND_FAR=300;
 export function iosVisibleDistance(flying){return flying?960:IOS_GROUND_FAR;}

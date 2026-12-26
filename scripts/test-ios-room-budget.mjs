@@ -16,4 +16,9 @@ const gpu=createIOSRoomReclaimer({scene,roots:{a,b},onEvict:n=>evicted.push(n),h
 gpu.step(0);a.visible=false;gpu.step(10);gpu.step(50);assert.deepEqual(gone,[]);
 gpu.step(120);gpu.step(140);assert.deepEqual(gone,['texture','room']);assert.deepEqual(evicted,['a']);
 a.visible=true;gpu.step(150);assert.equal(gpu.stats().disposed,2);
+const aa=node([node([],{geometry:res('urgent-room')})]),bb=node([node([],{geometry:res('protected-room')})]);
+const transition=createIOSRoomReclaimer({scene:node([aa,bb]),roots:{aa,bb},onEvict:n=>evicted.push(n),hiddenMs:4500});
+transition.step(0);aa.visible=bb.visible=false;
+transition.step(1,{urgent:true,protect:new Set(['bb'])});
+assert(gone.includes('urgent-room'));assert(!gone.includes('protected-room'));
 console.log('Mobile hall enters independently; adjacent rooms prewarm only near connections; hidden unique GPU resources released in small batches.');

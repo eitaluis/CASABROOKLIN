@@ -23,7 +23,9 @@ globalThis.__staffValidation={GLTFLoader};
 const source=original
  .replace(/^import .*\n/gm,'')
  .replaceAll('import.meta.url',JSON.stringify(rig.href));
-const harness='const {GLTFLoader}=globalThis.__staffValidation;const cloneSkeleton=model=>model.clone(true);\n';
+const arcModule=new URL('../src/staff-throw-arc.mjs',import.meta.url).href;
+const shaftModule=new URL('../src/staff-shaft-axis.mjs',import.meta.url).href;
+const harness=`import {createStaffShaftAim} from '${shaftModule}';import {createStaffThrowArc,sampleStaffThrowArc,crossedStaffThrowApex,staffThrowForwardSpeed} from '${arcModule}';const {GLTFLoader}=globalThis.__staffValidation;const cloneSkeleton=model=>model.clone(true);\n`;
 const {createStaffLeopard}=await import('data:text/javascript;base64,'+Buffer.from(harness+source).toString('base64'));
 const realFetch=globalThis.fetch;
 globalThis.fetch=async()=>new Response('test-texture');
@@ -70,6 +72,8 @@ try{
     const cat=scene.getObjectByName(name);
     if(cat&&spell.status.state==='staff-flight'){
       assert.deepEqual(cat.scale.toArray(),[1,1,1]);
+      assert.ok(Math.abs(spell.status.flight.morphAt-spell.status.flight.apex)<1e-9);
+      assert.ok(spell.status.flight.shaft.dot>.99999);
       assert(staff.position.distanceTo(cat.position)<1e-7);
       const phase=revealed(cat),outgoing=revealed(staff);
       const vfx=scene.getObjectByName('Transição cajado-leopardo');
@@ -81,6 +85,7 @@ try{
       if(phase===1&&cat.position.y>floor+.24) finishedInAir=true;
       if(wall) assert(cat.position.z<1.8-.22);
     }
+    if(!cat&&spell.status.flight){assert.ok(spell.status.flight.elapsed<=spell.status.flight.apex+1e-8);}
     if(cat&&spell.status.state==='hunting'){
       assert.equal(cat.position.y,floor);
       landing=true;

@@ -1,0 +1,27 @@
+{
+  "id": "fire.arcing-embers",
+  "theme": "neon",
+  "element": null,
+  "timing": "once",
+  "loop": false,
+  "columns": 6,
+  "rows": 6,
+  "frames": 34,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 23.943661971830988,
+  "durationSeconds": 1.42,
+  "pivot": {
+    "x": 96,
+    "y": 96
+  },
+  "pixelsPerUnit": 27.777777777777775,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "fa5428cf85bc427f01875f6fa15404a795ee42a260c5ae9eba6bca5f6cd22722",
+  "image": "fire.arcing-embers.neon.png",
+  "revision": "d799667a618b1c9d",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/fire.arcing-embers.json",
+  "signals": []
+}

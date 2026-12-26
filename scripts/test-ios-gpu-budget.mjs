@@ -1,6 +1,15 @@
 import assert from 'node:assert/strict';
-import {iosFixedRenderRatio,trimIOSActorTextures,iosTextureSize,iosVisibleDistance,simplifyIOSTransmission} from '../src/ios-gpu-budget.mjs';
-assert.equal(iosFixedRenderRatio(844,390),.8);
+import {iosFixedRenderRatio,IOS_RENDER_PIXEL_BUDGET,createIOSClarityLatch,trimIOSActorTextures,iosTextureSize,iosVisibleDistance,simplifyIOSTransmission} from '../src/ios-gpu-budget.mjs';
+assert.equal(iosFixedRenderRatio(844,390,{entry:true}),.8);
+assert.equal(iosFixedRenderRatio(750,342),1.2);
+assert(iosFixedRenderRatio(844,390)>1.1);
+for(const [w,h] of [[750,342],[844,390],[390,844],[1366,1024],[1400,1100]])
+ for(const options of [{entry:true},{},{lite:true}])assert(w*h*iosFixedRenderRatio(w,h,options)**2<=IOS_RENDER_PIXEL_BUDGET+.001);
+const clarity=createIOSClarityLatch();
+for(let n=0;n<4;n++)assert(!clarity.present(true));
+assert(!clarity.present(false));
+for(let n=0;n<5;n++)assert(!clarity.present(true));
+assert(clarity.present(true));assert(clarity.settled);assert(!clarity.present(true));
 assert.equal(iosFixedRenderRatio(844,390,{lite:true}),.5);
 assert(iosFixedRenderRatio(1200,1000)<.6);
 assert.deepEqual(iosTextureSize(2048,1024),[512,256]);

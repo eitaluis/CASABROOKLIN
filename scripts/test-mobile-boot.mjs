@@ -30,6 +30,8 @@ for (const code of ['BROOKLYN_WEBGL_UNAVAILABLE','MODULE_LOAD',null]) {
   };
   runInNewContext(source.replace(/import\('\.\/src\/main\.js\?v=[\w.-]+'\)/,'importGame()'),context);
   const event={preventDefault(){},isTrusted:false};
+  await enter.listener(event);assert.equal(imports,0,'No selected actor must not load 3D');
+  context.window.__brooklynSelectedActor='carter';
   const entry=enter.listener(event);
   assert.equal(enter.disabled,true);
   assert.ok(!classes.has('done'));

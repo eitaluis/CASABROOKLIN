@@ -1,0 +1,64 @@
+<!doctype html><meta charset=utf-8><style>body{margin:0;background:#263537}canvas{display:block}</style>
+<script type=importmap>{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/"}}</script>
+<script type=module>
+import * as T from 'three';
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
+import {createStaffGiantKite,GIANT_KITE_WINGSPAN,KITE_ASSET} from '../src/staff-giant-kite.js';
+import {createSadieKiteSpell,SADIE_KITE_NATURAL_SCALE} from '../src/sadie-kite-spell.js';
+const renderer=new T.WebGLRenderer({antialias:true});renderer.setSize(innerWidth,innerHeight);renderer.outputColorSpace=T.SRGBColorSpace;renderer.toneMapping=T.ACESFilmicToneMapping;document.body.append(renderer.domElement);
+const scene=new T.Scene();scene.background=new T.Color('#263537');scene.add(new T.HemisphereLight('#fff0db','#435962',2.4));
+const light=new T.DirectionalLight('#fff3db',3);light.position.set(4,6,0);scene.add(light);
+const floor=new T.Mesh(new T.PlaneGeometry(40,40),new T.MeshStandardMaterial({color:'#4b4840'}));floor.rotation.x=-Math.PI/2;scene.add(floor);
+const camera=new T.PerspectiveCamera(42,innerWidth/innerHeight,.01,100);camera.position.set(6.3,5,-5);camera.lookAt(0,1,3);
+const loader=new GLTFLoader();const characterGltf=await loader.loadAsync('../assets/models/sadie/sadie-kane-compact.glb');const humanModel=characterGltf.scene;
+scene.add(humanModel);humanModel.position.set(-1.0,0,0);const humanClip=characterGltf.animations[0];
+const humanMixer=new T.AnimationMixer(humanModel);humanMixer.clipAction(humanClip).play();humanMixer.update(.16);
+const targetModel=new T.Mesh(new T.CapsuleGeometry(.28,1.1,4,8),new T.MeshStandardMaterial({color:'#a98e66'}));targetModel.position.set(0,.83,6);scene.add(targetModel);
+const staffOriginal=(await loader.loadAsync('../assets/models/sadie/sadie-white-staff-preview.glb')).scene;
+const v=(x,y,z)=>new T.Vector3(x,y,z),player=v(0,0,0),dir=v(0,0,1);
+let obj,active,events=[],hits=0,pickups=0,interactions=[],visible=true,enemy=v(0,0,6),currentZone='training';
+function check(a,m){if(!a)throw Error(m);}
+function present(){renderer.render(scene,camera);}
+function advance(seconds,dt=1/60,until=null){for(let t=0;t<seconds;t+=dt){active.update(dt,player,dir,currentZone);if(until?.())break;}present();}
+function resetSetup({duel=false,bounds=[-9,9,-12,16],colliders=[],court=null,targets=true,loadAsset=null}={}){
+ active?.dispose();if(obj)scene.remove(obj);
+ hits=0;pickups=0;interactions=[];visible=true;events=[];currentZone='training';enemy=v(0,0,6);targetModel.position.set(0,.83,6);targetModel.visible=targets;
+ obj=staffOriginal.clone();obj.position.set(0,1.18,0);scene.add(obj);
+ active=createStaffGiantKite({THREE:T,scene,deferAssets:true,colliders,
+  getTargets:()=>targets?[{position:enemy}]:[],targetVisible:()=>visible,
+  attackTarget:()=>{hits++;return 'Contato confirmado';},onDuelMotion:court??(()=>null),
+  onPickup:()=>{pickups++;obj.visible=true;obj.position.set(-.6,.7,0);return true;},
+  addInteractable:i=>interactions.push(i),removeInteractable:i=>{interactions=interactions.filter(x=>x!==i);},onMessage:m=>events.push(m),loadAsset});
+ return {summon:()=>active.summon({staff:obj,position:player,forward:dir,zone:currentZone,floor:0,bounds,duel})};
+}
+window.run=async()=>{
+ const result=[];
+ let c=resetSetup();check(await active.prepare(),'load real approved asset');check(c.summon(),'summon open room');advance(.6);check(active.status.visible,'bird materialized');present();
+ window.captureStage='materialized';window.reportLive=()=>({...active.status,hits,pickups,events});return {state:active.status.state,span:active.status.wingspan,clip:active.status.clip};
+};
+window.combat=()=>{advance(2.5);check(hits===1,'one strike in first swoop');return {state:active.status.state,hits,events,span:active.status.wingspan};};
+window.rest=async()=>{
+ const result=[];
+ advance(.2);check(active.recall(),'recall from active');advance(1.2);check(active.status.state==='staff-dropped','staff returns to world');check(interactions.length===1,'one pickup only');check(interactions[0].onInteract()==='Cajado de Sadie recolhido.','pickup');
+ check(active.status.state==='idle'&&pickups===1&&!interactions.length,'fully reset');result.push('normal pursuit/contact/return/pickup');
+ let c=resetSetup({targets:false});check(await active.prepare(),'load');check(c.summon(),'summon no target');advance(1.2);check(active.status.state==='hovering','hover no foe');
+ for(let i=0;i<3;i++){const a=active.combatPosition('training');check(a,'vulnerable hover');check(active.receiveHit({attacker:a,zone:'training',reach:.3}),'legit hit');check(!active.receiveHit({attacker:a,zone:'training',reach:.3}),'grace rejects duplicate');advance(.56);}
+ advance(1.2);check(active.status.state==='idle'&&pickups===1,'defeated return to hand');result.push('hover, three hits, grace, automatic reclaim');
+ c=resetSetup({targets:false});await active.prepare();check(c.summon(),'summon');advance(.8);currentZone='hall';advance(1.3);check(active.status.state==='idle'&&pickups===1,'room transition no stuck actor');result.push('room change reclaims staff');
+ c=resetSetup({bounds:[-1.5,1.5,-10,10],targets:false});await active.prepare();check(!c.summon()&&active.status.state==='idle','narrow passage refuses full size');result.push('giant wingspan requires physical clearance');
+ c=resetSetup({duel:true,court:(a,b,{probe})=>b.z>=3.4?(probe?'wall':'return'):null});await active.prepare();check(c.summon(),'ward summon');advance(4);check(hits===0&&active.status.state==='idle'&&pickups===1,'ward contact returns, no bypass');result.push('circle contact no damage or airborne bypass');
+ c=resetSetup();await active.prepare();check(c.summon(),'summon');advance(.9);visible=false;advance(4);check(hits===0,'concealed target no hit');advance(7);check(active.status.state==='staff-dropped','expired harmless summon');result.push('concealment and finite idle duration');
+ // Actual natural-scale player form, with the exact 5 existing dudecon wing/tail curves.
+ active.dispose();targetModel.visible=false;const states=[],poses=[],messages=[];
+ let controls=0,landed=0;
+ const kite=createSadieKiteSpell({THREE:T,scene,camera,character:{model:humanModel},
+   getGroundedContext:()=>({position:{x:0,y:0,z:0},zone:'dock',grounded:true,yaw:0,volume:{minX:-20,maxX:20,minY:-.025,maxY:28,minZ:-20,maxZ:20}}),
+   getLandingPoint:p=>({...p,y:0}),sweptClear:()=>true,safeLanding:(p,z)=>p.y===0&&z==='dock',claimControls:()=>{controls++;return true;},releaseControls:()=>controls--,
+   placeHuman:()=>landed++,onState:s=>states.push(s),onPose:p=>poses.push(p),onMessage:m=>messages.push(m)});
+ check(await kite.ensureBird(),'natural asset plus donor loaded');check(await kite.handleToggle(),'transform real natural kite');for(let i=0;i<100;i++)kite.update(1/60,{});
+ check(kite.phase==='flight'&&controls===1&&!humanModel.visible,'entered flight ownership and visibility');
+ check(kite.motionStatus().variant==='dudecon','verified source wing/tail curves');const shell=scene.getObjectByName('Sadie · milhafre em voo');check(shell&&shell.scale.x===SADIE_KITE_NATURAL_SCALE&&shell.scale.x<1,'natural-size variant distinct from 4.6m companion');
+ for(let i=0;i<20;i++)kite.update(1/60,{forward:1,right:.5});present();return {result,states,poses,messages,scale:shell.scale.x,phase:kite.phase,motion:kite.motionStatus(),land:async()=>{check(await kite.handleToggle(),'landing toggle');for(let i=0;i<180;i++)kite.update(1/60,{});check(kite.phase==='human'&&controls===0&&humanModel.visible&&landed===1,'landed and reclaimed controls');kite.dispose();return true;}};
+};
+window.ready=true;present();
+</script>

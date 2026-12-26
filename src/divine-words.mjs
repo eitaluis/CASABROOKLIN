@@ -1,8 +1,8 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=lockon-staff-20261226';
-import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fire-contact-height-01';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=cast-sprite-pool-01";
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
+import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fracture-contact-normal-20261226';
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=mobile-duel-20261226";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
@@ -21,7 +21,7 @@ const aimed=(THREE,c,p,r,min=.61)=>{
   d.y=0;
   return d.length()<=r && Math.abs(dy)<2.4 && d.lengthSq()>.08 && d.normalize().dot(c.forward)>=min;
 };
-export function createDivineWords({THREE,scene,camera,touch,readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,repairProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,onVeilSound,stealth}){
+export function createDivineWords({THREE,scene,camera,touch,playerName='Carter',readCaster,interactables,colliders,lineClear,training,inventory,blocked,canSpend,spend,toast,onDamage,fireRoot,fireProps,repairProps,actorFireTargets=()=>[],handOrigin,staffMuzzle,beginSpellMotion,readSpellMotion,stopSpellMotion,amaxBlocked=()=>false,onAmaxAudio,onSpellAudio,onVeilSound,stealth,onSpellResidue}){
   const zoneStore=new Map(), clock=new Map();
   const cinematics=createDivineCinematics({T:THREE,scene,camera,touch});
   const castingGlyph=createAmaxFireGlyph({THREE,scene});
@@ -187,20 +187,30 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     const travel=contact?Math.max(.16,contact.clone().sub(origin).dot(direction)):spec.range;
     const end=origin.clone().addScaledVector(direction,Math.min(travel,spec.range));
     const duration=amaxFlight(end.distanceTo(origin));
-    fire.launch({target,zone,duration,forward:c.forward.clone(),end,origin,actorContactOnly:!!snap,solidHit:!target&&Boolean(sight?.solid)});
+    fire.launch({target,zone,duration,forward:c.forward.clone(),end,origin,actorContactOnly:!!snap,solidHit:!target&&Boolean(sight?.solid),solidSurface:!target&&sight?.solid?sight:null});
     onAmaxAudio?.('release',origin);
-    cinematics.start(spec,{origin,end,forward:end.clone().sub(origin).normalize(),base:end.clone().setY(end.y-.55),zone,
-      targetKind:target?.kind??(sight?.solid?'solid':'miss'),flightTime:duration});
+    cinematics.unityAmax.launch('explore',origin,end,zone,duration);
   }
-  function fireImpact({target:t,zone,forward,end,origin,actorContactOnly,solidHit}){
-    if(!t||t.alive?.()===false){if(solidHit)onAmaxAudio?.('impact',end);toast('A’MAX · bola de fogo lançada.');return;}
+  function fireImpact({target:t,zone,forward,end,origin,actorContactOnly,solidHit,solidSurface}){
+    if(!t||t.alive?.()===false){
+      // A genuine stationary solid contact, not a projected floor mark or a door
+      // that moved out of the flight lane between release and impact.
+      const probe=solidHit&&solidSurface&&origin?firePick(origin,end.clone().sub(origin).normalize(),origin.distanceTo(end)+.22):null;
+      const hit=Boolean(probe?.solid&&probe.mesh===solidSurface.mesh&&probe.surfacePoint.distanceTo(solidSurface.surfacePoint)<.20);
+      cinematics.unityAmax.resolve('explore',hit?'solid':'miss',end,zone);
+      if(hit){onAmaxAudio?.('impact',end);onSpellResidue?.({point:end,zone,spell:'a-max',kind:'solid',
+        surface:{mesh:probe.mesh,point:probe.surfacePoint,normal:probe.normal}});}
+      toast('A’MAX · bola de fogo lançada.');return;
+    }
     if(actorContactOnly){
       const close=t.chest().distanceTo(end)<.75;
       const probe=origin&&firePick(origin,end.clone().sub(origin).normalize(),origin.distanceTo(end));
       if(!close||probe?.solid||origin&&!amaxSegmentClear(origin,end,colliders,t.collider??t.state?.collider)){
-        toast('A’MAX · o alvo saiu da trajetória.');return;
+        cinematics.unityAmax.resolve('explore','miss',end,zone);toast('A’MAX · o alvo saiu da trajetória.');return;
       }
     }
+    cinematics.unityAmax.resolve('explore','hit',end,zone);
+    onSpellResidue?.({point:end,zone,spell:'a-max',follow:t.chest,groundContact:!!actorContactOnly});
     onAmaxAudio?.('impact',end);
     if(t.kind==='beacon'){t.z.lit=14;toast('A’MAX! O braseiro se acende.');return;}
     const message=t.kind==='lesson'||t.kind==='word-sentinel'?targetImpact({mode:'ember'},t,{forward}):t.onFire?.();
@@ -249,13 +259,14 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(plan.exact&&beginSpellMotion&&!started)return fail('Aguarde a animação de conjuração.');
     if(spec.mode==='veil'&&!started)return fail('L’MUN ainda está preparando o gesto.');
     pendingCast={spec,target,zone:c.zone,left:spec.mode==='veil'?(readSpellMotion?.()?.release??plan.release):plan.release,veilCued:false,needsStaff};
-    if(spec.mode==='ember'){const source=spellSource(spec,c);if(source)onAmaxAudio?.('conjure',source.origin);}
+    if(spec.mode==='ember'){const source=spellSource(spec,c);if(source)onAmaxAudio?.('conjure',source.origin);cinematics.unityAmax.charge('explore',()=>spellSource(spec,readCaster())?.origin,c.zone,plan.release);}
     else if(spec.mode!=='veil')onSpellAudio?.('conjure',point(c.position,0,1.1,0));
     return {ok:true,message:`Preparando ${spec.name}…`};
   }
   function cancelAmax(){
     if(!pendingCast)return false;
     if(pendingCast.spec.mode==='veil')cinematics.endVeilGlyph();
+    if(pendingCast.spec.mode==='ember')cinematics.unityAmax.cancel('explore');
     pendingCast=null;stopSpellMotion?.();castingGlyph.hide();return true;
   }
   function release(cast,c){
@@ -285,7 +296,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     let message;
     if(target.kind==='cache'){Object.assign(target.z,{opened:true});message='O fecho cedeu. Um pergaminho está à vista.';}
     else if(target.kind==='door')message=target.door.onInteract(c.position);
-    else if(spec.mode==='veil'){if(stealth)stealth.hide('carter');else veil=10;message='Carter fica oculto por até 10 segundos.';}
+    else if(spec.mode==='veil'){if(stealth)stealth.hide('carter');else veil=10;message=playerName+' fica sob o véu por até 10 segundos.';}
     else if(spec.mode==='knot'){
       cinematics.wardAt(c.position,c.zone);
       ward={until:5,zone:c.zone,position:c.position.clone()};message='O Nó de Ísis protege o círculo por cinco segundos.';
@@ -294,17 +305,33 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function duelFire(phase,p){
     const spec=DIVINE_WORDS[0],c=readCaster();
-    if(phase==='conjure'){const origin=p.origin?.()??(p.requiredStaff?staffMuzzle?.('ember')?.origin:spellSource(spec,c)?.origin);if(origin)onAmaxAudio?.('conjure',origin);return;}
+    const actor=p.actor??(p.requiredStaff?'carter':p.origin?'npc':p.key==='carter-duel-chest'?'npc':'carter');
+    const key='duel-'+actor,zone=p.zone??c.zone;
+    // A supplied NPC socket may be temporarily unavailable; never silently
+    // substitute Carter's palm, and never relocate another room's effect.
+    const originFn=()=>typeof p.origin==='function'?p.origin():(p.requiredStaff?staffMuzzle?.('ember')?.origin:spellSource(spec,readCaster())?.origin);
+    if(phase==='conjure'){
+      const origin=originFn();if(origin)onAmaxAudio?.('conjure',origin);
+      cinematics.unityAmax.charge(key,originFn,zone,p.duration??AMAX_DONOR.release);return;
+    }
     if(phase==='launch'){
-      const origin=p.origin?.()??(p.requiredStaff?staffMuzzle?.('ember')?.origin:spellSource(spec,c)?.origin),end=p.chest();
-      if(!origin)return;
-      onAmaxAudio?.('release',origin);
-      cinematics.start(spec,{origin,end,forward:end.clone().sub(origin).normalize(),base:point(end,0,-.55,0),
-        zone:c.zone,targetKind:'duel',flightTime:p.duration});
-    }else if(phase==='impact'){
-      onAmaxAudio?.('impact',p.chest());
-      fire.ignite({key:p.key??'walt-duel-chest',kind:'actor',zone:c.zone,chest:p.chest,alive:p.alive},2.25);
-    }else if(phase==='blocked')onAmaxAudio?.('impact',p.chest());
+      const origin=originFn(),end=p.chest?.();
+      if(!origin||!end){cinematics.unityAmax.cancel(key);return;}
+      onAmaxAudio?.('release',origin);cinematics.unityAmax.launch(key,origin,end,zone,p.duration,p.wardContact);return;
+    }
+    if(phase==='cancel'){cinematics.unityAmax.cancel(key,p.forget===true);return;}
+    if(phase==='miss'){cinematics.unityAmax.resolve(key,'miss',p.point,zone);return;}
+    const pointOfImpact=p.point??p.chest?.();
+    if(!pointOfImpact)return;
+    if(phase==='impact'){
+      cinematics.unityAmax.resolve(key,'hit',pointOfImpact,zone);
+      onSpellResidue?.({point:pointOfImpact,zone,spell:'a-max',follow:p.chest,groundContact:true});
+      onAmaxAudio?.('impact',pointOfImpact);
+      if(p.chest&&p.alive)fire.ignite({key:p.key??'walt-duel-chest',kind:'actor',zone,chest:p.chest,alive:p.alive},2.25);
+    }else if(phase==='blocked'){
+      cinematics.unityAmax.resolve(key,'blocked',pointOfImpact,zone,p.normal);
+      onAmaxAudio?.('impact',pointOfImpact);
+    }
   }
   function insideWard(c,p){
     if(!ward||ward.zone!==c.zone)return false;
@@ -396,7 +423,7 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
     if(message)toast('KHEFA · '+message);
     return {ok:Boolean(message),message};
   }
-  return {installZone,cast,update,cancelAmax,duelFire,breakVeil,veiled,hitHorusFists,
+  return {installZone,cast,update,cancelAmax,duelFire,amaxInFlight:()=>cinematics.unityAmax.flightActive(),breakVeil,veiled,hitHorusFists,
     prepare:(renderer,canWarm)=>cinematics.prepare(renderer,()=>!pendingCast&&hold<=0&&canWarm()),veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
     sanctuary:p=>insideWard(readCaster(),p),
     status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,fireRecoil:s.sentinel.fireRecoil&&s.sentinel.hit>0,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};

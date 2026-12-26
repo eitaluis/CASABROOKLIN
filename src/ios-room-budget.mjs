@@ -34,21 +34,21 @@ function exclusiveRoomResources(scene,root){
 }
 export function createIOSRoomReclaimer({scene,roots,onEvict=()=>{},hiddenMs=4500,batch=10,intervalMs=200}){
  const state=new Map();let last=-Infinity,disposed=0;
- function step(now,{allow=true}={}){
+ function step(now,{allow=true,urgent=false,protect=null}={}){
   for(const [name,root] of Object.entries(roots)){
    let s=state.get(name);
    if(root.visible){if(!s){s={visible:true,hiddenAt:now,queue:null,done:false};state.set(name,s);}
     s.visible=true;s.hiddenAt=now;s.queue=null;s.done=false;s.notified=false;
    }else if(s?.visible){s.visible=false;s.hiddenAt=now;}
   }
-  if(!allow||now-last<intervalMs)return;
+  if(!allow||(!urgent&&now-last<intervalMs))return;
   last=now;
   for(const [name,s] of state){
    const root=roots[name];
-   if(!root||root.visible||s.done||now-s.hiddenAt<hiddenMs)continue;
+   if(!root||root.visible||s.done||protect?.has(name)||(!urgent&&now-s.hiddenAt<hiddenMs))continue;
    s.queue??=exclusiveRoomResources(scene,root);
    if(!s.queue.length){s.done=true;continue;}
-   let count=Math.min(batch,s.queue.length);if(!s.notified){onEvict(name);s.notified=true;}
+   let count=Math.min(urgent?Math.max(batch,32):batch,s.queue.length);if(!s.notified){onEvict(name);s.notified=true;}
    while(count-->0){s.queue.shift().dispose();disposed++;}
    if(!s.queue.length)s.done=true;
    break; // one room's batch per tick; don't block a phone frame

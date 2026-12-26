@@ -1,0 +1,27 @@
+{
+  "id": "arcane.wands",
+  "theme": "neon",
+  "element": null,
+  "timing": "once",
+  "loop": false,
+  "columns": 6,
+  "rows": 6,
+  "frames": 36,
+  "frameWidth": 192,
+  "frameHeight": 192,
+  "fps": 24,
+  "durationSeconds": 1.5,
+  "pivot": {
+    "x": 96,
+    "y": 96
+  },
+  "pixelsPerUnit": 40.4040404040404,
+  "order": "row-major",
+  "alpha": "straight",
+  "sha256": "08cdcf14c70f161911d242d1e86ad3a5c5bd69cae0f364fdd20d56683244e3fe",
+  "image": "arcane.wands.neon.png",
+  "revision": "d799667a618b1c9d",
+  "license": "Zlib",
+  "source": "https://openvfx.ai/registry/effects/arcane.wands.json",
+  "signals": []
+}

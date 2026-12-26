@@ -1,4 +1,4 @@
-import {staffChannels} from './carter-held-aim.mjs?v=staff-grip-20261217';
+import {staffChannels} from './carter-held-aim.mjs?v=hawi-01';
 // Native Grimoire motion keeps all original donor bone rotations. The old
 // upper-body profile is reserved for unrelated controls and the separately edited veil.
 const START='carter-falcon/spell_start', THROW='carter-moves/overhandthrow';
@@ -10,6 +10,10 @@ const segment=(id,from,to)=>Object.freeze({id,from,to});
 // Exact KinemIQ donor order at 30 fps. Raw Blender audit: only the LEFT
 // palm reaches forward; the first recoil/launch is frame 1 of Spell Cast.
 export const AMAX_DONOR=Object.freeze({prepare:16/30,cast:15/30,recover:13/30,release:17/30,duration:44/30,side:'Left'});
+// KayKit's authentic one-handed stab (first fully extended attack frame 13/30).
+export const AMAX_STAB_ID='carter-kaykit-stab/one_hand_stab';
+export const AMAX_STAB_CONTACT=13/30;
+export function amaxStabSample(t,d=1.6){const r=AMAX_DONOR.release,T=AMAX_DONOR.duration,t0=Math.max(0,Math.min(T,t));return t0<=r?t0/r*AMAX_STAB_CONTACT:AMAX_STAB_CONTACT+(t0-r)/(T-r)*(d-AMAX_STAB_CONTACT);}
 const originalAmax=Object.freeze({release:AMAX_DONOR.release,duration:AMAX_DONOR.duration,exact:true,
   prepare:segment(START,0,1),fire:segment(CAST,0,1),recover:segment(END,0,1)});
 const profile=(release,duration)=>Object.freeze({release,duration,prepare:segment(START,.025,.98),fire:segment(CAST,.05,.55),recover:segment(END,.03,.99)});
@@ -61,6 +65,10 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const plan=CARTER_SPELL_MOTIONS[mode];
     if(!plan)return false;
     stop();
+    if(mode==='ember'&&staffHeld()){
+      const native=resolveClip(AMAX_STAB_ID,true);if(!native)return false;
+      motion={mode,plan,layers:[native],stab:true,t:0,staff:true,used:[native.id],sample:0,segment:native.id};return true;
+    }
     if(plan.only){
       const native=mode==='veil'?resolveClip(LMUN_AIR,true):null;
       if(native){
@@ -163,6 +171,18 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
       bone.quaternion.premultiply(parent.clone().invert().multiply(yaw).multiply(parent));
       bone.updateWorldMatrix(false,true);
     }
+  }
+  function applyStab(active,dt,recoverIntoMovement){
+    const before=active.t,t=active.t+=dt,r=active.plan.release,d=active.plan.duration;
+    if(t>=d){motion=null;return;}
+    const sample=before<r&&t>=r?r:t,clip=active.layers[0],local=amaxStabSample(sample,clip.duration);
+    active.sample=local;active.segment=clip.id;
+    const recover=sample>=r+.45&&recoverIntoMovement?1:0;
+    active.moveBlend=(active.moveBlend??0)+(recover-(active.moveBlend??0))*(1-Math.exp(-14*dt));
+    const edge=smooth(sample/.055)*(1-smooth((sample-d+.07)/.07))*(1-active.moveBlend);
+    // No procedural elbow alteration: original mapped limbs/torso drive the stab.
+    // The existing staff grip positions the cylindrical shaft in the closed right fist.
+    for(const [bone,track] of clip.tracks){if(/RightHand(?:Thumb|Index|Middle|Ring|Pinky)/i.test(bone.name))continue;applied.push([bone,bone.quaternion.clone()]);left.fromArray(track.evaluate(local));bone.quaternion.slerp(left,edge);}
   }
   function applyExact(active,dt,recoverIntoMovement){
     const before=active.t,t=active.t+=dt;
@@ -285,6 +305,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
   }
   function apply(dt,{recoverIntoMovement=false}={}) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;
+    if(motion.stab){applyStab(motion,dt,recoverIntoMovement);return;}
     if(motion.plan.exact){applyExact(motion,dt,recoverIntoMovement);return;}
     if(motion.air){
       const active=motion, p=active.plan, donor=active.layers[0], t=active.t+=dt;

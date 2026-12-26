@@ -1,7 +1,11 @@
-import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
 // Motion-only samples of the actual shared Carter clips. No donor avatar loaded.
 const url = new URL('../assets/animations/resident-carter-gait.json?v=resident-shared-gait-20261217a', import.meta.url);
 const modes = {walk:'walk',run:'carter-moves/sprint_loop'};
+const idleModes={idle:'carter-idle-neutral/neutral',alert:'carter-idle-relaxed/relaxed'};
+const idleUrl=new URL('../assets/animations/resident-natural-idles.json?v=natural-idles-dec26',import.meta.url);
+let loadingIdle;
+const getDefaultIdle=()=>loadingIdle||=(fetch(idleUrl,{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('idle donors '+r.status);return r.json();}));
 const normalize = n => n.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 const legacy = {hips:'pelvis',leftshoulder:'lclavicle',leftarm:'lupperarm',leftforearm:'lforearm',lefthand:'lhand',
   rightshoulder:'rclavicle',rightarm:'rupperarm',rightforearm:'rforearm',righthand:'rhand',
@@ -10,8 +14,8 @@ const legacy = {hips:'pelvis',leftshoulder:'lclavicle',leftarm:'lupperarm',leftf
 const expected = ['Hips','Spine','Spine1','Spine2','Neck','Head','LeftShoulder','LeftArm','LeftForeArm','LeftHand','RightShoulder','RightArm','RightForeArm','RightHand','LeftUpLeg','LeftLeg','LeftFoot','LeftToeBase','RightUpLeg','RightLeg','RightFoot','RightToeBase'];
 let loading;
 const getDefault = () => loading ||= fetch(url,{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('locomoção HTTP '+r.status);return r.json();});
-export function createResidentMotionBank(THREE,{getData=getDefault}={}){
-  let state='waiting',clips=null,error;
+export function createResidentMotionBank(THREE,{getData=getDefault,getIdleData=typeof window==='undefined'?null:getDefaultIdle}={}){
+  let state='waiting',clips=null,error,idles=null,idleState='waiting';
   function start(){
     if(state!=='waiting')return;
     state='loading';
@@ -22,6 +26,13 @@ export function createResidentMotionBank(THREE,{getData=getDefault}={}){
       }))throw Error('Clipes de caminhada/corrida incompatíveis.');
       clips=data.clips;state='ready';
     }).catch(e=>{error=String(e?.message||e);state='fallback';console.warn('[Locomoção dos moradores]',e);});
+  }
+  function startIdle(){
+    if(idleState!=='waiting'||!getIdleData)return;idleState='loading';
+    Promise.resolve().then(getIdleData).then(data=>{
+      if(data.names?.join()!==expected.join()||Object.entries(idleModes).some(([mode,id])=>{const c=data.clips?.[mode];return c?.id!==id||!c.duration||!c.tracks||c.data.length<12||c.data.some(r=>r.length!==1+expected.length*4||r.some(x=>!Number.isFinite(x)));}))throw Error('idle donors invalid');
+      idles=data.clips;idleState='ready';
+    }).catch(()=>{idleState='fallback';});
   }
   function attach(group){
     group.updateWorldMatrix(true,true);
@@ -55,22 +66,24 @@ export function createResidentMotionBank(THREE,{getData=getDefault}={}){
     function draw(mode,pose,h){
       stairGait.restore();
       if(pose.stair)mode='walk';
-      if(!modes[mode]){reset();return null;}
-      start();if(!clips)return null;
-      const clip=clips[mode],t=Number(pose.time)||0;
+      const idle=Boolean(idleModes[mode]);
+      if(!idle&&!modes[mode]){reset();return null;}
+      if(idle){startIdle();if(!idles){reset();return null;}}else{start();if(!clips)return null;}
+      const clip=(idle?idles:clips)[mode],t=Number(pose.time)||0;
       const dt=Number.isFinite(lastT)?Math.min(.055,Math.max(0,t-lastT)):.016;
-      if(prior!==mode){blend=prior?0:1;lastT=t;prior=mode;}
+      if(prior!==mode){blend=prior?0:1;lastT=t;prior=mode;if(idle)phase=Number(pose.idleSeed)||0;}
       lastT=t;
       const pace=mode==='run'?3.65:1.45;
       const speed=Number(pose.speed)||pace;
-      phase=(phase+(dt/clip.duration)*THREE.MathUtils.clamp(speed/pace,.60,1.25))%1;
+      if(idle)phase=((t/clip.duration)+(Number(pose.idleSeed)||0))%1;
+      else phase=(phase+(dt/clip.duration)*THREE.MathUtils.clamp(speed/pace,.60,1.25))%1;
       blend=Math.min(1,blend+dt*9);
       const u=phase*clip.data.length,k=Math.floor(u),a=clip.data[k],b=clip.data[(k+1)%clip.data.length];
       const f=u-k,row=new Array(a.length);
       row[0]=THREE.MathUtils.lerp(a[0],b[0],f);
       const grade=THREE.MathUtils.clamp(Number(pose.grade)||0,-.8,.8);
       const dy=THREE.MathUtils.clamp(row[0]*h/1.60,-.07,.12);
-      group.position.set(pose.x,pose.y+dy,pose.z);group.rotation.y=pose.yaw;
+      group.position.set(pose.x,pose.y+(pose.stair?0:dy),pose.z);group.rotation.y=pose.yaw;
       group.updateWorldMatrix(true,true);group.getWorldQuaternion(gq);
       for(const j of joints){
         const p=1+j.i*4;
@@ -88,13 +101,13 @@ export function createResidentMotionBank(THREE,{getData=getDefault}={}){
       const correction=THREE.MathUtils.clamp(-actual,-.10,.17);
       // Keep the normal walk planted; preserve an airborne sprint beat, while
       // preventing its stance shoe from dipping below the route's surface.
-      group.position.y+=mode==='walk'?correction:Math.max(correction,-.058);
+      if(!pose.stair)group.position.y+=mode==='walk'||idle?correction:Math.max(correction,-.058);
       group.updateWorldMatrix(true,true);
-      stairGait.apply(dt,{support:pose.stair,speed});
+      if(!idle)stairGait.apply(dt,{support:pose.stair,speed});
       const residual=readFloor(grade)+group.position.y-pose.y-restFloor;
       return {action:mode,stair:stairGait.snapshot(),clip:clip.id,tracks:clip.tracks,mapped:joints.length,footClearance:+residual.toFixed(4)};
     }
     return {draw,reset};
   }
-  return {attach,ready:()=>state==='ready',snapshot:()=>({state,error,clips:Object.values(clips||{}).map(c=>c.id)})};
+  return {attach,ready:()=>state==='ready',idleReady:()=>idleState==='ready',snapshot:()=>({state,error,idleState,clips:[...Object.values(clips||{}),...Object.values(idles||{})].map(c=>c.id)})};
 }

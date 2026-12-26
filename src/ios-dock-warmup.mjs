@@ -77,7 +77,7 @@ export function withIOSLocalLights(scene,camera,point,draw,{points=6,spots=2}={}
   light.getWorldPosition(point);
   const d=point.distanceTo(camera.position);
   const range=light.distance||16;
-  const score=light.intensity<=0?1e6+d:Math.max(0,d-range)*2+d;
+  const score=light.intensity<=0?1e6+d:light.userData?.iosPriorityLight?-100+d:Math.max(0,d-range)*2+d;
   (light.isSpotLight?spotsList:pointLights).push({light,score});
  });
  const muted=[...pointLights.sort((a,b)=>a.score-b.score).slice(points),

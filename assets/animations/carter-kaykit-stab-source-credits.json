@@ -1,0 +1,19 @@
+{
+  "author": "Kay Lousberg (KayKit)",
+  "license": "CC0-1.0",
+  "licenseURL": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "authorPage": "https://kaylousberg.com/game-assets/character-animations",
+  "approvedReference": "https://kinemiq.app/animations/melee-1h-attack-stab/",
+  "source": "https://raw.githubusercontent.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/672074b73ba276876a19e8816ecdc5241817ab47/addons/kaykit_character_pack_adventures/Characters/gltf/Knight.glb",
+  "sourceSHA256": "60428e3abc09ba83e595d256e3af8c5c976b46cdae599f0802fc82b4a3445168",
+  "sourceBytes": 3659532,
+  "sourceClip": "1H_Melee_Attack_Stab",
+  "sourceDuration": 1.6,
+  "sourceFrames": 49,
+  "sourceFps": 30,
+  "sourceContactFrame": 13,
+  "sourceContactSeconds": 0.43333333333333335,
+  "sourceProof": "The hand starts behind at z=-.392m, reaches z=.408m at frame 12 and z=.677m at 13; first fully extended (95% of apex .712m). Source handslot faces +Z. Root gameplay release unchanged 17/30, duration 44/30.",
+  "retarget": "Ara CLI 0.18.1 with explicit source joint map. 16 mapped bones / 49 frames; original rotations, no imported geometry, no world root or hand/finger synthesis. Existing staff grip closes fingers and aligns actual prop.",
+  "packSHA256": "76fa695019be80eb5dd094b435901306b2fcfe7f286a2b75ad19caf8da77062b"
+}

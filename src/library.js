@@ -1469,7 +1469,7 @@ export function* buildLibrarySteps({ THREE, scene, interactables = [], colliders
   }
 
   return {
-    stairPaths: [{ stair:true, points: stairPathPoints, width: stairWidth, maxSnapHeight: .52 }],
+    stairPaths: [{ stair:true, treadMode:"center", points: stairPathPoints, width: stairWidth, maxSnapHeight: .52 }],
     stairLandings:stairLandings.map(a=>({minX:a.x-a.w/2,maxX:a.x+a.w/2,minZ:a.z-a.d/2,maxZ:a.z+a.d/2,height:a.y})),
     update,
     dimensions: { radius, height: wallHeight, nicheCount, stairSteps: totalSteps }

@@ -1,6 +1,7 @@
+import {alignTrainingGableUV} from './training-wall-uv.mjs?v=mobile-clarity-20261226';
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs';
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=guardian-fast-contact-01';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=ground-02';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
@@ -420,9 +421,9 @@ export function* buildTrainingRoomSteps({
     endGableShape.lineTo(Math.cos(angle) * vaultRadius, Math.sin(angle) * vaultRadius);
   }
   endGableShape.closePath();
-  const endGableGeometry = new THREE.ExtrudeGeometry(endGableShape, {
+  const endGableGeometry = alignTrainingGableUV(new THREE.ExtrudeGeometry(endGableShape, {
     depth: 0.5, bevelEnabled: false, steps: 1, curveSegments: 72
-  });
+  }),vaultRadius,wallHeight);
   const endGableMaterial = new THREE.MeshBasicMaterial({
     map: endWallFaceMap,
     color: 0xffffff,
@@ -448,7 +449,7 @@ export function* buildTrainingRoomSteps({
 
     // Face interna contínua e opaca do frontão, independente do volume extrudado.
     // É ligeiramente deslocada para dentro da sala para evitar face coplanar/z-fighting.
-    const seal = new THREE.Mesh(new THREE.ShapeGeometry(endGableShape), endWallFaceMat);
+    const seal = new THREE.Mesh(alignTrainingGableUV(new THREE.ShapeGeometry(endGableShape),vaultRadius,wallHeight), endWallFaceMat);
     seal.name = endGable.name + ' — face interna selada';
     seal.position.set(centerX, springY, endGable.sealZ);
     seal.rotation.y = endGable.rotationY;

@@ -55,10 +55,10 @@ export function compactIOSIndexedSkin(T,g){
    return {geometry:compact,beforeVertices:n,afterVertices:ids.length,beforeMorphBytes:minMorphBytes(g,n),afterMorphBytes:minMorphBytes(g,ids.length)};
  }catch{return null;}
 }
-export function compactIOSSkinnedMeshes(T,root){
+export function compactIOSSkinnedMeshes(T,root,{includeHidden=false}={}){
  const byGeometry=new WeakMap();
  const stats={geometries:0,meshes:0,beforeVertices:0,afterVertices:0,beforeMorphBytes:0,afterMorphBytes:0};
- root.traverseVisible(mesh=>{
+ (includeHidden?root.traverse.bind(root):root.traverseVisible.bind(root))(mesh=>{
    const g=mesh.geometry;
    if(!mesh.isSkinnedMesh||!g)return;
    if(!byGeometry.has(g)){

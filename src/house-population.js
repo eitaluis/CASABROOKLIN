@@ -1,20 +1,20 @@
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
 import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
-import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
+import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=humanoid-parity-20261226';
 import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=hq-annex-plan-01';
-import {createPracticeShabtis} from './practice-shabti.mjs?v=brooklyn-shared-npcs-20261217';
+import {createPracticeShabtis} from './practice-shabti.mjs?v=ground-02';
 import {createResidentCourtRoute} from './resident-court-route.mjs?v=great-hall-hq-plan-02';
-import {createResidentExhibition} from './resident-exhibition.mjs?v=brooklyn-four-rooms-20261217';
+import {createResidentExhibition} from './resident-exhibition.mjs?v=kaykit-stab-20261226';
 import {createConversationAudio} from './combat-audio.mjs?v=voice-preview-01';
 import {hallSofaSeat} from './hall-social-layout.mjs?v=hq-plan-02';
 import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
 import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a';
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
 import {createPracticeMage} from "./practice-mage.mjs?v=brooklyn-shared-npcs-20261217";
-import {createPracticeMageView} from "./practice-mage-view.mjs?v=voice-preview-01";
+import {createPracticeMageView} from "./practice-mage-view.mjs?v=mobile-duel-20261226";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=mobile-donor-expression-20261226';
-import { createImportedResidents } from './imported-house-residents.js?v=kinemiq-social-and-fire-01';
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=kaykit-stab-20261226';
+import { createImportedResidents } from './imported-house-residents.js?v=natural-idles-dec26';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal
 // never owns the player’s class, combat state, or physical colliders.
@@ -43,7 +43,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     'O Samir vai me mostrar como segurar a guarda sem fechar os olhos.'
   ];
   const exhibitionRig=createExhibitionRig(THREE,readCharacter);
-  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig});
+  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig,protectedResidents:()=>held});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench=(name,angle,skin,hair,clothes,age='adult',extras={})=>{
@@ -106,20 +106,31 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,45], Amir:[128,45,54,58],
     Omar:[190,48,35,62]
   };
-  const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:36},(_,i)=>{
-    const t=(i+1)/36,a=-2*Math.PI*(1-t);
-    return [10.35*Math.cos(a),-17.4+10.4*t,-.5+10.35*Math.sin(a)];
-  })];
-  const hallStair=[[-5.65,13.175,8.2],[-5.65,13.175,7.95],[-5.65,16.875,-1.59],[-5.65,16.875,-1.93],[-7.9,16.875,-1.93],[-8.3,16.875,-1.93],[-8.3,16.875,-.5],[-12.55,16.875,-.5],[-13.95,16.875,-.5],[-15.45,16.875,-.5]];
+  const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:90},(_,j)=>{
+    const i=89-j,a=-(i+.5)*2*Math.PI/90;
+    return [10.35*Math.cos(a),-7-(i+1)*10.4/90,-.5+10.35*Math.sin(a)];
+  }),[10.35,-7,-.5]];
+  const west=firstHallStairAnchors(-1);
+  const hallStair=[...Object.values(west),[-8.3,16.875,plan.crossZ],[-8.3,16.875,-.5],[-12.55,16.875,-.5],[-13.95,16.875,-.5],[-15.45,16.875,-.5]];
   const trainingAccess=[[-15.45,16.875,-.5],[-17.2,16.875,-.5],[-18.4,16.875,2.2],[-18.4,16.875,4.5]];
-  const length=points=>points.slice(1).reduce((sum,b,i)=>sum+Math.hypot(...b.map((v,j)=>v-points[i][j])),0);
+  // The longer real 90-tread path must not allocate segment arrays every
+  // animation frame on mobile. Cache immutable route lengths per schedule.
+  const pathMetrics=new WeakMap();
+  function metric(points){
+    let m=pathMetrics.get(points);if(m)return m;
+    const segments=points.slice(1).map((b,i)=>{const a=points[i];return Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);});
+    m={segments,total:segments.reduce((sum,d)=>sum+d,0)};pathMetrics.set(points,m);return m;
+  }
+  const length=points=>metric(points).total;
   function walkPath(points,progress){
-    let remaining=Math.max(0,Math.min(1,progress))*length(points);
+    const m=metric(points);
+    let remaining=Math.max(0,Math.min(1,progress))*m.total;
     for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i],d=Math.hypot(...b.map((v,j)=>v-a[j]));
+      const a=points[i-1],b=points[i],d=m.segments[i-1];
       if(remaining<=d||i===points.length-1){
         const t=d?Math.min(1,remaining/d):0;
-        return {x:a[0]+(b[0]-a[0])*t,y:a[1]+(b[1]-a[1])*t,z:a[2]+(b[2]-a[2])*t,yaw:Math.atan2(b[0]-a[0],b[2]-a[2]),activity:'walk',travel:true};
+        const dx=b[0]-a[0],dz=b[2]-a[2],horizontal=Math.hypot(dx,dz);
+        return {x:a[0]+dx*t,y:a[1]+(b[1]-a[1])*t,z:a[2]+dz*t,yaw:Math.atan2(dx,dz),activity:'walk',travel:true,grade:horizontal>.001?(b[1]-a[1])/horizontal:0,speed:d>.001?.95*horizontal/d:0};
       }remaining-=d;
     }
   }
@@ -220,6 +231,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   }
   const exhibition=createResidentExhibition({
     plan:route.plan,clear:routeClear,hold,release,readyActor:name=>imported.warmActor(name).state==='ready',
+    staffReady:imported.exhibitionStaffReady,sampleStaff:imported.sampleExhibitionStaff,
     list:()=>roster.filter(n=>n.name!==externalReservation&&!held.has(n.name)).map(n=>readPose(n)).filter(Boolean).map(n=>{
       if(n.activity!=='walk'||n.travel)return n;
       const t=(roomTime+residentIndex.get(n.name).phase)*.65;
@@ -293,7 +305,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       const partner=sit&&n.seatPartner?residentIndex.get(n.seatPartner):null;
       const t=time+phase;
       const fireAge=time-(fireHits.get(n.name)??-Infinity);
-      const recoil=fireAge>=0&&fireAge<RESIDENT_CHEST_HIT_SECONDS?Math.sin(Math.PI*fireAge/RESIDENT_CHEST_HIT_SECONDS):0;
+      const recoil=fireAge>=0&&fireAge<AMAX_BODY_HIT_SECONDS?Math.sin(Math.PI*fireAge/AMAX_BODY_HIT_SECONDS):0;
       const rehearsal=n.exhibition?null:practiceActors.get(n.name)?.frame;
       if(rehearsal?.mage.hidden&&!sh){visibleCount--;continue;}
       const bout=n.bout??rehearsal;
@@ -401,7 +413,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       let importedGrip=null;
       if(imported.draw(room,rehearsal?{...n,bout:rehearsal.mage}:n,{
         x:originX,y:originY,z:originZ,yaw,time:t,distance,fireAge,stair:walking?readStair?.({x:originX,y:originY,z:originZ},{x:Math.sin(yaw),z:Math.cos(yaw)}):null,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
-        socialCue:fireAge==null||fireAge>=RESIDENT_CHEST_HIT_SECONDS?cue:null,paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
+        socialCue:fireAge==null||fireAge>=AMAX_BODY_HIT_SECONDS?cue:null,paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
         if(importedGrip){
@@ -542,7 +554,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   function update(name,time,player,trainingStatus,hidden=false,arena={}){
     const elapsed=Number.isFinite(arena.dt)?arena.dt:0;
     roomTime=time;
-    for(const [name,hitAt] of fireHits)if(time-hitAt>=RESIDENT_CHEST_HIT_SECONDS)fireHits.delete(name);
+    for(const [name,hitAt] of fireHits)if(time-hitAt>=AMAX_BODY_HIT_SECONDS)fireHits.delete(name);
     if(name==='archive'||name==='infirmary')ensure(name);
     exhibition.update(elapsed,{player:player&&{x:player.x,y:player.y,z:player.z,zone:name},
       blocked:!!(trainingStatus?.challengeActive||trainingStatus?.targetPracticeActive||arena.blocked),

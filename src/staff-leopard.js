@@ -1,12 +1,15 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
+import {createStaffShaftAim} from './staff-shaft-axis.mjs?v=staff-tip-dart-20261226';
+import {createStaffThrowArc,sampleStaffThrowArc,crossedStaffThrowApex,staffThrowForwardSpeed} from './staff-throw-arc.mjs?v=staff-tip-dart-20261226';
 
-// Leopard asset by vinish.dev, CC BY 4.0.
-// The source publishes GLB in metres, +Y up, facing +Z, paws at y=0.
+// Approved Leopard Animation Run by GremorySaiyan (CC BY 4.0). Native run; other takes adapted from Grab3D Snow Leopard CC0.
+// Asset has the original skin, scaled uniformly to metres, +Y up, facing +Z.
+const POUNCE_DURATION=.78,POUNCE_CONTACT=.78*(.31/1.0833334);
 const LEOPARD_URLS = [
-  './assets/models/leopard-vinish.glb?v=casabrooklin-leopard-20261128a'
+  './assets/models/leopard-gremory.glb?v=leopard-native-pounce-20261226a'
 ];
-const LEOPARD_CREDIT = '"Leopard" by vinish.dev (https://vinish.dev/free-3d-models/), CC BY 4.0';
+const LEOPARD_CREDIT='"Leopard Animation Run" by GremorySaiyan (https://sketchfab.com/3d-models/leopard-animation-run-5a36868106f843d4a24d87334f1550fe), CC BY 4.0; adapted animation clips: Grab3D Snow Leopard (CC0)';
 
 export function createStaffLeopard({
   THREE,
@@ -23,6 +26,7 @@ export function createStaffLeopard({
   onMessage = () => {}
 }) {
   const loader = new GLTFLoader();
+  const shaftAim=createStaffShaftAim(THREE);
   const up = new THREE.Vector3(0, 1, 0);
   let sourceScene = null;
   let sourceClips = [];
@@ -189,7 +193,7 @@ export function createStaffLeopard({
         return;
       }
       loadState = 'error';
-      console.warn('CASABROOKLIN: os endereços do leopardo Vinish.dev falharam.', error);
+      console.warn('CASABROOKLIN: o modelo local do leopardo falhou.', error);
       const message = 'Não foi possível carregar o arquivo local do leopardo. O cajado ficará no chão para recolher.';
       if (state !== 'idle' && state !== 'staff-dropped') onMessage(message);
     };
@@ -242,13 +246,15 @@ export function createStaffLeopard({
   // Warm the approved, already-local smoke and sparks before the first throw.
   ensureSpellVfx();
 
-  function play(name, fade = 0.22) {
+  function play(name, fade = 0.22, {once=false,duration=null}={}) {
     const action = actions[name];
     if (!action) return false;
     if (activeAction === action && action.isRunning()) return true;
     action.reset();
     action.enabled = true;
-    action.setEffectiveTimeScale(1);
+    action.setLoop(once?THREE.LoopOnce:THREE.LoopRepeat,once?1:Infinity);
+    action.clampWhenFinished=once;
+    action.setEffectiveTimeScale(duration?action.getClip().duration/duration:1);
     action.setEffectiveWeight(1);
     action.play();
     if (activeAction) activeAction.crossFadeTo(action, fade, false);
@@ -287,7 +293,7 @@ export function createStaffLeopard({
     mixer = new THREE.AnimationMixer(model);
     actions = {};
     activeAction = null;
-    for (const key of ['idle', 'walk', 'trot', 'run', 'sit', 'roar']) {
+    for (const key of ['idle', 'walk', 'run', 'sit', 'pounce', 'airborne']) {
       const clip = findClip(key);
       if (clip) actions[key] = mixer.clipAction(clip);
     }
@@ -413,17 +419,20 @@ export function createStaffLeopard({
     const direction = lastDirection.clone();
     const lastSafe = position.clone();
     lastSafe.y = floorY;
+    const arc=createStaffThrowArc(start.y,floorY);
     flight = {
-      position: start,
+      arc, position: start,
       lastSafe,
-      velocity: direction.multiplyScalar(zone === 'dock' ? 7.4 : 5.2).add(new THREE.Vector3(0, 1.78, 0)),
+      velocity: direction.multiplyScalar(staffThrowForwardSpeed(zone)).add(new THREE.Vector3(0, arc.launchY, 0)),
       elapsed: 0,
       morphStarted: null
     };
+    // First visible release sample already points crystal-first along the exact launch tangent.
+    shaftAim.align(staff,flight.velocity);
     state = 'staff-flight';
     stateTime = 0;
     removeStaffInteractable();
-    onMessage('Carter arremessa o cajado. A magia começa a transformá-lo.');
+    onMessage('Carter arremessa o cajado em arco.');
     return true;
   }
 
@@ -456,7 +465,8 @@ export function createStaffLeopard({
     attackTime = 0;
     attackResolved = false;
     setDirection(target.position.clone().sub(leopard.position));
-    play('roar', 0.12);
+    // A real source pounce: crouch, stretch forelimbs, contact, then land.
+    play('pounce',0.08,{once:true,duration:POUNCE_DURATION});
   }
 
   function receiveHit({attacker, zone, reach} = {}) {
@@ -495,10 +505,15 @@ export function createStaffLeopard({
 
     if (state === 'staff-flight' && flight && staff) {
       prepareStaffMaterials();
-      flight.elapsed += dt;
-      flight.velocity.y -= 9.81 * dt;
-      const previous = flight.position.clone();
-      flight.position.addScaledVector(flight.velocity, dt);
+      const before=flight.elapsed;
+      const sample=sampleStaffThrowArc(flight.arc,before+dt);
+      const advanced=sample.t-before;
+      flight.elapsed=sample.t;
+      const previous=flight.position.clone();
+      flight.position.x+=flight.velocity.x*advanced;
+      flight.position.z+=flight.velocity.z*advanced;
+      flight.position.y=sample.y;
+      flight.velocity.y=sample.vy;
       // Check the horizontal path at paw height, not just the airborne staff:
       // the leopard must never materialize inside a wall or furniture.
       const steps = Math.max(1, Math.ceil(Math.hypot(flight.position.x - previous.x, flight.position.z - previous.z) / 0.12));
@@ -516,22 +531,17 @@ export function createStaffLeopard({
         flight.velocity.x = 0;
         flight.velocity.z = 0;
       }
-      const landed = flight.position.y <= floorY + 0.055 || flight.elapsed > 1.05;
-      if (landed) flight.position.y = floorY + 0.055;
+      const landed=sample.landed;
       staff.position.copy(flight.position);
-      // Lead with the crystal, not a vertical end-over-end flip.
-      if(flight.velocity.lengthSq()>.01){
-        const up=new THREE.Vector3(0,1,0),trajectory=flight.velocity.clone().normalize();
-        const aim=new THREE.Quaternion().setFromUnitVectors(up,trajectory);
-        staff.quaternion.slerp(aim,1-Math.exp(-11*dt));
-      }
-      const height = Math.max(0, flight.position.y - floorY - 0.055);
-      const timeToFloor = (flight.velocity.y + Math.sqrt(flight.velocity.y ** 2 + 2 * 9.81 * height)) / 9.81;
-      const morphDuration = 0.34;
-      if (!landed && !leopard && sourceScene && flight.elapsed >= 0.085 &&
-          Math.min(timeToFloor - dt, 1.05 - flight.elapsed) >= morphDuration &&
+      // The crystal leads the current tangent, including at the apex and on the
+      // downward leg. Minimal incremental swing preserves twist without lag.
+      if(flight.velocity.lengthSq()>.01)shaftAim.align(staff,flight.velocity);
+      const morphDuration=.26;
+      // The first descending sample crosses the actual apex; both forms remain attached to the same ballistic coordinate and velocity.
+      if (!landed && !leopard && sourceScene && crossedStaffThrowApex(flight.arc,before,flight.elapsed) &&
           attachLeopard(flight.position, lastDirection)) {
-        flight.morphStarted = flight.elapsed;
+        flight.morphStarted = flight.arc.apexTime;
+        play('airborne',.04,{once:true,duration:flight.arc.travelTime-flight.arc.apexTime});
         reveal.value = 0;
         leopardCastsShadow(false);
         onMessage('O cajado se transforma em um leopardo no ar.');
@@ -559,7 +569,7 @@ export function createStaffLeopard({
         reveal.value = 1;
         leopard.position.y = floorY;
         leopardCastsShadow(true);
-        play('roar', 0.14);
+        play('run',.14);
         state = 'hunting';
         stateTime = 0;
       }
@@ -617,17 +627,20 @@ export function createStaffLeopard({
 
     if (state === 'pouncing' && leopard && target) {
       attackTime += dt;
-      const phase = THREE.MathUtils.clamp(attackTime / 0.46, 0, 1);
+      const phase = THREE.MathUtils.clamp(attackTime / POUNCE_DURATION, 0, 1);
       const direction = target.position.clone().sub(leopard.position).setY(0);
       if (direction.lengthSq() > 0.001) setDirection(direction);
-      const lunge = Math.sin(phase * Math.PI);
-      const lungePosition = leopard.position.clone().addScaledVector(lastDirection, dt * (phase < 0.55 ? 2.8 : -1.4));
+      // The donor has its own airborne pose and lift. Only safe horizontal approach belongs to the gameplay group.
+      const distance=Math.hypot(direction.x,direction.z);
+      const travel=phase<.43?Math.min(Math.max(0,distance-.67),dt*2.9):0;
+      const lungePosition=leopard.position.clone().addScaledVector(lastDirection,travel);
       lungePosition.y = floorY;
       const court=duelSummon?onDuelMotion(leopard.position,lungePosition):null;
       if(court==='return'){leopardCastsShadow(false);state='transforming-back';stateTime=0;return;}
       if (!isBlocked(lungePosition)&&court!=='wall') leopard.position.copy(lungePosition);
-      leopard.position.y = floorY + lunge * 0.28;
-      if (!attackResolved && attackTime >= 0.22) {
+      leopard.position.y=floorY;
+      // Source pounce forepaws reach forward between 0.25 and 0.35 seconds.
+      if (!attackResolved && attackTime >= POUNCE_CONTACT) {
         attackResolved = true;
         const livePosition = target.state?.group?.position || target.position;
         const inReach = Math.hypot(livePosition.x - leopard.position.x, livePosition.z - leopard.position.z) <= 1.85;
@@ -637,7 +650,7 @@ export function createStaffLeopard({
         }
         attackCooldown = duelSummon ? .9 : 2.30;
       }
-      if (attackTime >= 0.46) {
+      if (attackTime >= POUNCE_DURATION) {
         leopard.position.y = floorY;
         state = 'hunting';
         stateTime = 0;
@@ -696,7 +709,10 @@ export function createStaffLeopard({
       return state === 'staff-dropped' ? staffInteractable : null;
     },
     get status() {
-      return { state, health, maxHealth, loadState, loadError, modelUrl: LEOPARD_URLS[loadAttemptIndex], credit: LEOPARD_CREDIT };
+      return { state, health, maxHealth, loadState, loadError, modelUrl: LEOPARD_URLS[loadAttemptIndex], credit: LEOPARD_CREDIT,
+        animation:activeAction?.getClip()?.name??null,
+        flight:flight?{elapsed:flight.elapsed,apex:flight.arc.apexTime,apexY:flight.arc.apexY,travelTime:flight.arc.travelTime,
+          position:flight.position.toArray(),velocity:flight.velocity.toArray(),morphAt:flight.morphStarted,staffVisible:staff?.visible,animalVisible:Boolean(leopard),reveal:reveal.value,shaft:shaftAim.measure(staff,flight.velocity)}:null };
     },
     get active() {
       return state !== 'idle' && state !== 'staff-dropped';

@@ -1,4 +1,4 @@
-import {installShabtiWarrior,loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=resident-fire-recoil-01';
+import {installShabtiWarrior,loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=ground-02';
 export function createPracticeShabtis(THREE){
   const models=new Map();
   let source,pending;
@@ -27,7 +27,7 @@ export function createPracticeShabtis(THREE){
       }else if(bout?.recoil>.004) pose={name:'hit_chest',phase:(bout.t-(bout.impacts===1?1.23:2.37))/.32,armed:true};
       else if(bout?.counter>.015) pose={name:'sword_heavy_combo',seconds:Math.max(0,14/30+(bout.t-(bout.t<2.35?1.76:2.89))*1.7),armed:true};
       else if(bout?.state==='approach') pose={name:'sword_block',phase:bout.approach,armed:true};
-      m.step(null,dt,pose);
+      m.step(null,dt,{...pose,groundY:y});
       return true;
     }
   };

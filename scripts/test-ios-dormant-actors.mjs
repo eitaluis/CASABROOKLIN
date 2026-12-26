@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import * as T from 'three';
+import {createIOSDormantActorReclaimer,disposeExclusiveCloneSkeletons} from '../src/ios-dormant-actors.mjs';
+const scene=new T.Scene(),g=new T.BoxGeometry(),map=new T.Texture({width:1024,height:1024}),m=new T.MeshBasicMaterial({map});
+const mesh=()=>{const n=new T.SkinnedMesh(g,m),bone=new T.Bone();n.add(bone);n.bind(new T.Skeleton([bone]));n.skeleton.computeBoneTexture();return n;};
+const resident=mesh(),visitor=mesh(),other=new T.Mesh(g,m);scene.add(resident,visitor,other);
+let geo=0,tex=0,residentBones=0;g.addEventListener('dispose',()=>geo++);map.addEventListener('dispose',()=>tex++);resident.skeleton.boneTexture.addEventListener('dispose',()=>residentBones++);
+const r=createIOSDormantActorReclaimer({scene,hiddenMs:7500,intervalMs:100,batch:12});
+r.step(0);resident.visible=false;r.step(8000);
+assert.equal(residentBones,1);assert.equal(geo,0);assert.equal(tex,0);
+visitor.visible=false;r.step(16000);assert.equal(geo,0);assert.equal(tex,0);
+other.visible=false;r.step(24000);assert.equal(geo,1);assert.equal(tex,1);
+r.step(32000);assert.equal(geo,1);assert.equal(tex,1);
+resident.visible=true;resident.skeleton.computeBoneTexture();r.step(33000);
+resident.visible=false;r.step(41000);assert.equal(geo,2);assert.equal(tex,2);
+assert(r.stats().estimatedBytesReleased>8*1024*1024);
+const clone=mesh();const skeleton=clone.skeleton;disposeExclusiveCloneSkeletons(clone);assert.equal(skeleton.boneTexture,null);assert.equal(geo,2);assert.equal(tex,2);
+console.log('Actor GPU resource eviction: shared visitor/visible non-actor protection, dormant skeleton free, same asset reentry, bounded repeated cycles PASS',r.stats());

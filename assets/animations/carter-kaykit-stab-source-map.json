@@ -1,0 +1,39 @@
+{
+  "id": "carter-kaykit-stab",
+  "name": "Carter \u2014 KayKit one-handed stab",
+  "author": "Kay Lousberg (KayKit)",
+  "license": "CC0-1.0",
+  "homepage": "https://kaylousberg.com/game-assets/character-animations",
+  "animations": [
+    {
+      "file": "knight.glb",
+      "clip": "1H_Melee_Attack_Stab",
+      "id": "one_hand_stab",
+      "name": "KayKit \u2014 One-handed stab",
+      "category": "Combat",
+      "loop": false,
+      "fps": 30,
+      "bones": {
+        "hips": "Hips",
+        "spine": "Spine",
+        "chest": "Spine2",
+        "head": "Head",
+        "upperarml": "LeftArm",
+        "lowerarml": "LeftForeArm",
+        "handl": "LeftHand",
+        "upperlegl": "LeftUpLeg",
+        "lowerlegl": "LeftLeg",
+        "footl": "LeftFoot",
+        "toesl": "LeftToeBase",
+        "upperarmr": "RightArm",
+        "lowerarmr": "RightForeArm",
+        "handr": "RightHand",
+        "upperlegr": "RightUpLeg",
+        "lowerlegr": "RightLeg",
+        "footr": "RightFoot",
+        "toesr": "RightToeBase"
+      },
+      "hands": false
+    }
+  ]
+}

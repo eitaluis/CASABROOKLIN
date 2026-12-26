@@ -1,4 +1,6 @@
-import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=kaykit-stab-20261226';
+import {createSoleContact} from './sole-contact.mjs?v=ground-02';
+import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 export async function attachWaltAppearance(T, visual,combatRig){
@@ -16,9 +18,15 @@ export async function attachWaltAppearance(T, visual,combatRig){
   const keep=new Set([held]);
   body.traverse(o=>{if(o.isMesh&&!keep.has(o))o.visible=false;});
   body.add(scene);
+  const staff=createNpcDuelStaff(T,scene,{forward:()=>new T.Vector3(Math.sin(visual.avatar?.rotation.y??body.parent.rotation.y),0,Math.cos(visual.avatar?.rotation.y??body.parent.rotation.y))});
   const sharedCombat=combatRig?.attach(scene);
   const stairGait=createStairGait(T,scene,1);
   const rest=limbs.map(([a,b])=>({q:a.quaternion.clone(),direction:b.position.clone().normalize()}));
+  const soles=createSoleContact(T,scene);
+  const inverseScene=scene.getWorldQuaternion(new T.Quaternion()).invert();
+  const feetRest=['Right','Left'].map(side=>({foot:rig[side+'Foot'],toe:rig[side+'ToeBase'],
+    orientation:inverseScene.clone().multiply(rig[side+'Foot'].getWorldQuaternion(new T.Quaternion())),
+    toeRest:rig[side+'ToeBase'].quaternion.clone()}));
   const bind=new Map(Object.entries(rig).map(([name,bone])=>[name,bone.quaternion.clone()]));
   const hipsRest=rig.Hips.position.clone(),headQ=rig.Head.quaternion.clone(),palm=rig.RightHand;
   const u=new T.Vector3(),v=new T.Vector3(),axis=new T.Vector3(),rot=new T.Quaternion(),local=new T.Quaternion();
@@ -37,7 +45,8 @@ export async function attachWaltAppearance(T, visual,combatRig){
   amulet.scale.set(.032,.041,.039);carry.add(amulet);
   // The near edge of the loop meets the hand instead of floating at a world offset.
   let directCount=0,pelvis=0;
-  function sync(motion,dt=1/60){
+  function sync(motion,dt=1/60,plantFeet=false){
+    staff.resetPose();
     stairGait.restore();
     for(const [name,q] of bind)rig[name].quaternion.copy(q);
     rig.Hips.position.copy(hipsRest);scene.position.y=0;directCount=0;
@@ -64,7 +73,7 @@ export async function attachWaltAppearance(T, visual,combatRig){
       const donorHips=motion.rig.get('Hips'),hipBind=motion.rest.get('Hips');
       if(motion.fall){
         if(donorHips&&hipBind)rig.Hips.position.y+=(donorHips.position.y-hipBind.position.y)*hipsRest.y/Math.max(.3,hipBind.position.y);
-        pelvis=0;scene.updateWorldMatrix(true,true);amulet.visible=held.visible;held.layers.disableAll();
+        pelvis=0;scene.updateWorldMatrix(true,true);amulet.visible=held.visible&&!staff.ready();held.layers.disableAll();
         return;
       }
       if(donorHips&&hipBind)rig.Hips.position.y+=T.MathUtils.clamp(donorHips.position.y-hipBind.position.y,-.11,.13)*motion.weight;
@@ -78,11 +87,23 @@ export async function attachWaltAppearance(T, visual,combatRig){
       });
       const lowest=Math.min(...sole),wanted=T.MathUtils.clamp(.018-lowest,-.12,.18);
       pelvis+=(wanted-pelvis)*(1-Math.exp(-dt*18));
-      scene.position.y=Math.max(pelvis,wanted>0?wanted-.028:-.12)*motion.weight;
+      scene.position.y=motion.stairSupport?0:Math.max(pelvis,wanted>0?wanted-.028:-.12)*motion.weight;
       scene.updateWorldMatrix(true,true);
     }else pelvis=0;
+    if(plantFeet&&!motion?.fall&&!motion?.stairSupport){
+      const sceneQ=scene.getWorldQuaternion(new T.Quaternion());
+      for(const f of feetRest){
+        f.foot.parent.getWorldQuaternion(rot).invert();
+        f.foot.quaternion.copy(rot.multiply(sceneQ).multiply(f.orientation));
+        f.toe.quaternion.copy(f.toeRest);
+        f.foot.updateWorldMatrix(false,true);
+      }
+      // Stationary crafting/waiting is the original flat shoe rest, not a
+      // horizontal ankle-to-toe direction. Cancel visual driver bob at contact.
+      scene.position.y+=soles.correction()-body.position.y-scene.position.y;
+    }
     stairGait.apply(dt,{support:motion?.stairSupport,speed:motion?.speed});
-    amulet.visible=held.visible;
+    amulet.visible=held.visible&&!staff.ready();
     
     // The driver's original charm remains a pose reference, not a second model.
     held.layers.disableAll();
@@ -93,5 +114,5 @@ export async function attachWaltAppearance(T, visual,combatRig){
     // hard-coded NPC position or the invisible motion donor's hand.
     return carry.getWorldPosition(out);
   }
-  return {sync,sampleCombat:(mode,age)=>sharedCombat?.sample(mode,age)??false,show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,stair:stairGait.snapshot(),source:'Ara The Basketball Player, 16 years'})};
+  return {sync,equipStaff:staff.equip,staffReady:staff.ready,poseStaff:staff.pose,getStaffMuzzle:staff.getMuzzle,sampleCombat:(mode,age)=>{const applied=sharedCombat?.sample(mode,age,{staff:staff.ready()})??false;if(applied&&['ha-wi','a-max'].includes(mode)){scene.position.y=soles.correction(.65)-body.position.y;scene.updateWorldMatrix(true,true);}return applied;},show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,stair:stairGait.snapshot(),source:'Ara The Basketball Player, 16 years'})};
 }

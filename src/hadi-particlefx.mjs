@@ -14,7 +14,7 @@ export function createParticleFXShockwave(T){
  texture.colorSpace=T.SRGBColorSpace;texture.generateMipmaps=false;texture.minFilter=T.LinearFilter;texture.magFilter=T.LinearFilter;
  const sprite=new T.Sprite(new T.SpriteMaterial({map:texture,color:0xffffff,transparent:true,depthWrite:false,toneMapped:false,alphaTest:.015}));
  sprite.name='HA-DI · ParticleFX Studio Shockwave Explosion original';
- sprite.center.set(.5,.25);sprite.scale.set(5.6,5.6*420/562,1);sprite.renderOrder=65;sprite.visible=false;
+ sprite.center.set(.5,.25);sprite.scale.set(9.1,9.1*420/562,1);sprite.renderOrder=65;sprite.visible=false;
  let ready=false,current=null;
  function update(age){
   const frame=shockwaveFrame(age);

@@ -5,10 +5,14 @@ import {HIT_CHEST_SOURCE} from './kinemiq-hit-chest-data.mjs';
 // owns displacement; a regular fire contact never applies the knockdown clip.
 export const RESIDENT_CHEST_HIT_SECONDS=.52;
 export const RESIDENT_CHEST_HIT_ID='kinemiq/hit_chest';
+// The selected free, existing Hit Stomach by Quaternius (not Premium b:620).
+export const AMAX_BODY_HIT_ID='kinemiq/hit_stomach';
+export const AMAX_BODY_HIT_MODE='hit-stomach';
+export const AMAX_BODY_HIT_SECONDS=.76;
 const sources={hit:HIT_CHEST_SOURCE,'hit-stomach':STOMACH_SOURCE,'hit-head':HEAD_SOURCE};
 const ids={hit:'hit_chest','hit-stomach':'hit_stomach','hit-head':'hit_head'};
 export const RESIDENT_SUMMON_HITS=Object.freeze({'carter-leopard':'hit-stomach','wax-guardian':'hit-head'});
-export const residentImpactSeconds=mode=>mode==='hit-stomach'?.76:mode==='hit-head'?.52:RESIDENT_CHEST_HIT_SECONDS;
+export const residentImpactSeconds=mode=>mode==='hit-stomach'?AMAX_BODY_HIT_SECONDS:mode==='hit-head'?.52:RESIDENT_CHEST_HIT_SECONDS;
 export const buildResidentChestHit=(T,rig)=>buildResidentImpact(T,rig,'hit');
 export function buildResidentImpact(T,rig,mode){
  const source=sources[mode];if(!source)return null;

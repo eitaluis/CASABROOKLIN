@@ -20,14 +20,20 @@ const chamber=buildLibraryApproach({THREE:T,scene:root,colliders,groundSurfaces,
 colliders.push({minX:3.50,maxX:3.62,minY:8,maxY:13.2,minZ:-15.4,maxZ:-13.5});
 const gallery = root.getObjectByName('Alvenaria da câmara circular');
 const lid=gallery.getObjectByName('Forro opaco da câmara redonda');
+const interiorWall=gallery.getObjectByName('Alvenaria posterior do patamar superior');
 const seam=root.getObjectByName('Soleira contínua do Grande Salão à Biblioteca');
 const hallFloor=new T.MeshStandardMaterial({color:0xc3b495});
 chamber.setHallFinish(hallFloor);
 assert.equal(seam.material,hallFloor);
 const atDoor=new T.Vector3(door.x,13.175,door.doorZ+.60);
 chamber.update(atDoor,'hall',null,false);assert.equal(gallery.visible,false);
-chamber.update(atDoor,'hall',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,false);
-chamber.update(atDoor,'archive',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,true);
+chamber.update(atDoor,'hall',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,false);assert.equal(interiorWall.visible,false);
+chamber.update(atDoor,'archive',null,true);assert.equal(gallery.visible,true);assert.equal(lid.visible,true);assert.equal(interiorWall.visible,true);
+root.updateMatrixWorld(true);
+const ray=new T.Raycaster(new T.Vector3(0,14.4,-16.35),new T.Vector3(0,0,-1));
+const outward=ray.intersectObject(interiorWall);
+assert(outward.length,'Looking outward from the landing must see back stone, not the sky');
+assert(outward[0].distance>1.0,'The upper enclosure must stand beyond the landing and player, not intersect them');
 const path=walkableCurves[0].points;
 const camera=new T.PerspectiveCamera(58,1.5),character={model:new T.Object3D(),height:1.78,updateFallback(){},resumeLocomotion(){}};
 const zones={

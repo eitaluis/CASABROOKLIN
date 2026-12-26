@@ -1,3 +1,4 @@
+import {HAWI_SPELL} from './hawi-combo.mjs?v=hawi-01';
 import {duelProjectileImpactAt,duelProjectileHits,projectileFallbackEnd} from './duel-projectile-dodge.mjs?v=duel-airdodge-20261226';
 import {mageFrontalWard} from './shared-mage-kit.mjs?v=1';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
@@ -19,7 +20,7 @@ const xyz=p=>({x:p.x,y:p.y,z:p.z});
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const position = p=>({position:xyz(p.position),forward:point(p.forward)?xyz(p.forward):null});
 const stageLife=18;
-const cleanActor = ()=>({energy:E_INIT,regenAfter:0,wardUntil:0,wardReady:0,veilUntil:0,veilSince:0,veilRelease:0,veilReady:0,busyUntil:0,action:null});
+const cleanActor = ()=>({energy:E_INIT,regenAfter:0,wardUntil:0,wardReady:0,veilUntil:0,veilSince:0,veilRelease:0,veilReady:0,busyUntil:0,hawiUntil:0,hawiReleased:0,action:null});
 const clamp=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
 const poseValid=p=>p&&point(p.position);
 export function circleEntry(a,b,ring){
@@ -45,10 +46,11 @@ function validSpell(s) {
 }
 export function createCircleDuel({
   arenaAvailable, npcEligible, ringLayoutClear, lineOfSight, sweepPush,
-  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true,alternateTarget=()=>null,alternateImpact=()=>false,projectileRelease=()=>null,projectileTravel=()=>null
+  spells = DUEL_SPELLS, localeZone='training', npcAI=true, npcSpell='ha-di', npcWard='protection',tactical=false,hidden=()=>false,npcSummonReady=()=>false,npcSkeletonReady=()=>false,circleShields=false,insideArena=()=>true,canWardBlock=()=>true,formalHealth=()=>false,sharedMage=false,uniqueWalt=()=>true,alternateTarget=()=>null,alternateImpact=()=>false,projectileRelease=()=>null,projectileTravel=()=>null,actorCanCast=()=>true,startNpcHawi=()=>false
 } = {}) {
   const kit=Object.freeze(Object.fromEntries(Object.values(spells).filter(validSpell).map(s=>[s.id,Object.freeze({...s})])));
   let phase='idle', t=0, deadline=Infinity, npcId=null, rings=null, actors=null, poses=null, result=null, nextNpcThink=0;
+  let hawiFlights=[],hawiSerial=0;
   let reaction=null,seenDanger=null,attacksSeen=0,nextAttack=0,turn=0,veilReady=0;
   const events=[];
   function emit(type,data={}){events.push({type,...data});}
@@ -57,13 +59,14 @@ export function createCircleDuel({
       && arenaAvailable?.(ctx)===true;
   }
   function clearSession() {
-    phase='idle';deadline=Infinity;npcId=rings=actors=poses=result=null;nextNpcThink=0;reaction=seenDanger=null;attacksSeen=turn=nextAttack=veilReady=0;
+    hawiFlights=[];phase='idle';deadline=Infinity;npcId=rings=actors=poses=result=null;nextNpcThink=0;reaction=seenDanger=null;attacksSeen=turn=nextAttack=veilReady=0;
   }
   function finish(reason,winner=null){
     if(phase==='idle'||phase==='resolved')return;
     const old=phase;
-    phase='resolved';result={reason,winner};deadline=t+4;
-    if(actors)for(const id of IDS){actors[id].action=null;actors[id].wardUntil=0;}
+    for(const a of hawiFlights)emit('miss',{actor:a.actor,target:other(a.actor),spell:HAWI_SPELL.id,reason:'duel-ended',...a.hawi,point:a.projectileAim});
+    hawiFlights=[];phase='resolved';result={reason,winner};deadline=t+4;
+    if(actors)for(const id of IDS){actors[id].action=null;actors[id].wardUntil=0;actors[id].hawiUntil=0;}
     emit('result',{...result,npcId,previousPhase:old});
   }
   function invite(id,layout,ctx){
@@ -116,7 +119,7 @@ export function createCircleDuel({
   }
   function canCast(id,spell){
     const actor=actors?.[id],s=kit[spell];
-    if(phase!=='active'||!IDS.includes(id)||!actor||!s||actor.energy+1e-8<s.cost||t+1e-8<actor.busyUntil)return false;
+    if(phase!=='active'||!IDS.includes(id)||!actor||!s||actor.energy+1e-8<s.cost||t+1e-8<actor.busyUntil||!actorCanCast(id,spell))return false;
     if(s.kind==='veil')return present(id,poses[id].position)&&t>=actor.veilReady&&t>=actor.veilUntil&&!concealed(id);
     if(sharedMage&&['walt-jaguar','walt-pulse','walt-skeletons'].includes(spell)&&!uniqueWalt())return false;
     if(s.kind==='summon'&&spell==='walt-veil')return id==='npc'&&t>=veilReady&&!hidden('npc');
@@ -127,7 +130,7 @@ export function createCircleDuel({
       (aimOK(id,s)||Boolean(alternateTarget(id,s,poses,perimeter(id))));
   }
   function cast(id,spell){
-    if(!canCast(id,spell))return false;
+    if(spell===HAWI_SPELL.id||!canCast(id,spell))return false;
     const actor=actors[id],s=kit[spell];
     actor.energy=Math.max(0,actor.energy-s.cost);actor.regenAfter=t+E_DELAY;
     if(s.kind==='veil'){
@@ -148,6 +151,37 @@ export function createCircleDuel({
       actor.action={id:s.id,at:t+impact,started:t,release:s.fixedImpact?t+s.release:projectile?t+travelRelease:null,marked:false,mark:null,source:null,alternate:alternateTarget(id,s,poses,perimeter(id)),projectile,projectileAim:null,projectileValid:false,projectileCircle:null};actor.busyUntil=t+s.recover;
     }
     emit('cast',{actor:id,spell,impactAfter:actor.action?.id===s.id?actor.action.at-t:s.impact??null,duration:s.duration??null,alternate:actor.action?.alternate??null});return true;
+  }
+  // A staff combo can have multiple already-released pulses in flight. They
+  // do not replace the actor's normal spell action (A’MAX / HA-DI).
+  // NPC and Carter may reserve the same four-swing native animation; no
+  // pulse costs are paid until the actual authored contact marker is reached.
+  function beginHawi(id,play=()=>true){
+    if(!canCast(id,HAWI_SPELL.id)||!play())return false;
+    const a=actors[id];a.hawiUntil=t+130/30;a.hawiReleased=0;a.busyUntil=a.hawiUntil;
+    emit('cast',{actor:id,spell:HAWI_SPELL.id,impactAfter:14/30,duration:130/30,alternate:null});return true;
+  }
+  function cancelHawi(id){if(actors?.[id])actors[id].hawiUntil=0;}
+  function fireHawi(origin,swing,id='carter'){
+    const target=other(id),s=kit[HAWI_SPELL.id],actor=actors?.[id];
+    if(phase!=='active'||!IDS.includes(id)||!s||!actor||actor.action||actor.energy<s.cost||!actorCanCast(id,s.id)||!point(origin)||!Number.isInteger(swing)||swing<1||swing>4)return false;
+    if(id==='npc'||actor.hawiUntil>0){
+      if(t>=actor.hawiUntil||swing<=actor.hawiReleased)return false;actor.hawiReleased=swing;
+    }
+    actor.energy-=s.cost;actor.regenAfter=t+E_DELAY;reveal(id,'attack');
+    const from=poses[id],aimed=poses[target].position;
+    const valid=aimOK(id,s)&&!concealed(target);
+    const source={x:origin.x,y:from.position.y,z:origin.z};
+    const chest=duelProjectileImpactAt(aimed,target);
+    const ringHit=valid&&circleShields&&actors[target].circleHits>0?circleEntry(origin,chest,rings[target]):null;
+    const contact=ringHit?{x:ringHit.x,y:rings[target].center.y,z:ringHit.z}:null;
+    const end=valid?(ringHit||chest):projectileFallbackEnd(source,from.forward,Math.min(8,s.maxRange),id);
+    const flight=clamp(Math.hypot(end.x-origin.x,end.y-origin.y,end.z-origin.z)/17,.16,.78);
+    const serial=++hawiSerial;
+    hawiFlights.push({id:s.id,actor:id,at:t+flight,source,projectile:true,projectileValid:valid,
+      projectileCircle:contact,projectileAim:xyz(end),alternate:null,hawi:{id:serial,swing,origin:xyz(origin)}});
+    emit('projectile-release',{actor:id,target,spell:s.id,point:xyz(end),origin:xyz(origin),seconds:flight,id:serial,swing});
+    return true;
   }
   function tryVeil(){
     const npc=actors.npc;
@@ -189,6 +223,7 @@ export function createCircleDuel({
       const gap=distance(poses.npc.position,poses.carter.position);
       if(turn>=2&&cast('npc','walt-skeletons')){turn++;nextAttack=t+5.4;return;}
       if(!actors.npc.circleHits&&gap>2.2&&gap<9.8&&turn%4===2&&cast('npc','l-mun')){turn++;nextAttack=t+2;return;}
+      if(turn%3===1&&gap<=12.5&&beginHawi('npc',startNpcHawi)){turn++;nextAttack=t+130/30+1.1;return;}
       const options=uniqueWalt()&&turn%5===4?['walt-pulse','ha-di','a-max']:gap<=5.55?['ha-di','a-max']:['a-max','ha-di'];
       for(const pick of options)if(cast('npc',pick)){turn++;nextAttack=t+kit[pick].recover+1.1;return;}
       return;
@@ -262,7 +297,7 @@ export function createCircleDuel({
   }
   function damage(target,spell){
     const a=actors[target];if(a.hp==null)return false;
-    const amount=spell==='walt-skeletons'?7:spell.includes('hadi')||spell==='ha-di'?28:spell==='a-max'||spell==='walt-ember'?24:spell.includes('leopard')||spell.includes('jaguar')?22:spell==='wax-guardian'?9:18;
+    const amount=spell==='ha-wi'?6:spell==='walt-skeletons'?7:spell.includes('hadi')||spell==='ha-di'?28:spell==='a-max'||spell==='walt-ember'?24:spell.includes('leopard')||spell.includes('jaguar')?22:spell==='wax-guardian'?9:18;
     a.hp=Math.max(0,a.hp-amount);return a.hp===0;
   }
   function checkKnockout(){
@@ -300,6 +335,7 @@ export function createCircleDuel({
   }
   function resolveHit(from,s,before,action){
     const target=other(from), state=actors[target];
+    const outcome=(type,data)=>emit(type,action?.hawi?{...data,...action.hawi,point:action.projectileAim}:data);
     const diverted=alternateImpact(from,s,before,action);
     if(!s.fixedImpact&&diverted)return;
     if(action?.projectile){
@@ -307,35 +343,36 @@ export function createCircleDuel({
       // rotate towards the new player pose after a double jump or sidestep.
       const hits=action.projectileValid&&action.source&&action.projectileAim&&
         (action.projectileCircle?state.circleHits>0:(duelProjectileHits(before[target].position,action.projectileAim)&&!concealed(target)));
-      if(!hits){emit('miss',{actor:from,target,spell:s.id,reason:action.projectileValid?'evaded':'aim',point:action.projectileAim});return;}
-    }else if(s.fixedImpact?(!action?.source||concealed(target)||!haDiTargetInMark(before[target].position,action.mark)||lineOfSight?.(action.source,action.mark,from,target)!==true):!aimOK(from,s,before)){emit('miss',{actor:from,target,spell:s.id});return;}
+      if(!hits){outcome('miss',{actor:from,target,spell:s.id,reason:action.projectileValid?'evaded':'aim',point:action.projectileAim});return;}
+    }else if(s.fixedImpact?(!action?.source||concealed(target)||!haDiTargetInMark(before[target].position,action.mark)||lineOfSight?.(action.source,action.mark,from,target)!==true):!aimOK(from,s,before)){outcome('miss',{actor:from,target,spell:s.id});return;}
     const contact=action?.projectile?action.projectileCircle:circleShields?(s.fixedImpact&&state.circleHits>0?circleEntry(action.source,before[target].position,rings[target]):perimeter(from,before)):null;
     if(contact){
       const broken=state.circleHits===1;
       if(!broken)state.circleHits--;
       if(tactical&&target==='npc')nextAttack=Math.max(nextAttack,t+.39);
-      emit('circle-blocked',{actor:from,target,spell:s.id,contact,hits:broken?0:state.circleHits});
+      outcome('circle-blocked',{actor:from,target,spell:s.id,contact,hits:broken?0:state.circleHits});
       if(broken)breakCircle(target,'four-hits');
       return;
     }
     if(state.wardUntil>t&&frontWard(target,before[target].position,before[target].forward,action?.source??before[from].position)){
-      emit('blocked',{actor:from,target,spell:s.id,source:xyz(before[from].position)});return;
+      outcome('blocked',{actor:from,target,spell:s.id,source:xyz(before[from].position)});return;
     }
     const a=action?.source??before[from].position,b=before[target].position,d=Math.max(.05,distance(a,b));
     const dest={x:b.x+(b.x-a.x)*s.push/d,y:b.y,z:b.z+(b.z-a.z)*s.push/d};
     // Only the host can clear contact-safe physical displacement. No blind teleport.
     const final=sweepPush?.(target,xyz(b),dest,{rings:snapshot().rings,from,spell:s.id});
     if(!point(final)||Math.abs(final.y-b.y)>.35||distance(final,b)>s.push+1e-6){
-      emit('obstructed',{actor:from,target,spell:s.id});return;
+      outcome('obstructed',{actor:from,target,spell:s.id});return;
     }
     const progressed=((final.x-b.x)*(dest.x-b.x)+(final.z-b.z)*(dest.z-b.z))/(s.push*s.push);
-    if(progressed<.025){emit('obstructed',{actor:from,target,spell:s.id});return;}
+    if(progressed<.025){outcome('obstructed',{actor:from,target,spell:s.id});return;}
     reveal(target,'hit');
     poses[target].position=xyz(final);
     if(tactical&&target==='npc')nextAttack=Math.max(nextAttack,t+.37);
+    if(state.hawiUntil>t)state.hawiUntil=0;
     if(s.fixedImpact){state.busyUntil=Math.max(state.busyUntil,t+HA_DI_FALL_SECONDS);state.action=null;}
     const terminal=damage(target,s.id);
-    emit('push',{actor:from,target,spell:s.id,terminal,from:xyz(b),to:xyz(final),knockdown:Boolean(s.fixedImpact),mark:action?.mark});
+    outcome('push',{actor:from,target,spell:s.id,terminal,from:xyz(b),to:xyz(final),knockdown:Boolean(s.fixedImpact),mark:action?.mark});
   }
   function finishRingOut(){
     const out=IDS.filter(id=>!present(id,poses[id].position));
@@ -381,6 +418,14 @@ export function createCircleDuel({
         if(action.at>t+1e-8)continue;
         a.action=null;resolveHit(id,s,before,action);
       }
+      const due=hawiFlights.filter(a=>a.at<=t+1e-8);
+      hawiFlights=hawiFlights.filter(a=>a.at>t+1e-8);
+      for(const action of due){if(phase!=='active')break;
+        // Refresh the live target after every impact so two pulses in one
+        // tick never overwrite an earlier push or skip a broken barrier.
+        const sample=Object.fromEntries(IDS.map(k=>[k,position(poses[k])]));
+        resolveHit(action.actor,kit[action.id],sample,action);checkKnockout();
+      }
       checkKnockout();if(phase==='active')finishRingOut();
     }
     if(t+1e-8>=deadline){
@@ -409,7 +454,7 @@ export function createCircleDuel({
       rings:rings&&Object.fromEntries(IDS.map(id=>[id,{center:xyz(rings[id].center),radius:rings[id].radius}])),
       actors:actors&&Object.fromEntries(IDS.map(id=>[id,{
         energy:actors[id].energy,maxEnergy:E_INIT,...(sharedMage?{hidden:concealed(id)}:{}),...(actors[id].hp==null?{}:{health:actors[id].hp,maxHealth:100}),protected:actors[id].wardUntil>t,
-        casting:actors[id].action?.id??null,castingIn:actors[id].action?Math.max(0,actors[id].action.at-t):null,position:xyz(poses[id].position),
+        casting:actors[id].action?.id??(actors[id].hawiUntil>t?HAWI_SPELL.id:null),castingIn:actors[id].action?Math.max(0,actors[id].action.at-t):actors[id].hawiUntil>t?actors[id].hawiUntil-t:null,position:xyz(poses[id].position),
         circle:circleShields?{hits:actors[id].circleHits,maxHits:DUEL_CIRCLE_HITS,seconds:actors[id].circleHits>0?Math.max(0,actors[id].circleUntil-t):0}:null,
       }]))};
   }
@@ -423,5 +468,5 @@ export function createCircleDuel({
     if(phase!=='idle')emit('cleanup',{npcId});
     clearSession();
   }
-  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,guardianHit,skeletonStrike,canCast,cast,update,snapshot,potionHeal,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
+  return {invite,reply,ready,perimeter,jaguarContact,animalContact,leopardApproach,leopardHit,guardianHit,skeletonStrike,canCast,cast,beginHawi,cancelHawi,fireHawi,update,snapshot,potionHeal,reset,cancel:()=>finish('withdrawn'),drainEvents:()=>events.splice(0)};
 }

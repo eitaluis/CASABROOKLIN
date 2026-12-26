@@ -15,9 +15,10 @@ for(const dist of [.2,1,2,4,8,12]) for(const yaw of [0,Math.PI/2,Math.PI,-Math.P
  const p={x:12,y:3+jump,z:8},q={x:p.x-Math.sin(yaw)*dist,y:4.13,z:p.z-Math.cos(yaw)*dist};
  const shot=shoulderDuelPose(p,q,{aspect,zoom:cameraWalkDistance(aspect),yaw,groundY:3});
  const along=(shot.camera.x-p.x)*Math.sin(yaw)+(shot.camera.z-p.z)*Math.cos(yaw);
- assert(along>=2.7,'behind Carter');
+ assert(along>=2.49,'behind Carter');
  assert(shot.camera.y>p.y+1.5);
  assert(Math.abs(project(q,shot,aspect).x)<.001);
+ if(!jump&&aspect>=.85)assert(along<3.08);
  assert(Math.abs(project(q,shot,aspect).y)<.05);
  // Whole body stays in frame on landscape/portrait, including jumps.
  for(const [name,at] of [['carter feet',p],['carter head',{...p,y:p.y+1.78}],['rival feet',{...q,y:q.y-1.13}],['rival head',{...q,y:q.y+.65}]]){

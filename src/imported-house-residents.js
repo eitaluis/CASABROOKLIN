@@ -1,6 +1,10 @@
+import {residentIdleMode,idlePhaseSeed} from './natural-idle-policy.mjs?v=natural-idles-dec26';
+import {trimMobileResidentMaps,canLoadMobileResident,chooseDormantResident} from './ios-resident-memory.mjs?v=mobile-memory-20261226b';
+import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=kaykit-stab-20261226';
+import {createSoleContact} from './sole-contact.mjs?v=ground-02';
 import {sampleSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
-import {RESIDENT_CHEST_HIT_SECONDS} from './resident-chest-hit.mjs';
-import { createResidentMotionBank } from './resident-locomotion.js?v=cmu-stair-ascent-01';
+import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=humanoid-parity-20261226';
+import { createResidentMotionBank } from './resident-locomotion.js?v=natural-idles-dec26';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. Training residents use the existing drill timings.
 const PILOT = {
@@ -37,11 +41,11 @@ const RIG = {
 };
 const keyOf=name=>name.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 
-export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig} = {}){
+export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig, staffLoad, protectedResidents=()=>new Set()} = {}){
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
   const movement=createResidentMotionBank(THREE,movementData?{getData:movementData}:{});
-  let inFlight=false, loader=null;
+  let inFlight=false, loader=null,lastEvict=-Infinity,evicted=0,evictedBytes=0;
   const now=()=>performance.now();
   const retryDelays=[3000,10000];
   const V=()=>new THREE.Vector3(), Q=()=>new THREE.Quaternion();
@@ -64,14 +68,18 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   });
 
   function dispose(model){
+    const images=new Set(),skeletons=new Set();
     model?.traverse(o=>{
+      if(o.isSkinnedMesh&&o.skeleton)skeletons.add(o.skeleton);
       o.geometry?.dispose?.();
       for(const m of (Array.isArray(o.material)?o.material:[o.material])){
         if(!m)continue;
-        for(const value of Object.values(m))if(value?.isTexture)value.dispose();
+        for(const value of Object.values(m))if(value?.isTexture){if(value.image)images.add(value.image);value.dispose();}
         m.dispose?.();
       }
     });
+    for(const skeleton of skeletons)skeleton.dispose?.();
+    for(const image of images)try{image.close?.();}catch{}
   }
   async function request(name,entry){
     inFlight=true;entry.state='loading';
@@ -98,6 +106,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       const {scene,animations=[]}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
       if(!scene)throw Error('missing scene');
       model=scene;
+      if(isTouchDevice)entry.textureBudget=trimMobileResidentMaps(model);
       const byName=new Map(),paperBones={};
       let skinCount=0;
       model.traverse(o=>{
@@ -127,6 +136,12 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       // Baked FBX exports are normalized to standing on y=0 and face +Z.
       const group=new THREE.Group();group.name='NPC GLB · '+name;group.visible=false;group.add(model);
       entry.group=group;entry.bones=bones;
+      entry.soles=createSoleContact(THREE,group);
+      group.getWorldQuaternion(parentQ).invert();
+      entry.shoeRest=['l','r'].map(side=>({foot:bones[side+'Foot'],toe:bones[side+'Toe'],
+        orientation:parentQ.clone().multiply(bones[side+'Foot'].getWorldQuaternion(new THREE.Quaternion())),
+        ankleHeight:group.worldToLocal(bones[side+'Foot'].getWorldPosition(new THREE.Vector3())).y-entry.soles.localMinimum(),
+        toeRest:bones[side+'Toe']?.quaternion.clone()}));
       entry.gait=movement.attach(group);
       entry.exhibition=exhibitionRig?.attach(group);
       if(spec.nativeClips){
@@ -163,6 +178,13 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     bone.quaternion.copy(parentQ.invert().multiply(delta).multiply(worldQ));
     bone.updateWorldMatrix(false,true);
   }
+  function flatRestFoot(group,rest){
+    group.getWorldQuaternion(worldQ);
+    rest.foot.parent.getWorldQuaternion(parentQ).invert();
+    rest.foot.quaternion.copy(parentQ.multiply(worldQ).multiply(rest.orientation));
+    if(rest.toe)rest.toe.quaternion.copy(rest.toeRest);
+    rest.foot.updateWorldMatrix(false,true);
+  }
   function toeAim(group,foot,toe){
     if(!foot||!toe)return;
     foot.getWorldPosition(p);
@@ -186,6 +208,28 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     aim(group,hip,knee,bend.x,bend.y,bend.z);
     target.copy(hipPoint).addScaledVector(line,distance);
     aim(group,knee,ankle,target.x,target.y,target.z);
+  }
+  // Native bodies have different leg lengths from Carter. Keep the exact
+  // donor foot's X/Z and knee direction, correcting only sole height in the
+  // idle stance. This runs for idle/alert only, never walk, jump, stairs or seat.
+  function plantedIdleLeg(group,hip,knee,ankle,rest,localFloor){
+    if(!hip||!knee||!ankle||!Number.isFinite(rest.ankleHeight))return;
+    hip.getWorldPosition(hipPoint);group.worldToLocal(hipPoint);
+    knee.getWorldPosition(kneePoint);group.worldToLocal(kneePoint);
+    ankle.getWorldPosition(anklePoint);group.worldToLocal(anklePoint);
+    const l1=hipPoint.distanceTo(kneePoint),l2=kneePoint.distanceTo(anklePoint);
+    if(l1<.01||l2<.01)return;
+    target.copy(anklePoint);target.y=localFloor+rest.ankleHeight;
+    if(Math.abs(target.y-anklePoint.y)<.003)return;
+    line.subVectors(target,hipPoint);
+    const reach=Math.max(Math.abs(l1-l2)+.001,Math.min(l1+l2-.001,line.length()));line.normalize();
+    const along=(l1*l1-l2*l2+reach*reach)/(2*reach);
+    const off=Math.sqrt(Math.max(0,l1*l1-along*along));
+    pole.subVectors(kneePoint,hipPoint).addScaledVector(line,-pole.dot(line));
+    if(pole.lengthSq()<1e-6)pole.set(0,0,1).addScaledVector(line,-line.z);
+    pole.normalize();bend.copy(hipPoint).addScaledVector(line,along).addScaledVector(pole,off);
+    aim(group,hip,knee,bend.x,bend.y,bend.z);
+    target.copy(hipPoint).addScaledVector(line,reach);aim(group,knee,ankle,target.x,target.y,target.z);
   }
   function toLocal(group,bone,out){
     bone.getWorldPosition(out);return group.worldToLocal(out);
@@ -220,6 +264,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   function warmActor(name){
     let entry=entries.get(name);
     if(!entry){entry={state:'idle',seen:false};entries.set(name,entry);}
+    entry.lastWanted=now();
     const allowed=enabled&&Boolean(PILOT[name])&&(!isTouchDevice||name!=='Maya'||Boolean(allowMobileMaya()));
     if(allowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
     return entry;
@@ -261,9 +306,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(!spec||(!spec.roaming&&spec.room!==n.zone&&!sharedTravel&&!n.exhibition&&n.zone!=='training')||!(moving||((spec.practice||n.exhibition)?['read','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','listen','talk','observe','sit']:spec.roaming?['read','listen','talk','observe']:['read','listen','talk','sit']).includes(n.activity)))return false;
     const distance=pose.distance;
     if(distance>(n.zone==='training'?27:isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
+    const cached=entries.get(n.name);
+    if(isTouchDevice&&!canLoadMobileResident(distance,Boolean(n.exhibition||n.bout?.state==='exhibition'),cached?.state==='ready'))return false;
     const entry=warmActor(n.name);
     if(entry.state!=='ready')return false;
     entry.seen=true;entry.contact=null;
+    const staffOn=n.bout?.state==='exhibition';
+    if(staffOn&&!entry.staff)entry.staff=createNpcDuelStaff(THREE,entry.group,staffLoad?{load:staffLoad}:{});
+    entry.staff?.resetPose();entry.staff?.equip(staffOn);
     if(entry.socialRest){for(const [joint,rest] of entry.socialRest)joint.quaternion.copy(rest);entry.socialRest=null;}
     const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
@@ -278,13 +328,32 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry.mixer?.stopAllAction();entry.lastAction=null;entry.gait?.reset();
       group.position.set(pose.x,pose.y,pose.z);group.rotation.y=pose.yaw;
       const {motion='ready',motionAge=pose.time}=n.bout;
-      if(entry.exhibition.sample(motion,motionAge)){entry.exhibitionUsed=true;entry.contact={action:'exhibition',motion};return true;}
+      if(entry.exhibition.sample(motion,motionAge,{staff:entry.staff?.ready()})){
+        // Keep the authored crouch, not the donor's absolute shoe penetration.
+        if(['ha-wi','a-max'].includes(motion))group.position.y=pose.y+entry.soles.correction(.6);
+        entry.exhibitionUsed=true;entry.contact={action:'exhibition',motion};return true;
+      }
     }
     if(entry.exhibitionUsed){entry.exhibition.restore();entry.exhibitionUsed=false;}
-    if(moving&&entry.gait&&movement.ready()&&entry.lastAction){entry.mixer?.stopAllAction();entry.lastAction=null;}
-    const gait=entry.gait?.draw(n.activity,{...pose,speed:pose.speed??n.speed,grade:pose.grade??n.grade},h);
+    const idleMode=residentIdleMode(n,pose);
+    if((moving&&movement.ready()||idleMode&&movement.idleReady())&&entry.gait&&entry.lastAction){entry.mixer?.stopAllAction();entry.lastAction=null;}
+    const gait=entry.gait?.draw(idleMode??n.activity,{...pose,idleSeed:idlePhaseSeed(n.name),speed:pose.speed??n.speed,grade:pose.grade??n.grade},h);
     if(gait){
       entry.lastT=t;entry.contact=gait;
+      if(idleMode){
+        // The source mocap keeps its planted stance; compensate only actual
+        // shoe geometry for diverse skeleton proportions, not an ankle guess.
+        flatRestFoot(group,entry.shoeRest[0]);flatRestFoot(group,entry.shoeRest[1]);
+        group.position.y=pose.y+entry.soles.correction(.16);group.updateWorldMatrix(true,true);
+        const localFloor=pose.y-group.position.y;
+        for(const [i,side] of ['l','r'].entries()){
+          plantedIdleLeg(group,b[side+'Hip'],b[side+'Knee'],b[side+'Foot'],entry.shoeRest[i],localFloor);
+          flatRestFoot(group,entry.shoeRest[i]);
+        }
+        group.position.y=pose.y+entry.soles.correction(.16);group.updateWorldMatrix(true,true);
+        const ankleErrors=['l','r'].map((side,i)=>b[side+'Foot'].getWorldPosition(new THREE.Vector3()).y-pose.y-entry.shoeRest[i].ankleHeight);
+        entry.contact={...gait,soleClearance:+(group.position.y+entry.soles.localMinimum()*group.scale.y-pose.y).toFixed(4),ankleErrors:ankleErrors.map(v=>+v.toFixed(4))};socialPose(entry,pose);
+      }
       return true;
     }
     if(entry.mixer){
@@ -299,14 +368,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry.mixer.update(entry.lastT===undefined?0:Math.max(0,Math.min(.05, t-entry.lastT)));
       entry.lastT=t;
       entry.contact={action:name};
-      if(!moving)socialPose(entry,pose);
+      if(!moving){socialPose(entry,pose);group.position.y+=entry.soles.correction();}
       return true;
     }
     entry.contact=null;
     const walking=moving,reading=n.activity==='read',talk=n.activity==='talk',sitting=n.activity==='sit';
     const layla=n.name==='Layla'&&talk;
     const phase=t*(walking?6.5:1.6),swing=walking?Math.sin(phase):0;
-    group.position.set(pose.x,pose.y+(walking?Math.abs(swing)*.028:Math.sin(phase)*.004),pose.z);
+    group.position.set(pose.x,pose.y+(walking?Math.abs(swing)*.028:0),pose.z);
     group.rotation.y=pose.yaw;
     for(const [joint,q] of entry.rest)joint.quaternion.copy(q);
     group.updateWorldMatrix(true,true);
@@ -322,14 +391,15 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       const sign=side==='l'?1:-1,step=swing*sign;
       const knee=b[side+'Knee'],foot=b[side+'Foot'];
       if(sitting)seatedLeg(group,b[side+'Hip'],knee,foot,localFloor,.52);
-      else{
+      else if(walking){
         knee.getWorldPosition(p);group.worldToLocal(p);
         const kneeY=p.y;
         aim(group,b[side+'Hip'],knee,p.x,kneeY+Math.max(0,step)*.035,step*.088);
         foot.getWorldPosition(p);group.worldToLocal(p);
         aim(group,knee,foot,p.x,Math.max(.045,p.y+Math.max(0,step)*.029),step*.16);
       }
-      toeAim(group,foot,b[side+'Toe']);
+      if(walking)toeAim(group,foot,b[side+'Toe']);
+      else flatRestFoot(group,entry.shoeRest[side==='l'?0:1]);
       const elbow=b[side+'Elbow'],hand=b[side+'Hand'];
       if(reading&&pose.studyHands?.[side]){
         entry.contact??={};
@@ -354,6 +424,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
         aim(group,elbow,hand,sign*(.138+(layla?gesture*.46:0)),h*.48+gesture,-step*.12+gesture*.48);
       }
     }
+    if(!walking&&!sitting)group.position.y+=entry.soles.correction();
     if(practice){
       b.rHand.getWorldPosition(p);group.worldToLocal(p);
       pose.staffContact?.(p.toArray());
@@ -388,24 +459,46 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   }
   function draw(room,n,pose){
     const rendered=drawModel(room,n,pose);
-    if(!rendered||!(pose.fireAge>=0&&pose.fireAge<RESIDENT_CHEST_HIT_SECONDS))return rendered;
+    if(!rendered)return rendered;
     const entry=entries.get(n.name);
+    if(entry?.staff?.ready())entry.staff.pose(n.bout?.motion??'ready',n.bout?.motionAge??0);
+    if(!(pose.fireAge>=0&&pose.fireAge<AMAX_BODY_HIT_SECONDS)||n.bout?.state==='exhibition')return rendered;
     if(!entry?.seen||n.bout?.state==='recovery')return rendered;
-    if(entry.exhibition?.sample(n.activity==='sit'?'hit-seated':'hit',pose.fireAge)){
-      entry.exhibitionUsed=true;entry.contact={action:'hit_chest',age:pose.fireAge};
+    if(entry.exhibition?.sample(n.activity==='sit'?'hit-stomach-seated':'hit-stomach',pose.fireAge)){
+      entry.exhibitionUsed=true;entry.contact={action:'hit_stomach',age:pose.fireAge};
     }
     return rendered;
   }
   function begin(){for(const entry of entries.values())entry.seen=false;}
   function endFrame(){
-    for(const entry of entries.values())if(entry.group&&!entry.seen)entry.group.visible=false;
+    for(const entry of entries.values())if(entry.group&&!entry.seen){entry.staff?.equip(false);entry.group.visible=false;}
+    if(!isTouchDevice||inFlight||now()-lastEvict<1200)return;
+    const name=chooseDormantResident(entries,now(),{protectedNames:protectedResidents()});
+    if(!name)return;
+    const entry=entries.get(name);lastEvict=now();entry.staff?.dispose();entry.mixer?.stopAllAction();
+    entry.group.removeFromParent();dispose(entry.group);evicted++;evictedBytes+=entry.textureBudget?.retainedBytes??0;
+    entries.delete(name);
   }
   function status(){
-    return {motion:movement.snapshot(),loaded:[...entries].filter(([,e])=>e.state==='ready').map(([n])=>n),
+    const budgets=[...entries.values()].filter(e=>e.textureBudget).map(e=>e.textureBudget);
+    return {decodedTextureBytes:budgets.reduce((n,b)=>n+b.retainedBytes,0),originalTextureBytes:budgets.reduce((n,b)=>n+b.originalBytes,0),evicted,evictedBytes,motion:movement.snapshot(),loaded:[...entries].filter(([,e])=>e.state==='ready').map(([n])=>n),
       active:[...entries].filter(([,e])=>e.group?.visible&&e.seen).map(([n])=>n),
       contact:Object.fromEntries([...entries].filter(([,e])=>e.seen&&e.contact).map(([n,e])=>[n,{...e.contact}])),
       fallback:[...entries].filter(([,e])=>e.state==='fallback').map(([n])=>n)};
   }
   function loadedActor(name){const entry=entries.get(name);return entry?.state==='ready'?entry.group:null;}
-  return {draw,begin,endFrame,status,loadedActor,warmActor};
+  function exhibitionStaffReady(name){const e=entries.get(name);return Boolean(e?.group?.visible&&e?.staff?.ready()&&e?.exhibition);}
+  function sampleExhibitionStaff(name,mode,age,position,direction){
+    const e=entries.get(name);
+    if(!exhibitionStaffReady(name))return null;
+    e.staff.resetPose();e.gait?.reset();
+    e.group.position.set(position.x,position.y,position.z);
+    e.group.rotation.set(0,Math.atan2(direction.x,direction.z),0);
+    if(!e.exhibition.sample(mode,age,{staff:true}))return null;
+    if(['ha-wi','a-max'].includes(mode))e.group.position.y=position.y+e.soles.correction(.6);
+    if(!e.staff.pose(mode,age))return null;
+    const tip=e.staff.getMuzzle(new THREE.Vector3());
+    return tip&&[tip.x,tip.y,tip.z].every(Number.isFinite)?tip:null;
+  }
+  return {draw,begin,endFrame,status,loadedActor,warmActor,exhibitionStaffReady,sampleExhibitionStaff};
 }

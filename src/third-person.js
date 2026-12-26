@@ -1,5 +1,6 @@
-import {cameraWalkDistance,shoulderDuelPose,followDuelYaw,shortestYaw,duelMotionResponse,duelAnalogSprint} from './shoulder-camera.mjs?v=tenkaichi-double-jump-20261226';
-import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {DUEL_JUMP_PROFILE} from './npc-combat-jump.mjs?v=humanoid-parity-20261226';
+import {cameraWalkDistance,shoulderDuelPose,followDuelYaw,shortestYaw,duelMotionResponse,duelAnalogSprint} from './shoulder-camera.mjs?v=duel-approved-close-20261226';
+import {stairBelow} from './stair-gait.mjs?v=stairs-native-20261226';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { createFreakScreenSteering } from './freak-screen-steering.mjs?v=freak-touch-steer-20261219';
 import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
@@ -31,7 +32,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let cameraCue = null;
   let airborne = false;
   let jumpCount=0,jumpAge=0;
-  const jumpImpulse = 4.6, secondImpulse=4.05, walkGravity = 9.3;
+  const {firstImpulse:jumpImpulse,secondImpulse,gravity:walkGravity}=DUEL_JUMP_PROFILE;
   let verticalVelocity = 0;
   let supportFallSpeed = 0;
   let jumpFloorHeight = 0;

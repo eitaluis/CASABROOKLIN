@@ -32,11 +32,16 @@ export function shoulderDuelPose(player,focus,{aspect,zoom,yaw,groundY=player.y}
  // A wider lateral offset at short range reveals the enemy around Carter's
  // body; at range, a lower, closer three-quarter rear view reads like a duel.
  const jump=Math.max(0,player.y-groundY);
- const back=clamp(mix(2.9,3.4,spread)+Math.max(0,jump-1)*1.8+(portrait?.60:0)+(zoom-cameraWalkDistance(aspect))*.45,2.7,5.55);
- const side=mix(portrait?1.18:2.28,portrait?.98:1.85,spread)+close*(portrait?.18:.34);
- const lift=mix(1.82,1.98,spread)+(portrait?.25:0);
+ const previousBack=clamp(mix(2.72,3.08,spread)+Math.max(0,jump-1)*1.8+(portrait?.60:0)+(zoom-cameraWalkDistance(aspect))*.45,2.7,5.25);
+ const previousSide=mix(portrait?1.12:2.04,portrait?.90:1.70,spread)+close*(portrait?.18:.34);
+ // Keep the approved earlier angle, shoulder offset ratio and centred rival.
+ // Only shorten the camera radius slightly; fade zoom during tall jumps.
+ const closer=1-(portrait?.025:mix(.015,.075,ease(clamp((aspect-1)/.45,0,1))))*(1-clamp(jump,0,1))*(1-.40*spread);
+ const back=previousBack*closer,side=previousSide*closer;
+ const oldLift=mix(1.82,1.98,spread)+(portrait?.25:0);
+ const lift=1.30+(oldLift-1.30)*closer;
  const cameraY=groundY+lift+jump*.85;
- const focusY=focus.y;
+ const focusY=focus.y-(1-closer)*spread*2.1;
  return {
    camera:{x:player.x-fx*back-fz*side,y:cameraY,z:player.z-fz*back+fx*side},
    focus:{x:focus.x,y:focusY,z:focus.z},

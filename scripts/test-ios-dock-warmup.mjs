@@ -42,6 +42,10 @@ withIOSLocalLights(scene,cam,pt,stat=>{
 });
 assert(lights.every(l=>l.layers.mask===1));
 console.log('WebKit local light budget caps without changing the scene.');
+lights[8].userData={iosPriorityLight:true};
+withIOSLocalLights(scene,cam,pt,stat=>{assert.equal(stat.active,8);assert(lights[8].layers.mask);assert(!lights[6].layers.mask);});
+assert(lights.every(l=>l.layers.mask===1));
+
 
 const skinned=[{isSkinnedMesh:true,layers:{mask:1}},{isSkinnedMesh:true,layers:{mask:1}},{layers:{mask:1}}];
 const counts=[];

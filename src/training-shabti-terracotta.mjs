@@ -1,3 +1,4 @@
+import {createSoleContact} from './sole-contact.mjs?v=ground-02';
 import {shabtiHeadClip} from './training-shabti-head.mjs';
 import {shabtiStomachClip} from './training-shabti-stomach.mjs';
 import {addClaySwordSculpt,claySwordPalm} from './clay-sword-hand.mjs?v=clay-closed-sword-01';
@@ -48,6 +49,7 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
   const root=clone(source.scene);
   root.name='Shabti terracota — esqueleto original da adaptação'; root.scale.setScalar(size);root.visible=false;
   root.traverse(o=>{if(o.isMesh){o.castShadow=true;o.receiveShadow=true;o.frustumCulled=false;}});
+  const soles=createSoleContact(THREE,root);
   const applyClosedHand=addClaySwordSculpt(THREE,root);
   const hand=root.getObjectByName('hand_r');
   let weapon;
@@ -86,6 +88,7 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
   return {root, step(s,dt,override){
     swordGrip.restore();
     const pose=override??shabtiClipAt(s,dt);
+    root.position.y=pose.groundY??0;
     const clip=clips.get(pose.name)||clips.get('sword_idle');
     if(!clip) return;
     const action=mixer.clipAction(clip).setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;
@@ -101,6 +104,7 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
     if(weapon)weapon.visible=!!pose.armed;
     applyClosedHand(!!weapon&&!!pose.armed);
     mixer.update(0);
+    if(['sword_idle','walk_formal_loop','sword_block'].includes(pose.name))root.position.y+=soles.correction(.14);
     swordGrip.apply({equipped:!!pose.armed,armWeight:pose.name==='sword_idle'?1:0});
   }};
 }

@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';import {resolve} from 'node:path';
+import {feedbackSample,createDuelCameraFeedback} from '../src/duel-camera-feedback.mjs';
+import {frontWardImpact} from '../src/ward-field.mjs';
+const T=await import(pathToFileURL(resolve(process.argv[2])).href);
+const camera=new T.PerspectiveCamera();camera.position.set(1,3,5);camera.lookAt(0,1,0);const p=camera.position.clone(),q=camera.quaternion.clone();let reduced=false;
+const overlay={style:{}};const f=createDuelCameraFeedback({T,camera,overlay,reduced:()=>reduced});
+assert(f.trigger('received'));f.update(.05,true);let called=false;f.draw(()=>{called=true;assert(!p.equals(camera.position));});assert(called&&p.equals(camera.position)&&q.equals(camera.quaternion));assert(+overlay.style.opacity>0);
+f.update(.45,true);assert.equal(overlay.style.opacity,'0');reduced=true;assert(!f.trigger('hit'));assert.equal(feedbackSample('hit',.04,{reduced:true}).flash,0);
+const c=frontWardImpact({x:0,y:0,z:0},0,{x:0,y:0,z:5});assert(c.point.z>.9&&c.point.y>1);assert(frontWardImpact({x:0,y:0,z:0},0,{x:0,y:0,z:-5})===null);
+console.log('Duel camera render-only feedback, reduced motion, no camera state drift, true front-disc contact pass.');

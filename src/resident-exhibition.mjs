@@ -1,5 +1,5 @@
-import {RESIDENT_SPELL_DURATIONS} from './resident-spell-timing.mjs?v=brooklyn-shared-npcs-20261217';
-import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=brooklyn-four-rooms-20261217';
+import {RESIDENT_SPELL_DURATIONS} from './resident-spell-timing.mjs?v=kaykit-stab-20261226';
+import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=exhibition-staff-20261226';
 const dx=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const point=p=>({x:p.x,y:p.y,z:p.z,zone:p.zone});
@@ -9,7 +9,7 @@ const namesOf=actors=>actors.map(p=>p.source.name);
 export const eligibleExhibitionResident=p=>Boolean(p&&p.age!=='child'&&p.age!=='shabti'&&p.age!==undefined);
 export function createResidentExhibition({
  plan,list=()=>[],clear=()=>true,hold=()=>{},release=()=>{},onInvite=()=>{},
- onRound=()=>{},onFinish=()=>{},onDefeat=()=>false,formalRounds=false,readyActor=()=>true,secondsBeforeInvite=14,cooldown=42
+ onRound=()=>{},onFinish=()=>{},onDefeat=()=>false,formalRounds=false,readyActor=()=>true,staffReady=()=>false,sampleStaff=null,secondsBeforeInvite=14,cooldown=42
 }={}){
  let now=0,next=secondsBeforeInvite,phase='idle',seconds=0,actors=[],pairHistory=new Map(),lastPair='',exchange=-1;
  let combat=null,duelFrame=null,traceSeconds=0;
@@ -40,6 +40,9 @@ export function createResidentExhibition({
  function returnHome(){
   if(phase==='idle'||phase==='returning')return;
   for(const a of actors){
+    // Returning residents follow the existing ground route, never fly between
+    // rooms if a player/another activity interrupts the spar in mid-leap.
+    if(a.point.zone==='training'&&occupants.get(a.source.name)?.bout?.jumpMotion)a.point={...a.point,y:16.875};
     a.route=[point(a.point),...a.route.slice(0,Math.min(a.route.length,a.index)).reverse()];
     a.index=1;a.arrived=false;a.speed=0;a.stuck=0;publish(a,'observe');
   }
@@ -102,7 +105,10 @@ export function createResidentExhibition({
       publish(a,'spar',{state:'exhibition',strike:0,counter:.20,studentAdvance:0,shabtiAdvance:0,trace:outfitsReady?clamp((traceSeconds-i*.35)/1.1):0,tipDepth:.65});
     });
     if(traceSeconds>=1.65&&outfitsReady){
-      combat=createResidentExhibitionCombat(clear,{formal:formalRounds});
+      const nameOf=id=>actors[id==='carter'?0:1].source.name;
+      combat=createResidentExhibitionCombat(clear,{formal:formalRounds,
+        staffReady:id=>staffReady(nameOf(id)),
+        sampleStaff:sampleStaff?(id,mode,age,position,forward)=>sampleStaff(nameOf(id),mode,age,position,forward):null});
       if(!combat.start(actors.map(a=>a.point)))returnHome();
       else{duelFrame=combat.snapshot();setPhase('exhibition');onRound(namesOf(actors));}
     }
@@ -122,13 +128,13 @@ export function createResidentExhibition({
       a.yaw=look.forward?Math.atan2(look.forward.x,look.forward.z):angle(a.point,other.position);
       const activeCast=[...duelFrame.recent].reverse().find(e=>e.actor===id&&e.type==='cast');
       const age=activeCast?Math.max(0,duelFrame.now-activeCast.at):Infinity;
-      const spell=f.casting||(age<(RESIDENT_SPELL_DURATIONS[activeCast?.spell]??0)?activeCast.spell:null);
-      const motion=look.fall?'fall':f.protected?'protection':spell||'ready';
-      const motionAge=look.fall?2.7-look.fall:f.protected?look.wardAge:spell?age:duelFrame.now;
+      const spell=f.casting||(activeCast?.spell!=='ha-wi'&&age<(RESIDENT_SPELL_DURATIONS[activeCast?.spell]??0)?activeCast.spell:null);
+      const motion=look.jumpMotion||(look.fall?'fall':look.hit|| (f.protected?'protection':spell==='ha-di'?'ha-di-native':spell||'ready'));
+      const motionAge=look.jumpMotion?look.jump.age:look.fall?2.7-look.fall:look.hit?look.hitAge:f.protected?look.wardAge:spell==='ha-wi'?(look.hawiAge??0):spell?age:duelFrame.now;
       const strike=f.casting?clamp(1-f.castingIn/.9):0,counter=f.protected?1:.08;
       const hidden=look.hidden===true||f.hidden===true;
-      const walking=look.walk&&!look.fall&&!spell&&!f.protected;
-      publish(a,walking?'walk':'spar',{state:'exhibition',strike,counter,studentAdvance:0,shabtiAdvance:0,tipDepth:.65,fall:look.fall,hidden,motion,motionAge},walking?.95:0);
+      const walking=look.walk&&!look.jumpMotion&&!look.fall&&!look.hit&&!spell&&!f.protected;
+      publish(a,walking?'walk':'spar',{state:'exhibition',strike,counter,studentAdvance:0,shabtiAdvance:0,tipDepth:.65,fall:look.fall,hidden,motion,motionAge,jumpMotion:look.jumpMotion},walking?.95:0);
     });
     exchange=duelFrame.recent.filter(e=>e.type==='cast').length;
   }
@@ -164,6 +170,6 @@ export function createResidentExhibition({
   }
  }
  const clamp=(v)=>Math.min(1,Math.max(0,v));
- return {update,start,returnHome,occupants,state:()=>({phase,seconds,names:namesOf(actors),exchange,
+ return {update,start,returnHome,occupants,state:()=>({phase,seconds,exhibitionSerial,names:namesOf(actors),exchange,
   duel:duelFrame,traceSeconds,positions:actors.map(a=>({...a.point,name:a.source.name,index:a.index,stuck:a.stuck}))})};
 }

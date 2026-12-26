@@ -1,7 +1,7 @@
 import {buildResidentChestHit,buildResidentImpact} from './resident-chest-hit.mjs';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=brooklyn-ritual-real-palm-20261217';
-import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=walt-visible-cast-01';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
+import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=kaykit-stab-20261226';
 const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(bip\d*|mixamorig\d*|armature)+/,'');
 const aliases={pelvis:'hips',spineone:'spine1',spinetwo:'spine2'};
 for(const [short,long] of [['l','left'],['r','right']]){
@@ -70,9 +70,10 @@ export function createExhibitionRig(THREE,readCharacter){
      arm.quaternion.premultiply(q).normalize();
    }
    return {coverage:()=>({mapped:joints.size,core:core.filter(name=>joints.has(name)).length,fingers:[...joints.keys()].filter(name=>/hand(?:thumb|index|middle|ring|pinky)[123]$/.test(name)).length}),
-   sample(mode,age){
+   sample(mode,age,{staff=false}={}){
      const s=getSource();if(!s||!core.every(name=>joints.has(name)&&s.joints.has(name)))return false;
      const take=residentSpellSample(mode,age,s.duration),clip=s.clips[take.clip];
+     const staffCasting=staff&&['a-max','fire','ha-di-native','ha-di'].includes(mode);
      if(!clip?.tracks.length||clip.duration<=0)return false;
      s.mixer.stopAllAction();
      for(const d of s.joints.values()){d.n.quaternion.copy(d.rest);d.n.position.copy(d.pos);}
@@ -81,6 +82,7 @@ export function createExhibitionRig(THREE,readCharacter){
      action.paused=true;action.time=take.loop?take.age%clip.duration:THREE.MathUtils.clamp(take.age,0,clip.duration-.0001);
      s.mixer.update(0);
      for(const [name,j] of joints){
+       if(staffCasting&&((!['a-max','fire'].includes(mode)&&/^(left)(shoulder|arm|forearm|hand)/.test(name))||/^righthand(?:thumb|index|middle|ring|pinky)/.test(name)))continue;
        if(!take.preserveBase)j.n.position.copy(j.pos);
        const d=s.joints.get(name);
        const upper=/^(left|right)(shoulder|arm|forearm|hand)/.test(name)||(take.preserveBase&&/^(spine|neck|head)/.test(name));
@@ -93,7 +95,7 @@ export function createExhibitionRig(THREE,readCharacter){
        if(take.hips&&name==='hips')j.n.position.y+=(d.n.position.y-d.pos.y)*j.pos.y/Math.max(.3,d.pos.y);
      }
      group.updateWorldMatrix(true,true);
-     if((mode==='a-max'||mode==='fire')&&age<AMAX_DONOR.duration){centerFire(age);group.updateWorldMatrix(true,true);}
+     // A’MAX now derives its complete arm and torso motion from KayKit; no legacy left-palm centering.
      return true;
    },restore(){
      for(const j of joints.values()){j.n.position.copy(j.pos);j.n.quaternion.copy(j.rest);}

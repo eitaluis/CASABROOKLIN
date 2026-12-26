@@ -1,4 +1,7 @@
-import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {disposeExclusiveCloneSkeletons} from './ios-dormant-actors.mjs?v=mobile-duel-20261226';
+import {createSoleContact} from './sole-contact.mjs?v=ground-02';
+import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=kaykit-stab-20261226';
+import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 export const RESIDENT_DUEL_NAMES=Object.freeze(['Nadia','Amir','Leila','Ibrahim','Omar','Hana','Salim','Rami','Tariq','Zara','Farid','Nabil','Jaz','Yasmin','Layla','Maya','Mina','Sami','Nour','Samir']);
 const boneKey=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
@@ -15,15 +18,18 @@ export function attachResidentDuelLook(THREE,avatar,source,name,combatRig){
  const leftPalm=joints.find(x=>x.id==='LeftHand')?.n;
  const q=new THREE.Quaternion();
  avatar.add(model);
+ const staff=createNpcDuelStaff(THREE,model,{forward:()=>new THREE.Vector3(Math.sin(avatar.rotation.y),0,Math.cos(avatar.rotation.y))});
  const sharedCombat=combatRig?.attach(model);
+ const soles=createSoleContact(THREE,model);
  const stairGait=createStairGait(THREE,model,1);
- return {active:true,sampleCombat:(mode,age)=>sharedCombat?.sample(mode,age)??false,show(on){model.visible=on;},sync(motion,dt,gesture){
-  stairGait.restore();
+ return {active:true,equipStaff:staff.equip,staffReady:staff.ready,poseStaff:staff.pose,getStaffMuzzle:staff.getMuzzle,sampleCombat:(mode,age)=>{const applied=sharedCombat?.sample(mode,age,{staff:staff.ready()})??false;if(applied&&['ha-wi','a-max'].includes(mode)){model.position.y=soles.correction(.65);model.updateWorldMatrix(true,true);}return applied;},show(on){model.visible=on;},sync(motion,dt,gesture){
+  staff.resetPose();
+  stairGait.restore();model.position.y=0;
   for(const {n,base,id} of joints){
    const bone=motion?.rig.get(id),origin=motion?.rest.get(id);
    if(!bone||!origin){n.quaternion.copy(base);continue;}
    n.quaternion.copy(q.copy(base).multiply(origin.inv).multiply(bone.quaternion)).normalize();
   }
   model.updateWorldMatrix(true,true);stairGait.apply(dt,{support:motion?.stairSupport,speed:motion?.speed});
- },getSpellSocket(out,side='Right'){const hand=side==='Left'?leftPalm:palm;return hand?hand.getWorldPosition(out):avatar.localToWorld(out.set(side==='Left'?-.25:.25,1.05,.12));},dispose(){avatar.remove(model);}};
+ },getSpellSocket(out,side='Right'){const hand=side==='Left'?leftPalm:palm;return hand?hand.getWorldPosition(out):avatar.localToWorld(out.set(side==='Left'?-.25:.25,1.05,.12));},dispose(){staff.dispose();disposeExclusiveCloneSkeletons(model);avatar.remove(model);}};
 }

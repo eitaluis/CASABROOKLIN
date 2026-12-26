@@ -1,13 +1,19 @@
-import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=iphone-skin-geometry-20261219';
+import {NATURAL_IDLE_A,NATURAL_IDLE_B,playerIdleId} from './natural-idle-policy.mjs?v=natural-idles-dec26';
+import {createSoleContact} from './sole-contact.mjs?v=ground-02';
+import {disposeExclusiveCloneSkeletons} from './ios-dormant-actors.mjs?v=mobile-duel-20261226';
+import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=iphone-hidden-skin-dec26';
+import {loadNativePlayerMotion} from './native-player-motion.mjs?v=sadie-javelin-20261226';
+import {STAFF_JAVELIN_ID} from './staff-javelin-motion.mjs?v=20261226';
 import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
 import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-kneel-alignment-02';
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-grand-fists-bright-01';
-import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
 import {createStaffGrip} from './staff-grip.mjs?v=staff-grip-20261226b';
-import {STAFF_PITCH} from './carter-held-aim.mjs?v=staff-grip-20261217';
+import {STAFF_PITCH} from './carter-held-aim.mjs?v=hawi-01';
 import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=shared-sword-01';
+import {buildResidentImpact,AMAX_BODY_HIT_ID} from './resident-chest-hit.mjs?v=amax-stomach-20261226';
 import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
-import {createCarterSpellMotion,loadLmunAir,LMUN_AIR} from './carter-spell-motion.mjs?v=staff-grip-20261226b';
+import {createCarterSpellMotion,loadLmunAir,LMUN_AIR,AMAX_STAB_ID} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -15,6 +21,7 @@ import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara
 import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
 import { createCarterAccessories } from './character-accessories.js?v=mobile-boot-budget-20261219';
 
+const NATURAL_IDLE_PACKS=['carter-idle-neutral','carter-idle-relaxed'].map(name=>new URL('../assets/animations/'+name+'.ara-pack.json?v=natural-idles-dec26',import.meta.url).href);
 const FREAK_BOARD_STEP='freak-board/step_up';
 const FREAK_BOARD_PACK=new URL('../assets/animations/freak-board.ara-pack.json',import.meta.url).href;
 
@@ -31,7 +38,10 @@ async function loadWardBashPack(){
     return pack.animations.some(a=>a.id===WARD_BASH_ID&&!a.loop)?text:null;
   }catch{return null;}
 }
+const STAFF_JAVELIN_PACK_URL=new URL('../assets/animations/carter-0ad-javelin.ara-pack.json?v=20261226',import.meta.url).href;
+const AMAX_STAB_PACK_URL=new URL('../assets/animations/carter-kaykit-stab.ara-pack.json?v=kaykit-stab-20261226', import.meta.url).href;
 const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=double-jump-20261226', import.meta.url).href;
+const CARTER_AIRFLIP_PACK_URL = new URL('../assets/animations/carter-airflip.ara-pack.json?v=airflip-20261226', import.meta.url).href;
 const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;
 const CARTER_INJURY_WALK = 'carter-injury/limp_right';
 const CARTER_FALCON_PACK_URL = new URL('../assets/animations/carter-falcon.ara-pack.json?v=carter-falcon-poses-20261211a',import.meta.url).href;
@@ -81,6 +91,8 @@ async function loadOptionalInjuryPack() {
 const CARTER_MOVE_CLIPS = Object.freeze({
   sprintUnarmed: 'carter-moves/sprint_loop',
   sprintArmed: 'carter-moves/sprint_shield_loop',
+  normalJump: 'carter-airflip/jump_start_normal',
+  airFlip: 'carter-airflip/jogtoflip_airborne',
   ninjaJump: 'carter-moves/ninjajump_start',
   ninjaDouble: 'carter-moves/ninjajump_double',
   ninjaLand: 'carter-moves/ninjajump_land',
@@ -88,6 +100,7 @@ const CARTER_MOVE_CLIPS = Object.freeze({
   protectionCrouch: 'carter-moves/protection_crouch',
   jumpLand: 'carter-moves/jump_land',
   staffOverhand: 'carter-moves/overhandthrow',
+  staffJavelin: STAFF_JAVELIN_ID,
   meleeCombo: 'carter-moves/melee_combo',
   swordHeavyCombo: 'carter-moves/sword_heavy_combo'
 });
@@ -243,13 +256,16 @@ const AVAILABLE_CINEMATIC_ANIMATIONS = CINEMATIC_ANIMATIONS.filter((id) => ARA_A
 const REACTION_ANIMATIONS = ['hit_front', 'hit_back', 'hit_left', 'hit_right'];
 const AVAILABLE_ACTION_ANIMATIONS = [...AVAILABLE_CINEMATIC_ANIMATIONS, ...REACTION_ANIMATIONS]
   .filter((id) => ARA_ANIMATION_IDS.has(id));
-const PACK_ACTION_ANIMATIONS = [FREAK_BOARD_STEP,LMUN_WRAP_CLIP,FORMAL_CELEBRATION_ID,HA_DI_FALL_ID,WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand, ...CARTER_FALCON_POSES];
+const PACK_ACTION_ANIMATIONS = [FREAK_BOARD_STEP,LMUN_WRAP_CLIP,FORMAL_CELEBRATION_ID,HA_DI_FALL_ID,AMAX_BODY_HIT_ID,WARD_BASH_ID,...CARTER_COMBAT_ANIMATIONS, CARTER_MOVE_CLIPS.protectionBlock, CARTER_MOVE_CLIPS.protectionCrouch, CARTER_MOVE_CLIPS.staffOverhand,CARTER_MOVE_CLIPS.staffJavelin, ...CARTER_FALCON_POSES];
 
 export async function createCharacter({
   scene,
   characterSource = CARTER_SHARE_URL,
   characterName = 'Carter Kane',
   attachCarterAccessories = true,
+  sharedPlayerMotion = false,
+  preserveNativeAppearance = false,
+  allowHorusAvatar = true,
   lowMemory = false,
   limitActorTextures = false,
   extraMotionPacks = [],
@@ -258,23 +274,27 @@ export async function createCharacter({
   onActionChange = () => {}
 }) {
   const loading = document.getElementById('loadingMessage');
-  const [injuryPack,falconPosePack,wardBashPack,incantations,lmunWrap,nativeBlade,lmunAir] = characterSource === CARTER_SHARE_URL
-    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations(),loadLmunWrap(),loadNativeBlade(),Promise.resolve(loadLmunAir(THREE))]) : [null,null,null,null,null,null,null];
   const isCarter = characterSource === CARTER_SHARE_URL;
+  const useSharedMotion=isCarter||sharedPlayerMotion;
+  const nativeMotion=Boolean(preserveNativeAppearance&&characterSource?.model);
+  const [injuryPack,falconPosePack,wardBashPack,incantations,lmunWrap,nativeBlade,lmunAir] = nativeMotion
+    ? [true,true,true,true,true,true,loadLmunAir(THREE)] : useSharedMotion
+    ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations(),loadLmunWrap(),loadNativeBlade(),Promise.resolve(loadLmunAir(THREE))]) : [null,null,null,null,null,null,null];
   const trouserAsset=isCarter?loadCarterTrouser():null;
-  const hero = await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
+  const hero = nativeMotion?await loadNativePlayerMotion(THREE,characterSource.model):await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
     rootMotion: false,
-    packs: [FORMAL_CELEBRATION_PACK,wardBashPack,CARTER_MOVE_PACK_URL, injuryPack, falconPosePack,incantations,lmunWrap,nativeBlade,isCarter?FREAK_BOARD_PACK:null,...extraMotionPacks].filter(Boolean),
+    packs: [FORMAL_CELEBRATION_PACK,wardBashPack,CARTER_MOVE_PACK_URL,CARTER_AIRFLIP_PACK_URL,AMAX_STAB_PACK_URL,STAFF_JAVELIN_PACK_URL, injuryPack, falconPosePack,incantations,lmunWrap,nativeBlade,useSharedMotion?FREAK_BOARD_PACK:null,...(useSharedMotion?NATURAL_IDLE_PACKS:[]),...extraMotionPacks].filter(Boolean),
     animations: [...new Set([
       ...CORE_ANIMATIONS,
       FORMAL_CELEBRATION_ID,
       ...extraMotionIds,
-      ...(isCarter?[FREAK_BOARD_STEP]:[]),
+      ...(useSharedMotion?[NATURAL_IDLE_A,NATURAL_IDLE_B]:[]),
+      ...(useSharedMotion?[FREAK_BOARD_STEP]:[]),
       ...AVAILABLE_CINEMATIC_ANIMATIONS,
-      ...Object.values(CARTER_MOVE_CLIPS),
+      ...Object.values(CARTER_MOVE_CLIPS),AMAX_STAB_ID,
       ...(wardBashPack?[WARD_BASH_ID]:[]),
       ...(injuryPack ? [CARTER_INJURY_WALK] : []),
       ...(falconPosePack ? CARTER_FALCON_POSES : []),
@@ -286,13 +306,20 @@ export async function createCharacter({
       if (!loading || loading.closest('#loading')?.classList.contains('done')) return;
       const percent = Number.isFinite(fraction) ? Math.round(fraction * 100) : null;
       loading.textContent = percent === null
-        ? 'BROOKLYN HOUSE — CARREGANDO CARTER KANE'
-        : 'BROOKLYN HOUSE — CARREGANDO CARTER KANE · ' + percent + '%';
+        ? 'BROOKLYN HOUSE — CARREGANDO '+characterName.toUpperCase()
+        : 'BROOKLYN HOUSE — CARREGANDO '+characterName.toUpperCase()+' · ' + percent + '%';
     }
   });
 
+  const nativeAppearance=hero.nativeAppearance??null;
   const textureBudget=limitActorTextures?trimIOSActorTextures(hero.scene):null;
+  // Ara's garment primitives share a large global vertex/morph buffer. Compact
+  // even hidden kit slots BEFORE per-garment clone and fitting, avoiding a
+  // transient copy of all unused vertices in each fitted uniform primitive.
+  const indexedSkinBudget=limitActorTextures?compactIOSSkinnedMeshes(THREE,hero.scene,{includeHidden:true}):null;
   const haDiFall = await buildHaDiFall(THREE,hero.scene);
+  // Same exact CC0 donor as the visible resident reaction: rotation tracks only.
+  const amaxBodyHit = buildResidentImpact(THREE,hero.scene,'hit-stomach');
   if (isCarter) {
     const fittedTrouser=await trouserAsset;
     applyCarterTrouser(hero,fittedTrouser);
@@ -304,7 +331,7 @@ export async function createCharacter({
       mesh.material.name='Carter · punho bege';
     });
   }
-  const indexedSkinBudget=limitActorTextures?compactIOSSkinnedMeshes(THREE,hero.scene):null;
+
   const mixer = new THREE.AnimationMixer(hero.scene);
   const limpClip = injuryPack ? hero.clip(CARTER_INJURY_WALK) : null;
   let injured = false;
@@ -312,14 +339,16 @@ export async function createCharacter({
   let actionInterruptOnMovement = true;
   let actionInterruptDelay = 0;
   let actionElapsed = 0;
-  let sprintArmed = false;
+  let sprintArmed = false,heldCombatItem=null,duelReady=false,activeIdleId='idle',idleTransition=null;
   // Keep three distinct Ara clips in the blend. Reusing walk_slouch as both
   // walk and run creates two actions for the same clip and can stall the gait.
   // The existing slouch walk is a fallback only; the approved limp uses an
   // idle/walk pair so no run clip or defensive crouch can leak into the gait.
+  const chooseIdle=()=>playerIdleId({has:id=>Boolean(hero.clip(id)),duel:duelReady,held:heldCombatItem,injured});
   const locomotionOptions = () => injured
     ? { idle: 'idle', walk: 'walk_slouch', run: 'run', smoothing: 0.18 }
     : {
+        idle:(activeIdleId=chooseIdle()),
         run: hero.clip(sprintArmed ? CARTER_MOVE_CLIPS.sprintArmed : CARTER_MOVE_CLIPS.sprintUnarmed)
           ? (sprintArmed ? CARTER_MOVE_CLIPS.sprintArmed : CARTER_MOVE_CLIPS.sprintUnarmed)
           : 'run',
@@ -373,8 +402,8 @@ export async function createCharacter({
     if(Array.isArray(hero.scene.araFace))rig.araFace=hero.scene.araFace.map(()=>0);
     const donorMixer=new THREE.AnimationMixer(rig);
     return {model,mixer:donorMixer,ara:{scene:rig,clip:id=>hero.clip(id),locomotion:(mix,opts)=>hero.locomotion(mix,opts)},
-      haDiFallClip:haDiFall,formalCelebrationClip:hero.clip(FORMAL_CELEBRATION_ID),
-      dispose(){donorMixer.stopAllAction();model.removeFromParent();}};
+      haDiFallClip:haDiFall,amaxBodyHitClip:amaxBodyHit,formalCelebrationClip:hero.clip(FORMAL_CELEBRATION_ID),
+      dispose(){donorMixer.stopAllAction();disposeExclusiveCloneSkeletons(rig);model.removeFromParent();}};
   }
 
 
@@ -398,11 +427,11 @@ export async function createCharacter({
   const horusAvatarRoot = new THREE.Group();
   horusAvatarRoot.name = 'Avatar de Combate de Hórus · guerreiro-falcão dourado';
   horusAvatarRoot.visible = false;
-  root.add(horusAvatarRoot);
-  const horusVisual=createHorusAvatarMesh({THREE,root,hero:hero.scene});
+  if(allowHorusAvatar)root.add(horusAvatarRoot);
+  const horusVisual=allowHorusAvatar?createHorusAvatarMesh({THREE,root,hero:hero.scene}):{ready:false,ensureReady:async()=>false,diagnostic:{ready:false}};
   let reviewHeight=0,reviewReveal=0;
 
-  const horusAvatarScene = cloneSkeleton(hero.scene);
+  const horusAvatarScene = allowHorusAvatar?cloneSkeleton(hero.scene):new THREE.Group();
   horusAvatarScene.name = 'Rig independente do guerreiro-falcão';
   horusAvatarScene.position.set(0, 0, 0);
   horusAvatarScene.rotation.copy(hero.scene.rotation);
@@ -572,12 +601,13 @@ export async function createCharacter({
   const horusFloatHeight = horusHeight * 1.0;
 
   function setHorusAvatarActive(enabled) {
-    horusAvatarActive = Boolean(enabled);
+    horusAvatarActive = Boolean(allowHorusAvatar&&enabled);
     if (horusAvatarActive) horusAvatarRoot.visible = true;
     return horusAvatarActive;
   }
 
   function updateHorusAvatar(dt, zone, walkablePlatforms=[]) {
+    if(!allowHorusAvatar)return;
     horusAvatarElapsed += dt;
     const target = horusAvatarActive ? 1 : 0;
     horusAvatarWeight = THREE.MathUtils.damp(horusAvatarWeight, target, horusAvatarActive ? 2.4 : 4.2, dt);
@@ -676,6 +706,7 @@ export async function createCharacter({
     // This matters after teleport/room transitions and when changing injury state:
     // otherwise two controllers can keep writing to the same mixer actions.
     locomotion?.stop();
+    if(injured)activeIdleId='idle';
     locomotion = injured && limpClip
       ? createInjuryLocomotion({ THREE, mixer, idleClip:hero.clip('idle'), limpClip })
       : hero.locomotion(mixer, locomotionOptions());
@@ -737,10 +768,11 @@ export async function createCharacter({
       !AVAILABLE_ACTION_ANIMATIONS.includes(id) &&
       !PACK_ACTION_ANIMATIONS.includes(id)
     )) return false;
-    const sourceClip = id===FORMAL_CELEBRATION_ID?formalCelebration:id===HA_DI_FALL_ID?haDiFall:hero.clip(id);
+    const sourceClip = id===FORMAL_CELEBRATION_ID?formalCelebration:id===HA_DI_FALL_ID?haDiFall:id===AMAX_BODY_HIT_ID?amaxBodyHit:hero.clip(id);
     if (!sourceClip) return false;
     const clip=options.inPlaceFirstStrike||options.inPlaceFullStrike?stationaryStrikeClip(sourceClip,options.inPlaceFullStrike===true):sourceClip;
 
+    if(id===STAFF_JAVELIN_ID&&!stabSoles)stabSoles=createSoleContact(THREE,hero.scene);
     cancelAction();
     locomotion.stop();
     currentAction = id;
@@ -797,7 +829,6 @@ export async function createCharacter({
 
   // Sample only the approved Ara-compatible Spell Start right arm. Keep the
   // normal locomotion mixer running; no hips, root or leg tracks can get in.
-  let heldCombatItem=null;
   let horusFistGuardOn=false;
   const horusFistGuard=createHorusFistGuard(THREE,name=>findRigBone([name,`mixamorig${name}`]),hero.clip('fight_idle'));
   const stairGait=createStairGait(THREE,root,-1);
@@ -814,12 +845,18 @@ export async function createCharacter({
     bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),height:()=>hero.height,
     palm:side=>getCastPalm(side,new THREE.Vector3())
   });
-  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:isCarter,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>id===LMUN_AIR?lmunAir:hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
+  const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:useSharedMotion,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>id===LMUN_AIR?lmunAir:hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
   const swordGrip=createSwordGrip(THREE,{root,clip:hero.clip(NATIVE_BLADE_ID),findBone:name=>findRigBone([name,`mixamorig${name}`]),socket:()=>root.getObjectByName('DuatRightHandSocket')});
+  let stabSoles=null,stabGroundBase=null;
+  function clearStabGround(){if(stabGroundBase!==null){hero.scene.position.y=stabGroundBase;stabGroundBase=null;}}
   const staffGrip=createStaffGrip(THREE,{findBone:name=>findRigBone([name,`mixamorig${name}`]),forward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),staffPitch:STAFF_PITCH});
   function clearKhopeshPose(){staffGrip.restore();swordGrip.restore();}
   function setKhopeshIdleGrip(speed,dt){
     const casting=amaxMotion.status();
+    if(heldCombatItem==='staff'&&currentAction===CARTER_MOVE_CLIPS.swordHeavyCombo&&!jumping&&!sitting&&!protectionPoseActive){
+      // Close the fingers only; the existing authored arm/torso swing remains.
+      swordGrip.apply({equipped:true,dt:0,armWeight:0});return;
+    }
     if(heldCombatItem==='staff'&&casting?.staff&&!jumping&&!sitting&&!protectionPoseActive){
       // The native grip supplies closed fingers; preserve the approved Spell Cast
       // arm and torso. Rotate only the wrist so the closed-fist axis surrounds the shaft.
@@ -1078,8 +1115,8 @@ export async function createCharacter({
     return { stop: () => action.stop(), action };
   }
 
-  const ninjaTakeoff = hero.clip(CARTER_MOVE_CLIPS.ninjaJump);
-  const ninjaDouble=hero.clip(CARTER_MOVE_CLIPS.ninjaDouble);
+  const normalTakeoff = hero.clip(CARTER_MOVE_CLIPS.normalJump) || hero.clip('jump_start') || hero.clip(CARTER_MOVE_CLIPS.ninjaJump);
+  const airFlip=hero.clip(CARTER_MOVE_CLIPS.airFlip) || hero.clip(CARTER_MOVE_CLIPS.ninjaDouble);
   const jumpLanding = hero.clip(CARTER_MOVE_CLIPS.ninjaLand) || hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
   function stopJumpTracks(){
     clearJumpListener();
@@ -1120,19 +1157,19 @@ export async function createCharacter({
   function jump({ nominalAirtime = 1, second=false } = {}) {
     if(disposed||sitting||protectionPoseActive)return false;
     if(second){
-      if(jumpPhase!=='airborne'||jumpStage!==1||!ninjaDouble)return false;
+      if(jumpPhase!=='airborne'||jumpStage!==1||!airFlip)return false;
       // A real new impulse clip, blended out of the takeoff pose mid-flight.
       previousJumpAction?.stop();
       previousJumpAction=jumpSequence;
       landingBlendRemaining=.10;
       previousJumpAction?.action.fadeOut(landingBlendRemaining);
-      jumpSequence=createClampedAction(ninjaDouble,landingBlendRemaining,THREE.MathUtils.clamp(ninjaDouble.duration/(nominalAirtime*.78),1,1.8));
+      jumpSequence=createClampedAction(airFlip,landingBlendRemaining,THREE.MathUtils.clamp(airFlip.duration/(nominalAirtime*.78),1,1.8));
       jumpStage=2;
       return true;
     }
     if (jumpPhase === 'airborne' ||
         (jumpPhase === 'landing' && (jumpSequence?.action.time ?? 0) < 0.32)) return false;
-    const clip = ninjaTakeoff || hero.clip('jump_start');
+    const clip = normalTakeoff;
     if (!clip) return false;
 
     stopJumpTracks();
@@ -1143,9 +1180,9 @@ export async function createCharacter({
     jumpPhase = 'airborne';
     jumpStage=1;
     locomotion.stop();
-    // Play the real KinemIQ tuck early and hold it until contact. Do not let
+    // Play the normal KinemIQ take-off early and hold it until contact. Do not let
     // a long walk fade or a short hop into a step swallow the authored pose.
-    const rate = ninjaTakeoff ? THREE.MathUtils.clamp(clip.duration / (nominalAirtime * 0.70), 1, 2) : 1;
+    const rate = normalTakeoff ? THREE.MathUtils.clamp(clip.duration / (nominalAirtime * 0.70), 1, 2) : 1;
     jumpSequence = createClampedAction(clip, 0.04, rate);
     return true;
   }
@@ -1160,6 +1197,10 @@ export async function createCharacter({
     return playAction(id,{fade:.075,interruptOnMovement:false,inPlaceFirstStrike:!khopesh,inPlaceFullStrike:khopesh});
   }
 
+  function attackStaffHawi(){
+    if(heldCombatItem!=='staff'||currentAction||amaxMotion.active||protectionPoseActive||sitting||jumping)return false;
+    return playAction(CARTER_MOVE_CLIPS.swordHeavyCombo,{fade:.075,interruptOnMovement:false,inPlaceFullStrike:true});
+  }
   function setSprintArmed(value) {
     const next = Boolean(value);
     if (next === sprintArmed) return;
@@ -1168,7 +1209,7 @@ export async function createCharacter({
   }
 
   state = {
-    model: root, textureBudget, indexedSkinBudget,
+    model: root, textureBudget, indexedSkinBudget, nativeAppearance,
     human: null,
     ara: hero,
     createSharedMotionDonor,
@@ -1176,9 +1217,10 @@ export async function createCharacter({
     locomotion,
     jump,
     land,
-    attack,
+    attack,attackStaffHawi,
     setSprintArmed,
     setHeldCombatItem(item){heldCombatItem=item;},
+    get idleMotion(){return activeIdleId;},
     get isSprintArmed() { return sprintArmed; },
     playAction,
     playProtectionBash(){
@@ -1226,6 +1268,12 @@ export async function createCharacter({
     haDiFallClip:haDiFall,
     get isHaDiDown(){return currentAction===HA_DI_FALL_ID;},
     playHaDiFall(){return currentAction===HA_DI_FALL_ID||playAction(HA_DI_FALL_ID,{fade:.11,interruptOnMovement:false});},
+    amaxBodyHitClip:amaxBodyHit,
+    playAmaxHit(){
+      // A valid hurt event preserves a jump/air-flip or landing already under physics.
+      if(disposed||jumping||sitting||currentAction===AMAX_BODY_HIT_ID)return false;
+      return playAction(AMAX_BODY_HIT_ID,{fade:.06,interruptOnMovement:true,interruptDelay:.25});
+    },
     playReaction(direction = 'front') {
       // Do not restart a reaction that is already playing: hits can arrive at
       // shorter intervals than a full reaction clip and otherwise starve gait.
@@ -1238,7 +1286,7 @@ export async function createCharacter({
     setHorusAvatarActive,
     updateHorusAvatar,
     get isHorusAvatarActive() { return horusAvatarActive; },
-    canFitHorusReview(zone,platforms){const p=root.position; return horusCeiling(zone,p.x,p.y,p.z,platforms)-p.y>=1.90;},
+    canFitHorusReview(zone,platforms){const p=root.position; return allowHorusAvatar&&horusCeiling(zone,p.x,p.y,p.z,platforms)-p.y>=1.90;},
     ensureHorusVisual:horusVisual.ensureReady,
     get horusVisual(){return {...horusVisual.diagnostic,fit:THREE.MathUtils.smoothstep(horusAvatarWeight,0,.86),reveal:reviewReveal,height:reviewHeight}},
     setInjured(value) {
@@ -1292,15 +1340,28 @@ export async function createCharacter({
     accessoryAttachment: accessories?.attachment || 'none',
     setHorusFistGuard(on){horusFistGuardOn=!!on;},
     get stairMotion(){return stairGait.snapshot();},
-    get jumpMotion(){const a=jumpSequence?.action;return {jumping,phase:jumpPhase,stage:jumpStage,doubleReady:!!ninjaDouble,clip:a?.getClip()?.name,t:a?.time,duration:a?.getClip()?.duration,native:!!ninjaTakeoff,y:root.position.y};},
+    get jumpMotion(){const a=jumpSequence?.action;return {jumping,phase:jumpPhase,stage:jumpStage,doubleReady:!!airFlip,clip:a?.getClip()?.name,t:a?.time,duration:a?.getClip()?.duration,native:!!normalTakeoff,y:root.position.y};},
     updateFallback(dt, speed, stair,{duelActive=false}={}) {
       guardianPlace.restore();stairGait.restore();horusFistGuard.restore();
       if (disposed) return;
-      clearKhopeshPose();amaxMotion.restore();
-      movementSpeed = speed;
+      clearStabGround();clearKhopeshPose();amaxMotion.restore();
+      movementSpeed = speed;duelReady=Boolean(duelActive);
+      // Only change ordinary grounded idle. Cross-fade the visible bone pose
+      // while leaving every authored action, stair pose and equipped grip alone.
+      if(!jumping&&!sitting&&!actionSequence&&!currentAction&&!stair&&speed<.15&&!protectionPoseActive&&!castingGuardPoseActive&&!amaxMotion.active&&!guardianPlace.active&&activeIdleId!==chooseIdle()){
+        const bones=[];hero.scene.traverse(b=>{if(b.isBone)bones.push([b,b.quaternion.clone(),b.position.clone()]);});
+        idleTransition=heldCombatItem?null:{bones,age:0};restoreLocomotion();
+      }
+      if(jumping||sitting||actionSequence||currentAction||stair||speed>.25||protectionPoseActive||amaxMotion.active||guardianPlace.active)idleTransition=null;
       // Reactions and gestures have a short authored grace period, then movement
       // can cancel them so repeated incoming hits never lock the locomotion.
-      if (actionSequence) actionElapsed += dt;
+      if (actionSequence) {
+        actionElapsed += dt;
+        // Preserve the four authored swing peaks at native speed, then gently
+        // accelerate only their long closing recovery. No key is truncated.
+        if(heldCombatItem==='staff'&&currentAction===CARTER_MOVE_CLIPS.swordHeavyCombo&&actionSequence.action)
+          actionSequence.action.setEffectiveTimeScale(1+.35*THREE.MathUtils.smoothstep(actionElapsed,2.76,3.02));
+      }
       if (actionSequence && speed > 0.25 && actionInterruptOnMovement && actionElapsed >= actionInterruptDelay) {
         cancelAction();
         restoreLocomotion();
@@ -1309,6 +1370,11 @@ export async function createCharacter({
       removeCastingBodyOffsets();
       clearProtectionArm();
       mixer.update(dt);
+      if(idleTransition){
+        idleTransition.age+=dt;const weight=1-THREE.MathUtils.smoothstep(idleTransition.age,0,.24);
+        for(const [bone,q,p] of idleTransition.bones){bone.quaternion.slerp(q,weight);bone.position.lerp(p,weight);}
+        if(weight<.001)idleTransition=null;
+      }
       if (previousJumpAction && (landingBlendRemaining -= dt) <= 0){
         previousJumpAction.stop();
         previousJumpAction = null;
@@ -1327,8 +1393,15 @@ export async function createCharacter({
       updateCastingBodyPose(dt);
       if (castingHandPose) applyCastingHandPose();
       updateProtectionArm();
+      const beforeStab=amaxMotion.status();
+      if(!stabSoles&&!jumping&&!sitting&&beforeStab?.mode==='ember'&&beforeStab.staff)stabSoles=createSoleContact(THREE,hero.scene);
       if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt,{recoverIntoMovement:duelActive&&speed>.15});
-      if(!actionSequence&&!jumping&&!sitting)stairGait.apply(dt,{support:stair,speed});else stairGait.reset();
+      // Original stance rotations remain intact; correct only visible sole height on the real ground.
+      const stab=amaxMotion.status();
+      const nativeIdleGround=nativeMotion&&!jumping&&!sitting&&!actionSequence&&!currentAction&&!stair&&speed<.1&&!protectionPoseActive&&!amaxMotion.active&&!guardianPlace.active&&!castingGuardPoseActive&&!castingBodyPose&&!castingHandPose&&[NATURAL_IDLE_A,NATURAL_IDLE_B].includes(activeIdleId);
+      if(nativeIdleGround&&!stabSoles)stabSoles=createSoleContact(THREE,hero.scene);
+      if(stabSoles&&!jumping&&!sitting&&(nativeIdleGround||(stab?.mode==='ember'&&stab.staff)||currentAction===STAFF_JAVELIN_ID)){stabGroundBase=hero.scene.position.y;hero.scene.position.y+=stabSoles.correction(.35);hero.scene.updateWorldMatrix(true,true);}
+      if(!actionSequence&&!jumping&&!sitting)stairGait.apply(dt,{support:stair,speed,upperBody:!heldCombatItem});else stairGait.reset();
       horusFistGuard.apply(horusFistGuardOn,dt,speed,!actionSequence&&!jumping&&!sitting&&!protectionPoseActive&&!amaxMotion.active);
       setKhopeshIdleGrip(speed,dt);
       if(guardianPlace.active){if(sitting||jumping||currentAction||protectionPoseActive)guardianPlace.stop();else guardianPlace.apply(dt);}
@@ -1336,7 +1409,7 @@ export async function createCharacter({
     },
     resetFallback() {
       guardianPlace.stop();
-      stairGait.reset();
+      idleTransition=null;stairGait.reset();clearStabGround();
       if (disposed) return;
       amaxMotion.stop();
       if (jumping) {

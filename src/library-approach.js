@@ -78,13 +78,20 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
  slab('Ligação com o lance inferior da biblioteca',10.35,LOW,-.45,2.96,1.40);
  const shell=new THREE.Group();shell.name='Alvenaria da câmara circular';body.add(shell);
  const wallMat=stone.clone();wallMat.side=THREE.BackSide;
- const shellWall=(yu,yl,r,theta=0,len=Math.PI*2)=>{
-  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,R,yu-yl,112,1,true,theta,len),wallMat);
-  m.position.set(0,(yu+yl)/2,CENTER_Z);m.name='Parede opaca da câmara da Biblioteca';shell.add(m);
+ const shellWall=(yu,yl,r,theta=0,len=Math.PI*2,bottomRadius=R)=>{
+  const m=new THREE.Mesh(new THREE.CylinderGeometry(r,bottomRadius,yu-yl,112,1,true,theta,len),wallMat);
+  m.position.set(0,(yu+yl)/2,CENTER_Z);m.name='Parede opaca da câmara da Biblioteca';shell.add(m);return m;
  };
+ // The upper ring must stay cylindrical around the actual landing: a taper
+ // to the lower radius here intersects Carter and the railing near the top.
  // The only cut is the Library portal at the foot of the Hall threshold.
  shellWall(12.92,LOW,17.05);
- shellWall(16.50,12.88,17.05,Math.PI+.13,Math.PI*2-.26);
+ shellWall(16.50,12.88,17.05,Math.PI+.13,Math.PI*2-.26,17.05);
+ // The opening behind the upper landing looks onto the Hall only when seen
+ // from the Hall. Inside the chamber it is beyond the real threshold and
+ // exposes empty sky when looking outward; close just this outer wall sector.
+ const interiorWall=shellWall(16.50,12.88,17.05,Math.PI-.13,.26,17.05);
+ interiorWall.name='Alvenaria posterior do patamar superior';interiorWall.visible=false;
  const lid=new THREE.Mesh(new THREE.CircleGeometry(17.1,104),wallMat);
  lid.position.set(0,16.48,CENTER_Z);lid.rotation.x=-Math.PI/2;lid.name='Forro opaco da câmara redonda';shell.add(lid);
  const lights=[];
@@ -101,7 +108,7 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
  const brassSill=new THREE.Mesh(new THREE.BoxGeometry(2.68,.015,.073),railMat);
  brassSill.name='Filete embutido que marca a escadaria da Biblioteca';
  brassSill.position.set(door.x,TOP+.012,-14.88);body.add(brassSill);
- walkableCurves.push({stair:true,points:path,width:W,maxSnapHeight:.90,followCenterline:true});
+ walkableCurves.push({stair:true,treadMode:"end",points:path,width:W,maxSnapHeight:.90,followCenterline:true});
  return {setHallFinish(material){if(material)threshold.material=material;},update(p,zone,camera,openFromHall=false){
   if(zone==='archive'&&camera?.position){
    // The third-person boom cannot cross stone and reveal the exterior behind it.
@@ -115,6 +122,7 @@ export function buildLibraryApproach({THREE,scene,limestone,colliders,groundSurf
   // The lower chamber is visible through the opened doorway, but its low
   // lid must never draw through the Great Hall's four-storey void.
   lid.visible=interior;
+  interiorWall.visible=interior;
   const lit=interior||viewFromHall?new Set(lights.slice().sort((a,b)=>a.position.distanceToSquared(p)-b.position.distanceToSquared(p)).slice(0,2)):null;
   for(const lamp of lights)lamp.visible=Boolean(lit?.has(lamp));
  }};

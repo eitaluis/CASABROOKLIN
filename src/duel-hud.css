@@ -126,3 +126,43 @@ body[data-duel-hud] #mobile [data-action="jump"][data-jumps="0"]{opacity:.55!imp
  #duelLoadout .duel-options button{padding:4px 5px}
  #duelLoadout footer{margin-top:4px}
 }
+
+/* The independent primary attack remains at the right thumb.
+   The held item's invocation only appears while staff/wax is equipped. */
+#duelPrimaryAttack,#duelObjectAction{display:none}
+body[data-duel-hud] #mobile#mobile .actions #inventoryMobileUse{display:none!important}
+@media(pointer:coarse) and (max-width:1100px){
+ body[data-duel-hud] .duel-round[data-duel-slot="1"]{bottom:calc(var(--dh-skill)*1.38)}
+ #duelHudV2 #duelPrimaryAttack,#duelHudV2 #duelObjectAction{
+  position:absolute;display:flex;flex-direction:column;justify-content:center;align-items:center;gap:2px;
+  box-sizing:border-box;overflow:hidden;border-radius:50%;color:#f3d79b;text-transform:uppercase;
+  font:750 clamp(8px,2vh,12px)/1.1 system-ui;padding:3px;text-align:center;pointer-events:auto;touch-action:manipulation;-webkit-tap-highlight-color:transparent
+ }
+ #duelHudV2 #duelPrimaryAttack{
+  right:var(--dh-jump-right);bottom:var(--dh-jump-bottom);width:var(--dh-jump);height:var(--dh-jump);
+  border:2px solid #d9bc7f;background:radial-gradient(circle at 43% 30%,#725c37,#272b26);
+  box-shadow:inset 0 0 0 5px #efd19524,0 3px 14px #0005
+ }
+ #duelHudV2 #duelPrimaryAttack[data-kind="pulse"]{color:#b8f0eb;background:radial-gradient(circle at 43% 30%,#426d65,#192d30)}
+ #duelHudV2 #duelPrimaryAttack svg{width:45%;height:45%;filter:drop-shadow(0 0 3px currentColor)}
+ #duelHudV2 #duelObjectAction{
+  right:calc(var(--dh-right) + var(--dh-jump) + var(--dh-skill)*2.30);
+  bottom:calc(var(--dh-bottom) + var(--dh-skill)*1.40);
+  width:var(--dh-skill);height:var(--dh-skill);min-width:44px;min-height:44px;
+  gap:1px;border:1.7px solid #b69f68;background:radial-gradient(circle at 42% 30%,#685431,#202828);
+  box-shadow:inset 0 0 0 4px #ecd29115,0 3px 10px #0005;
+  font-size:clamp(7px,1.6vh,9px)
+ }
+ #duelHudV2 #duelObjectAction[hidden]{display:none!important}
+ #duelHudV2 #duelObjectAction:disabled{opacity:.45}
+ #duelHudV2 #duelObjectAction svg{width:48%;height:48%}
+ body[data-duel-hud] #mobile#mobile .actions [data-action="jump"]{
+  right:calc(var(--dh-right) + var(--dh-jump) + var(--dh-skill)*2.18)!important;
+  bottom:calc(var(--dh-bottom) + 2px)!important;width:var(--dh-skill)!important;height:var(--dh-skill)!important;
+  min-width:44px!important;min-height:44px!important;border-width:1.7px!important;
+  box-shadow:inset 0 0 0 4px #8ddbd31a,0 3px 10px #0005!important
+ }
+ body[data-duel-hud] #mobile#mobile .actions [data-action="jump"]::before{top:-3px;left:-3px;width:18px;height:18px;font-size:9px}
+ body[data-duel-hud] #mobile#mobile .actions [data-action="jump"]::after{top:17%;font-size:clamp(19px,6vh,31px)}
+ body[data-duel-hud] #mobile .duel-jump-caption{bottom:13%;font-size:8px}
+}

@@ -1,12 +1,12 @@
-import {cethielCell} from './cethiel-fireball.mjs?v=cethiel-cc0-flight-01';
+import {presentExhibitionHadiCharges} from './hadi-charge-vfx.mjs?v=npc-hadi-charge-20261226';
+import {createExhibitionAmaxBridge} from './resident-exhibition-amax.mjs?v=unity-exhibition-20261226';
 import {WALT_RINGS} from './walt-escort.mjs?v=walt-natural-gait-01';
 import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
-import {AMAX_DONOR,LMUN_WRAP_RELEASE} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
+import {LMUN_WRAP_RELEASE} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
-import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
-import {residentJointId} from './resident-exhibition-rig.mjs?v=mobile-donor-expression-20261226';
+import {residentJointId} from './resident-exhibition-rig.mjs?v=kaykit-stab-20261226';
 const ids=['carter','npc'];
-export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDiImpact=()=>{},readLocalCombatId=()=>null}){
+export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDiImpact=()=>{},onHaDiCharge=()=>{},onHawi=()=>{},onFire=()=>{},readLocalCombatId=()=>null}){
  const group=new T.Group();group.name='Duelo amigável dos moradores';group.visible=false;root.add(group);
  const geometry=new T.TorusGeometry(1,.018,5,96);
  const ring=ids.map(id=>{
@@ -20,8 +20,8 @@ export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDi
  const wardParents=ids.map(()=>{const w=new T.Group();group.add(w);return w;});
  const wards=wardParents.map((parent,i)=>createFrontWardVisual({THREE:T,parent,color:i===0?0xf1a832:0x429bef}));
  const ripple=createDuelBoundaryImpact({THREE:T,scene:group});
- const handNames=new WeakMap(),fireOrigins=new WeakMap();
- const fireGlyph=ids.map(()=>createAmaxFireGlyph({THREE:T,scene:group}));
+ const handNames=new WeakMap();
+ const amax=createExhibitionAmaxBridge({T,readActor,onFire});
  const effectFiles=new URL('../assets/vfx/divine/',import.meta.url), loader=new T.TextureLoader();
  let vaporTexture=null,veilSignTexture=null;
  const veilPuffs=ids.map(()=>Array.from({length:5},()=>{
@@ -48,30 +48,21 @@ export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDi
   return bones.index?out.lerp(bones.index.getWorldPosition(palmTip),.72):out;
  }
 
- const cast=ids.map(()=>{
-  const m=new T.Sprite(new T.SpriteMaterial({color:0xffffff,transparent:true,depthWrite:false,blending:T.AdditiveBlending}));
-  group.add(m);return m;
- });
- function fireLook(i){
-   const material=cast[i].material;if(material.map)return material.map;
-   const source=new URL('../assets/vfx/divine/cethiel-fireball-cc0.webp?v=cethiel-cc0-flight-01',import.meta.url);
-   const map=new T.TextureLoader().load(source.href);
-   map.colorSpace=T.SRGBColorSpace;map.generateMipmaps=false;map.minFilter=T.LinearFilter;
-   material.map=map;material.needsUpdate=true;return map;
- }
   const c=document.createElement('canvas');c.width=256;c.height=160;
  const ctx=c.getContext('2d');ctx.textAlign='center';ctx.font='62px "Noto Sans Egyptian Hieroglyphs",sans-serif';ctx.fillStyle='#ffce76';ctx.shadowColor='#ffc343';ctx.shadowBlur=12;ctx.fillText('𓉔𓆓',128,75);ctx.font='20px sans-serif';ctx.fillText('HA-DI',128,110);
  const glyphTex=new T.CanvasTexture(c);
  const glyph=new T.Sprite(new T.SpriteMaterial({map:glyphTex,transparent:true,depthWrite:false}));glyph.scale.set(.94,.58,1);group.add(glyph);
- const temp=new T.Vector3(),handWorld=new T.Vector3(),aim=new T.Vector3();
- const heard=new WeakSet(),seen=new WeakSet();let now=-1;
+ const handWorld=new T.Vector3();
+ const heard=new WeakSet(),seen=new WeakSet(),hawiSeen=new WeakSet();let now=-1;
  return {update(s,visible,dt=1/60){
   const d=s?.duel,live=s?.phase==='exhibition'&&d?.phase==='active',tracing=s?.phase==='preparing'&&s.traceSeconds>0;
+  amax.update(s,visible);
+  presentExhibitionHadiCharges({T,s,visible,readActor,onCharge:onHaDiCharge});
   group.visible=visible&&(live||tracing);
   if(!group.visible){now=-1;veilState.clear();return;}
-  fireGlyph.forEach(g=>g.hide());veilSigns.forEach(g=>{g.visible=false;});
+  veilSigns.forEach(g=>{g.visible=false;});
   veilPuffs.flat().forEach(g=>{g.visible=false;});
-  glyph.visible=false;cast.forEach(x=>{x.visible=false;});ringChips.flat().forEach(({chip})=>{chip.visible=false;});
+  glyph.visible=false;ringChips.flat().forEach(({chip})=>{chip.visible=false;});
   if(!live){
    ring.forEach((m,i)=>{const u=Math.max(0,Math.min(1,(s.traceSeconds-i*.35)/1.1));m.visible=u>0;m.material.opacity=.92;m.geometry.setDrawRange(0,Math.round(u*480)*6);});
    wards.forEach(w=>w.hide());return;
@@ -126,6 +117,19 @@ export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDi
          if(e.type==='cast')voicePreview?.spell(e.spell,name,origin);else voicePreview?.breath('recoil',name,origin);
       }
    }
+   if(e.spell==='ha-wi'&&e.id!=null&&!hawiSeen.has(e)){
+    hawiSeen.add(e);
+    const v=p=>p?new T.Vector3(p.x,p.y,p.z):null;
+    const data={id:'exhib-'+s.exhibitionSerial+'-'+e.id,actor:e.actor,swing:e.swing,
+      origin:v(e.origin),point:v(e.point),duration:e.seconds};
+    if(e.type==='projectile-release')onHawi('launch',data);
+    else if(e.type==='circle-blocked'){
+      const target=d.rings[e.target],point=v(e.point??e.contact);
+      onHawi('blocked',{...data,point,normal:target?point.clone().sub(v(target.center)).setY(0).normalize():null});
+    }else if(e.type==='blocked')onHawi('blocked',data);
+    else if(e.type==='push')onHawi('impact',data);
+    else if(['miss','obstructed'].includes(e.type))onHawi('miss',data);
+   }
    if(e.type==='circle-blocked'&&e.ring&&!seen.has(e)){
     seen.add(e);ripple.strike({center:e.ring.center,radius:e.ring.radius,point:{x:e.contact.x,y:e.contact.y+.96,z:e.contact.z},color:0xe8f6ff});
    }
@@ -146,10 +150,6 @@ export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDi
    if(e.type==='cast'&&ids.includes(e.actor)&&e.from&&age>=0){
     const i=ids.indexOf(e.actor),a=d.actors[e.actor],model=readActor?.(s.names[i]);
     if(!(a.hidden||d.look[e.actor]?.hidden)||readLocalCombatId()===e.actor){
-     if(e.spell==='a-max'&&age<AMAX_DONOR.release&&e.to){
-      aim.set(e.to.x-e.from.x,0,e.to.z-e.from.z).normalize();
-      fireGlyph[i].present({elapsed:age,release:AMAX_DONOR.release},palm(model,e.from,handWorld),aim);
-     }
      if(e.spell==='l-mun'&&age>=LMUN_WRAP_RELEASE-.23&&age<LMUN_WRAP_RELEASE){
       veilSignTexture??=loader.load(new URL('lmun-a421.svg?v=lmun-glyph-a421-2',effectFiles).href);
       const sign=veilSigns[i];if(!sign.material.map){sign.material.map=veilSignTexture;sign.material.needsUpdate=true;}
@@ -157,15 +157,6 @@ export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDi
       sign.position.copy(palm(model,e.from,handWorld));sign.position.y+=.16;
      }
     }
-   }
-   if(e.type==='cast'&&e.spell==='a-max'&&age>=AMAX_DONOR.release&&age<e.impactAfter&&e.from&&e.to){
-    const i=ids.indexOf(e.actor),p=cast[i],u=(age-AMAX_DONOR.release)/Math.max(.015,e.impactAfter-AMAX_DONOR.release);
-    const map=fireLook(i),cell=cethielCell(u);
-    map.offset.set(cell.x,cell.y);map.repeat.set(cell.w,cell.h);
-    let origin=fireOrigins.get(e);
-    if(!origin){origin=palm(readActor?.(s.names[i]),e.from,handWorld).clone();fireOrigins.set(e,origin);}
-    p.visible=true;p.position.copy(origin).lerp(temp.set(e.to.x,e.to.y+1.13,e.to.z),u);
-    p.scale.set(.84,.55,1);p.material.opacity=.92;
    }
   }
   ripple.update(dt);

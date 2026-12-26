@@ -2,7 +2,7 @@
 // Both are in model metres. The object stays in the carrier hand during a spell.
 export const STAFF_TIP_FROM_GRIP=.797484;
 export const STAFF_PITCH=Math.PI/45;
-const PROJECTILE_MODES=new Set(['ember','strike','fist']);
+const PROJECTILE_MODES=new Set(['ember','strike','fist','hawi']);
 export const staffChannels=mode=>PROJECTILE_MODES.has(mode);
 export function bodyAim(T,forward,pitch=0){
  const x=forward.clone().setY(0);if(x.lengthSq()<1e-6)x.set(0,0,-1);

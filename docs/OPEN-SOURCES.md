@@ -10,6 +10,7 @@ Todo novo objeto ou espaço deve seguir [ASSET-FIRST-ROOM-BUILDING.md](ASSET-FIR
 - O corpo, rosto, cabelo, rig e clips principais preservam o Carter aprovado no share salvo do Ara.
 - src/character.js carrega idle/walk e o pack `carter-moves`, com sprint normal/com objeto, impulso Ninja Jump Take-off, aterrissagem, entrada defensiva Block with the Shield, guarda Idle Crouching e dois combos. O inventário seleciona o clip adequado; a tecla F e o botão mobile compartilham a mesma ação. O clipe Ara Point serve como base do gesto HA-DI; a extensão do dedo médio é uma adaptação procedural original do projeto.
 - Os oito clipes KinemIQ do pack são CC0-1.0 da Universal Animation Library/Universal Animation Library 2 de Quaternius; as páginas e licenças individuais estão em `assets/animations/carter-movement-source-credits.json`.
+- Novo pack `carter-airflip`: [Jump — take-off](https://kinemiq.app/animations/jump-take-off/) no primeiro impulso e [Move — jog into a flip](https://kinemiq.app/animations/move-jog-into-a-flip/) no segundo, Quaternius CC0-1.0. Hashes e fontes GLB em `assets/animations/carter-airflip-source-credits.json`; recorte do trecho aéreo original e remoção do root travel para preservar a física.
 - src/character.js sobrescreve o item carregado do share Ara com `carry: 'none'`, removendo a mochila original.
 - Em 27/11/2026, `src/character-accessories.js` recebeu uma revisão estrutural: bolsa no Hips, trecho superior da alça no Spine2/Spine1, trecho inferior no Hips e corrente/medalhão no osso torácico. A faixa e a corrente usam raycast no SkinnedMesh deformado para encontrar a superfície da camisa/corpo. As dimensões-alvo da bolsa são 202 × 158 × 76 mm e a largura da alça é 22 mm.
 - Estado atual: o GLB Innerscene CC0 foi baixado e versionado em `assets/models/carter/innerscene-crossbody-bag.glb`; o corpo e ferragens são preservados, e a alça original é ocultada e substituída por fita customizada presa à superfície/ossos do Carter.
@@ -594,3 +595,25 @@ Treinamento, mão de L’MUN, inventário e Arsenal usam a mesma miniatura. A bi
 
 - Visual study: Jonathan Symmonds, [Dragon Animation Flight Cycle 52f](https://vimeo.com/235764194), [original author's download page](https://jonathansymmonds.com/downloads_section/). The author provides the Maya scene as an educational reference. The underlying Truong/Jaemin rig permits non-commercial uses, not unrestricted redistribution. **No Maya file, keyframe data, rig, or geometry from either creator is embedded.**
 - Original new motion layer `src/freak-flight-wave.mjs` animates 10 bones already present in the approved Freak rig. Existing [Pigeon](https://sketchfab.com/3d-models/animated-bird-pigeon-797d27b68af3453e865149435df6aa30) and [Smilodon](https://sketchfab.com/3d-models/smilodon-game-animations-a9cdecb78b4a479488b3dd9e523b4ea0) CC BY 4.0 motion clips remain intact. Existing credits see `licenses/freak-pigeon-smilodon-CC-BY.md`.
+
+## A’MAX — Unity Labs Paris, 26/12/2026
+
+- Fonte oficial: https://unity.com/blog/engine-platform/free-vfx-image-sequences-flipbooks — Thomas Iché / Unity Labs Paris, CC0.
+- Flipbooks originais FireBall02, FireBall03 e Explosion02; conversão para WebP preservando células e transparência. Os ZIPs originais não são distribuídos.
+- O primeiro e o segundo atlas são aditivos (fundo preto); o terceiro preserva alfa para impacto confirmado. As brasas mágicas são composição original do projeto. Sem explosão falsa em esquiva ou bloqueio.
+
+- **A’MAX — reação de impacto:** [Hit Stomach, Quaternius](https://kinemiq.app/animations/hit-stomach/) CC0 1.0, 0,6667 s/21 frames. Reutiliza o donor original que já reage ao leopardo (`src/kinemiq-resident-summon-hits.mjs`, SHA-256 GLB `0ea8071c7da6a7804b8d60a107d93fd1b456a5dc2149810e314aeaebbb982f08`) em Carter e alvos humanos. Não é o asset Premium `b:620`. Nenhum arquivo de animação novo.
+
+## A’MAX — estocada KayKit (26/12/2026)
+- **Kay Lousberg / KayKit**, [Character Animations](https://kaylousberg.com/game-assets/character-animations), CC0 1.0. KinemIQ preview `melee_1h_attack_stab`; original do autor em [KayKit Character Pack Adventures / Knight](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0/tree/672074b73ba276876a19e8816ecdc5241817ab47), clipe `1H_Melee_Attack_Stab`. Somente as rotações retargetadas; nenhum modelo/material do Knight distribuído.
+
+## Sadie Kane — private approved visual preview (26 December)
+
+- Native Ara 0.28 / MakeHuman CC0 character assets from https://ara3dgen.com/docs/characters/; license captured in `assets/models/sadie/ARA-LICENSE.txt`. Embedded CMU motion data acknowledged there; not for direct resale.
+- Exact owner-approved `sadie-kane-compact.glb` (5,543,560 bytes, SHA256 recorded in manifest). Distinct 69-joint Sadie humanoid, 34 morphs, 32,720 source triangles, 20,928 compacted vertices. Native source/config retained locally. This is a private preview, not public release approval.
+- The native jacket is a provisional approximation of previously approved jacket A, whose exact downloaded model is still pending; no substitution claimed final. Carter assets, proportions, accessories and spells remain out of Sadie's rig. Kite transformation and white staff are separately pending approval/integration.
+
+### Approved natural standing poses (2026-12-26)
+- **A — Idle Neutral:** The 100STYLE Dataset, Ian Mason, Sebastian Starke and Taku Komura (2022), original [Neutral_ID BVH dataset](https://www.ianxmason.com/100style/), licensed [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/). Retrieved as [KinemIQ's public neutral_id GLB](https://kinemiq.app/animations/idle-neutral/) and retargeted from its 6.2 s motion to the existing Ara and Sadie rigs.
+- **B — Idle Relaxed:** Quaternius, [Universal Animation Library](https://quaternius.com/packs/universalanimationlibrary.html), original Idle_Loop, [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/). Retrieved as [KinemIQ's public idle_loop GLB](https://kinemiq.app/animations/idle-relaxed/), 2.5 s. In Brooklyn this is the more alert stance, not the common idle.
+- Game-only derivatives are the independent Carter motion packs plus Sadie native bind-retargeted and NPC world-relative joint banks. Only original motion is used; no source models/textures enter the game. A retains CC BY 4.0 and attribution, B remains CC0. Existing animation licenses are unchanged. C/Ready To Relax was rejected and is not included. Original standing, seated, walking, stairs, casts, weapon-specific grips and injury poses remain available.

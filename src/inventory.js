@@ -3,7 +3,10 @@ import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.m
 import {swordHiltOrientation} from './sword-grip.mjs?v=shared-sword-01';
 import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=jaz-infirmary-potion-01';
 import {createPalmContact} from './palm-contact.mjs?v=brooklyn-ritual-real-palm-20261217';
-import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion} from './carter-held-aim.mjs?v=staff-grip-20261217';
+import {staffThrowPitch} from './staff-throw-arc.mjs?v=staff-tip-dart-20261226';
+import {createStaffShaftAim} from './staff-shaft-axis.mjs?v=staff-tip-dart-20261226';
+import {STAFF_JAVELIN_ID,STAFF_JAVELIN_RELEASE,STAFF_JAVELIN_RELEASE_PITCH,STAFF_JAVELIN_READY_PITCH} from './staff-javelin-motion.mjs?v=20261226';
+import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion} from './carter-held-aim.mjs?v=hawi-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Inventário diegético do Carter: os objetos ficam no Duat até serem retirados.
@@ -16,6 +19,8 @@ export function createInventory({
   onMeleeEffort = () => {},
   healPotion = () => ({ok:false,amount:0,reason:'blocked'}),
   notify = () => {},
+  canEquip = () => true,
+  staffModel = null,
   onUnarmedAttack = () => false, onUnarmedContact = () => {},
   clayScout = null,
   waxGuardian = null,
@@ -102,7 +107,7 @@ export function createInventory({
 
   function buildStaff() {
     const item = registerItem('staff', new THREE.Group(), 'weapon',
-      'Rune Staff da Vinish: haste de madeira escura, ferro e pedra azul.');
+      staffModel?.description??'Rune Staff da Vinish: haste de madeira escura, ferro e pedra azul.');
     item.userData.assetState = 'pending';
     return item;
   }
@@ -500,8 +505,11 @@ export function createInventory({
 
   // Modelo local de Carter, aprovado com os materiais originais da Vinish.
   const approvedStaffLoader = new GLTFLoader();
-  const approvedStaffUrl = new URL('../assets/models/rune-staff-vinish.glb?v=rune-staff-20261211a', import.meta.url);
+  const approvedStaffUrl = new URL(staffModel?.url??'../assets/models/rune-staff-vinish.glb?v=rune-staff-20261211a', import.meta.url);
   const approvedStaffItem = items.get('staff');
+  const staffGripOffset=new THREE.Vector3().fromArray(staffModel?.grip??[0,.91,0]);
+  const staffTipOffset=new THREE.Vector3().fromArray(staffModel?.tip??[0,.91+STAFF_TIP_FROM_GRIP,0]).sub(staffGripOffset);
+  if(staffModel){const item=document.querySelector('[data-equip=staff] small');if(item)item.textContent=staffModel.description;}
 
   const approvedKhopeshLoader = new GLTFLoader();
   const approvedKhopeshUrl = new URL('../assets/models/khopesh-vinish.glb?v=khopesh-local-20261211a', import.meta.url).href;
@@ -552,12 +560,17 @@ export function createInventory({
       if (!response.ok) throw Error('GLB HTTP ' + response.status);
       const buffer = await response.arrayBuffer();
       const {scene:model} = await approvedStaffLoader.parseAsync(buffer, new URL('.', approvedStaffUrl).href);
-      model.name = 'VinishRuneStaffGLB';
+      model.name = staffModel?.name??'VinishRuneStaffGLB';
       // A empunhadura de couro do GLB vai de 0,82 a 1,00 m acima do pé.
       // Alinhe o centro real do couro a WeaponR, sem reescalar o modelo.
-      model.position.set(0, -0.91, 0);
+      model.position.copy(staffGripOffset).negate();
       const staffTip=new THREE.Object3D();staffTip.name='RuneStaffRealTip';
-      staffTip.position.y=STAFF_TIP_FROM_GRIP;approvedStaffItem.add(staffTip);
+      staffTip.position.copy(staffTipOffset);approvedStaffItem.add(staffTip);
+      if(!staffModel){
+        // Carter's original GLB foot is y=0 and crystal tip y=1.707484. Both are physical landmarks, not VFX offsets.
+        const staffBase=new THREE.Object3D();staffBase.name='RuneStaffRealBase';
+        staffBase.position.copy(staffGripOffset).negate();approvedStaffItem.add(staffBase);
+      }
       model.traverse(node => {
         if (!node.isMesh) return;
         node.castShadow = true;
@@ -569,7 +582,7 @@ export function createInventory({
     } catch (error) {
       approvedStaffItem.userData.assetState = 'unavailable';
       // Timeout is recoverable through inventory UI; keep non-timeout failures diagnosable.
-      if(!abort.signal.aborted)console.warn('CASABROOKLIN: cajado rúnico local indisponível; toque no item para tentar de novo.', error);
+      if(!abort.signal.aborted)console.warn('CASABROOKLIN: cajado local indisponível; toque no item para tentar de novo.', error);
     } finally {
       clearTimeout(timer);
       const proceed=staffEquipRequested&&approvedStaffItem.userData.assetState==='loaded';
@@ -648,11 +661,14 @@ export function createInventory({
   let queuedItem = null;
   let staffWorldDropped = false;
   let pendingStaffThrow = null;
-  const staffThrowAction = 'carter-moves/overhandthrow';
-  // Source clip: the lead elbow extends sharply in frame 12, at 30 fps.
-  const staffReleaseAt = 10 / 30;
+  // Only the old fallback retains its earlier release marker. The approved
+  // native javelin clip has its own measured hand-crossing frame at 1.12s.
+  const fallbackStaffThrowAction='carter-moves/overhandthrow';
+  const fallbackStaffReleaseAt=10/30;
   let pendingKhopesh=null,wardPresentation=false;
   const desiredGrip=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
+  const shaftAim=createStaffShaftAim(THREE);
+  const javelinPitch=context=>staffModel?STAFF_JAVELIN_RELEASE_PITCH:staffThrowPitch(context);
   const palmPosition=new THREE.Vector3();
   // Both the native staff and the sword now share the fixed WeaponR contact.
   // +Y is the staff's leather grip axis; the sword's handle runs along +X.
@@ -678,8 +694,18 @@ export function createInventory({
         const weight=THREE.MathUtils.smoothstep(t,r*.23,r*.72)*(1-THREE.MathUtils.smoothstep(t,r+.16,r+.37));
         alignItem(approvedStaffItem,STAFF_PITCH,false,weight);
       }else if(pendingStaffThrow){
-        const w=THREE.MathUtils.smoothstep(character.activeActionElapsed,staffReleaseAt*.46,staffReleaseAt*.9);
-        alignItem(approvedStaffItem,STAFF_PITCH,false,w);
+        const t=character.activeActionElapsed,r=pendingStaffThrow.release;
+        if(pendingStaffThrow.action===STAFF_JAVELIN_ID){
+          // Carry the staff like a spear while the actual authored body winds up.
+          // Keep contact on the skinned palm and align the shaft to the upcoming arc.
+          const w=THREE.MathUtils.smoothstep(t,0,.18);
+          const pitch=THREE.MathUtils.lerp(STAFF_JAVELIN_READY_PITCH,javelinPitch(pendingStaffThrow.castContext),THREE.MathUtils.smoothstep(t,r*.66,r));
+          alignItem(approvedStaffItem,pitch,false,w);
+          if(!staffModel&&w>=.999)shaftAim.align(approvedStaffItem,bodyAim(THREE,character.getForward(),pitch));
+        }else{
+          const w=THREE.MathUtils.smoothstep(t,r*.46,r*.9);
+          alignItem(approvedStaffItem,STAFF_PITCH,false,w);
+        }
       }else {
         approvedStaffItem.quaternion.copy(approvedStaffItem.userData.restQuaternion);
         approvedStaffItem.position.copy(approvedStaffItem.userData.restPosition);
@@ -753,12 +779,13 @@ export function createInventory({
   const toggle = (force) => {
     const open = typeof force === 'boolean' ? force : Boolean(panel?.hidden);
     if (panel) panel.hidden = !open;
-    if(open){void shadowStep.prepare();if(deferStaff)void loadApprovedStaff();}
+    if(open){void shadowStep.prepare();if(deferStaff&&canEquip('staff'))void loadApprovedStaff();}
   };
 
   const refresh = () => {
     document.querySelectorAll('[data-equip]').forEach((button) => {
       const id = button.dataset.equip;
+      if(!canEquip(id)){button.hidden=true;button.disabled=true;return;}
       const selected = id === activeItem || (transition && transition.name === id);
       button.classList.toggle('selected', Boolean(selected));
       const state = button.querySelector('em');
@@ -837,7 +864,7 @@ export function createInventory({
   const equip = (name) => {
     if(name!=='staff')staffEquipRequested=false;
     if(name==='wax_lump')void waxGuardian?.prepare();
-    if (!items.has(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus) return;
+    if (!items.has(name)||!canEquip(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus) return;
     if (name === 'staff') {
       if (staffWorldDropped) return;
       if (approvedStaffItem.userData.assetState !== 'loaded') {
@@ -870,41 +897,41 @@ export function createInventory({
   };
 
   let pendingUnarmed=null;
-  const use = () => {
-    if (transition || pendingStaffThrow || pendingKhopesh || wardPresentation) return;
-    if (activeItem==='wax_lump'&&waxGuardian){waxGuardian.use();return;}
-    const armed = activeItem === 'staff' || activeItem === 'khopesh';
-    if (!armed) {
-      if(canUse(null)){
-        if(onUnarmedAttack())onMeleeEffort();
-        else if(character.attack?.(false)){onMeleeEffort();pendingUnarmed=character.activeActionId;}
-      }
-      return;
+  const useBlocked=()=>Boolean(transition || pendingStaffThrow || pendingKhopesh || wardPresentation);
+  // The duel's large attack button can strike even when the held object has its
+  // own invocation button. A staff is deliberately handled by the arena spell.
+  const useMelee = () => {
+    if(useBlocked() || activeItem==='staff')return false;
+    const weapon=activeItem==='khopesh'?'khopesh':null;
+    if(!canUse(weapon)){if(weapon)onBlockedUse(weapon);return false;}
+    if(!weapon){
+      if(onUnarmedAttack()){onMeleeEffort();return true;}
+      if(character.attack?.(false)){onMeleeEffort();pendingUnarmed=character.activeActionId;return true;}
+      return false;
     }
-    // Bloqueia o uso antes do gesto corporal, evitando arremessos em ambientes internos.
-    if (!canUse(activeItem)) {
-      onBlockedUse(activeItem);
-      return;
-    }
-    if (activeItem === 'staff') {
-      const castContext = staffSpellContext();
-      // The staff stays in the hand until the approved clip's release marker.
-      // The separate HA-DI target drill keeps the old immediate action.
-      if (castContext && character.playAction?.(staffThrowAction, { fade: 0.10, interruptOnMovement: false })) {
-        pendingStaffThrow = { castContext };
-        return;
-      }
-      // A missing or as-yet unpublished optional animation must not disable the spell.
-      const throwStarted = character.playAction?.('throw_grenade', { fade: 0.14, interruptOnMovement: false });
-      if (!throwStarted) character.attack?.(true);
-      onUse(activeItem);
-      return;
-    }
-    const animationStarted = character.attack?.(true);
-    if (!animationStarted) return;
+    if(!character.attack?.(true))return false;
     onMeleeEffort();
     pendingKhopesh={action:character.activeActionId,hit:false};
     setControlsLocked(true,{haltMomentum:true});
+    return true;
+  };
+  const use = () => {
+    if(useBlocked())return;
+    if(activeItem==='wax_lump'&&waxGuardian){waxGuardian.use();return;}
+    if(activeItem!=='staff'){useMelee();return;}
+    // The original item-specific action remains intact.
+    if(!canUse(activeItem)){onBlockedUse(activeItem);return;}
+    const castContext=staffSpellContext();
+    if(castContext){
+      for(const [action,release] of [[STAFF_JAVELIN_ID,STAFF_JAVELIN_RELEASE],[fallbackStaffThrowAction,fallbackStaffReleaseAt]]){
+        if(character.playAction?.(action,{fade:.10,interruptOnMovement:false})){
+          pendingStaffThrow={castContext,action,release};return;
+        }
+      }
+    }
+    const throwStarted=character.playAction?.('throw_grenade',{fade:.14,interruptOnMovement:false});
+    if(!throwStarted)character.attack?.(true);
+    onUse(activeItem);
   };
 
   document.getElementById('inventoryToggle')?.addEventListener('click', () => toggle());
@@ -923,17 +950,17 @@ export function createInventory({
   });
 
   refresh();
-  if(!deferStaff)void loadApprovedStaff();
+  if(!deferStaff&&canEquip('staff'))void loadApprovedStaff();
 
   return {
-    preloadStaff:loadApprovedStaff,
-    toggle, equip, unequip, use,
+    preloadStaff:()=>canEquip('staff')?loadApprovedStaff():Promise.resolve(false),
+    toggle, equip, unequip, use, useMelee,
     takeJazPotion:()=>potion.give(),
     hasJazPotion:()=>potion.has(),
     get isStaffBraced(){const pose=character.amaxMotionStatus;return Boolean(pose?.staff&&usesStaff(pose.mode)&&pose.elapsed<pose.release+.18);},
     usesStaffChannel:usesStaff,
     getStaffMuzzle(mode){
-      if(!usesStaff(mode)||!character.amaxMotionStatus)return null;
+      if(!usesStaff(mode)||(mode==='hawi'?character.activeActionId!=='carter-moves/sword_heavy_combo':!character.amaxMotionStatus))return null;
       presentHeldWeapon();
       const tip=approvedStaffItem.getObjectByName('RuneStaffRealTip');
       if(!tip)return null;
@@ -948,9 +975,12 @@ export function createInventory({
       if (activeItem !== 'staff' || transition || staffWorldDropped) return null;
       const item = items.get('staff');
       if (!item) return null;
-      alignItem(item,STAFF_PITCH);
-      item.updateWorldMatrix(true, false);
+      const pitch=character.activeActionId===STAFF_JAVELIN_ID?javelinPitch(staffSpellContext()):STAFF_PITCH;
+      alignItem(item,pitch);
+      if(!staffModel&&character.activeActionId===STAFF_JAVELIN_ID)shaftAim.align(item,bodyAim(THREE,character.getForward(),pitch));
+      item.updateWorldMatrix(true, true);
       scene.attach(item);
+      if(!staffModel&&character.activeActionId===STAFF_JAVELIN_ID)shaftAim.align(item,bodyAim(THREE,character.getForward(),pitch));
       item.visible = true;
       activeItem = null;
       staffWorldDropped = true;
@@ -991,9 +1021,9 @@ export function createInventory({
       if (pendingStaffThrow) {
         if (transition || activeItem !== 'staff' || staffWorldDropped
             || staffSpellContext() !== pendingStaffThrow.castContext
-            || character.activeActionId !== staffThrowAction) {
+            || character.activeActionId !== pendingStaffThrow.action) {
           pendingStaffThrow = null;
-        } else if (character.activeActionElapsed >= staffReleaseAt) {
+        } else if (character.activeActionElapsed >= pendingStaffThrow.release) {
           pendingStaffThrow = null;
           if (canUse('staff')) onUse('staff');
           else onBlockedUse('staff');

@@ -1,0 +1,23 @@
+{
+  "author": "Wildfire Games",
+  "license": "CC-BY-SA-3.0",
+  "licenseURL": "https://creativecommons.org/licenses/by-sa/3.0/",
+  "authorPage": "https://wildfiregames.com/",
+  "source": "https://raw.githubusercontent.com/0ad/0ad/master/binaries/data/mods/public/art/animation/biped/infantry/javelinist/attack_ranged.dae",
+  "sourceLicense": "https://github.com/0ad/0ad/blob/master/binaries/data/mods/public/art/LICENSE.txt",
+  "sourceSHA256": "3b45de90de15f35fecccc62e29cbc82725994d14a9ba073172d25a47929432ae",
+  "sourceBytes": 1889747,
+  "sourceClip": "attack_ranged_javelin_shieldarm",
+  "sourceExportDate": "2019-08-19T13:33:17",
+  "sourceDuration": 4.0417,
+  "sourceFrames": 98,
+  "sourceFps": 24,
+  "retargetFrames": 122,
+  "retargetBones": 20,
+  "retargetDuration": 2.222935,
+  "releaseSeconds": 1.12,
+  "releaseSourceSeconds": 2.0363636363636366,
+  "retarget": "Source COLLADA matrices converted to glTF with explicit Z-up \u2192 Y-up basis, native biped joint mapping and Ara CLI sample retarget; only duration scaled 0.55, no source geometry distributed. Sadie precompiled separately on her approved native rig, independent of her other bank. Both derived assets CC BY-SA 3.0. Staff shaft presentation and release marker synchronized; existing forward arc is game controlled.",
+  "carterPackSHA256": "83db7fbca6bac3cd3562c501cc0b26152a0e8780d8dd8c1543bc5ed3f123d56d",
+  "sadieBankSHA256": "e4b01059d12d99ca18304bbc00f5a6d85109e7a94541a6beb4b52842296c7722"
+}

@@ -1,3 +1,4 @@
+import {FREAK_TOW_ENVELOPE,freakTowAnchorWorld} from './freak-size.mjs?v=20261226';
 import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
 import { MANHATTAN_QUAY } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
 import { createFreakCarriage } from './freak-carriage.js?v=freak-three-pull-20261219';
@@ -34,18 +35,22 @@ function clearAssembly(a,candidates,bounds) {
   const hullRZ=Math.abs(cos)*3.83+Math.abs(sin)*1.04;
   const {pitch=0,bank=0,pullerPitch=0,pullerBank=0,tension=1}=a.attitude??{};
   const hullTilt=3.83*Math.abs(Math.sin(pitch))+1.04*Math.abs(Math.sin(bank));
-  const rigTilt=1.4*Math.abs(Math.sin(pullerPitch))+.7*Math.abs(Math.sin(pullerBank));
+  const rigTilt=FREAK_TOW_ENVELOPE.tiltPitch*Math.abs(Math.sin(pullerPitch))+FREAK_TOW_ENVELOPE.tiltBank*Math.abs(Math.sin(pullerBank));
+  const pullerYaw=a.pullerYaw??a.yaw,ps=Math.abs(Math.sin(pullerYaw)),pc=Math.abs(Math.cos(pullerYaw));
+  const freakRX=ps*FREAK_TOW_ENVELOPE.longitudinal+pc*FREAK_TOW_ENVELOPE.lateral;
+  const freakRZ=pc*FREAK_TOW_ENVELOPE.longitudinal+ps*FREAK_TOW_ENVELOPE.lateral;
   const boxes=[
     [a.hull,hullRX,-hullTilt,1.95+hullTilt,hullRZ],
-    [a.freak,2.35,.05-rigTilt,2.5+rigTilt,2.35]
+    [a.freak,freakRX,FREAK_TOW_ENVELOPE.base-rigTilt,FREAK_TOW_ENVELOPE.top+rigTilt,freakRZ]
   ];
   // Sample the full visible tether from prow to front rig for collision, including sweep.
   const reach=3.32*Math.cos(pitch)-.72*Math.sin(pitch);
   const towX=a.hull.x-sin*reach,towZ=a.hull.z-cos*reach;
   const towY=a.hull.y+.72*Math.cos(pitch)+3.32*Math.sin(pitch);
+  const towEnd=freakTowAnchorWorld(a.freak,a.pullerYaw??a.yaw);
   for(const t of [0,.25,.5,.75,1]) {
     const sag=(.08+.36*(1-tension))*Math.sin(Math.PI*t);
-    boxes.push([{x:mix(towX,a.freak.x,t),y:mix(towY,a.freak.y+1.16,t)-sag,z:mix(towZ,a.freak.z,t)},.7,-.40,.40,.7]);
+    boxes.push([{x:mix(towX,towEnd.x,t),y:mix(towY,towEnd.y,t)-sag,z:mix(towZ,towEnd.z,t)},.7,-.40,.40,.7]);
   }
   for (const [p,rx,base,top,rz] of boxes) {
     if (p.z-rz<bounds.z[0]||p.z+rz>bounds.z[1]||p.x+rx>bounds.x[1]||p.y+top>(bounds.assemblyCeiling??13.7)) return false;
@@ -66,11 +71,14 @@ export function sweepRiverAssembly(from,to,colliders,bounds=RIVER_BOUNDS,spatial
     colliders=[...colliders,...spatialSolids({minX:Math.min(...x)-4.6,maxX:Math.max(...x)+4.6,minZ:Math.min(...z)-4.6,maxZ:Math.max(...z)+4.6})];
   }
   const yaw=Math.atan2(Math.sin(to.yaw-from.yaw),Math.cos(to.yaw-from.yaw));
-  const n=Math.max(1,Math.ceil(Math.max(dist(from.hull,to.hull),dist(from.freak,to.freak),Math.abs(yaw)*7.5)/.37));
+  const fromPuller=from.pullerYaw??from.yaw,toPuller=to.pullerYaw??to.yaw;
+  const pullYaw=Math.atan2(Math.sin(toPuller-fromPuller),Math.cos(toPuller-fromPuller));
+  const n=Math.max(1,Math.ceil(Math.max(dist(from.hull,to.hull),dist(from.freak,to.freak),Math.abs(yaw)*7.5,Math.abs(pullYaw)*FREAK_TOW_ENVELOPE.radius)/.37));
   for(let i=0;i<=n;i++){
     const t=i/n, a={};
     for(const part of ['hull','freak'])a[part]={x:mix(from[part].x,to[part].x,t),y:mix(from[part].y,to[part].y,t),z:mix(from[part].z,to[part].z,t)};
     a.yaw=from.yaw+yaw*t;
+    a.pullerYaw=fromPuller+pullYaw*t;
     a.attitude={};
     for(const k of ['pitch','bank','pullerPitch','pullerBank','tension'])
       a.attitude[k]=mix(from.attitude?.[k]??0,to.attitude?.[k]??0,t);

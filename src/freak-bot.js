@@ -1,3 +1,4 @@
+import {FREAK_SIZE,FREAK_GROUND_RADIUS,FREAK_GROUND_TOP,FREAK_TOW_ANCHOR} from './freak-size.mjs?v=20261226';
 import {createFreakNativeView} from './freak-native-view.mjs?v=freak-streamline-20261226';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
@@ -24,6 +25,7 @@ export function createFreakCompanion({
   root.position.set(home[0], home[1], home[2]);
   root.rotation.y = parkAtBerth?Math.PI/2:-Math.PI/2;
   root.visible = false;
+  root.scale.setScalar(FREAK_SIZE); // scale rig, paws, wings and local towing sockets together
   root.userData.credits = [LION_CREDIT, FALCON_CREDIT];
   root.userData.parts = {
     body: 'assets/models/vinish-lion-freak.glb',
@@ -482,9 +484,9 @@ export function createFreakCompanion({
   interactables.push(interactable);
 
   function isBlocked(candidate) {
-    const radius = 0.48;
+    const radius = FREAK_GROUND_RADIUS;
     const bottom = candidate.y + 0.08;
-    const top = candidate.y + 1.45;
+    const top = candidate.y + FREAK_GROUND_TOP;
     return colliders.some(collider =>
       top > collider.minY && bottom < collider.maxY &&
       candidate.x + radius > collider.minX && candidate.x - radius < collider.maxX &&
@@ -550,7 +552,7 @@ export function createFreakCompanion({
     if (!carriagePose || !towRigReady()) return null;
     // Existing lion neck/torso junction, on the rear of the mane and clear
     // of legs or wing sweep. The dock host applies its two current tow eyes.
-    return root.localToWorld(towPoint.set(0, 0.98, 0.55)).clone();
+    return root.localToWorld(towPoint.set(FREAK_TOW_ANCHOR.x,FREAK_TOW_ANCHOR.y,FREAK_TOW_ANCHOR.z)).clone();
   }
 
   function update(dt, playerPosition, zone) {
@@ -603,10 +605,10 @@ export function createFreakCompanion({
     const followArea = zone === 'dock' || zone === 'hall';
     let moving = false;
 
-    if (following && followArea && sameRoofLevel && distance > 2.65 && distance < 16.0 && reactionTime <= 0) {
+    if (following && followArea && sameRoofLevel && distance > 3.55 && distance < 16.0 && reactionTime <= 0) {
       const direction = new THREE.Vector3(dx, 0, dz).normalize();
       if(nativeChosen)nativeRunning=nativeRunning?distance>5.5:distance>7;
-      const step = Math.min(distance - 2.3, (nativeRunning?2.65:1.35) * dt);
+      const step = Math.min(distance - 3.20, (nativeRunning?2.65:1.35) * dt);
       const next = root.position.clone().addScaledVector(direction, step);
       next.x = THREE.MathUtils.clamp(next.x, 25.45, 30.0);
       next.z = THREE.MathUtils.clamp(next.z, 8.55, 13.35);

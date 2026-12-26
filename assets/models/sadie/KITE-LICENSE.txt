@@ -1,0 +1,6 @@
+Adapted from "Peregrine Falcon In Flight" by restore50:
+https://sketchfab.com/3d-models/peregrine-falcon-in-flight-9edec05e5117454eb74373a6dfdc30e9
+Creative Commons Attribution 4.0 International: https://creativecommons.org/licenses/by/4.0/
+Local approved Carter peregrine adaptation used as geometry/texture/rig donor (already credited in assets/manifest.json).
+Changes: slender body, proportionally longer flight feathers, distinctly notched forked tail, cool-gray resampled feather texture and darker primaries, gold talon/eye tones retained. Native three animation channels Fly, Glide, Land and eight joints unchanged. This is a visual adaptation representing Sadie's unnamed kite, not a species-accurate wildlife scan.
+Native human flight uses existing separately licensed Pigeon by dudecon source wing/tail rotation curves (Takeoff, Flapping, Gliding, Landing, Standing Idle), see existing docs/CARTER-FALCON-SPELL.md and assets/animations credits. No new motion donor.

@@ -1,4 +1,5 @@
-import {createParticleFXShockwave,SHOCKWAVE_SECONDS} from './hadi-particlefx.mjs?v=pfx-original-01';
+import {createHadiChargeVfx} from './hadi-charge-vfx.mjs?v=mobile-duel-20261226';
+import {createParticleFXShockwave,SHOCKWAVE_SECONDS} from './hadi-particlefx.mjs?v=pfx-xl-20261226';
 import {HA_DI,makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs';
 import * as THREE from 'three';
 
@@ -16,6 +17,7 @@ export function createMagicSystem({
   canSpendEnergy = () => true,
   spendEnergy = () => true,
   onSpellAudio,
+  onSpellResidue,
   getStaffMuzzle=()=>null,
   spellCost = 30
 }) {
@@ -381,6 +383,7 @@ export function createMagicSystem({
   sparkInstances.instanceColor.needsUpdate = true;
 
   function createImpact(position, floorHeight = position.y - 1) {
+    onSpellResidue?.({point:position,zone:controller.zone,spell:"ha-di",floor:floorHeight});
     impactGroup.position.copy(position);
     impactGroup.visible = true;
     impactAge = 0;
@@ -452,11 +455,11 @@ export function createMagicSystem({
     const fade = 1 - t;
     const brief=end=>1-THREE.MathUtils.smoothstep(impactAge,0,end);
 
-    impactFlash.scale.setScalar(0.18 + t * 3.1);
+    impactFlash.scale.setScalar((0.18 + t * 3.1)*1.55);
     impactFlash.material.opacity = .84*brief(.09);
     impactShell.scale.setScalar(0.18 + t * 2.9);
     impactShell.material.opacity = 0.78 * fade;
-    impactCoreSprite.scale.setScalar(0.35 + t * 2.3);
+    impactCoreSprite.scale.setScalar((0.35 + t * 2.3)*1.55);
     impactCoreMaterial.opacity = .73*brief(.14);
     floorSigil.scale.setScalar(0.34 + t * 2.55);
     floorSigilMaterial.opacity = 0.82 * fade;
@@ -464,7 +467,7 @@ export function createMagicSystem({
     shockwave.material.opacity = 0.98 * fade;
     groundWave.scale.setScalar(.28+3.65*THREE.MathUtils.smoothstep(impactAge,0,.31));
     groundWave.material.opacity = .47*brief(.24);
-    slash.scale.set(1.1 + t * 2.5, 0.8 + t * 1.1, 1);
+    slash.scale.set((1.1 + t * 2.5)*1.55, (0.8 + t * 1.1)*1.55, 1);
     slashMaterial.opacity = 0.9 * fade;
     slashMaterial.rotation += dt * 1.8;
 
@@ -547,12 +550,14 @@ export function createMagicSystem({
   const warning=new THREE.Mesh(new THREE.RingGeometry(HA_DI.hitRadius-.028,HA_DI.hitRadius,48),new THREE.MeshBasicMaterial({
     color:PALE_GOLD,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
   warning.name='HA-DI · aviso de impacto no duelo';warning.rotation.x=-Math.PI/2;warning.visible=false;scene.add(warning);
+  const strikeCharge=createHadiChargeVfx({T:THREE,root:scene,camera,applySpark:material=>useSprite('spark',material)});
   function presentCastGlyph(t=castElapsed,arena=false){
     const muzzle=arena?getStaffMuzzle('strike'):null;
     // The formal duel never displays a hand-origin cast if its required staff is unavailable.
-    if(arena&&!muzzle){glyphGroup.visible=false;return;}
+    if(arena&&!muzzle){glyphGroup.visible=false;strikeCharge.hide('player');return;}
     const hand=muzzle?.origin??character.getCastPalmPosition?.('Left');
-    if(!hand)return;
+    if(!hand){strikeCharge.hide('player');return;}
+    strikeCharge.present('player',hand,t);
     const forward=character.getForward?.().setY(0).normalize();
     if(!forward||forward.lengthSq()<.8)return;
     const opacity=THREE.MathUtils.smoothstep(t,.11,.25)*(1-THREE.MathUtils.smoothstep(t,.49,.58));
@@ -560,9 +565,10 @@ export function createMagicSystem({
     glyphGroup.position.copy(hand);
     if(!arena)glyphGroup.position.addScaledVector(forward,.18).y+=.085;
     glyphGroup.quaternion.copy(camera.quaternion);
-    glyphGroup.scale.setScalar(.335);glyphMaterial.opacity=opacity*.95;
+    glyphGroup.scale.setScalar(.63);glyphMaterial.opacity=opacity*.95;
   }
-  function duelHaDi(phase,point,duration){
+  function duelHaDi(phase,point,duration,actor){
+    if(phase==='charge'){strikeCharge.present(actor,point,duration);return;}
     if(phase==='cast'){duelHandAge=0;}
     else if(phase==='mark'){
       duelMarkLife=Math.max(.16,duration??.32);
@@ -571,6 +577,7 @@ export function createMagicSystem({
     else if(phase==='impact'){duelMarkLife=0;warning.visible=false;createImpact(point,point.y-.94);}
   }
   function finishCast() {
+    strikeCharge.hide('player');
     glyphGroup.visible = false;
     glyphMaterial.opacity = 0;
     if(character.amaxMotionStatus?.mode==='strike')character.stopAmaxMotion?.();
@@ -631,6 +638,7 @@ export function createMagicSystem({
   }
 
   function update(dt) {
+    strikeCharge.resetNpc();
     if (casting) {
       castElapsed += dt;
       if (controller.zone !== castZone) {
@@ -663,13 +671,13 @@ export function createMagicSystem({
     }
     if(!casting&&duelHandAge>=0){
       duelHandAge+=dt;presentCastGlyph(duelHandAge,true);
-      if(duelHandAge>=.58)duelHandAge=-1;
+      if(duelHandAge>=.58){duelHandAge=-1;strikeCharge.hide('player');}
     }
     updateImpact(dt);
   }
 
   return {
-    castHaDi,duelHaDi,impactDiagnostics:()=>({original:officialImpact,assetReady:officialShockwave.ready(),frame:officialShockwave.frame()}),
+    castHaDi,duelHaDi,chargeDiagnostics:()=>strikeCharge.status(),impactDiagnostics:()=>({original:officialImpact,assetReady:officialShockwave.ready(),frame:officialShockwave.frame()}),
     canCastHaDi,
     cloneHiNehmGoldSpark() {
       const mat = sparkMaterial.clone();

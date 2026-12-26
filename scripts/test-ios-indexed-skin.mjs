@@ -26,5 +26,6 @@ assert.equal(r.beforeMorphBytes,64);assert.equal(r.afterMorphBytes,48);
 const root=new T.Group(),m1=new T.SkinnedMesh(g),m2=new T.SkinnedMesh(g),hidden=new T.SkinnedMesh(g);hidden.visible=false;root.add(m1,m2,hidden);
 assert.deepEqual(compactIOSSkinnedMeshes(T,root),{geometries:1,meshes:2,beforeVertices:4,afterVertices:3,beforeMorphBytes:64,afterMorphBytes:48});
 assert.equal(m1.geometry,m2.geometry);assert.equal(hidden.geometry,g);assert.equal(g.attributes.position.count,4);assert.equal(disposed,0);
+const fresh=new T.Group(), hiddenAgain=new T.SkinnedMesh(g);hiddenAgain.visible=false;fresh.add(hiddenAgain);assert.equal(compactIOSSkinnedMeshes(T,fresh,{includeHidden:true}).afterVertices,3);assert.equal(hiddenAgain.geometry.attributes.position.count,3);
 const bad=g.clone();bad.setAttribute('unsupported',new T.InstancedBufferAttribute(new Float32Array(4),1));assert.equal(compactIOSIndexedSkin(T,bad),null);
 console.log('Compacted skin preserves index order, material groups, morphs, half and normalized/interleaved data, and shared geometry.');

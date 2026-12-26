@@ -1,0 +1,42 @@
+{
+  "license": "CC0-1.0",
+  "creditsPage": "https://kinemiq.app/sources/",
+  "retarget": "Ara 0.18.1, 50 bones, 30fps",
+  "clips": [
+    {
+      "id": "jump_start_normal",
+      "author": "Quaternius",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/jump_start.glb",
+      "sourcePage": "https://kinemiq.app/animations/jump-take-off/",
+      "sourceLibrary": "Universal Animation Library",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 169776,
+      "sha256": "9fb0b9db1dcb51b1460ea75eeca55731e1f8a3de0ee4922dc4efedb9aecc073c",
+      "sourceFrames": 40,
+      "retargetFrames": 41
+    },
+    {
+      "id": "jogtoflip_airborne",
+      "author": "Quaternius",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/jogtoflip.glb",
+      "sourcePage": "https://kinemiq.app/animations/move-jog-into-a-flip/",
+      "sourceLibrary": "Universal Animation Library 2",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sourceClip": "Armature",
+      "glbBytes": 161980,
+      "sha256": "5bacaf9d6c5b764fbaf758e0e02ac4533df1b617daff44af11805a0ac179347f",
+      "sourceFrames": 37,
+      "retargetFrames": [
+        4,
+        24
+      ],
+      "modifiedTracks": [
+        "Hips position (in-place neutral pelvis height; controller handles displacement)"
+      ],
+      "rotationTracks": "original retargeted quaternions, unchanged, cropped only"
+    }
+  ]
+}

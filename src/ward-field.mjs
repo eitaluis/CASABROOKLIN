@@ -1,5 +1,5 @@
 import {createDuelBoundaryRipple} from './ward-boundary-ripple.mjs?v=brooklyn-ward-ripple-20261217';
-import {createGoldHexFrontWard} from './ward-front-hex.mjs?v=ward-gold-hex-20261217';
+import {createGoldHexFrontWard,frontWardSurface} from './ward-front-hex.mjs?v=ward-surface-20261226';
 // Transparent Fresnel edge principle: MinusZero, Simple Energy Shield (CC0 1.0).
 // Curved panels, edge reveal, local contact pulse and pooled boundary panels are original game work.
 export const FRONT_WARD_HALF_ANGLE=53*Math.PI/180;
@@ -25,3 +25,5 @@ export function createDuelBoundaryImpact(options){
  const mobile=options.mobile??(typeof matchMedia==='function'&&matchMedia('(pointer:coarse)').matches);
  return createDuelBoundaryRipple({...options,mobile});
 }
+
+export const frontWardImpact=(pos,yaw,source,heightScale=1)=>frontWardSurface(pos,yaw,source,FRONT_WARD_HALF_ANGLE,heightScale);

@@ -34,6 +34,18 @@ export function createHouseAudio({lowMemory=false}={}){
  // stage the entire fetch/decode pipeline rather than retaining all clips.
  let audioTail=Promise.resolve(),cacheBytes=0;
  const cacheUse=new Map(),fxBudget=6*1024*1024;
+ const oneShots=new Set(),voiceLimit=lowMemory?12:28;
+ let voiceHighWater=0,voiceRetired=0;
+ function releaseVoice(voice,stop=false){
+  if(!oneShots.delete(voice))return;
+  voiceRetired++;voice.src.onended=null;
+  if(stop)try{voice.src.stop();}catch{}
+  voice.src.disconnect();voice.pan?.disconnect();voice.g.disconnect();
+  // Remove JS audio-buffer references where supported; some WebKit sources
+  // reject changing buffer after start, and are still disconnected above.
+  try{voice.src.buffer=null;}catch{}
+ }
+ function retireOneShots(){for(const voice of [...oneShots])releaseVoice(voice,true);}
  function schedule(task){
   if(!lowMemory)return task();
   const job=audioTail.then(task);
@@ -126,7 +138,7 @@ export function createHouseAudio({lowMemory=false}={}){
   pump(channel);
  }
  async function toggle(on,startup){
-  if(!on){enabled=false;ticket++;if(context){gain(master,0);layer('music','');layer('bed','');}return false;}
+  if(!on){enabled=false;ticket++;retireOneShots();if(context){gain(master,0);layer('music','');layer('bed','');}return false;}
   try{
    if(!context){
     const C=globalThis.AudioContext||globalThis.webkitAudioContext;
@@ -154,10 +166,10 @@ export function createHouseAudio({lowMemory=false}={}){
   if(!buffer){
    // Loop/repeated cues should not pile up delayed sounds behind a cold load.
    if(!lowMemory||pending[id]){void load(id);return;}
-   const requested=context.currentTime;
+   const requested=context.currentTime,requestTicket=ticket;
    const origin=p&&{x:p.x,y:p.y,z:p.z};
    void load(id).then(next=>{
-    if(next&&enabled&&context.state==='running'&&context.currentTime-requested<.45)
+    if(next&&enabled&&ticket===requestTicket&&context.state==='running'&&context.currentTime-requested<.45)
      playBuffer(id,next,origin,strength);
    });
    return;
@@ -166,16 +178,26 @@ export function createHouseAudio({lowMemory=false}={}){
   playBuffer(id,buffer,p,strength);
  }
  function playBuffer(id,buffer,p,strength){
-  const src=context.createBufferSource(),g=context.createGain();
+  // Bound even a rapid back-to-back release/impact/voice/footfall burst.
+  // Prefer removing an ambience/footfall tail over interrupting dialogue.
+  while(oneShots.size>=voiceLimit){
+   const old=[...oneShots].find(v=>!/^(voice-preview-|voice-studio-)/.test(v.id))??oneShots.values().next().value;
+   releaseVoice(old,true);
+  }
+  const src=context.createBufferSource(),g=context.createGain();let pan=null;
   const amax=id.startsWith('amax-'),freakVoice=id==='freak-call'||id==='freak-chuff',freakWing=id.startsWith('freak-wing'),stableRate=freakVoice||freakWing||/^(voice-preview-|voice-studio-)/.test(id)||amax||id==='lmun-whoosh'||id.startsWith('spell-')||id==='nearby-murmur';
   src.buffer=buffer;src.playbackRate.value=stableRate?1:.93+Math.random()*.14;
   let scale=1;
   if(listener&&p){
    const dx=p.x-listener.p.x,dy=p.y-listener.p.y,dz=p.z-listener.p.z,d=Math.hypot(dx,dy,dz);
    scale=freakVoice?1/(1+.06*d+.011*d*d):freakWing?1/(1+.038*d+.006*d*d):amax?1/(1+.081*d+.019*d*d):1/(1+.12*d+.038*d*d);
-   if(context.createStereoPanner){const pan=context.createStereoPanner();pan.pan.value=clamp((dx*listener.right.x+dz*listener.right.z)/Math.max(d,1),-1,1)*.88;src.connect(pan);pan.connect(g);}else src.connect(g);
+   if(context.createStereoPanner){pan=context.createStereoPanner();pan.pan.value=clamp((dx*listener.right.x+dz*listener.right.z)/Math.max(d,1),-1,1)*.88;src.connect(pan);pan.connect(g);}else src.connect(g);
   }else src.connect(g);
-  g.gain.value=strength*scale;g.connect(fx);src.start();
+  g.gain.value=strength*scale;g.connect(fx);
+  const voice={id,src,g,pan};oneShots.add(voice);
+  voiceHighWater=Math.max(voiceHighWater,oneShots.size);
+  src.onended=()=>releaseVoice(voice);
+  try{src.start();}catch{releaseVoice(voice);}
  }
  function frame(zone,flight,p,right){
   listener={p,right};if(!enabled)return;
@@ -192,5 +214,5 @@ export function createHouseAudio({lowMemory=false}={}){
   try{localStorage.setItem('brooklyn.audio.'+key,volume[key]);}catch{}
   gain({fx,music,bed}[key],busLevel(key,volume[key]));
  }
- return {toggle,frame,play,setVolume,volume,get enabled(){return enabled;}};
+ return {toggle,frame,play,setVolume,volume,diagnostics:()=>({oneShots:oneShots.size,voiceLimit,voiceHighWater,voiceRetired,decodedFxBytes:cacheBytes,decodesPending:Object.keys(pending).length}),get enabled(){return enabled;}};
 }

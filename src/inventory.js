@@ -579,9 +579,8 @@ export function createInventory({
     }
   }
 
-  // The portal stays in chest space while the right hand reaches through it.
-  // Ara's use_press clip places the right-hand contact at (-0.20, -0.16, 0.46)
-  // in chest-space coordinates for a 1.8 m reference character.
+  // Track the real right palm during the reach, then retain the contact
+  // point while the hand withdraws. The existing artwork is unchanged.
   const chestBoneCandidates = ['spine2', 'mixamorigspine2', 'spine1', 'mixamorigspine1', 'chest', 'spine'];
   const chestBones = new Map();
   const chestBoneNames = new Set(chestBoneCandidates);
@@ -593,14 +592,12 @@ export function createInventory({
   const chestBone = chestBoneCandidates.map(name => chestBones.get(name)).find(Boolean) || null;
   const duatUnit = (character.height || character.ara?.height || 1.75) / 1.8;
   const portalAnchor = new THREE.Group();
-  portalAnchor.name = 'DuatChestSpaceAnchor';
+  portalAnchor.name = 'DuatReachAnchor';
   if (chestBone) {
     chestBone.add(portalAnchor);
-    portalAnchor.position.set(-0.20 * duatUnit, -0.16 * duatUnit, 0.46 * duatUnit);
   } else {
     const characterVisualRoot = character.ara?.scene || character.model;
     characterVisualRoot.add(portalAnchor);
-    portalAnchor.position.set(-0.20 * duatUnit, 0.78 * (character.height || 1.75), 0.46 * duatUnit);
   }
 
   const portal = new THREE.Group();
@@ -638,6 +635,13 @@ export function createInventory({
   portal.visible = false;
   portalAnchor.add(portal);
   const shadowStep=createDuatShadowStep(THREE,portalAnchor,duatUnit);
+  const portalPalm=new THREE.Vector3();
+  const reachOpenAt=.30,reachContactAt=.82;
+  function alignDuatPortal(){
+    const palm=character.getCastPalmPosition?.('Right',portalPalm) || socket.getWorldPosition(portalPalm);
+    portalAnchor.position.copy(portalAnchor.parent.worldToLocal(palm));
+    portalAnchor.updateWorldMatrix(true,true);
+  }
 
   let activeItem = null;
   let transition = null;
@@ -659,7 +663,7 @@ export function createInventory({
     socket.getWorldQuaternion(parentRotation).invert();
     item.quaternion.copy(item.userData.restQuaternion).slerp(facing.premultiply(parentRotation),weight);
     item.position.copy(item.userData.restPosition);
-    const palm=character.getCastPalmPosition('Right',palmPosition);
+    const palm=(!blade?character.getStaffGripPosition?.(palmPosition):null)??character.getCastPalmPosition('Right',palmPosition);
     if(palm)item.position.lerp(socket.worldToLocal(palm),Math.min(1,weight*1.5));
     item.updateWorldMatrix(true,true);
   }
@@ -802,8 +806,10 @@ export function createInventory({
     // The interaction is locked for the full body clip on desktop and mobile.
     setControlsLocked(true);
     character.playAction?.('use_press', { fade: 0.18 });
-    if(retrieve)shadowStep.play();else shadowStep.stop();
-    portal.visible = !retrieve;
+    shadowStep.stop();
+    if(retrieve)void shadowStep.prepare();
+    portal.visible = false;
+    alignDuatPortal();
     portal.scale.setScalar(0.2);
     portalGold.opacity = 0;
     portalBlue.opacity = 0;
@@ -1000,7 +1006,19 @@ export function createInventory({
           const t = THREE.MathUtils.clamp((value - edge0) / (edge1 - edge0), 0, 1);
           return t * t * (3 - 2 * t);
         };
-        const opening = smoothstep(0.12, 0.42, progress);
+        // In the native 1.65s use_press clip, peak reach is at ~0.82s.
+        // Birth follows the rising palm; once contact is achieved, the portal
+        // stays there rather than following the retreating hand.
+        if(!transition.portalPinned){
+          alignDuatPortal();
+          if(transition.elapsed>=reachContactAt)transition.portalPinned=true;
+        }
+        if(!transition.portalStarted&&transition.elapsed>=reachOpenAt){
+          transition.portalStarted=true;
+          if(transition.mode==='retrieve')shadowStep.play();
+          else portal.visible=true;
+        }
+        const opening = smoothstep(reachOpenAt/transition.duration, 0.42, progress);
         const closing = 1 - smoothstep(0.78, 1.0, progress);
         const portalStrength = opening * closing;
         const item = items.get(transition.name);

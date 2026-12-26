@@ -1,6 +1,6 @@
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=lockon-staff-20261226';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fire-contact-height-01';
 import {createDivineCinematics} from "./divine-cinematics.mjs?v=cast-sprite-pool-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
@@ -294,9 +294,9 @@ export function createDivineWords({THREE,scene,camera,touch,readCaster,interacta
   }
   function duelFire(phase,p){
     const spec=DIVINE_WORDS[0],c=readCaster();
-    if(phase==='conjure'){const origin=p.origin?.()??spellSource(spec,c)?.origin;if(origin)onAmaxAudio?.('conjure',origin);return;}
+    if(phase==='conjure'){const origin=p.origin?.()??(p.requiredStaff?staffMuzzle?.('ember')?.origin:spellSource(spec,c)?.origin);if(origin)onAmaxAudio?.('conjure',origin);return;}
     if(phase==='launch'){
-      const origin=p.origin?.()??spellSource(spec,c)?.origin,end=p.chest();
+      const origin=p.origin?.()??(p.requiredStaff?staffMuzzle?.('ember')?.origin:spellSource(spec,c)?.origin),end=p.chest();
       if(!origin)return;
       onAmaxAudio?.('release',origin);
       cinematics.start(spec,{origin,end,forward:end.clone().sub(origin).normalize(),base:point(end,0,-.55,0),

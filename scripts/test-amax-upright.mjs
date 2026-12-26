@@ -35,6 +35,32 @@ for(const mode of ['still','peace','repair','opening','bind','strike','fist','kn
 }
 assert(test.start('veil'));test.restore();test.apply(.28);assert(!test.status().exact,'L’MUN is independently maintained');
 assert(test.start('avatar'));test.restore();test.apply(.28);assert(!test.status().exact,'Horus is not a numbered Grimoire spell');
+// Input held through an arena spell must not cut its release pose, but may
+// smoothly reclaim the gait after the authored casting phase.
+test.stop(); assert(test.start('ember'));
+let movingRelease=false;
+for(let i=0;i<130;i++){
+  test.restore();test.apply(.01,{recoverIntoMovement:true});
+  const now=test.status();
+  if(now?.segment?.endsWith('spell_cast')&&Math.abs(now.sample-1/30)<1e-7){
+    movingRelease=true;
+    assert(Math.abs(bones.RightArm.quaternion.angleTo(origin)-.82)<.01);
+  }
+}
+assert(movingRelease);
+const movingRecovery=bones.RightArm.quaternion.angleTo(origin);
+test.stop(); assert(test.start('ember'));
+for(let i=0;i<130;i++){test.restore();test.apply(.01);}
+assert(movingRecovery<.12&&bones.RightArm.quaternion.angleTo(origin)>.4,'moving recovery fades into gait; standing retains donor');
+test.stop();
+const staffTest=createCarterSpellMotion({THREE:T,findBone:n=>bones[n],findClip:id=>make(.4),staffHeld:()=>true});
+assert(staffTest.start('ember',{arena:true}));
+assert(staffTest.status().staff&&staffTest.status().releaseSide==='Right');
+assert(staffTest.start('strike',{arena:true,centerStrike:true}));
+assert(staffTest.status().staff&&staffTest.status().releaseSide==='Right');
+assert(staffTest.start('strike',{centerStrike:true}));
+assert(!staffTest.status().staff,'world HA-DI preserves the original pose');
+staffTest.stop();
 const incomplete=createCarterSpellMotion({THREE:T,findBone:n=>bones[n],findClip:id=>id.endsWith('spell_cast')?null:make(.4)});
 assert.equal(incomplete.start('ember'),false,'A’MAX must never substitute a fallback gesture');
 console.log('A’MAX exact native KinemIQ Start/Cast/End: left release at Shoot frame 1, native other numbered casts, and independent veil/avatar.');

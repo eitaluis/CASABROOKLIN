@@ -1,0 +1,11 @@
+import assert from 'node:assert/strict';
+import {duelArenaHeight,duelArenaAvailable} from '../src/duel-airborne.mjs';
+assert(duelArenaAvailable('training',true,false),'jump or cast while active');
+assert(!duelArenaAvailable('training',false,false),'still need grounded idle start');
+assert(!duelArenaAvailable('hall',true,true),'cannot leave training');
+for(const y of [0,.6,1.15,1.8,2.1])assert(duelArenaHeight(16.875+y,16.875,'carter',true));
+assert(!duelArenaHeight(18.875,16.875,'carter',false),'no airborne exemption outside legitimate jump');
+assert(!duelArenaHeight(18.875,16.875,'npc',true),'player-only jump exemption');
+assert(!duelArenaHeight(19.4,16.875,'carter',true),'cannot fly out vertically');
+assert(!duelArenaHeight(15.3,16.875,'carter',true),'cannot drop through floor');
+console.log('Legitimate double-jump stays in the active arena; start, lateral, vertical and NPC constraints retained.');

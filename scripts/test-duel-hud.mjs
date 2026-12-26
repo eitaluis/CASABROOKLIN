@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {DUEL_LOADOUT,validDuelLoadout,assignDuelSlot} from '../src/duel-hud.mjs';
+const expected=['a-max','ha-di','ndah','l-mun'];
+assert.deepEqual(validDuelLoadout(null),expected);
+assert.deepEqual(validDuelLoadout(['l-mun','a-max','ha-di','ndah']),['l-mun','a-max','ha-di','ndah']);
+assert.deepEqual(validDuelLoadout(['a-max','a-max','ndah','l-mun']),expected);
+assert.deepEqual(validDuelLoadout(['a-max','ha-di','ndah','unimplemented']),expected);
+assert.deepEqual(assignDuelSlot(expected,0,'l-mun'),['l-mun','ha-di','ndah','a-max']);
+assert.deepEqual(assignDuelSlot(expected,2,'wax-guardian'),['a-max','ha-di','wax-guardian','l-mun']);
+assert.deepEqual(assignDuelSlot(expected,1,'carter-leopard'),['a-max','carter-leopard','ndah','l-mun']);
+assert.deepEqual(assignDuelSlot(expected,-1,'l-mun'),expected);
+assert.deepEqual(assignDuelSlot(expected,0,'unsupported'),expected);
+assert.deepEqual(DUEL_LOADOUT.filter(s=>s.staff).map(s=>s.id),['a-max','ha-di','carter-leopard']);
+assert.equal(DUEL_LOADOUT.find(s=>s.id==='wax-guardian').item,'wax_lump');
+console.log('PASS duel V2 loadout: unique slots, safe reset, swap, equipped items, supported spells only.');

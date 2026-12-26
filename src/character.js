@@ -3,9 +3,11 @@ import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=ios-graphics-budget-2
 import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-kneel-alignment-02';
 import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-grand-fists-bright-01';
 import {createStairGait} from './stair-gait.mjs?v=cmu-stair-ascent-01';
+import {createStaffGrip} from './staff-grip.mjs?v=staff-grip-20261226b';
+import {STAFF_PITCH} from './carter-held-aim.mjs?v=staff-grip-20261217';
 import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=shared-sword-01';
 import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
-import {createCarterSpellMotion,loadLmunAir,LMUN_AIR} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
+import {createCarterSpellMotion,loadLmunAir,LMUN_AIR} from './carter-spell-motion.mjs?v=staff-grip-20261226b';
 import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
@@ -29,7 +31,7 @@ async function loadWardBashPack(){
     return pack.animations.some(a=>a.id===WARD_BASH_ID&&!a.loop)?text:null;
   }catch{return null;}
 }
-const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=staff-overhand-pack-20261211a', import.meta.url).href;
+const CARTER_MOVE_PACK_URL = new URL('../assets/animations/carter-movement.ara-pack.json?v=double-jump-20261226', import.meta.url).href;
 const CARTER_INJURY_PACK_URL = new URL('../assets/animations/carter-injury.ara-pack.json?v=carter-injury-limp-20261211a', import.meta.url).href;
 const CARTER_INJURY_WALK = 'carter-injury/limp_right';
 const CARTER_FALCON_PACK_URL = new URL('../assets/animations/carter-falcon.ara-pack.json?v=carter-falcon-poses-20261211a',import.meta.url).href;
@@ -80,6 +82,8 @@ const CARTER_MOVE_CLIPS = Object.freeze({
   sprintUnarmed: 'carter-moves/sprint_loop',
   sprintArmed: 'carter-moves/sprint_shield_loop',
   ninjaJump: 'carter-moves/ninjajump_start',
+  ninjaDouble: 'carter-moves/ninjajump_double',
+  ninjaLand: 'carter-moves/ninjajump_land',
   protectionBlock: 'carter-moves/protection_block',
   protectionCrouch: 'carter-moves/protection_crouch',
   jumpLand: 'carter-moves/jump_land',
@@ -329,6 +333,7 @@ export async function createCharacter({
   let previousJumpAction = null;
   let landingBlendRemaining = 0;
   let jumpPhase = null;
+  let jumpStage=0;
   let actionSequence = null;
   let finishJump = null;
   let finishAction = null;
@@ -811,8 +816,18 @@ export async function createCharacter({
   });
   const amaxMotion=createCarterSpellMotion({staffHeld:()=>heldCombatItem==='staff',centerAmaxRelease:isCarter,bodyOrigin:()=>root.getWorldPosition(new THREE.Vector3()),THREE,findClip:id=>id===LMUN_AIR?lmunAir:hero.clip(id),findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion()))});
   const swordGrip=createSwordGrip(THREE,{root,clip:hero.clip(NATIVE_BLADE_ID),findBone:name=>findRigBone([name,`mixamorig${name}`]),socket:()=>root.getObjectByName('DuatRightHandSocket')});
-  function clearKhopeshPose(){swordGrip.restore();}
+  const staffGrip=createStaffGrip(THREE,{findBone:name=>findRigBone([name,`mixamorig${name}`]),forward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),staffPitch:STAFF_PITCH});
+  function clearKhopeshPose(){staffGrip.restore();swordGrip.restore();}
   function setKhopeshIdleGrip(speed,dt){
+    const casting=amaxMotion.status();
+    if(heldCombatItem==='staff'&&casting?.staff&&!jumping&&!sitting&&!protectionPoseActive){
+      // The native grip supplies closed fingers; preserve the approved Spell Cast
+      // arm and torso. Rotate only the wrist so the closed-fist axis surrounds the shaft.
+      swordGrip.apply({equipped:true,dt:0,armWeight:0});
+      const t=casting.elapsed,r=casting.release;
+      const weight=THREE.MathUtils.smoothstep(t,r*.18,r*.65)*(1-THREE.MathUtils.smoothstep(t,r+.19,r+.44));
+      staffGrip.apply(weight);return;
+    }
     const allowed=heldCombatItem==='khopesh'&&!jumping&&!sitting&&!protectionPoseActive&&!amaxMotion.active;
     if(currentAction&&currentAction!==CARTER_MOVE_CLIPS.swordHeavyCombo&&allowed)return;
     swordGrip.apply({equipped:allowed,dt,armWeight:currentAction?0:1-THREE.MathUtils.smoothstep(speed,.35,1.85)});
@@ -1064,7 +1079,8 @@ export async function createCharacter({
   }
 
   const ninjaTakeoff = hero.clip(CARTER_MOVE_CLIPS.ninjaJump);
-  const jumpLanding = hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
+  const ninjaDouble=hero.clip(CARTER_MOVE_CLIPS.ninjaDouble);
+  const jumpLanding = hero.clip(CARTER_MOVE_CLIPS.ninjaLand) || hero.clip(CARTER_MOVE_CLIPS.jumpLand) || hero.clip('jump_land');
   function stopJumpTracks(){
     clearJumpListener();
     jumpSequence?.stop();
@@ -1072,6 +1088,7 @@ export async function createCharacter({
     jumpSequence = previousJumpAction = null;
     landingBlendRemaining = 0;
     jumpPhase = null;
+    jumpStage=0;
   }
 
   function land() {
@@ -1085,6 +1102,7 @@ export async function createCharacter({
     // The physics controller decides when the feet meet the floor. Ease out
     // the authored tuck as the original landing starts, never on a timer.
     jumpPhase = 'landing';
+    previousJumpAction?.stop();
     previousJumpAction = jumpSequence;
     landingBlendRemaining = 0.09;
     previousJumpAction?.action.fadeOut(landingBlendRemaining);
@@ -1099,8 +1117,20 @@ export async function createCharacter({
     return true;
   }
 
-  function jump({ nominalAirtime = 1 } = {}) {
-    if (disposed || sitting || protectionPoseActive || jumpPhase === 'airborne' ||
+  function jump({ nominalAirtime = 1, second=false } = {}) {
+    if(disposed||sitting||protectionPoseActive)return false;
+    if(second){
+      if(jumpPhase!=='airborne'||jumpStage!==1||!ninjaDouble)return false;
+      // A real new impulse clip, blended out of the takeoff pose mid-flight.
+      previousJumpAction?.stop();
+      previousJumpAction=jumpSequence;
+      landingBlendRemaining=.10;
+      previousJumpAction?.action.fadeOut(landingBlendRemaining);
+      jumpSequence=createClampedAction(ninjaDouble,landingBlendRemaining,THREE.MathUtils.clamp(ninjaDouble.duration/(nominalAirtime*.78),1,1.8));
+      jumpStage=2;
+      return true;
+    }
+    if (jumpPhase === 'airborne' ||
         (jumpPhase === 'landing' && (jumpSequence?.action.time ?? 0) < 0.32)) return false;
     const clip = ninjaTakeoff || hero.clip('jump_start');
     if (!clip) return false;
@@ -1111,6 +1141,7 @@ export async function createCharacter({
     guardianPlace.stop();
     jumping = true;
     jumpPhase = 'airborne';
+    jumpStage=1;
     locomotion.stop();
     // Play the real KinemIQ tuck early and hold it until contact. Do not let
     // a long walk fade or a short hop into a step swallow the authored pose.
@@ -1229,6 +1260,7 @@ export async function createCharacter({
       return root.localToWorld(target.set(side === 'Right' ? 0.34 : -0.34, 1.34, 0.22));
     },
     getCastPalmPosition(side = 'Right', target = new THREE.Vector3()){return getCastPalm(side,target);},
+    getStaffGripPosition(target = new THREE.Vector3()){return staffGrip.center(target);},
     getHandWorldQuaternion(side = 'Right', target = new THREE.Quaternion()) {
       const hand = handBone(side);
       hero.scene.updateMatrixWorld(true);
@@ -1260,11 +1292,11 @@ export async function createCharacter({
     accessoryAttachment: accessories?.attachment || 'none',
     setHorusFistGuard(on){horusFistGuardOn=!!on;},
     get stairMotion(){return stairGait.snapshot();},
-    get jumpMotion(){const a=jumpSequence?.action;return {jumping,phase:jumpPhase,clip:a?.getClip()?.name,t:a?.time,duration:a?.getClip()?.duration,native:!!ninjaTakeoff,y:root.position.y};},
-    updateFallback(dt, speed, stair) {
+    get jumpMotion(){const a=jumpSequence?.action;return {jumping,phase:jumpPhase,stage:jumpStage,doubleReady:!!ninjaDouble,clip:a?.getClip()?.name,t:a?.time,duration:a?.getClip()?.duration,native:!!ninjaTakeoff,y:root.position.y};},
+    updateFallback(dt, speed, stair,{duelActive=false}={}) {
       guardianPlace.restore();stairGait.restore();horusFistGuard.restore();
       if (disposed) return;
-      amaxMotion.restore();clearKhopeshPose();
+      clearKhopeshPose();amaxMotion.restore();
       movementSpeed = speed;
       // Reactions and gestures have a short authored grace period, then movement
       // can cancel them so repeated incoming hits never lock the locomotion.
@@ -1295,7 +1327,7 @@ export async function createCharacter({
       updateCastingBodyPose(dt);
       if (castingHandPose) applyCastingHandPose();
       updateProtectionArm();
-      if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt);
+      if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt,{recoverIntoMovement:duelActive&&speed>.15});
       if(!actionSequence&&!jumping&&!sitting)stairGait.apply(dt,{support:stair,speed});else stairGait.reset();
       horusFistGuard.apply(horusFistGuardOn,dt,speed,!actionSequence&&!jumping&&!sitting&&!protectionPoseActive&&!amaxMotion.active);
       setKhopeshIdleGrip(speed,dt);

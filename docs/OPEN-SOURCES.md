@@ -587,3 +587,5 @@ Treinamento, mão de L’MUN, inventário e Arsenal usam a mesma miniatura. A bi
 
 ### Caminhada KinemIQ dos shabtis interativos da biblioteca
 - [Walk — forwards (2)](https://kinemiq.app/animations/walk-forwards-2/), `k:walk_fwd_loop`, Quaternius Universal Animation Library 2 via KinemIQ, CC0 1.0. É o doador já aprovado no [estudo do Walt](WALT-KINEMIQ-WALK.md), SHA-256 a6212b5f39e546f421f72b3e7b628db4d83e59c66e3affea83664bc507aa2118. Foram amostrados os deltas de pose originais a 30 fps, sem os dados geométricos ou movimento horizontal do doador. O mesmo adaptador de 22 juntas recalibra apoio do pé e ritmo para a altura da terracota. A [corrida Sprint Loop](https://kinemiq.app/animations/run-sprint/) já aprovada permanece byte a byte a mesma; nenhum movimento do Carter ou das rotas humanas foi substituído.
+
+- **26/12/2026, duplo salto:** [Jump – ninja double](https://kinemiq.app/animations/jump-ninja-double/) e [Jump – ninja landing](https://kinemiq.app/animations/jump-ninja-landing/) (Quaternius, CC0 1.0), retarget Ara por ara3d 0.18.1; fontes, GLB bytes e hashes no arquivo de créditos do pack.

@@ -1,3 +1,5 @@
+import {createFreakFlightStreamline} from './freak-flight-streamline.mjs?v=freak-streamline-20261226';
+import {createFreakFlightWave} from './freak-flight-wave.mjs?v=freak-wave-20261226';
 import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
 import {createFreakLaunchClip} from './freak-launch-motion.mjs?v=freak-three-pull-20261219';
 // Pose-only adapter. The carriage still owns translation, collision, yaw and pitch.
@@ -18,13 +20,12 @@ export function nativeFreakClip(phase,motion){
 }
 export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2.70}){
  let model=null,mixer=null,active=null,selected=null,loading=null,disposed=false;
- let runCopies=[],runIndex=0;
+ let runCopies=[],runIndex=0,bodyWave=null,streamline=null;
  const actions=new Map();
  const eased=(a,b,x)=>T.MathUtils.smoothstep(x,a,b);
  const faster=effort=>6.30+.34*T.MathUtils.clamp(effort,0,1);
  const reduce=()=>Boolean(globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches);
- let wingTracks=[],trails=[],flapDuration=.433333,phaseSample=0,clock=0,idleAge=0,idleGesture=null,flightStreamline=0,flightHead=[];
- const headAxis=new T.Vector3(),headLocal=new T.Vector3(),headTurn=new T.Quaternion(),parentRotation=new T.Quaternion(),rootRotation=new T.Quaternion();
+ let wingTracks=[],trails=[],flapDuration=.433333,phaseSample=0,clock=0,idleAge=0,idleGesture=null;
  const n=7, life=.045, inv=new T.Matrix4(),tip=new T.Vector3(),bend=new T.Vector3(),offset=new T.Vector3(),turn=new T.Quaternion();
  function newTrail(side){
    const arm=model.getObjectByName('Wing_Arm_'+side),fore=model.getObjectByName('Wing_Fore_'+side),hand=model.getObjectByName('Wing_Hand_'+side);
@@ -133,16 +134,14 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
          if(n.isSkinnedMesh)n.frustumCulled=false;
       });
       mixer=new T.AnimationMixer(model);
+      bodyWave=createFreakFlightWave(T,model);
+      streamline=createFreakFlightStreamline(T,model);
       const flap=clips.get('Pigeon_Flapping');flapDuration=flap.duration;
       wingTracks=flap.tracks.filter(t=>/^Wing_(Arm|Fore|Hand)_[LR]\.quaternion$/.test(t.name)).flatMap(t=>{
         const bone=model.getObjectByName(t.name.split('.')[0]);
         return bone?[{bone,curve:t.createInterpolant(),saved:new T.Quaternion()}]:[];
       });
       trails=['L','R'].map(newTrail).filter(Boolean);
-      flightHead=[['Neck1',.23],['Neck2',.12],['Head',-.13]].flatMap(([name,angle])=>{
-       const bone=model.getObjectByName(name);
-       return bone?[{bone,angle,saved:new T.Quaternion(),applied:false}]:[];
-      });
       const perch=clips.get('Pigeon_StandingIdle');
       const upper=perch.tracks.filter(t=>/^(Chest|Neck1|Neck2|Head)\.quaternion$/.test(t.name));
       if(upper.length){idleGesture=mixer.clipAction(new T.AnimationClip('Freak · espera longa',perch.duration,upper));idleGesture.setEffectiveWeight(0).play();}
@@ -217,22 +216,12 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
      idleGesture.setEffectiveWeight(idleAge>3.5?eased(0,.45,u)*(1-eased(end-.5,end,u)):0);
      idleGesture.time=Math.min(u,end-.0001);idleGesture.paused=true;
    }
-   for(const a of flightHead){if(a.applied){a.bone.quaternion.copy(a.saved);a.applied=false;}}
+   bodyWave?.restore();
+   streamline?.restore();
    mixer.update(stepped);
-   const wanted=phase==='flight'?(wingMotion==='glide'?1:.78):0;
-   flightStreamline+=(wanted-flightStreamline)*(1-Math.exp(-7.2*stepped));
-   if(flightStreamline>.002&&flightHead.length){
-     model.getWorldQuaternion(rootRotation);
-     headAxis.set(1,0,0).applyQuaternion(rootRotation);
-     for(const a of flightHead){
-       a.saved.copy(a.bone.quaternion);a.applied=true;
-       a.bone.parent.getWorldQuaternion(parentRotation).invert();
-       headLocal.copy(headAxis).applyQuaternion(parentRotation);
-       headTurn.setFromAxisAngle(headLocal,a.angle*flightStreamline);
-       a.bone.quaternion.premultiply(headTurn);
-     }
-   }
-   info.streamline=flightStreamline;
+   streamline?.update(stepped,{active:cruising,landing:phase==='landing'});
+   info.streamline=streamline?.snapshot().weight??0;
+   bodyWave?.update(stepped,{active:cruising,glide:wingMotion==='glide',landing:phase==='landing',effort,reduced});
    const launch=mode==='Pigeon_Takeoff'&&Number.isFinite(progress)&&!reduced;
    const blend=cruising?1:launch?eased(.16,.30,progress)*(1-eased(.81,1,progress)):0;
    if(blend>.001){
@@ -246,5 +235,5 @@ export function createFreakNativeView({THREE:T,root,loader,enabled=false,scale=2
    return true;
  }
  function dispose(){disposed=true;source?.dispose();for(const t of trails){t.mesh.removeFromParent();t.geo.dispose();t.mesh.material.dispose();}trails=[];mixer?.stopAllAction();if(model){mixer.uncacheRoot(model);root.remove(model);releaseModel(model);}model=null;}
- return {prepare,prefetchAssets,play,dispose,hide:()=>{hideTrails();if(model)model.visible=false;},snapshot:()=>({...info,transfer:source?.status()??null,visible:!!model?.visible,time:active?.time??0,bodyOverlay:null,bodyMotion:'baked-pigeon-smilodon-fullbody'}),get ready(){return info.ready&&!disposed;}};
+ return {prepare,prefetchAssets,play,dispose,hide:()=>{hideTrails();if(model)model.visible=false;},snapshot:()=>({...info,transfer:source?.status()??null,visible:!!model?.visible,time:active?.time??0,bodyOverlay:bodyWave?.snapshot()??null,streamlinePose:streamline?.snapshot()??null,bodyMotion:'baked-pigeon-smilodon-fullbody-with-cruise-wave'}),get ready(){return info.ready&&!disposed;}};
 }

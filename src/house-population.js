@@ -13,7 +13,7 @@ import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library
 import {createPracticeMage} from "./practice-mage.mjs?v=brooklyn-shared-npcs-20261217";
 import {createPracticeMageView} from "./practice-mage-view.mjs?v=voice-preview-01";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=walt-visible-cast-01';
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=mobile-donor-expression-20261226';
 import { createImportedResidents } from './imported-house-residents.js?v=kinemiq-social-and-fire-01';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal

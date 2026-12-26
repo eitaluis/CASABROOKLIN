@@ -4,7 +4,7 @@ import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v
 import {AMAX_DONOR,LMUN_WRAP_RELEASE} from './carter-spell-motion.mjs?v=amax-staff-tip-01';
 import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
 import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
-import {residentJointId} from './resident-exhibition-rig.mjs?v=brooklyn-shared-npcs-20261217';
+import {residentJointId} from './resident-exhibition-rig.mjs?v=mobile-donor-expression-20261226';
 const ids=['carter','npc'];
 export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDiImpact=()=>{},readLocalCombatId=()=>null}){
  const group=new T.Group();group.name='Duelo amigável dos moradores';group.visible=false;root.add(group);

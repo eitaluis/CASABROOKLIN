@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import {createFlightAssetBuffer,parseFlightAsset} from '../src/flight-asset-buffer.mjs';
+const bytes=new Uint8Array([1,3,7,9]).buffer;let requests=0,unblock;
+const source=createFlightAssetBuffer('/bird.glb',{fetcher:()=>{requests++;return new Promise(resolve=>{unblock=()=>resolve({ok:true,arrayBuffer:async()=>bytes});});}});
+const warm=source.prefetch(),take=source.take();
+await Promise.resolve();assert.equal(requests,1);unblock();
+assert.equal(await warm,true);assert.equal(await take,bytes);assert.equal(source.status().state,'consumed');assert.equal(source.status().bufferedBytes,0);assert.equal(source.status().reused,true);
+let failures=0;const retry=createFlightAssetBuffer('/freak.glb',{fetcher:async()=>{failures++;if(failures===1)throw Error('network');return {ok:true,arrayBuffer:async()=>bytes}}});
+assert.equal(await retry.prefetch(),false);assert.equal(retry.status().state,'error');assert.equal(await retry.prefetch(),true);assert.equal(retry.status().bufferedBytes,4);assert.equal(await retry.take(),bytes);assert.equal(failures,2);
+let cancel;const disposable=createFlightAssetBuffer('/cancel',{fetcher:(_url,{signal})=>new Promise((_,reject)=>{cancel=()=>reject(Error('aborted'));signal.addEventListener('abort',cancel);})});
+const transfer=disposable.prefetch();await Promise.resolve();disposable.dispose();assert.equal(await transfer,false);assert.equal(disposable.status().state,'disposed');assert.equal(disposable.status().bufferedBytes,0);
+let release;const order=[];
+const a=parseFlightAsset(async()=>{order.push('model-A');await new Promise(r=>release=r);order.push('A-done');throw Error('parse failure')});
+const handled=a.catch(()=>false);
+const b=parseFlightAsset(()=>{order.push('model-B');return 'ready';});
+await Promise.resolve();assert.deepEqual(order,['model-A']);release();assert.equal(await handled,false);assert.equal(await b,'ready');assert.deepEqual(order,['model-A','A-done','model-B']);
+console.log('PASS one-shot asset warmup, shared promise, safe retry, release, abort, serial decoding.');

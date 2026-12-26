@@ -1,3 +1,4 @@
+import {createExplorationHud} from './exploration-hud.mjs?v=exploration-hud-20261226';
 import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=mobile-rooms-20261226b';
 import {createDuelHud} from './duel-hud.mjs?v=duel-hud-v2-20261226b';
 import {createLivedInDressing} from './house-lived-in-props.mjs';
@@ -61,7 +62,7 @@ import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-202
 import { buildBedroomSteps } from './bedroom.js?v=mobile-rooms-20261226';
 import { createInventory } from './inventory.js?v=duat-palm-20261226';
 import { createStaffLeopard } from './staff-leopard.js?v=ios-entry-pacing-20261219';
-import { createFreakCompanion } from './freak-bot.js?v=mobile-flight-prefetch-20261226';
+import { createFreakCompanion } from './freak-bot.js?v=freak-streamline-20261226';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
 import { createMagicSystem } from './magic-system.js?v=lockon-staff-20261226';
@@ -1027,6 +1028,7 @@ vitalsHudStyle.textContent = [
 ].join('');
 document.head.appendChild(vitalsHudStyle);
 document.body.appendChild(vitalsHud);
+const explorationHud=createExplorationHud();
 
 function updateVitalsHud(dt) {
   playerVitals.advance(dt);
@@ -1501,6 +1503,7 @@ let grimoireTrigger=wordToggle;
 function openGrimoire(trigger=wordToggle){
   if(duelHud?.active){if(grimoire.open)grimoire.close();duelHud.open();return;}
   if(grimoire.open){grimoire.close();return;}
+  if(explorationHud.active)inventory.toggle(false);
   if(appleTouch)void inventory.preloadStaff();
   if(!document.getElementById('startscreen').classList.contains('hidden'))return;
   if(document.pointerLockElement)document.exitPointerLock?.();
@@ -1958,7 +1961,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=mobile-donor-expression-20261226').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=duel-airdodge-20261226').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration)=>magicSystem.duelHaDi(phase,point,duration),onFire:(phase,data)=>divineWords?.duelFire(phase,data),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
@@ -2095,6 +2098,7 @@ function closeTouchDrawers(){
 }
 for(const [button,panel] of touchDrawers)button.addEventListener('click',()=>{
   const show=!panel.classList.contains('portrait-open');
+  if(explorationHud.active)inventory.toggle(false);
   closeTouchDrawers();
   if(show){panel.classList.add('portrait-open');button.setAttribute('aria-expanded','true');}
 });
@@ -2572,6 +2576,10 @@ function animate(now) {
     interactButton.hidden=!touchLayout||!showAction;
     interactButton.disabled=/^(CARREGANDO FREAK|ACOMODANDO|EMBARCANDO)$/i.test(actionText)&&!waltDuel;
   }
+  explorationHud.update({touch:touchLayout,ready:document.documentElement.dataset.appReady==='true',mode:touchMode,
+    flight:Boolean(falconSpell?.active||ridingFreak),cinematic:inFormalCinematic(),duel:waltDuel,
+    zoneLabel:place,health:playerVitals.health,maxHealth:playerVitals.maxHealth,energy:playerVitals.energy,maxEnergy:playerVitals.maxEnergy,
+    equipped:inventory.activeItem,jumpStatus:controller.jumpStatus,interactionText:actionText,showInteraction:showAction});
   if (haDiButton) {
     const waltDueling=Boolean(waltPilot?.active());
     const propTarget = waltDueling?null:spellProps.findHaDiTarget(readSpellPropPlayer());

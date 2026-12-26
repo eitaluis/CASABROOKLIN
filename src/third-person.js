@@ -1,4 +1,4 @@
-import {cameraWalkDistance,shoulderDuelPose} from './shoulder-camera.mjs?v=high-behind-duel-01';
+import {cameraWalkDistance,shoulderDuelPose,followDuelYaw,shortestYaw,duelMotionResponse,duelAnalogSprint} from './shoulder-camera.mjs?v=tenkaichi-double-jump-20261226';
 import {stairBelow} from './stair-gait.mjs?v=cmu-stair-ascent-01';
 import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
 import { createFreakScreenSteering } from './freak-screen-steering.mjs?v=freak-touch-steer-20261219';
@@ -12,9 +12,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   const desiredCamera = new THREE.Vector3();
   const duelFocus=new THREE.Vector3(), duelCamera=new THREE.Vector3(), duelAnchor=new THREE.Vector3(), duelAim=new THREE.Vector3();
   let duelTarget=null, duelBlend=0, duelFocusReady=false;
+  let duelYaw=0,duelYawReady=false,duelActive=false;
   function setDuelTarget(target,immediate=false){
     duelTarget=target;
-    if(immediate){duelBlend=0;duelFocusReady=false;}
+    if(immediate){duelBlend=0;duelFocusReady=false;duelYawReady=false;}
+    else if(!target)duelYawReady=false;
   }
   const smoothVelocity = new THREE.Vector3();
   let zoneName = 'dock';
@@ -28,7 +30,8 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let fallbackSpeed = 0;
   let cameraCue = null;
   let airborne = false;
-  const jumpImpulse = 4.6, walkGravity = 9.3;
+  let jumpCount=0,jumpAge=0;
+  const jumpImpulse = 4.6, secondImpulse=4.05, walkGravity = 9.3;
   let verticalVelocity = 0;
   let supportFallSpeed = 0;
   let jumpFloorHeight = 0;
@@ -236,9 +239,10 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     resetJoystick();
     character.resumeLocomotion?.();
     zoneName = name;
-    setDuelTarget(null,true);
+    setDuelTarget(null,true);duelActive=false;
     cameraCue = null;
     airborne = false;
+    jumpCount=0;jumpAge=0;
     verticalVelocity = 0;
     supportFallSpeed = 0;
     cameraShakeRemaining = 0;
@@ -269,7 +273,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         character.faceTarget?.(facingTarget);
       }
     }
-    airborne=false;verticalVelocity=0;supportFallSpeed=0;jumpFloorHeight=target.y;
+    airborne=false;jumpCount=0;jumpAge=0;verticalVelocity=0;supportFallSpeed=0;jumpFloorHeight=target.y;
     smoothVelocity.set(0,0,0);fallbackSpeed=0;cameraCue=null;
     cameraShakeRemaining=0;firstCameraFrame=true;
     return true;
@@ -380,13 +384,20 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }, { passive: true });
 
   function startJump() {
-    if (controlsLocked || castBraced || airborne || supportFallSpeed > 0) return false;
+    if (controlsLocked || castBraced || supportFallSpeed > 0) return false;
+    if(airborne){
+      // Exactly one second press; do not turn a held key into infinite flight.
+      if(jumpCount!==1||jumpAge<.12)return false;
+      if(!character.jump?.({second:true,nominalAirtime:2*secondImpulse/walkGravity}))return false;
+      verticalVelocity=secondImpulse;jumpCount=2;return true;
+    }
     const p = getPosition();
     const ground = getWalkingSurface(p.x, p.z, p.y).height;
     if (p.y < ground) p.y = ground;
     const started = character.jump?.({nominalAirtime:2*jumpImpulse/walkGravity});
     if (!started) return false;
     airborne = true;
+    jumpCount=1;jumpAge=0;
     verticalVelocity = jumpImpulse;
     jumpFloorHeight = ground;
     return true;
@@ -498,12 +509,16 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }
 
   function update(dt) {
+    if(airborne)jumpAge+=dt;
     const input = inputDirection();
-    if(duelTarget&&!cameraCue&&zoneName==='training'){
+    const lockLive=Boolean(duelTarget&&!cameraCue&&zoneName==='training');
+    if(lockLive){
       const at=getPosition(),dx=duelTarget.x-at.x,dz=duelTarget.z-at.z;
-      if(dx*dx+dz*dz>.14){
-        const aim=Math.atan2(-dx,-dz),turn=Math.atan2(Math.sin(aim-cameraYaw),Math.cos(aim-cameraYaw));
-        cameraYaw+=turn*(1-Math.exp(-15*dt));
+      if(!duelYawReady){duelYaw=cameraYaw;duelYawReady=true;}
+      if(dx*dx+dz*dz>.16){
+        const aim=Math.atan2(-dx,-dz);
+        duelYaw=followDuelYaw(duelYaw,aim,dt);
+        cameraYaw=duelYaw;
       }
     }
     // A câmera fica atrás do Carter; o eixo frontal do personagem aponta para -Z.
@@ -516,12 +531,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     const keyboardSprint = !injured && (keys.has('ShiftLeft') || keys.has('ShiftRight'));
     // No celular, empurrar o joystick progressivamente para frente aumenta a velocidade.
     // A corrida entra suavemente no trecho final do curso, sem botão separado.
-    const forwardPush = Math.max(0, -touch.moveY);
     // Reserve the first 70% of the forward joystick travel for walking.
     // The final 30% progressively blends into a full sprint, giving mobile
     // players a much wider, more controllable walking range.
     const analogSprintBlend = !injured
-      ? THREE.MathUtils.clamp((forwardPush - 0.70) / 0.30, 0, 1)
+      ? duelAnalogSprint(duelActive,touch.moveX,touch.moveY)
       : 0;
     const running = !controlsLocked && !injured && (keyboardSprint || touch.sprint || analogSprintBlend > 0.02);
     const injuryMultiplier = Number.isFinite(character.movementMultiplier) ? character.movementMultiplier : 1;
@@ -577,6 +591,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         if (updated.y <= walkingSurface.height) {
           updated.y = walkingSurface.height;
           airborne = false;
+          jumpCount=0;jumpAge=0;
           verticalVelocity = 0;
           jumpFloorHeight = walkingSurface.height;
           character.land?.();
@@ -584,7 +599,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       } else followWalkingSupport(updated,walkingSurface,dt);
     } else {
       const targetVelocity = direction.clone().multiplyScalar(speedTarget);
-      const response = input.moving ? 8.8 : 10.8;
+      const response = duelMotionResponse(duelActive,input.moving);
       smoothVelocity.lerp(targetVelocity, 1 - Math.exp(-response * dt));
       const current = character.model.position;
       const nextX = current.x + smoothVelocity.x * dt;
@@ -611,6 +626,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         if (current.y <= walkingSurface.height) {
           current.y = walkingSurface.height;
           airborne = false;
+          jumpCount=0;jumpAge=0;
           verticalVelocity = 0;
           jumpFloorHeight = walkingSurface.height;
           character.land?.();
@@ -621,16 +637,25 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       if (direction.lengthSq() > 0.0001) {
         // O modelo Ara começa com rotação PI; o root externo só gira no eixo Y.
         // Não adicionar pitch ou roll ao mudar de direção ou ao correr.
-        const targetHeading = Math.atan2(-direction.x, -direction.z);
-        const yaw = THREE.MathUtils.damp(character.model.rotation.y, targetHeading, 9.5, dt);
+        const headingDirection=lockLive&&smoothVelocity.lengthSq()>.01?smoothVelocity:direction;
+        const targetHeading = Math.atan2(-headingDirection.x, -headingDirection.z);
+        const yaw = character.model.rotation.y + shortestYaw(character.model.rotation.y,targetHeading)*(1-Math.exp(-(lockLive?13:9.5)*dt));
         character.model.rotation.set(0, yaw, 0);
       } else {
+        // Return to the opponent after a lateral run without making the legs slide sideways.
+        if(lockLive&&!controlsLocked&&!character.isHaDiDown&&!character.isSitting&&fallbackSpeed<.15){
+          const dx=duelTarget.x-current.x,dz=duelTarget.z-current.z;
+          if(dx*dx+dz*dz>.16){
+            const targetHeading=Math.atan2(-dx,-dz);
+            character.model.rotation.y+=shortestYaw(character.model.rotation.y,targetHeading)*(1-Math.exp(-15*dt));
+          }
+        }
         // Elimina qualquer inclinação residual depois de soltar as teclas.
         character.model.rotation.x = 0;
         character.model.rotation.z = 0;
       }
       const stair=!airborne&&supportFallSpeed===0?stairBelow(current,direction,stairRamps,walkableCurves):null;
-      character.updateFallback(dt, fallbackSpeed, stair);
+      character.updateFallback(dt, fallbackSpeed, stair,{duelActive});
     }
 
     const p = getPosition();
@@ -709,7 +734,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
        duelFocus.y+=(duelTarget.y+1.13-duelFocus.y)*k;}
     }else if(duelBlend<.008){duelFocusReady=false;}
     const shoulder=duelFocusReady&&duelBlend>.008&&!cameraCue&&!fitting&&zoneName==='training'?
-      shoulderDuelPose(p,duelFocus,{aspect:camera.aspect,zoom:cameraDistance}):null;
+      shoulderDuelPose(p,duelFocus,{aspect:camera.aspect,zoom:cameraDistance,yaw:duelYaw,groundY:airborne?jumpFloorHeight:p.y}):null;
     if(shoulder){
       const {camera:shot,focus,pivot}=shoulder;
       duelCamera.set(shot.x,shot.y,shot.z);
@@ -725,7 +750,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
       camera.position.copy(desiredCamera);
       firstCameraFrame = false;
     } else {
-      camera.position.lerp(desiredCamera, 1 - Math.exp(-8.5 * dt));
+      camera.position.lerp(desiredCamera, 1 - Math.exp(-(duelLive?13:8.5) * dt));
     }
     // Impacto: micro-tremor curto, amortecido e independente da simulação física.
     if (cameraShakeRemaining > 0) {
@@ -775,7 +800,19 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     teleport,
     placeAt,
     setLocked,
+    clearUiInputs(){keys.clear();touch.sprint=false;resetJoystick();smoothVelocity.set(0,0,0);},
     setDuelTarget,
+    setDuelActive(active){duelActive=Boolean(active);},
+    get hasDuelTarget(){return Boolean(duelTarget&&zoneName==='training');},
+    getDuelForward(){
+      if(!duelTarget||zoneName!=='training')return null;
+      const direction=duelTarget.clone().sub(getPosition()).setY(0);
+      return direction.lengthSq()>.025?direction.normalize():null;
+    },
+    faceDuelTarget(){
+      if(!duelTarget||zoneName!=='training'||controlsLocked||character.isHaDiDown)return false;
+      character.faceTarget?.(duelTarget);return true;
+    },
     setCastBraced(on){
       const next=Boolean(on);
       if(next&&!castBraced){smoothVelocity.set(0,0,0);fallbackSpeed=0;}
@@ -798,6 +835,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     },
     get zone() { return zoneName; },
     get isAirborne() { return airborne; },
+    get jumpStatus(){return {airborne,remaining:Math.max(0,2-jumpCount),stage:jumpCount};},
     get hasGroundContact() { return !airborne && supportFallSpeed===0; },
     get pointerLocked() { return pointerLocked; }
   };

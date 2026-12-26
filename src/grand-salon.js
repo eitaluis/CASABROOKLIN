@@ -91,7 +91,8 @@ function lotusColumn(scene,x,z,stone,pale,brass,relief) {
   if(shaft){shaft.geometry.dispose();shaft.geometry=new THREE.CylinderGeometry(.72,.78,14.9,48,1);shaft.material=stone;}
   const flutes=new THREE.CapsuleGeometry(.027,13.1,4,8);
   const fluteMat=new THREE.MeshStandardMaterial({color:0xd0bd9b,roughness:.88,bumpMap:stone.bumpMap,bumpScale:.014});
-  for(let i=0;i<16;i++){const a=i/16*Math.PI*2;const m=new THREE.Mesh(flutes,fluteMat);m.name='canelura da coluna';m.position.set(x+Math.cos(a)*.69,20.65,z+Math.sin(a)*.69);m.castShadow=true;scene.add(m);}
+  const fluteTransforms=Array.from({length:16},(_,i)=>{const a=i/16*Math.PI*2;return [x+Math.cos(a)*.69,20.65,z+Math.sin(a)*.69];});
+  addOpaqueInstances(scene,flutes,fluteMat,fluteTransforms,'Caneluras da coluna',true);
   for(const spec of [[13.48,.83,brass],[13.72,.79,pale],[27.2,.82,brass],[27.42,.88,pale]]){
     const ring=new THREE.Mesh(new THREE.TorusGeometry(spec[1],.052,10,64),spec[2]);ring.rotation.x=Math.PI/2;ring.position.set(x,spec[0],z);scene.add(ring);
   }
@@ -101,7 +102,11 @@ function lotusColumn(scene,x,z,stone,pale,brass,relief) {
     new THREE.Vector2(.87,.9),new THREE.Vector2(.76,1.03)
   ],48),stone);
   cap.name='capitel de lótus';cap.position.set(x,27.35,z);cap.castShadow=true;scene.add(cap);
-  for(let i=0;i<8;i++){const a=i/8*Math.PI*2;const petal=new THREE.Mesh(new THREE.SphereGeometry(.39,18,14),pale);petal.position.set(x+Math.cos(a)*.72,28.02,z+Math.sin(a)*.72);petal.scale.set(.57,.42,1);petal.rotation.y=a;petal.castShadow=true;scene.add(petal);}
+  // Identical eight petals, each retaining its original transform. One
+  // geometry/instance batch per column replaces eight allocations/draw calls.
+  const petalGeometry=new THREE.SphereGeometry(.39,18,14);
+  const petalTransforms=Array.from({length:8},(_,i)=>{const a=i/8*Math.PI*2;return new THREE.Matrix4().makeRotationY(a).scale(new THREE.Vector3(.57,.42,1)).setPosition(x+Math.cos(a)*.72,28.02,z+Math.sin(a)*.72);});
+  addOpaqueInstances(scene,petalGeometry,pale,petalTransforms,'Pétalas dos capitéis de lótus',true);
   const glyphMat=new THREE.MeshStandardMaterial({map:relief,color:0xc8b897,roughness:.93});
   const glyphs=new THREE.Mesh(new THREE.BoxGeometry(.55,2.6,.032),glyphMat);
   glyphs.name='Faixa de hieróglifos no pilar de pedra';
@@ -186,7 +191,7 @@ function addOpaqueInstances(scene, geometry, material, transforms, name, castSha
   if (!transforms.length) return;
   const batch=new THREE.InstancedMesh(geometry,material,transforms.length);
   if(!geometry.boundingSphere)geometry.computeBoundingSphere();
-  const matrices=transforms.map(([x,y,z,rx=0])=>new THREE.Matrix4().makeRotationX(rx).setPosition(x,y,z));
+  const matrices=transforms.map(t=>{if(t.isMatrix4)return t.clone();const [x,y,z,rx=0]=t;return new THREE.Matrix4().makeRotationX(rx).setPosition(x,y,z);});
   for(let i=0;i<matrices.length;i++)batch.setMatrixAt(i,matrices[i]);
   batch.instanceMatrix.setUsage(THREE.DynamicDrawUsage);
   batch.instanceMatrix.needsUpdate=true;

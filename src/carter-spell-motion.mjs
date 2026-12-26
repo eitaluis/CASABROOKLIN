@@ -76,7 +76,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const source=[plan.prepare,plan.fire,plan.recover];
     const layers=plan.exact?source.map(({id})=>resolveClip(id,true)):source.map(layer);
     if(plan.exact?layers.some(l=>!l):!layers.some(Boolean))return false;
-    motion={mode,plan,layers,t:0,staff:(mode==='ember'||!plan.exact)&&staffChannels(mode)&&staffHeld(),used:layers.map(l=>l?.id??null),
+    motion={mode,plan,layers,t:0,staff:(mode==='ember'||(arena&&mode==='strike')||!plan.exact)&&staffChannels(mode)&&staffHeld(),used:layers.map(l=>l?.id??null),
       sample:null,segment:null,centerStrike};
     return true;
   }
@@ -91,8 +91,12 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const side=forward.clone().cross(new THREE.Vector3(0,1,0)).normalize();
     // Bend gently at the elbow. As elbow offsets cancel one another, the palm
     // reaches directly out from the shoulder, without folding the torso.
-    const upper=forward.clone().addScaledVector(down,.13).addScaledVector(side,staff?.23:.083).normalize();
-    const lower=forward.clone().addScaledVector(down,-.17).addScaledVector(side,staff?.155:-.105).normalize();
+    const upper=staff?forward.clone().multiplyScalar(.93).addScaledVector(down,.33).addScaledVector(side,.14).normalize()
+      :forward.clone().addScaledVector(down,.13).addScaledVector(side,.083).normalize();
+    // A braced elbow and lateral forearm support a horizontal pole through a closed
+    // hammer grip; a fully extended arm with a downward-bent wrist does not.
+    const lower=staff?forward.clone().multiplyScalar(.45).addScaledVector(down,-.36).addScaledVector(side,.82).normalize()
+      :forward.clone().addScaledVector(down,-.17).addScaledVector(side,-.105).normalize();
     const aim=(bone,end,direction)=>{
       if(!bone?.parent||!end)return;
       const from=end.getWorldPosition(new THREE.Vector3()).sub(bone.getWorldPosition(new THREE.Vector3())).normalize();
@@ -104,7 +108,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
       bone.quaternion.slerp(local,weight);
       bone.updateWorldMatrix(false,true);
     };
-    aim(arm,fore,upper);aim(fore,hand,lower);aim(hand,knuckle,forward);
+    aim(arm,fore,upper);aim(fore,hand,lower);aim(hand,knuckle,staff?lower:forward);
   }
   // In Carter's retarget the donor palm sweeps left while held out. Keep
   // the arm in the forward lane through the complete launch and lowering.
@@ -160,7 +164,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
       bone.updateWorldMatrix(false,true);
     }
   }
-  function applyExact(active,dt){
+  function applyExact(active,dt,recoverIntoMovement){
     const before=active.t,t=active.t+=dt;
     if(t>=active.plan.duration){motion=null;return;}
     // On the tick crossing the release marker, hold that audited donor frame
@@ -170,12 +174,17 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
     const begin=[0,AMAX_DONOR.prepare,AMAX_DONOR.prepare+AMAX_DONOR.cast][index];
     const clip=active.layers[index],local=Math.min(clip.duration,sample-begin);
     active.sample=local;active.segment=clip.id;
-    const edge=smooth(sample/.055)*(1-smooth((sample-AMAX_DONOR.duration+.07)/.07));
+    const canRecover=['ember','strike'].includes(active.mode)&&sample>=active.plan.release+.45;
+    // Never alter the donor's launch frame. Only when the player actually moves,
+    // crossfade its remaining recovery into the already-running locomotion mixer.
+    const recoveryTarget=canRecover&&recoverIntoMovement?1:0;
+    active.moveBlend=(active.moveBlend??0)+(recoveryTarget-(active.moveBlend??0))*(1-Math.exp(-14*dt));
+    const edge=smooth(sample/.055)*(1-smooth((sample-AMAX_DONOR.duration+.07)/.07))*(1-active.moveBlend);
     const strike=active.mode==='strike'&&active.centerStrike;
     const forward=(active.mode==='ember'||strike)&&centerAmaxRelease&&bodyForward?.().setY(0).normalize();
     const refs=forward?.isVector3&&forward.lengthSq()>.9
       ?(active.forwardRefs??=forwardReference(strike?['Hips','Spine2','Neck','Head']:['Neck','Head'],forward)):[];
-    const staffFire=active.mode==='ember'&&active.staff;
+    const staffFire=(active.mode==='ember'||strike)&&active.staff;
     for(const [bone,track] of clip.tracks){
       // Retain KinemIQ whole-body rhythm, but keep the off arm relaxed and
       // leave the native right grip/finger articulation on the staff.
@@ -184,7 +193,7 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
       left.fromArray(track.evaluate(local));
       bone.quaternion.slerp(left,edge);
     }
-    if(refs.length)restoreBodyYaw(refs,forward,1);
+    if(refs.length)restoreBodyYaw(refs,forward,1-active.moveBlend);
     if(staffFire){
       const release=AMAX_DONOR.release;
       const settle=smooth((sample-release*.20)/(release*.49))*(1-smooth((sample-release-.16)/.23));
@@ -274,9 +283,9 @@ export function createCarterSpellMotion({THREE,findBone,findClip,bodyForward,bod
       }
     }
   }
-  function apply(dt) {
+  function apply(dt,{recoverIntoMovement=false}={}) {
     if(!motion||!Number.isFinite(dt)||dt<=0)return;
-    if(motion.plan.exact){applyExact(motion,dt);return;}
+    if(motion.plan.exact){applyExact(motion,dt,recoverIntoMovement);return;}
     if(motion.air){
       const active=motion, p=active.plan, donor=active.layers[0], t=active.t+=dt;
       if(t>=p.duration){motion=null;return;}

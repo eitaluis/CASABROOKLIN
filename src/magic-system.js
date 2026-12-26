@@ -16,6 +16,7 @@ export function createMagicSystem({
   canSpendEnergy = () => true,
   spendEnergy = () => true,
   onSpellAudio,
+  getStaffMuzzle=()=>null,
   spellCost = 30
 }) {
   const GOLD = 0xffd36a;
@@ -546,14 +547,18 @@ export function createMagicSystem({
   const warning=new THREE.Mesh(new THREE.RingGeometry(HA_DI.hitRadius-.028,HA_DI.hitRadius,48),new THREE.MeshBasicMaterial({
     color:PALE_GOLD,transparent:true,opacity:0,side:THREE.DoubleSide,depthWrite:false,toneMapped:false}));
   warning.name='HA-DI · aviso de impacto no duelo';warning.rotation.x=-Math.PI/2;warning.visible=false;scene.add(warning);
-  function presentCastGlyph(t=castElapsed){
-    const hand=character.getCastPalmPosition?.('Left');
+  function presentCastGlyph(t=castElapsed,arena=false){
+    const muzzle=arena?getStaffMuzzle('strike'):null;
+    // The formal duel never displays a hand-origin cast if its required staff is unavailable.
+    if(arena&&!muzzle){glyphGroup.visible=false;return;}
+    const hand=muzzle?.origin??character.getCastPalmPosition?.('Left');
     if(!hand)return;
     const forward=character.getForward?.().setY(0).normalize();
     if(!forward||forward.lengthSq()<.8)return;
     const opacity=THREE.MathUtils.smoothstep(t,.11,.25)*(1-THREE.MathUtils.smoothstep(t,.49,.58));
     glyphGroup.visible=opacity>.01;
-    glyphGroup.position.copy(hand).addScaledVector(forward,.18);glyphGroup.position.y+=.085;
+    glyphGroup.position.copy(hand);
+    if(!arena)glyphGroup.position.addScaledVector(forward,.18).y+=.085;
     glyphGroup.quaternion.copy(camera.quaternion);
     glyphGroup.scale.setScalar(.335);glyphMaterial.opacity=opacity*.95;
   }
@@ -657,7 +662,7 @@ export function createMagicSystem({
       warning.visible=duelMarkLife>0;warning.material.opacity=.83*THREE.MathUtils.clamp(duelMarkLife/.13,0,1);
     }
     if(!casting&&duelHandAge>=0){
-      duelHandAge+=dt;presentCastGlyph(duelHandAge);
+      duelHandAge+=dt;presentCastGlyph(duelHandAge,true);
       if(duelHandAge>=.58)duelHandAge=-1;
     }
     updateImpact(dt);

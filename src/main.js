@@ -80,7 +80,7 @@ import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep
 import { createMagicSystem } from './magic-system.js?v=mobile-duel-20261226';
 import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
 import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=natural-idles-dec26';
+import { createCharacter } from './character.js?v=carter-original-idle-dec26';
 import {duelStaffReady,duelStaffHint,requiresDuelStaff} from './duel-staff-rules.mjs?v=hawi-01';
 import {duelCastBraced} from './shoulder-camera.mjs?v=duel-approved-close-20261226';
 import { createThirdPersonController } from './third-person.js?v=stairs-native-20261226';
@@ -2064,7 +2064,7 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=summon-remains-focus-dec26').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=summon-skeletal-aim-dec26').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
       playerName,trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,
       playerSummons:()=>[staffLeopard?.combatTarget?.('training'),waxGuardian?.combatTarget?.('training'),...(waltPilot?.boneFriendlyTargets?.()??[]).map(t=>({...t,kind:t.kind??'bone',engaged:true}))].filter(Boolean),readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration,actor)=>magicSystem.duelHaDi(phase,point,duration,actor),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onFeedback:kind=>duelCameraFeedback.trigger(kind),

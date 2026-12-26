@@ -1,9 +1,10 @@
-// Approved A is ordinary idle; B is an alert stance, not a replacement for
+// Sadie and approved social NPCs retain A. Carter uses his original exploration
+// idle at Luis’s request; B remains an alert stance, not a replacement for
 // the held staff/sword, seated, reading, climbing, jumping or authored actions.
 export const NATURAL_IDLE_A='carter-idle-neutral/neutral';
 export const NATURAL_IDLE_B='carter-idle-relaxed/relaxed';
-export function playerIdleId({has=()=>false,duel=false,held=null,injured=false}={}){
- if(held||injured)return 'idle';
+export function playerIdleId({has=()=>false,duel=false,held=null,injured=false,isCarter=false}={}){
+ if(held||injured||(!duel&&isCarter))return 'idle';
  const wanted=duel?NATURAL_IDLE_B:NATURAL_IDLE_A;
  return has(wanted)?wanted:'idle';
 }

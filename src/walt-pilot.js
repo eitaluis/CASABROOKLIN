@@ -15,7 +15,7 @@ import {createVeilBodyFade} from './veil-refraction.mjs?v=brooklyn-veil-fade-202
 import {createDuelBoundaryImpact,createFrontWardVisual,frontWardImpact} from './ward-field.mjs?v=ward-surface-20261226';
 import {createWaltJaguar,JAGUAR_RULES} from './walt-jaguar.js?v=walt-jaguar-01';
 import {createWaltEscort,WALT_RINGS,WALT_CARVING} from './walt-escort.mjs?v=great-hall-hq-plan-02';
-import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=summon-remains-threat-dec26';
+import {createCircleDuel,DUEL_SPELLS,circleEntry} from './walt-circle-duel.mjs?v=summon-skeletal-aim-dec26';
 import {createWaltSkeletons,BONES} from './walt-skeletons.mjs?v=remains-01';
 import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
 import { HALL_TRAINING_WALKWAY as corridor } from './hall-training-walkway.mjs?v=walk-under-door-01';
@@ -260,6 +260,11 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     return target?{id:target.id,position:target.position.clone(),chest:target.chest()}:null;
   }
   function refreshAlternate(id,sample,alternate,before){
+    if(id==='carter'&&alternate){
+      const live=bones.targets().find(t=>t.id===alternate.id);
+      if(!live||flat(before.carter.position,live.position)>sample.maxRange+.2||!lineOfSight(before.carter.position,live.position))return null;
+      return {id:live.id,position:live.position.clone(),chest:live.chest()};
+    }
     if(id!=='npc'||!alternate?.exclusive)return null;
     const live=liveSummon(alternate.id);
     // Follow only the selected summon while winding up; released projectiles never home.
@@ -616,7 +621,7 @@ export function createWaltPilot({THREE:T,root,roomRoots,controller,character,col
     if(controller.hasDuelTarget)controller.faceDuelTarget?.();
     duel.update(0,ctx(),pose());events();
     if(!duel.cast('carter','a-max'))return {ok:false,message:'Olhe para '+opponentName()+', sem obstáculos, e espere o próximo feitiço.'};
-    events();return {ok:true,message:'Preparando A’MAX contra '+opponentName()+'…'};
+    events();return {ok:true,message:'Preparando A’MAX…'};
   }
   let focusedBone=null;
   function playerCombatFocus(){

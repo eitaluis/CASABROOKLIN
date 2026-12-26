@@ -3,6 +3,8 @@ import {readFileSync} from 'node:fs';
 import {NATURAL_IDLE_A,NATURAL_IDLE_B,playerIdleId,residentIdleMode,idlePhaseSeed} from '../src/natural-idle-policy.mjs';
 const has=()=>true;
 assert.equal(playerIdleId({has}),NATURAL_IDLE_A);assert.equal(playerIdleId({has,duel:true}),NATURAL_IDLE_B);
+assert.equal(playerIdleId({has,isCarter:true}),'idle');assert.equal(playerIdleId({has,isCarter:true,duel:true}),NATURAL_IDLE_B);
+assert.equal(playerIdleId({has,isCarter:false,duel:false}),NATURAL_IDLE_A);
 for(const held of ['staff','khopesh','wax'])assert.equal(playerIdleId({has,duel:true,held}),'idle');
 assert.equal(playerIdleId({has:()=>false}),'idle');assert.equal(playerIdleId({has,injured:true}),'idle');
 for(const activity of ['read','sit','walk','run','spar','talk'])assert.equal(residentIdleMode({zone:'training',activity},{}),null);

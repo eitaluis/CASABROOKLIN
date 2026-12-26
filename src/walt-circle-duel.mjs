@@ -426,7 +426,7 @@ export function createCircleDuel({
         const s=kit[action.id];
         if(s.fixedImpact&&!action.marked&&t>=action.release){
           action.marked=true;
-          if(action.alternate?.exclusive){const live=refreshAlternate(id,s,action.alternate,before);if(live)action.alternate=live;}
+          if(action.alternate){const live=refreshAlternate(id,s,action.alternate,before);if(live)action.alternate=live;}
           const extra=action.alternate;
           if(extra||aimOK(id,s,before)){
             action.source=xyz(before[id].position);action.mark=makeHaDiMark(action.source,extra?.position??before[other(id)].position);
@@ -436,7 +436,7 @@ export function createCircleDuel({
         if(action.projectile&&!action.marked&&t>=action.release){
           action.marked=true;
           action.source=xyz(before[id].position);
-          if(action.alternate?.exclusive){const live=refreshAlternate(id,s,action.alternate,before);if(live)action.alternate=live;}
+          if(action.alternate){const live=refreshAlternate(id,s,action.alternate,before);if(live)action.alternate=live;}
           const target=other(id),extra=action.alternate;
           action.projectileValid=Boolean(extra||aimOK(id,s,before));
           if(action.projectileValid){

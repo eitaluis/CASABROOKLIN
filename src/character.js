@@ -1,4 +1,4 @@
-import {NATURAL_IDLE_A,NATURAL_IDLE_B,playerIdleId} from './natural-idle-policy.mjs?v=natural-idles-dec26';
+import {NATURAL_IDLE_A,NATURAL_IDLE_B,playerIdleId} from './natural-idle-policy.mjs?v=carter-original-idle-dec26';
 import {createSoleContact} from './sole-contact.mjs?v=ground-02';
 import {disposeExclusiveCloneSkeletons} from './ios-dormant-actors.mjs?v=mobile-duel-20261226';
 import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=iphone-hidden-skin-dec26';
@@ -344,7 +344,7 @@ export async function createCharacter({
   // walk and run creates two actions for the same clip and can stall the gait.
   // The existing slouch walk is a fallback only; the approved limp uses an
   // idle/walk pair so no run clip or defensive crouch can leak into the gait.
-  const chooseIdle=()=>playerIdleId({has:id=>Boolean(hero.clip(id)),duel:duelReady,held:heldCombatItem,injured});
+  const chooseIdle=()=>playerIdleId({has:id=>Boolean(hero.clip(id)),duel:duelReady,held:heldCombatItem,injured,isCarter});
   const locomotionOptions = () => injured
     ? { idle: 'idle', walk: 'walk_slouch', run: 'run', smoothing: 0.18 }
     : {

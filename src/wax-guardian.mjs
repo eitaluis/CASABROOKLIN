@@ -1,14 +1,15 @@
+import {createSummonHitVisual} from './summon-hit-visual.mjs?v=duel-threat-dec26';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
 import {makeWaxSaGlyph} from './wax-sa-glyph.mjs';
 import {createGuardianCombat,GUARDIAN_CLIMB_RATE} from './wax-guardian-combat.mjs?v=guardian-fast-contact-01';
 const animatedAsset=new URL('../assets/guardians/wax-guardian-animated.glb',import.meta.url).href;
 const restAsset=new URL('../assets/guardians/wax-guardian-rest-motion.glb',import.meta.url).href;
-const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45;
+const SIZE=.20,WRAP=.667,REST=2.45,TRANSFORM=.45,MAX_HEALTH=3;
 const ease=x=>{x=Math.max(0,Math.min(1,x));return x*x*(3-2*x);};
 const names={sprint:'Sprint',enter:'Entrada de escalada',climb:'Escalada',strike:'Golpe',lie:'Deitar',idle:'Espera'};
 export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,canSummon,craft,place,markHand,steerFacing,interactables,deferAssets=false,notify=()=>{}}){
- let root=null,kit=null,status=null,template=null,loading=null;
+ let root=null,kit=null,status=null,template=null,loading=null,serial=0;
  const floor=(x,z,y)=>ground(x,z,y);
  function preload(){
   if(template)return Promise.resolve(template);
@@ -22,7 +23,7 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
  if(!deferAssets)void preload();
  function dismiss(){
   if(!root)return false;
-  kit.mixer.stopAllAction();kit.mixer.uncacheRoot(kit.model);kit.glyph.dispose();
+  kit.feedback?.dispose();kit.mixer.stopAllAction();kit.mixer.uncacheRoot(kit.model);kit.glyph.dispose();
   kit.wax.geometry.dispose();kit.wax.material.dispose();scene.remove(root);root=null;kit=null;status=null;return true;
  }
  function play(which,speed=1){
@@ -46,6 +47,24 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
   if(!place?.(({position})=>{if(!kit||kit.stage!=='recalling')return;kit.picked=true;kit.timer=0;kit.lastHand.copy(position);kit.frozenOrigin.copy(saved);})){return 'Não consegui iniciar o gesto de recolher.';}
   kit.stage='recalling';kit.timer=0;kit.picked=false;kit.fromWax=fromWax;kit.prior=prior;kit.priorTime=priorTime;
   return 'Carter vai recolher o guardião.';
+ }
+ function receiveHit({attacker,zone,reach,kind='melee'}={}){
+  if(!root||!kit||kit.stage!=='ground'||kit.health<=0||kit.hitGrace>0||zone!=='training'||read().zone!==zone||!attacker||!Number.isFinite(reach))return false;
+  const p=root.position;
+  if(Math.hypot(attacker.x-p.x,attacker.z-p.z)>reach||(kind==='melee'&&Math.abs(attacker.y-p.y)>1.38))return false;
+  kit.health--;kit.hitGrace=.55;kit.feedback?.trigger(attacker);kit.recoilTimer=.38;kit.restore();
+  if(kit.health<=0){
+   // Defeat leaves the same recoverable wax object, even if struck while on a rival's crown.
+   kit.stage='defeated';kit.timer=0;kit.defeatFrom=root.position.clone();kit.defeatFloor=(kit.lastFloor??kit.floor).clone();play('lie');
+   notify('Guardião derrotado. A cera permanece no chão para recolher.');
+  }else notify('Guardião atingido · vitalidade '+kit.health+'/'+MAX_HEALTH);
+  return true;
+ }
+ function combatTarget(where){
+  if(!root||!kit||kit.stage!=='ground'||kit.health<=0||where!=='training'||read().zone!==where)return null;
+  const chest=kit.chest?.getWorldPosition(new THREE.Vector3())??root.position.clone().add(new THREE.Vector3(0,.11,0));
+  return {id:'wax-'+serial,kind:'wax',position:root.position.clone(),chest,radius:.12,health:kit.health,maxHealth:MAX_HEALTH,
+   engaged:status?.target==='duel-rival'&&['approach','enter','climb','perch','strike'].includes(status?.phase),receiveHit};
  }
  const item={kind:'wax-guardian',label:'Recolher o guardião de cera',radius:1.38,name:'Guardião de cera',
    get position(){return root?.position??new THREE.Vector3(0,-9999,0)},
@@ -110,9 +129,10 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
       return hit(target,source,hitPoint);
     };
     const combat=createGuardianCombat({floor,clear,targets,hit:strike,clips:Object.fromEntries(Object.entries(template.actions).map(([key,a])=>[key,a.duration]))});
-    kit={mixer,model,wax,glyph,actions,combat,action:null,adapt,restore,stage:'shaping',timer:0,
+    serial++;const feedback=createSummonHitVisual(THREE,{root,model,height:.30,width:.28,scale:.045,maxHealth:MAX_HEALTH});
+    kit={mixer,model,wax,glyph,actions,combat,action:null,adapt,restore,feedback,chest,health:MAX_HEALTH,hitGrace:0,recoilTimer:0,stage:'shaping',timer:0,
       floor:new THREE.Vector3(x,y,z),lastHand:palm.clone(),frozenOrigin:origin.clone()};
-    root.position.copy(palm).add(new THREE.Vector3(0,-.086,0));root.rotation.y=Math.atan2(-f.x,-f.z);
+    kit.lastFloor=kit.floor.clone();root.position.copy(palm).add(new THREE.Vector3(0,-.086,0));root.rotation.y=Math.atan2(-f.x,-f.z);
     scene.add(root);notify('Carter começou a moldar o guardião de cera.');return true;
    }
    notify('Não há espaço livre no chão para o guardião.');return false;
@@ -121,6 +141,16 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
    if(!root||!Number.isFinite(dt)||dt<=0)return;
    const ctx=read();
    const delta=Math.min(dt,.05);
+   kit.hitGrace=Math.max(0,kit.hitGrace-delta);kit.recoilTimer=Math.max(0,kit.recoilTimer-delta);
+   kit.feedback?.update(delta,kit.health,Boolean(ctx.duel&&kit.stage==='ground'));
+   if(kit.stage==='defeated'){
+    kit.timer+=delta;kit.mixer.update(delta);
+    const land=ease(kit.timer/.45);root.position.lerpVectors(kit.defeatFrom,kit.defeatFloor,land);
+    const morph=ease((kit.timer-.44)/.42);kit.model.visible=morph<1;kit.model.scale.setScalar(SIZE*(1-.87*morph));
+    kit.wax.visible=morph>0;kit.wax.scale.setScalar(Math.max(.01,morph));kit.glyph.fade(1-morph);
+    if(morph>=1){kit.stage='wax-on-floor';root.position.copy(kit.defeatFloor);kit.wax.visible=true;kit.wax.scale.setScalar(1);}
+    return;
+   }
    if(!ctx.available&&['shaping','settling','placing','recalling'].includes(kit.stage)){dismiss();return;}
    if(kit.stage==='resting'){
     kit.timer+=delta;kit.mixer.update(delta);
@@ -175,12 +205,14 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
     }
     return;
    }
+   if(kit.recoilTimer>0){kit.restore();kit.mixer.update(delta);return;}
    kit.sampledStrike=false;
    const step=kit.combat.step(dt,ctx,root.position);
    if(step.expire){root.position.copy(step.position);beginRest();return;}
    if(step.dismiss){dismiss();return;}
    status=kit.combat.status();
    root.position.copy(step.position);
+   if(step.lift<=.025)kit.lastFloor=root.position.clone();
    if(step.facing){
     const angle=Math.atan2(step.facing.x-root.position.x,step.facing.z-root.position.z);
     const error=Math.atan2(Math.sin(angle-root.rotation.y),Math.cos(angle-root.rotation.y));
@@ -192,8 +224,8 @@ export function createWaxGuardian({THREE,scene,read,ground,clear,targets,hit,can
    if(!kit.sampledStrike)kit.mixer.update(Math.min(dt,.05));
    kit.adapt(step);
   },
-  dismiss,
-  status:()=>({ready:!!template,active:!!root,animation:kit?.action??null,...status,...(kit&&kit.stage!=='ground'?{phase:kit.stage,hits:0,lift:0}:{}),height:root?SIZE:null}),
+  dismiss,receiveHit,combatTarget,
+  status:()=>({health:kit?.health??0,maxHealth:MAX_HEALTH,ready:!!template,active:!!root,animation:kit?.action??null,...status,...(kit&&kit.stage!=='ground'?{phase:kit.stage,hits:0,lift:0}:{}),height:root?SIZE:null}),
   get active(){return Boolean(root);}
  };
 }

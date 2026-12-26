@@ -30,4 +30,13 @@ assert(!d.cast('npc','walt-skeletons'));
 assert(d.skeletonStrike(P(0,1.2)));
 assert.equal(d.snapshot().actors.carter.health,93);
 d.cancel();assert(!d.skeletonStrike(P(0,1.2)));
+// Rebuilt allied skeleton uses the mirrored existing ring/ward/health rules.
+d=setup(true,true);assert(d.cast('npc','walt-skeletons'));
+for(let i=0;i<4;i++)assert(d.skeletonStrike(P(0,0),'carter'));
+assert.equal(d.snapshot().actors.npc.circle.hits,0);
+assert(d.skeletonStrike(P(0,-1.2),'carter'));assert.equal(d.snapshot().actors.npc.health,93);
+assert.equal(d.snapshot().actors.carter.health,100);
+assert(d.canUtility('carter',16));assert(d.spendUtility('carter',16,2.4,.55));assert.equal(d.snapshot().actors.carter.energy,84);
+assert(!d.spendUtility('carter',16,2.4,.55),'utility cooldown prevents duplicate revive cost');
+d.cancel();assert(!d.spendUtility('carter',16));assert(!d.skeletonStrike(P(0,-1.2),'carter'));
 console.log('Walt only, lazy readiness, one cast, circles and frontal ward, invisibility, damage, and cleanup passed.');

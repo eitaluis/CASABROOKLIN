@@ -1,0 +1,22 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {getKhopeshSwingVfx,swordSwingIndex,KHOPESH_SWING} from '../src/khopesh-swing-vfx.mjs';
+const T=await import(pathToFileURL(process.argv[2]).href);
+const scene=new T.Scene(),loader={load(_url,onLoad){let t=new T.Texture();onLoad(t);return t;}};
+const fx=getKhopeshSwingVfx(T,scene,{mobile:true,loader});
+const owner=new T.Group(),blade=new T.Group();blade.name='Sword';owner.add(blade);scene.add(owner);
+const pose=(time,angle,enabled=true,action='carter-moves/sword_heavy_combo')=>{blade.rotation.y=angle;fx.update(.016);fx.sample({owner,blade,action,time,enabled});};
+for(let i=0;i<4;i++)assert.equal(swordSwingIndex('carter-moves/sword_heavy_combo',[14,34,54,78][i]/30),i);
+assert.equal(swordSwingIndex('punch_jab',14/30),-1);assert.equal(swordSwingIndex('sword_heavy_combo',.85),-1);
+pose(.1,0);assert.equal(fx.status().pool,0);
+pose(.40,0);assert.equal(fx.status().active[0].visible,false);
+pose(.42,.4);assert(fx.status().active[0].visible);
+let s=fx.status().active[0];assert.equal(s.swing,1);assert(s.tip[2]<0&&s.vertices===24);
+pose(.44,.8);assert(fx.status().active[0].vertices===48);
+pose(.9,1.0);fx.update(.12);fx.update(.04);assert.equal(fx.status().active.length,0);
+pose(1.1,-1);pose(1.14,-.6);assert.equal(fx.status().active[0].swing,2);
+pose(1.15,-.5,false);assert.equal(fx.status().active.length,0);
+for(let i=0;i<8;i++){const o=new T.Group(),b=new T.Group();scene.add(o);o.add(b);fx.sample({owner:o,blade:b,action:'sword_heavy_combo',time:.4});}
+assert.equal(fx.status().pool,KHOPESH_SWING.mobileCap);assert.equal(fx.status().active.length,3);
+scene.children.filter(x=>x.isGroup).forEach(x=>{x.visible=false;});fx.update(.016);assert.equal(fx.status().active.length,0);
+console.log('PASS 4 authored windows; world blade motion, fixed 3-slot touch pool, fade/cancel, no idle/fist effect or projectile.');

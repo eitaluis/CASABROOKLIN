@@ -1,3 +1,4 @@
+import {getKhopeshSwingVfx,sceneOf} from './khopesh-swing-vfx.mjs?v=khopesh-arc-20261226';
 import {createSoleContact} from './sole-contact.mjs?v=ground-02';
 import {shabtiHeadClip} from './training-shabti-head.mjs';
 import {shabtiStomachClip} from './training-shabti-stomach.mjs';
@@ -106,5 +107,10 @@ export function installShabtiWarrior(THREE,state,source,{size=2.18}={}){
     mixer.update(0);
     if(['sword_idle','walk_formal_loop','sword_block'].includes(pose.name))root.position.y+=soles.correction(.14);
     swordGrip.apply({equipped:!!pose.armed,armWeight:pose.name==='sword_idle'?1:0});
+    // The same actual sword asset is used by both challenge and practice shabtis.
+    // No slash on the loading placeholder, fist/kick, block or idle.
+    const scene=sceneOf(root);
+    if(scene&&weapon)getKhopeshSwingVfx(THREE,scene).sample({owner:weapon,blade:weapon.getObjectByName('Sword'),
+      action:pose.name,time:t,enabled:!!pose.armed&&pose.name==='sword_heavy_combo'});
   }};
 }

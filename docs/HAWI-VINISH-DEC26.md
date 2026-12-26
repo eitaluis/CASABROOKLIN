@@ -5,3 +5,6 @@ Após o teste do Sonic Wave, Luis rejeitou as múltiplas cristas e solicitou uma
 - [Hit Flash and Impact Ring](https://vinish.dev/free-vfx/hit-flashes-and-impacts) — Vinish.dev, CC BY 4.0, atlas original 512, anel retimado e tingido de azul, orientado à superfície quando bloqueado.
 
 Créditos no menu. Eventos reais determinam colisão, esquiva e escudo; os efeitos não aplicam dano. As texturas são carregadas somente durante o duelo equipado e liberadas ao sair.
+
+## Khopesh — rastro físico da lâmina
+A mesma atlas original **Sword Slash Arc** (Vinish.dev, CC BY 4.0, fonte acima, SHA-256 documentado no manifest) também é usada na malha transitória do golpe de khopesh. As coordenadas do atlas são remapeadas sobre a trajetória efetivamente amostrada no pivô `Sword` da lâmina aprovada; interpolação visual, coloração e opacidade são adaptações desta apresentação. O ativo PNG não foi alterado. A khopesh não dispara a onda Sword Wave do HA-WI, nem há segunda colisão/dano.

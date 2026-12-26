@@ -1,7 +1,7 @@
 import {alignTrainingGableUV} from './training-wall-uv.mjs?v=mobile-clarity-20261226';
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs';
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=ground-02';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=khopesh-arc-20261226';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
 import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';

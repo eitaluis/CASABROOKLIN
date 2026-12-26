@@ -1,3 +1,4 @@
+import {createSummonHitVisual} from './summon-hit-visual.mjs?v=duel-threat-dec26';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
 import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
@@ -11,7 +12,7 @@ const MAX_HEALTH=3;
 const MAX_SEEK=24;
 const MAX_ACTIVE=24;
 const NUMBER_STEPS=1/45;
-const vulnerableState=new Set(['hunting','hovering','swooping']);
+const vulnerableState=new Set(['hunting','hovering','swooping','recoiling']);
 const cleanText=m=>typeof m==='string'?m.replace(/leopardo/gi,'milhafre').replace(/Carter/g,'Sadie'):m;
 
 function revealMaterials(root,uniform){
@@ -54,7 +55,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
  let state='idle',stateTime=0,elapsed=0,health=0,hitGrace=0,cooldown=0;
  let zone=null,bounds=null,floor=0,duel=false,lastFree=null,heading=new THREE.Vector3(0,0,1);
  let target=null,noTarget=0,flight=null,bird=null,mixer=null,actions={},activeAction=null,staff=null,pickup=null;
- let returnToHand=false,attack=null,misses=0;
+ let returnToHand=false,attack=null,misses=0,summonSerial=0,hitVisual=null,bodyCenter=null;
  const reveal={value:0},staffReveal={value:1};const up=new THREE.Vector3(0,1,0);
  const clamp=THREE.MathUtils.clamp,smooth=THREE.MathUtils.smoothstep;
  const message=m=>{if(m)onMessage(cleanText(m));};
@@ -142,12 +143,14 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   // Uniform outer scale is independent of native skeleton/wing keyframes.
   bird.scale.setScalar(scale);bird.position.copy(p);setHeading(heading);bird.visible=true;
   model.traverse(n=>{if(n.isMesh){n.frustumCulled=false;n.castShadow=true;n.receiveShadow=true;}});
-  scene.add(bird);mixer=new THREE.AnimationMixer(model);actions={};
+  scene.add(bird);bodyCenter=model.getObjectByName('BirdBody')??null;
+  hitVisual=createSummonHitVisual(THREE,{root:bird,model,height:1.02,width:.65,scale:.23,maxHealth:MAX_HEALTH});
+  mixer=new THREE.AnimationMixer(model);actions={};
   for(const clip of sourceClips){const k=clip.name.toLowerCase();if(['fly','glide','land'].includes(k))actions[k]=mixer.clipAction(clip);}
   play('fly');return true;
  }
  function discardBird(){
-  if(bird){scene.remove(bird);mixer?.stopAllAction();for(const action of Object.values(actions))action.stop();mixer?.uncacheRoot(bird.children[0]);}
+  if(bird){hitVisual?.dispose();hitVisual=null;bodyCenter=null;scene.remove(bird);mixer?.stopAllAction();for(const action of Object.values(actions))action.stop();mixer?.uncacheRoot(bird.children[0]);}
   bird=null;mixer=null;actions={};activeAction=null;target=null;attack=null;
  }
  function removePickup(){if(pickup){removeInteractable(pickup);pickup=null;}}
@@ -189,7 +192,7 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   const start=obj.position.clone(),launchPad=start.clone().addScaledVector(heading,1.65);launchPad.y=Math.max(floor+.8,start.y+.15);
   let open=false;for(const shift of [0,.6,1.2]){const q=launchPad.clone().addScaledVector(heading,shift);if(birdClear(q,heading)){open=true;break;}}
   if(!open){zone=null;bounds=null;duel=false;health=0;message('É preciso espaço para abrir as asas do milhafre gigante.');return false;}
-  staff=obj;reveal.value=0;staffReveal.value=1;revealMaterials(staff,staffReveal);staff.visible=true;removePickup();
+  summonSerial++;staff=obj;reveal.value=0;staffReveal.value=1;revealMaterials(staff,staffReveal);staff.visible=true;removePickup();
   flight={position:start,velocity:heading.clone().multiplyScalar(5.5).add(new THREE.Vector3(0,2.25,0)),time:0};
   transition('staff-flight');message('Sadie arremessa o cajado branco.');return true;
  }
@@ -220,11 +223,11 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
  }
  const targetPoint=t=>t?.state?.group?.position??t?.position;
  function startSwoop(t){target=t;attack={hit:false,origin:bird.position.clone(),p:targetPoint(t)?.clone()};transition('swooping');play('fly');}
- function receiveHit({attacker,zone:where,reach}={}){
+ function receiveHit({attacker,zone:where,reach,kind='melee'}={}){
   if(!bird||!vulnerableState.has(state)||hitGrace>0||!attacker||where!==zone||!Number.isFinite(reach)||reach<0)return false;
-  if(Math.abs(attacker.y-bird.position.y)>1.05||Math.hypot(attacker.x-bird.position.x,attacker.z-bird.position.z)>reach)return false;
-  health--;hitGrace=.55;if(health<=0){message('O milhafre perdeu a vitalidade. O cajado retorna à mão.');beginReturn(true);}
-  else message('O milhafre foi atingido · vitalidade '+health+'/'+MAX_HEALTH);return true;
+  if((kind==='melee'&&Math.abs(attacker.y-bird.position.y)>1.05)||Math.hypot(attacker.x-bird.position.x,attacker.z-bird.position.z)>reach)return false;
+  health=Math.max(0,health-1);hitGrace=.55;hitVisual?.trigger(attacker);if(health<=0){message('O milhafre perdeu a vitalidade. O cajado retorna à mão.');beginReturn(true);}
+  else {target=null;attack=null;transition('recoiling');play('glide',.08);message('O milhafre foi atingido · vitalidade '+health+'/'+MAX_HEALTH);}return true;
  }
  function step(dt,player,forward,where){
   if(state==='idle')return;
@@ -237,6 +240,8 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
   if(state==='returning-to-hand'){finishHand();return;}
   if(state==='staff-dropped')return;
   if(state!=='transforming-back')mixer?.update(dt);
+  if(bird)hitVisual?.update(dt,health,duel&&vulnerableState.has(state));
+  if(state==='recoiling'){if(stateTime>=.38){transition('hunting');play('fly');}return;}
   if(elapsed>MAX_ACTIVE&&vulnerableState.has(state)){beginReturn(false);return;}
   if(state==='staff-flight'){
    flight.time+=dt;flight.velocity.y-=5.8*dt;const p=flight.position.clone().addScaledVector(flight.velocity,dt);
@@ -311,6 +316,9 @@ export function createStaffGiantKite({THREE,scene,colliders=[],deferAssets=false
  }
  return {summon,prepare,update,receiveHit,recall:({toHand=false}={})=>beginReturn(toHand),
   combatPosition(where){return bird&&where===zone&&vulnerableState.has(state)?bird.position.clone():null;},
+  combatTarget(where){if(!duel||!bird||where!==zone||!vulnerableState.has(state)||health<=0)return null;
+    const chest=bodyCenter?.getWorldPosition(new THREE.Vector3())??bird.position.clone().add(new THREE.Vector3(0,.38,0));
+    return {id:'kite-'+summonSerial,kind:'kite',position:bird.position.clone(),chest,radius:.48,health,maxHealth:MAX_HEALTH,engaged:Boolean(target?.waltDuel&&['hunting','swooping'].includes(state)),receiveHit};},
   get pickupInteractable(){return state==='staff-dropped'?pickup:null;},
   get status(){return {state,health,maxHealth:MAX_HEALTH,loadState,loadError,modelUrl:assetUrl,credit:CREDIT,wingspan:GIANT_KITE_WINGSPAN,zone,clip:activeAction?.getClip().name??null,visible:Boolean(bird),position:bird?.position.clone()??null};},
   get active(){return state!=='idle'&&state!=='staff-dropped';},

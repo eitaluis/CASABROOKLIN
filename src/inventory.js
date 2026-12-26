@@ -1,3 +1,5 @@
+import {createKhopeshPalmFit} from './khopesh-palm-fit.mjs?v=khopesh-palm-fit-20261226';
+import {getKhopeshSwingVfx} from './khopesh-swing-vfx.mjs?v=khopesh-arc-20261226';
 import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-hand-visible-01';
 import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
 import {swordHiltOrientation} from './sword-grip.mjs?v=shared-sword-01';
@@ -14,6 +16,7 @@ import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 export function createInventory({
   THREE,
   scene,
+  mobile = false,
   character,
   onUse = () => {},
   onMeleeEffort = () => {},
@@ -666,6 +669,7 @@ export function createInventory({
   const fallbackStaffThrowAction='carter-moves/overhandthrow';
   const fallbackStaffReleaseAt=10/30;
   let pendingKhopesh=null,wardPresentation=false;
+  const khopeshSwing=getKhopeshSwingVfx(THREE,scene,{mobile});
   const desiredGrip=new THREE.Quaternion(),parentRotation=new THREE.Quaternion();
   const shaftAim=createStaffShaftAim(THREE);
   const javelinPitch=context=>staffModel?STAFF_JAVELIN_RELEASE_PITCH:staffThrowPitch(context);
@@ -673,6 +677,7 @@ export function createInventory({
   // Both the native staff and the sword now share the fixed WeaponR contact.
   // +Y is the staff's leather grip axis; the sword's handle runs along +X.
   const khopeshHandle=swordHiltOrientation(THREE);
+  const khopeshPalmFit=createKhopeshPalmFit(THREE,{root:character.model,socket,baseline:khopeshHandle});
   function alignItem(item,pitch,blade=false,weight=1){
     const axis=bodyAim(THREE,character.getForward(),pitch);
     const facing=staffAimQuaternion(THREE,axis,desiredGrip);
@@ -714,6 +719,7 @@ export function createInventory({
       const item=approvedKhopeshItem;
       item.quaternion.copy(khopeshHandle);
       item.position.copy(item.userData.restPosition);
+      khopeshPalmFit.apply(item);
       item.updateWorldMatrix(true,true);
     }
   }
@@ -1114,6 +1120,10 @@ export function createInventory({
       // The hand bone alone carries the blade. A second socket swing made
       // the blade rotate out of the palm at the hit marker.
       if(!transition){socket.rotation.copy(restRotation);presentHeldWeapon();}
+      khopeshSwing.update(dt);
+      khopeshSwing.sample({owner:approvedKhopeshItem,blade:approvedKhopeshItem.getObjectByName('Sword'),
+        action:character.activeActionId,time:character.activeActionElapsed,
+        enabled:!!pendingKhopesh&&activeItem==='khopesh'&&!transition&&!wardPresentation});
       presentLmunShabti();
     },
     get equipped() {

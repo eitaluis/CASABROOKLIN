@@ -9,7 +9,7 @@ import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=larger-spells-xl-202612
 import {createDuelCameraFeedback} from './duel-camera-feedback.mjs?v=20261226';
 import {createExplorationHud} from './exploration-hud.mjs?v=exploration-hud-20261226';
 import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=mobile-memory-transition-20261226';
-import {createDuelHud} from './duel-hud.mjs?v=sadie-native-06';
+import {createDuelHud} from './duel-hud.mjs?v=hi-nehm-remains-dec26';
 import {createLivedInDressing} from './house-lived-in-props.mjs';
 import {HALL_HQ as plan} from './hall-hq-plan.mjs';
 import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
@@ -24,7 +24,7 @@ import {createVoicePreview} from './voice-preview.mjs?v=studio-jaz-counter-02';
 import {grimoireEntries} from './grimoire-layout.mjs?v=sadie-native-06';
 import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists-bright-01';
 import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
-import {createWaxGuardian} from './wax-guardian.mjs?v=ios-entry-pacing-20261219';
+import {createWaxGuardian} from './wax-guardian.mjs?v=duel-threat-dec26';
 import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
 import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=brooklyn-finishes-04';
 import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
@@ -50,10 +50,10 @@ import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
 import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
 import {createCarterFalconSpell} from './carter-falcon-spell.js?v=sadie-generic-flight-label-20261226';
 import {createSadieKiteSpell} from './sadie-kite-spell.js?v=sadie-kite-01';
-import {createStaffGiantKite} from './staff-giant-kite.js?v=sadie-kite-02';
+import {createStaffGiantKite} from './staff-giant-kite.js?v=duel-threat-dec26';
 import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
 import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
-import { createHousePopulation } from './house-population.js?v=natural-idles-dec26';
+import { createHousePopulation } from './house-population.js?v=khopesh-arc-20261226';
 import { buildWorld } from './world.js?v=brooklyn-finishes-04';
 import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-duel-20261226';
 import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
@@ -69,11 +69,11 @@ import { buildLibrarySteps } from './library.js?v=stairs-native-20261226';
 import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
 import { buildLibraryApproach } from './library-approach.js?v=dec26-interior-wall-stairs-02';
 import { buildGrandSalonSteps } from './grand-salon.js?v=mobile-hall-batches-20261226';
-import { buildTrainingRoomSteps } from './training-room.js?v=mobile-clarity-gable-20261226';
+import { buildTrainingRoomSteps } from './training-room.js?v=khopesh-arc-20261226';
 import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
 import { buildBedroomSteps } from './bedroom.js?v=mobile-rooms-20261226';
-import { createInventory } from './inventory.js?v=staff-tip-dart-20261226';
-import { createStaffLeopard } from './staff-leopard.js?v=staff-tip-dart-20261226';
+import { createInventory } from './inventory.js?v=khopesh-palm-fit-20261226';
+import { createStaffLeopard } from './staff-leopard.js?v=duel-threat-dec26';
 import { createFreakCompanion } from './freak-bot.js?v=freak-scale-20261226';
 import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
 import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
@@ -1054,11 +1054,12 @@ function updateDuelLock(){
   const active=controller.zone==='training'&&Boolean(waltPilot?.active())&&!inFormalCinematic();
   if(active&&!duelLockContext)duelLockEnabled=true;
   if(active!==duelLockContext){duelLockContext=active;duelLockButton.hidden=!active;}
-  const targetVisible=active&&!stealth?.isHidden('walt');
+  const focus=active?waltPilot.playerCombatFocus():null;
+  const targetVisible=Boolean(focus);
   controller.setDuelActive(active);
-  controller.setDuelTarget(targetVisible&&duelLockEnabled?waltPilot.actorPosition():null);
+  controller.setDuelTarget(targetVisible&&duelLockEnabled?focus.position:null);
   if(active){
-    const label=duelLockEnabled?(targetVisible?'◎ Mira travada [L]':'Rival oculto [L]'):'◎ Câmera livre [L]';
+    const label=duelLockEnabled?(targetVisible?(focus.kind==='skeleton'?'◎ Esqueleto [L]':focus.kind==='remains'?'◎ Reconstrução [L]':'◎ Mira travada [L]'):'Rival oculto [L]'):'◎ Câmera livre [L]';
     const copy=touchHud.matches?label.replace(' [L]',''):label;
     if(copy!==duelLockReadout){duelLockReadout=copy;duelLockButton.textContent=copy;
       duelLockButton.setAttribute('aria-pressed',String(duelLockEnabled));
@@ -1418,7 +1419,7 @@ const waxGuardian=player.waxGuardian&&new URL(location.href).searchParams.get('w
   craft:()=>character.playAction('carter-lmun/wrap_shabti',{fade:.11,interruptOnMovement:false}),
   read:()=>({position:controller.getPosition(),forward:character.getForward(),zone:controller.zone,
     palm:character.getCastPalmPosition('Left').lerp(character.getCastPalmPosition('Right'),.5),
-    grounded:controller.hasGroundContact,action:character.activeActionId,
+    grounded:controller.hasGroundContact,action:character.activeActionId,duel:Boolean(waltPilot?.active()),
     available:playerVitals.health>0&&!inFormalCinematic()&&!falconSpell?.active&&!freakRiverPilot?.isRiding()}),
   targets:position=>waltPilot?.active()?[...waltPilot.boneGuardianTargets(),waltPilot.guardianTarget()].filter(Boolean):trainingRoom.getGuardianTargets({position,zone:controller.zone}),
   hit:(target,source,hand)=>String(target.id).startsWith('duel-bone-')?waltPilot?.boneGuardianStrike(target.id,source,hand):target.id==='duel-rival'?waltPilot?.guardianStrike(source,hand):trainingRoom.hitGuardianTarget(target.id,source,hand),
@@ -1454,11 +1455,11 @@ const horusFists=player.horusFists?createHorusFists({
  available:horusFistAvailable,
  canSummon:()=>horusFistAvailable()&&!controller.isAirborne&&!character.activeActionId&&
    !character.amaxMotionStatus&&!magicSystem.isCasting&&!protectionSystem.isActive,
- onPunch:ctx=>divineWords.hitHorusFists(ctx,FIST_RANGE)
+ onPunch:ctx=>{if(waltPilot?.active()){const message=waltPilot.meleeBones('khefa',ctx.position,ctx.forward);if(message){divineWords?.breakVeil();toast('KHEFA · '+message);}return {ok:!!message,message};}return divineWords.hitHorusFists(ctx,FIST_RANGE);}
 }):{warm:async()=>false,strike:()=>false,update:()=>{},status:()=>({active:false}),summon:()=>({ok:false,message:'Espaço reservado.'})};
 let staffLeopard = null;
 const inventory = createInventory({
-  THREE, scene, character, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,canEquip:id=>(id!=='wax_lump'||player.waxGuardian)&&(id!=='staff'||player.staffEquipmentReady),
+  THREE, scene, character, mobile:isTouchDevice, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,canEquip:id=>(id!=='wax_lump'||player.waxGuardian)&&(id!=='staff'||player.staffEquipmentReady),
   staffModel:player.staffModel?{...player.staffModel,url:new URL(player.staffModel.source,import.meta.url).href}:undefined,
   onMeleeEffort:()=>player.id==='carter'&&voicePreview.breath('effort',playerShort,carterVoicePoint()),
   healPotion: amount=>{
@@ -1642,6 +1643,8 @@ function castWord(spell){
   }else if(waltPilot?.active()&&spell.id==='a-max'){
     result=!duelStaffReady('a-max',inventory)
       ?{ok:false,message:duelStaffHint('a-max')}:waltPilot.castAmax();
+  }else if(waltPilot?.active()&&spell.id==='hi-nehm'){
+    result=waltPilot.castHiNehm?.()??{ok:false,message:'HI-NEHM indisponível neste momento.'};
   }else if(waltPilot?.active()&&spell.id==='l-mun'){
     // Never divert through player-world mana when an arena owns the action.
     result=waltPilot.castLmun?.()??{ok:false,message:'L’MUN indisponível neste momento.'};
@@ -2061,9 +2064,10 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=natural-idles-dec26').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=summon-remains-focus-dec26').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      playerName,trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration,actor)=>magicSystem.duelHaDi(phase,point,duration,actor),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onFeedback:kind=>duelCameraFeedback.trigger(kind),
+      playerName,trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,
+      playerSummons:()=>[staffLeopard?.combatTarget?.('training'),waxGuardian?.combatTarget?.('training'),...(waltPilot?.boneFriendlyTargets?.()??[]).map(t=>({...t,kind:t.kind??'bone',engaged:true}))].filter(Boolean),readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration,actor)=>magicSystem.duelHaDi(phase,point,duration,actor),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onFeedback:kind=>duelCameraFeedback.trigger(kind),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
 }

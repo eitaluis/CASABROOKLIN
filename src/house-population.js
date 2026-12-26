@@ -2,7 +2,7 @@ import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
 import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
 import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=humanoid-parity-20261226';
 import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=hq-annex-plan-01';
-import {createPracticeShabtis} from './practice-shabti.mjs?v=ground-02';
+import {createPracticeShabtis} from './practice-shabti.mjs?v=khopesh-arc-20261226';
 import {createResidentCourtRoute} from './resident-court-route.mjs?v=great-hall-hq-plan-02';
 import {createResidentExhibition} from './resident-exhibition.mjs?v=kaykit-stab-20261226';
 import {createConversationAudio} from './combat-audio.mjs?v=voice-preview-01';

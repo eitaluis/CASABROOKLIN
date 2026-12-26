@@ -25,7 +25,8 @@ const source=original
  .replaceAll('import.meta.url',JSON.stringify(rig.href));
 const arcModule=new URL('../src/staff-throw-arc.mjs',import.meta.url).href;
 const shaftModule=new URL('../src/staff-shaft-axis.mjs',import.meta.url).href;
-const harness=`import {createStaffShaftAim} from '${shaftModule}';import {createStaffThrowArc,sampleStaffThrowArc,crossedStaffThrowApex,staffThrowForwardSpeed} from '${arcModule}';const {GLTFLoader}=globalThis.__staffValidation;const cloneSkeleton=model=>model.clone(true);\n`;
+const hitModule=new URL('../src/summon-hit-visual.mjs',import.meta.url).href;
+const harness=`import {createSummonHitVisual} from '${hitModule}';import {createStaffShaftAim} from '${shaftModule}';import {createStaffThrowArc,sampleStaffThrowArc,crossedStaffThrowApex,staffThrowForwardSpeed} from '${arcModule}';const {GLTFLoader}=globalThis.__staffValidation;const cloneSkeleton=model=>model.clone(true);\n`;
 const {createStaffLeopard}=await import('data:text/javascript;base64,'+Buffer.from(harness+source).toString('base64'));
 const realFetch=globalThis.fetch;
 globalThis.fetch=async()=>new Response('test-texture');

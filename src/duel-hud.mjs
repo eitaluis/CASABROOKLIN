@@ -1,6 +1,7 @@
 import {PLAYER_PROFILES,profileItemAction} from './player-profiles.mjs?v=sadie-native-06';
 // Approved V2 duel-only HUD. The arena remains the source of energy/circles/health.
 const paths={
+ 'hi-nehm':'<path d="M8 34l11-11m-4-7L7 8m14 10 8-8m3 17 13-13m-4-5 8 8M20 37l-9 9m-5-5 8 8m15-15 12 12m-5 5 10-10"/><circle cx="28" cy="28" r="5" fill="currentColor"/>',
  'a-max':'<path d="M25 5c7 12 0 14 4 22 3-2 5-7 5-12 10 9 14 16 10 26C41 51 22 55 14 45 5 35 12 22 20 16c-1 5 0 9 3 12 4-6-2-13 2-23z" fill="currentColor"/><path d="M27 36c7 6 7 12 0 16-7-3-9-9 0-16z" fill="#ffd78d"/>',
  'ha-di':'<path d="M5 26h12m22 0h12M26 5v12m0 22v12M12 12l9 9m10 10 9 9m0-28-9 9m-10 10-9 9"/><path d="m28 18 7 10-7 10-9-10z" fill="currentColor"/><circle cx="28" cy="28" r="25" stroke-dasharray="4 5"/>',
  ndah:'<path d="M28 4 46 12v14c0 15-12 22-18 25-6-3-18-10-18-25V12z"/><path d="m28 12 10 4v11c0 8-5 13-10 16-5-3-10-8-10-16V16z" fill="currentColor" fill-opacity=".22"/><path d="m28 18 2 6 6 2-6 2-2 6-2-6-6-2 6-2z" fill="currentColor"/>',
@@ -18,7 +19,8 @@ export const DUEL_LOADOUT=Object.freeze([
  {id:'a-max',name:'A’MAX',desc:'Bola de fogo',staff:true,theme:'fire'},
  {id:'ha-di',name:'HA-DI',desc:'Repelir',staff:true,theme:'gold'},
  {id:'ndah',name:'N’DAH',desc:'Proteção',theme:'ward'},
- {id:'l-mun',name:'L’MUN',desc:'Ocultar',theme:'veil'}
+ {id:'l-mun',name:'L’MUN',desc:'Ocultar',theme:'veil'},
+ {id:'hi-nehm',name:'HI-NEHM',desc:'Recompor esqueleto derrotado',theme:'gold'}
 ].map(Object.freeze));
 const defaults=DUEL_LOADOUT.slice(0,4).map(s=>s.id);
 const data=new Map(DUEL_LOADOUT.map(s=>[s.id,s]));

@@ -365,6 +365,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
 </style>
 <link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=ninja-shared-jump-20261219">
 <link rel="stylesheet" href="./src/duel-hud.css?v=duel-hud-v2-20261226c">
+<link rel="stylesheet" href="./src/exploration-hud.css?v=exploration-hud-20261226">
 </head>
 <body>
 <canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="freakTakeoffFx" aria-hidden="true" hidden></div><div id="vignette"></div>
@@ -533,7 +534,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=mobile-rooms-flight-20261226f');
+        await import('./src/main.js?v=exploration-freak-airdodge-20261226');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

@@ -1,6 +1,6 @@
 // Decorative props only. Reuse approved room meshes, equipment and effects;
 // never register any resident, score target, door, or walkable surface.
-import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
+import { HI_NEHM } from './hi-nehm.js?v=approved-20261227-01';
 const REPAIR_COST = HI_NEHM.cost;
 const LIFT_COST = 10;
 const LIFT_TIME = 2.7;

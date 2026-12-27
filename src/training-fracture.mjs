@@ -1,6 +1,6 @@
 // Original presentation-only shallow fractures for the training room.
 // No colliders, walkable surfaces, gameplay health or architectural transforms change.
-export const FRACTURE=Object.freeze({life:8,restore:1.25,opening:.40,mobileCap:3,desktopCap:6,mobileDebris:8,desktopDebris:12,debrisLife:2.5,floorAmax:1.45,floorHaDi:1.90,wallAmax:.91,edgeGuard:1.84});
+export const FRACTURE=Object.freeze({life:8,restore:1.25,opening:.40,mobileCap:3,desktopCap:6,mobileDebris:8,desktopDebris:12,debrisLife:2.5,floorAmax:1.45,floorHaDi:1.90,floorStorm:1.10,wallAmax:.91,edgeGuard:1.84});
 const PI2=Math.PI*2;
 const floorName='piso de madeira da sala de treinamento';
 const westName='parede oeste da sala de treinamento';
@@ -25,7 +25,9 @@ export function eligibleTrainingSurface(name,normal,{isFloor=false}={}){
  return null;
 }
 export function impactIntent({zone,spell,kind='hit',point,surface,groundContact=false}={}){
- if(zone!=='training'||!point||!['ha-di','a-max'].includes(spell)||!['hit','solid'].includes(kind))return null;
+ if(zone!=='training'||!point)return null;
+ if(spell==='amos-storm')return kind==='ground'&&groundContact?'floor':null;
+ if(!['ha-di','a-max'].includes(spell)||!['hit','solid'].includes(kind))return null;
  if(kind==='solid')return spell==='a-max'&&surface?.mesh&&surface?.point&&surface?.normal?'solid':null;
  return spell==='ha-di'||groundContact?'floor':null;
 }
@@ -96,7 +98,7 @@ export function createTrainingFractures({T,scene,mobile=false,readFloorMesh,read
   let margin=Infinity;
   for(const layer of layers)margin=Math.min(margin,extents(boxFor(layer),p,normal));
   // Never chew through an architectural edge or gate jamb. No tiny unreadable craters.
-  const desired=kind==='wood'?(data.spell==='ha-di'?FRACTURE.floorHaDi:FRACTURE.floorAmax):FRACTURE.wallAmax;
+  const desired=kind==='wood'?(data.spell==='ha-di'?FRACTURE.floorHaDi:data.spell==='amos-storm'?FRACTURE.floorStorm:FRACTURE.floorAmax):FRACTURE.wallAmax;
   const radius=Math.min(desired,(margin-.12)/FRACTURE.edgeGuard);
   if(!Number.isFinite(radius)||radius<.32)return null;
   const floorY=boxFor(floorMesh).max.y;

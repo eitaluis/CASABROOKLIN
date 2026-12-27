@@ -1,0 +1,9 @@
+{
+  "author": "Mesh2Motion contributors",
+  "source": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations/tightrope-walk.glb",
+  "license": "CC0-1.0",
+  "licenseURL": "https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD",
+  "sourceSHA256": "7d2af9fc603307642481339417f7c4a151e68cc195534a86d35b433161675dce",
+  "packSHA256": "a9bddf469f597bb1c868674b14fb4db0f94b3da97bcc0adc49f8cee77322b313",
+  "changes": "Ara pack validator requires all core channels, so the single licensed tightrope donor is retained as source only. Runtime Z5 samples only upper body at 37%; no source Hips/leg/root motion is played, planted feet/stance/corrections are original IK. No other rejected Z2/Z4 source or native full-body Z3 action registered."
+}

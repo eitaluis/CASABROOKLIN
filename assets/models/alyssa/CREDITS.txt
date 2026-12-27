@@ -1,0 +1,8 @@
+Alyssa – original game resident, native Ara 3D Gen / MakeHuman output.
+Source: original project-generated character configuration (source-config.json).
+Body, morphs, rig and base hair/skin: MakeHuman System CC0 / Ara 3D Gen usage terms.
+https://ara3dgen.com/terms/ ; https://static.makehumancommunity.org/assets/assetpacks.html
+https://creativecommons.org/publicdomain/zero/1.0/
+Original garment adaptation and runtime fitted black/gold uniform are project work.
+No graphic novel images or protected character mesh were copied into the GLB.
+Compact output SHA256 8195cffac4bc002eab0674762e2227e0d4b784a69fe934ebc8d292961220a245.

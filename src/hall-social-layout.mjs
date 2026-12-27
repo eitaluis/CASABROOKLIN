@@ -1,4 +1,4 @@
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs?v=approved-20261227-01';
 // The illustrated lounge is on the right of arrivals, opposite Thoth.
 export const HALL_LOUNGE=Object.freeze({
   table:Object.freeze({x:10.95,z:3.90,span:2.06}),

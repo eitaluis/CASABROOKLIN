@@ -1,25 +1,29 @@
-import {NATURAL_IDLE_A,NATURAL_IDLE_B,playerIdleId} from './natural-idle-policy.mjs?v=carter-original-idle-dec26';
-import {createSoleContact} from './sole-contact.mjs?v=ground-02';
-import {disposeExclusiveCloneSkeletons} from './ios-dormant-actors.mjs?v=mobile-duel-20261226';
-import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=iphone-hidden-skin-dec26';
-import {loadNativePlayerMotion} from './native-player-motion.mjs?v=sadie-javelin-20261226';
-import {STAFF_JAVELIN_ID} from './staff-javelin-motion.mjs?v=20261226';
-import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=ios-graphics-budget-20261219';
-import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=guardian-kneel-alignment-02';
-import {createHorusFistGuard} from './horus-fist-guard.mjs?v=horus-grand-fists-bright-01';
-import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
-import {createStaffGrip} from './staff-grip.mjs?v=staff-grip-20261226b';
-import {STAFF_PITCH} from './carter-held-aim.mjs?v=hawi-01';
-import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=shared-sword-01';
-import {buildResidentImpact,AMAX_BODY_HIT_ID} from './resident-chest-hit.mjs?v=amax-stomach-20261226';
-import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=20261217-c6';
-import {createCarterSpellMotion,loadLmunAir,LMUN_AIR,AMAX_STAB_ID} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
-import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=horus-avatar-c-20261211a';
+import {createQuakeBraceGesture} from './quake-brace-gesture.mjs?v=approved-20261227-01';
+import {createElementalQuakeMotion} from './elemental-quake-motion.mjs?v=approved-20261227-01';
+import {applyCreatorFieldUniform} from './creator-field-uniform.mjs?v=approved-20261227-01';
+import {configureCreatorGlasses,configureCreatorHair} from './custom-character-profile.mjs?v=approved-20261227-01';
+import {NATURAL_IDLE_A,NATURAL_IDLE_B,playerIdleId} from './natural-idle-policy.mjs?v=approved-20261227-01';
+import {createSoleContact} from './sole-contact.mjs?v=approved-20261227-01';
+import {disposeExclusiveCloneSkeletons} from './ios-dormant-actors.mjs?v=approved-20261227-01';
+import {compactIOSSkinnedMeshes} from './ios-indexed-skin.mjs?v=approved-20261227-01';
+import {loadNativePlayerMotion} from './native-player-motion.mjs?v=approved-20261227-01';
+import {STAFF_JAVELIN_ID} from './staff-javelin-motion.mjs?v=approved-20261227-01';
+import {trimIOSActorTextures} from './ios-gpu-budget.mjs?v=approved-20261227-01';
+import {createGuardianPlaceMotion} from './guardian-place-motion.mjs?v=approved-20261227-01';
+import {createHorusFistGuard} from './horus-fist-guard.mjs?v=approved-20261227-01';
+import {createStairGait} from './stair-gait.mjs?v=approved-20261227-01';
+import {createStaffGrip} from './staff-grip.mjs?v=approved-20261227-01';
+import {STAFF_PITCH} from './carter-held-aim.mjs?v=approved-20261227-01';
+import {createSwordGrip,NATIVE_BLADE_ID,loadNativeBlade} from './sword-grip.mjs?v=approved-20261227-01';
+import {buildResidentImpact,AMAX_BODY_HIT_ID} from './resident-chest-hit.mjs?v=approved-20261227-01';
+import {buildHaDiFall,HA_DI_FALL_ID} from './hadi-knockdown.mjs?v=approved-20261227-01';
+import {createCarterSpellMotion,loadLmunAir,LMUN_AIR,AMAX_STAB_ID} from './carter-spell-motion.mjs?v=approved-20261227-01';
+import { createHorusAvatarMesh, horusCeiling } from './horus-avatar.js?v=approved-20261227-01';
 import * as THREE from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 import { createCharacter as createAraCharacter, ANIMATIONS, readPack } from 'ara3d';
-import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=carter-injury-limp-20261211a';
-import { createCarterAccessories } from './character-accessories.js?v=mobile-boot-budget-20261219';
+import { createInjuryLocomotion } from './carter-injury-locomotion.js?v=approved-20261227-01';
+import { createCarterAccessories } from './character-accessories.js?v=approved-20261227-01';
 
 const NATURAL_IDLE_PACKS=['carter-idle-neutral','carter-idle-relaxed'].map(name=>new URL('../assets/animations/'+name+'.ara-pack.json?v=natural-idles-dec26',import.meta.url).href);
 const FREAK_BOARD_STEP='freak-board/step_up';
@@ -221,6 +225,43 @@ function fitCarterShirt(hero){
     mesh.geometry=geo;
   }
 }
+// Same approved body/outfit path for active player and the named resident.
+function applyCarterFieldWardrobe(hero,fittedTrouser){
+    applyCarterTrouser(hero,fittedTrouser);
+    if(fittedTrouser)fitCarterShirt(hero);
+    hero.scene.traverse(mesh => {
+      if (!mesh.isSkinnedMesh || !/^Fitted uniform open sleeve hems$/i.test(mesh.material?.name || '')) return;
+      mesh.material=mesh.material.clone();
+      mesh.material.color.multiplyScalar(0.88);
+      mesh.material.name='Carter · punho bege';
+    });
+}
+// The exact approved Carter Ara body is instantiated only while another
+// character is being played, and only on demand when nearby. No new mesh,
+// copied/share-derived binary export, Horus, player-controls or duel mixer.
+// Ambient motions remain the house's existing resident motion engine.
+export async function bakeCarterResidentSource({lowMemory=true,omitAccessories=false}={}){
+  const [hero,trouser]=await Promise.all([createAraCharacter(CARTER_FIELD_OUTFIT_URL,{carry:'none',rootMotion:false,animations:['idle','walk'],detail:'medium'}),loadCarterTrouser()]);
+  try{
+    if(!trouser)throw Error('Roupa oficial de Carter indisponível');
+    const indexedSkinBudget=compactIOSSkinnedMeshes(THREE,hero.scene,{includeHidden:true});
+    const textureBudget=lowMemory?trimIOSActorTextures(hero.scene):null;
+    applyCarterFieldWardrobe(hero,trouser);
+    const accessories=omitAccessories?null:createCarterAccessories({characterRoot:hero.scene,height:hero.height,lowMemory});
+    return {scene:hero.scene,animations:[hero.clip('idle'),hero.clip('walk')].filter(Boolean),height:hero.height,indexedSkinBudget,textureBudget,
+      update:(dt,speed)=>{hero.update(dt);accessories?.update(dt,speed);},dispose:()=>accessories?.dispose()};
+  }catch(error){hero.dispose();throw error;}
+}
+// Lazy exact snapshot avoids the 624,225-vertex temporary Ara conversion
+// competing with the active player and a freshly entered room. Accessories
+// are the same dynamic fit as the active Carter, never baked static.
+export async function loadCarterResidentSource({lowMemory=true}={}){
+  const {GLTFLoader}=await import('three/addons/loaders/GLTFLoader.js');
+  const {scene}=await new GLTFLoader().loadAsync(new URL('../assets/models/carter/carter-approved-resident.glb?v=carter-resident-native-01',import.meta.url).href);
+  const height=1.5116261005401612;
+  const accessories=createCarterAccessories({characterRoot:scene,height,lowMemory});
+  return {scene,animations:[],height,update:(dt,speed)=>accessories.update(dt,speed),dispose:()=>accessories.dispose()};
+}
 const CORE_ANIMATIONS = [
   'idle',
   'walk',
@@ -244,6 +285,7 @@ const CINEMATIC_ANIMATIONS = [
   'talk_gestures',
   'wave',
   'fight_idle',
+  'punch',
   'point',
   'bow',
   'sit_down',
@@ -268,6 +310,10 @@ export async function createCharacter({
   allowHorusAvatar = true,
   lowMemory = false,
   limitActorTextures = false,
+  characterDetail = 'medium',
+  creatorAppearance = null,
+  allowDoubleJump = true,
+  allowCombatCombo = true,
   extraMotionPacks = [],
   extraMotionIds = [],
   onModeChange = () => {},
@@ -281,7 +327,7 @@ export async function createCharacter({
     ? [true,true,true,true,true,true,loadLmunAir(THREE)] : useSharedMotion
     ? await Promise.all([loadOptionalInjuryPack(),loadFalconPosePack(),loadWardBashPack(),loadIncantations(),loadLmunWrap(),loadNativeBlade(),Promise.resolve(loadLmunAir(THREE))]) : [null,null,null,null,null,null,null];
   const trouserAsset=isCarter?loadCarterTrouser():null;
-  const hero = nativeMotion?await loadNativePlayerMotion(THREE,characterSource.model):await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
+  const hero = nativeMotion?await loadNativePlayerMotion(THREE,characterSource.model,{bankUrl:characterSource.motionBank,extraBankUrls:characterSource.extraMotionBanks}):await createAraCharacter(isCarter ? CARTER_FIELD_OUTFIT_URL : characterSource, {
     // The saved Ara share originally included a backpack. Remove that built-in
     // carried prop; Carter now uses only the custom side satchel below.
     carry: 'none',
@@ -301,7 +347,7 @@ export async function createCharacter({
       ...(lmunWrap?[LMUN_WRAP_CLIP]:[]),
       ...(incantations?INCANTATION_CLIPS:[]),...(nativeBlade?[NATIVE_BLADE_ID]:[])
     ])],
-    detail: 'medium',
+    detail: ['low','medium','high'].includes(characterDetail) ? characterDetail : 'medium',
     onProgress: (label, fraction) => {
       if (!loading || loading.closest('#loading')?.classList.contains('done')) return;
       const percent = Number.isFinite(fraction) ? Math.round(fraction * 100) : null;
@@ -311,26 +357,18 @@ export async function createCharacter({
     }
   });
 
+  if(creatorAppearance){configureCreatorHair(hero.scene,creatorAppearance);if(creatorAppearance.glasses)configureCreatorGlasses(hero.scene,true);}
   const nativeAppearance=hero.nativeAppearance??null;
   const textureBudget=limitActorTextures?trimIOSActorTextures(hero.scene):null;
   // Ara's garment primitives share a large global vertex/morph buffer. Compact
   // even hidden kit slots BEFORE per-garment clone and fitting, avoiding a
   // transient copy of all unused vertices in each fitted uniform primitive.
-  const indexedSkinBudget=limitActorTextures?compactIOSSkinnedMeshes(THREE,hero.scene,{includeHidden:true}):null;
+  const indexedSkinBudget=(limitActorTextures||creatorAppearance)?compactIOSSkinnedMeshes(THREE,hero.scene,{includeHidden:true}):null;
+  const creatorUniform=creatorAppearance?await applyCreatorFieldUniform(THREE,hero.scene):null;
   const haDiFall = await buildHaDiFall(THREE,hero.scene);
   // Same exact CC0 donor as the visible resident reaction: rotation tracks only.
   const amaxBodyHit = buildResidentImpact(THREE,hero.scene,'hit-stomach');
-  if (isCarter) {
-    const fittedTrouser=await trouserAsset;
-    applyCarterTrouser(hero,fittedTrouser);
-    if(fittedTrouser)fitCarterShirt(hero);
-    hero.scene.traverse(mesh => {
-      if (!mesh.isSkinnedMesh || !/^Fitted uniform open sleeve hems$/i.test(mesh.material?.name || '')) return;
-      mesh.material=mesh.material.clone();
-      mesh.material.color.multiplyScalar(0.88);
-      mesh.material.name='Carter · punho bege';
-    });
-  }
+  if (isCarter) applyCarterFieldWardrobe(hero,await trouserAsset);
 
   const mixer = new THREE.AnimationMixer(hero.scene);
   const limpClip = injuryPack ? hero.clip(CARTER_INJURY_WALK) : null;
@@ -763,12 +801,64 @@ export async function createCharacter({
       for(let i=0;i+2<track.values.length;i+=3){track.values[i]=attackHipRest?.x??0;track.values[i+2]=attackHipRest?.z??0;}
     }
   }
+  const ELEMENTAL_H='elemental-verified/storm_summon_h',ELEMENTAL_PALM='elemental-verified/pickup_kneeling',ELEMENTAL_LIGHTNING='elemental-lightning-sequence',ELEMENTAL_BALANCE='brooklyn-quake-brace/z5_upper';
+  const elementalClips=['elemental-verified/spell_double_enter','elemental-verified/spell_double_shoot_loop','elemental-verified/spell_double_exit'].map(id=>hero.clip(id));
+  function concatenateElementalClips(clips){
+    if(!clips.every(Boolean))return null;const byName=new Map();let offset=0;
+    for(const clip of clips){for(const track of clip.tracks){let record=byName.get(track.name);if(!record){record={base:track,times:[],values:[]};byName.set(track.name,record);}const stride=track.getValueSize();
+      for(let i=0;i<track.times.length;i++){const t=track.times[i]+offset;if(record.times.length&&t<=record.times.at(-1)+1e-6){if(Math.abs(t-record.times.at(-1))<1e-5){record.values.splice(record.values.length-stride,stride,...track.values.slice(i*stride,(i+1)*stride));}continue;}record.times.push(t);record.values.push(...track.values.slice(i*stride,(i+1)*stride));}
+    }offset+=clip.duration;}
+    const tracks=[...byName.values()].map(r=>new r.base.constructor(r.base.name,r.times,r.values,r.base.getInterpolation()));
+    return new THREE.AnimationClip('Descarga elétrica — duas mãos',offset,tracks);
+  }
+  const elementalLightningClip=concatenateElementalClips(elementalClips);
+  let elementalMotion=null,elementalQuake=null,elementalLift=0,elementalLiftBase=null,elementalBalancing=false,elementalBraceAge=0,elementalBrace=null;
+  function restoreElementalLift(){if(elementalLiftBase!==null){hero.scene.position.y=elementalLiftBase;elementalLiftBase=null;}}
+  function stopElementalMotion(){
+    const previous=elementalMotion;elementalMotion=null;elementalQuake?.stop();
+    if(previous?.action&&currentAction===previous.action){cancelAction();restoreLocomotion();}
+  }
+  function beginElementalMotion(spec,onRelease){
+    if(disposed||elementalMotion||elementalBalancing||jumping||sitting||currentAction||protectionPoseActive||amaxMotion.active||guardianPlace.active)return false;
+    const motion={id:spec.id,age:0,released:false,action:null,onRelease};elementalMotion=motion;
+    if(spec.motion==='earth-quake'){
+      elementalQuake??=createElementalQuakeMotion({THREE,findBone:name=>findRigBone([name,`mixamorig${name}`]),hClip:hero.clip(ELEMENTAL_H),palmClip:hero.clip(ELEMENTAL_PALM),
+        onContact:p=>{if(elementalMotion?.id==='alyssa-quake'&&!elementalMotion.released){elementalMotion.released=true;elementalMotion.onRelease({position:getCastPalm('Right',new THREE.Vector3())??p});}}});
+      if(!elementalQuake.start()){elementalMotion=null;return false;}return true;
+    }
+    const plan=spec.motion==='fire-prison'?['brooklyn-fire-wall/raise_hand',.92]:['earth-palm','ice-trail'].includes(spec.motion)?[ELEMENTAL_PALM,.8667]:spec.motion==='storm-charge'?[ELEMENTAL_H,3.05]:['lightning-cast','water-wave'].includes(spec.motion)?[ELEMENTAL_LIGHTNING,.7667]:null;
+    if(!plan||!playAction(plan[0],{fade:.085,interruptOnMovement:false})){elementalMotion=null;return false;}
+    motion.action=plan[0];motion.release=plan[1];return true;
+  }
+  function applyElementalMotion(dt){
+    const state=elementalMotion;if(!state)return;
+    if(jumping||sitting||protectionPoseActive||currentAction===HA_DI_FALL_ID){stopElementalMotion();return;}
+    if(state.id==='alyssa-quake'){if(!elementalQuake.apply(dt)&&elementalMotion===state)elementalMotion=null;return;}
+    if(currentAction!==state.action){elementalMotion=null;return;}
+    state.age+=dt;
+    if(!state.released&&state.age>=state.release){
+      state.released=true;
+      const hand=getCastPalm('Right',new THREE.Vector3());
+      state.onRelease({position:hand});
+    }
+  }
+  function setElementalBalance(active){
+    active=Boolean(active);
+    if(active===elementalBalancing)return true;elementalBalancing=active;
+    if(active){
+      stopElementalMotion();if(currentAction&&currentAction!==HA_DI_FALL_ID){cancelAction();restoreLocomotion();}
+      elementalBraceAge=0;
+      elementalBrace??=createQuakeBraceGesture(THREE,{findBone:name=>findRigBone([name,`mixamorig${name}`]),bodyForward:()=>new THREE.Vector3(0,0,-1).applyQuaternion(root.getWorldQuaternion(new THREE.Quaternion())),upperClip:hero.clip(ELEMENTAL_BALANCE)});
+      return true;
+    }
+    elementalBrace?.restore();elementalBraceAge=0;return true;
+  }
   function playAction(id, options = {}) {
-    if (disposed || jumping || (
+    if (disposed || jumping || (elementalBalancing&&id!==HA_DI_FALL_ID&&id!==WARD_BASH_ID&&id!==AMAX_BODY_HIT_ID) || (
       !AVAILABLE_ACTION_ANIMATIONS.includes(id) &&
-      !PACK_ACTION_ANIMATIONS.includes(id)
+      !PACK_ACTION_ANIMATIONS.includes(id)&&!extraMotionIds.includes(id)&&id!==ELEMENTAL_LIGHTNING
     )) return false;
-    const sourceClip = id===FORMAL_CELEBRATION_ID?formalCelebration:id===HA_DI_FALL_ID?haDiFall:id===AMAX_BODY_HIT_ID?amaxBodyHit:hero.clip(id);
+    const sourceClip = id===ELEMENTAL_LIGHTNING?elementalLightningClip:id===FORMAL_CELEBRATION_ID?formalCelebration:id===HA_DI_FALL_ID?haDiFall:id===AMAX_BODY_HIT_ID?amaxBodyHit:hero.clip(id);
     if (!sourceClip) return false;
     const clip=options.inPlaceFirstStrike||options.inPlaceFullStrike?stationaryStrikeClip(sourceClip,options.inPlaceFullStrike===true):sourceClip;
 
@@ -794,7 +884,9 @@ export async function createCharacter({
       if (fade > 0) reverseAction.fadeIn(fade);
       reverseAction.play();
       actionSequence = { stop: () => reverseAction.stop() };
-    } else if (PACK_ACTION_ANIMATIONS.includes(id) && options.loop !== true) {
+    } else if(id===ELEMENTAL_BALANCE&&options.loop===true){
+      const continuous=mixer.clipAction(clip);continuous.reset().setLoop(THREE.LoopRepeat,Infinity).setEffectiveWeight(1).fadeIn(Number.isFinite(options.fade)?options.fade:.12).play();actionSequence={stop:()=>continuous.stop(),action:continuous};
+    } else if ((PACK_ACTION_ANIMATIONS.includes(id)||extraMotionIds.includes(id)||id===ELEMENTAL_LIGHTNING) && options.loop !== true) {
       // Ara's playSequence loop table only contains built-in catalog IDs. Pack clips
       // are unknown there and default to looping forever, so play our combat pack
       // actions directly as a genuine Three.js one-shot.
@@ -1157,7 +1249,7 @@ export async function createCharacter({
   function jump({ nominalAirtime = 1, second=false } = {}) {
     if(disposed||sitting||protectionPoseActive)return false;
     if(second){
-      if(jumpPhase!=='airborne'||jumpStage!==1||!airFlip)return false;
+      if(!allowDoubleJump||jumpPhase!=='airborne'||jumpStage!==1||!airFlip)return false;
       // A real new impulse clip, blended out of the takeoff pose mid-flight.
       previousJumpAction?.stop();
       previousJumpAction=jumpSequence;
@@ -1191,7 +1283,8 @@ export async function createCharacter({
     // Não reinicia nem empilha outro combo enquanto uma sequência de combate
     // personalizada ainda está tocando.
     if (currentAction && PACK_ACTION_ANIMATIONS.includes(currentAction)) return false;
-    const id = armed ? CARTER_MOVE_CLIPS.swordHeavyCombo : CARTER_MOVE_CLIPS.meleeCombo;
+    if(!allowCombatCombo&&heldCombatItem==='khopesh')return false;
+    const id = !allowCombatCombo&&!armed?'punch':armed ? CARTER_MOVE_CLIPS.swordHeavyCombo : CARTER_MOVE_CLIPS.meleeCombo;
     if(currentAction||amaxMotion.active||protectionPoseActive||sitting)return false;
     const khopesh=armed&&heldCombatItem==='khopesh';
     return playAction(id,{fade:.075,interruptOnMovement:false,inPlaceFirstStrike:!khopesh,inPlaceFullStrike:khopesh});
@@ -1307,6 +1400,10 @@ export async function createCharacter({
       if (hand) return hand.getWorldPosition(target);
       return root.localToWorld(target.set(side === 'Right' ? 0.34 : -0.34, 1.34, 0.22));
     },
+    beginElementalMotion,stopElementalMotion,setElementalBalance,
+    get isElementalBalancing(){return elementalBalancing;},
+    get elementalMotionStatus(){return elementalMotion?{id:elementalMotion.id,released:elementalMotion.released,age:elementalQuake?.status().running?elementalQuake.status().age:elementalMotion.age}:null;},
+    setElementalVisualLift(value){elementalLift=Number.isFinite(value)?Math.max(0,Math.min(.5,value)):0;},
     getCastPalmPosition(side = 'Right', target = new THREE.Vector3()){return getCastPalm(side,target);},
     getStaffGripPosition(target = new THREE.Vector3()){return staffGrip.center(target);},
     getHandWorldQuaternion(side = 'Right', target = new THREE.Quaternion()) {
@@ -1342,13 +1439,14 @@ export async function createCharacter({
     get stairMotion(){return stairGait.snapshot();},
     get jumpMotion(){const a=jumpSequence?.action;return {jumping,phase:jumpPhase,stage:jumpStage,doubleReady:!!airFlip,clip:a?.getClip()?.name,t:a?.time,duration:a?.getClip()?.duration,native:!!normalTakeoff,y:root.position.y};},
     updateFallback(dt, speed, stair,{duelActive=false}={}) {
+      restoreElementalLift();elementalQuake?.restore();elementalBrace?.restore();
       guardianPlace.restore();stairGait.restore();horusFistGuard.restore();
       if (disposed) return;
       clearStabGround();clearKhopeshPose();amaxMotion.restore();
       movementSpeed = speed;duelReady=Boolean(duelActive);
       // Only change ordinary grounded idle. Cross-fade the visible bone pose
       // while leaving every authored action, stair pose and equipped grip alone.
-      if(!jumping&&!sitting&&!actionSequence&&!currentAction&&!stair&&speed<.15&&!protectionPoseActive&&!castingGuardPoseActive&&!amaxMotion.active&&!guardianPlace.active&&activeIdleId!==chooseIdle()){
+      if(!jumping&&!sitting&&!actionSequence&&!currentAction&&!stair&&speed<.15&&!protectionPoseActive&&!castingGuardPoseActive&&!amaxMotion.active&&!guardianPlace.active&&!elementalMotion&&activeIdleId!==chooseIdle()){
         const bones=[];hero.scene.traverse(b=>{if(b.isBone)bones.push([b,b.quaternion.clone(),b.position.clone()]);});
         idleTransition=heldCombatItem?null:{bones,age:0};restoreLocomotion();
       }
@@ -1398,16 +1496,20 @@ export async function createCharacter({
       if(sitting||currentAction||protectionPoseActive)amaxMotion.stop();else amaxMotion.apply(dt,{recoverIntoMovement:duelActive&&speed>.15});
       // Original stance rotations remain intact; correct only visible sole height on the real ground.
       const stab=amaxMotion.status();
-      const nativeIdleGround=nativeMotion&&!jumping&&!sitting&&!actionSequence&&!currentAction&&!stair&&speed<.1&&!protectionPoseActive&&!amaxMotion.active&&!guardianPlace.active&&!castingGuardPoseActive&&!castingBodyPose&&!castingHandPose&&[NATURAL_IDLE_A,NATURAL_IDLE_B].includes(activeIdleId);
+      const nativeIdleGround=(nativeMotion||Boolean(creatorAppearance))&&!jumping&&!sitting&&!actionSequence&&!currentAction&&!stair&&speed<.1&&!protectionPoseActive&&!amaxMotion.active&&!guardianPlace.active&&!castingGuardPoseActive&&!castingBodyPose&&!castingHandPose&&[NATURAL_IDLE_A,NATURAL_IDLE_B].includes(activeIdleId);
       if(nativeIdleGround&&!stabSoles)stabSoles=createSoleContact(THREE,hero.scene);
       if(stabSoles&&!jumping&&!sitting&&(nativeIdleGround||(stab?.mode==='ember'&&stab.staff)||currentAction===STAFF_JAVELIN_ID)){stabGroundBase=hero.scene.position.y;hero.scene.position.y+=stabSoles.correction(.35);hero.scene.updateWorldMatrix(true,true);}
       if(!actionSequence&&!jumping&&!sitting)stairGait.apply(dt,{support:stair,speed,upperBody:!heldCombatItem});else stairGait.reset();
       horusFistGuard.apply(horusFistGuardOn,dt,speed,!actionSequence&&!jumping&&!sitting&&!protectionPoseActive&&!amaxMotion.active);
       setKhopeshIdleGrip(speed,dt);
       if(guardianPlace.active){if(sitting||jumping||currentAction||protectionPoseActive)guardianPlace.stop();else guardianPlace.apply(dt);}
+      applyElementalMotion(dt);
+      if(elementalBalancing&&!jumping&&!sitting&&!currentAction&&!protectionPoseActive){elementalBraceAge+=dt;elementalBrace?.apply(elementalBraceAge);}
+      if(elementalLift>0&&!jumping&&!sitting&&!elementalMotion){elementalLiftBase=hero.scene.position.y;hero.scene.position.y+=elementalLift;hero.scene.updateWorldMatrix(true,true);}
       accessories?.update(dt, movementSpeed);
     },
     resetFallback() {
+      stopElementalMotion();restoreElementalLift();elementalBrace?.restore();elementalLift=0;elementalBalancing=false;elementalBraceAge=0;
       guardianPlace.stop();
       idleTransition=null;stairGait.reset();clearStabGround();
       if (disposed) return;
@@ -1432,6 +1534,7 @@ export async function createCharacter({
     dispose() {
       if (disposed) return;
       disposed = true;
+      stopElementalMotion();restoreElementalLift();
       castingHandPose = false;
       castingBodyPose = false;
       protectionPoseActive = false;
@@ -1451,6 +1554,7 @@ export async function createCharacter({
       actionSequence = null;
       mixer.stopAllAction();
       accessories?.dispose();
+      creatorUniform?.dispose();
       hero.dispose();
       root.removeFromParent();
     }

@@ -1,0 +1,4 @@
+Storm Cloud Flashes Loop and Sky Strike with Ground Impact by vinish.dev (https://vinish.dev/free-vfx/lightning-and-electricity).
+License: Creative Commons Attribution 4.0 International, https://creativecommons.org/licenses/by/4.0/
+Original 1024px 8×8 PNG atlases, renamed locally. Runtime scaling and timing adapted; source imagery unchanged.
+Credit in visible game credits when released. No tornado asset included.

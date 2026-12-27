@@ -1,6 +1,6 @@
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
-import {frontWardImpact} from './ward-field.mjs?v=ward-impact-ripple-20261217';
-import {duelProjectileImpactAt} from './duel-projectile-dodge.mjs';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=approved-20261227-01';
+import {frontWardImpact} from './ward-field.mjs?v=approved-20261227-01';
+import {duelProjectileImpactAt} from './duel-projectile-dodge.mjs?v=approved-20261227-01';
 const ids=['carter','npc'],other=id=>id==='carter'?'npc':'carter';
 const finite=p=>p&&[p.x,p.y,p.z].every(Number.isFinite);
 // Adapt authoritative exhibition events to the identical Unity A’MAX renderer

@@ -1,15 +1,15 @@
-import {placeArchitectureContact} from './architecture-contact.mjs';
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
-import {HALL_LOUNGE} from './hall-social-layout.mjs?v=hq-plan-02';
-import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
-import {installFilipe,FILIPE_POOL as pool} from './filipe-terrace.mjs?v=hq-terrace-01';
-import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=thoth-outward-seats-01';
-import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=terraco-leste-03';
+import {placeArchitectureContact} from './architecture-contact.mjs?v=approved-20261227-01';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs?v=approved-20261227-01';
+import {HALL_LOUNGE} from './hall-social-layout.mjs?v=approved-20261227-01';
+import {installCheapWater} from './cheap-water.mjs?v=approved-20261227-01';
+import {installFilipe,FILIPE_POOL as pool} from './filipe-terrace.mjs?v=approved-20261227-01';
+import {THOTH_SEATING as S, thothSeatPoint} from './thoth-seating.mjs?v=approved-20261227-01';
+import { installHallTerraceGlazing } from './hall-terrace-glazing.mjs?v=approved-20261227-01';
 import * as ThreeEngine from 'three';
 import { RoundedBoxGeometry as FullRoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
-import { VolumetricFire } from './vendor/volumetric-fire.js?v=mit-volumetric-fire-webgl2-20261126a';
+import { VolumetricFire } from './vendor/volumetric-fire.js?v=approved-20261227-01';
 
 // Lightweight constructors are scoped to this builder, never the shared
 // Three namespace or another room. A Hall build is synchronous.

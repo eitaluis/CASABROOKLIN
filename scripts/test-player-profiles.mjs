@@ -47,6 +47,6 @@ assert.deepEqual(c.slice(0,10).map(w=>w.id),GRIMOIRE_SHORTCUTS);
 assert.deepEqual(s.filter(w=>w.reserved).map(w=>w.shortcut),['5','8','9','0']);
 assert(!s.some(w=>w.id==='khefa'||w.id==='horus-avatar'));
 assert.deepEqual(s.slice(0,8).map(w=>w.id),c.slice(0,8).map(w=>w.id));
-assert.equal(DUEL_LOADOUT.length,4);
+assert.equal(DUEL_LOADOUT.length,5);
 assert.equal(createFormalDuel({playerName:sadie.name}).snapshot().playerName,'Sadie Kane');
 console.log('Player profile: approved native Sadie entry / no fallback, shared inputs, isolated personal magic, reserved slots, owner-selected kite staff form ready, Carter unchanged.');

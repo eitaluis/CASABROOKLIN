@@ -1,7 +1,7 @@
-import {createCircleDuel} from './walt-circle-duel.mjs?v=brooklyn-shared-npcs-20261217';
-import {MAGE_KIT,mageFrontalWard} from './shared-mage-kit.mjs?v=shared-mage-core';
-import {PRACTICE_CONTACT_REACH} from './ambient-practice.mjs';
-import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs';
+import {createCircleDuel} from './walt-circle-duel.mjs?v=approved-20261227-01';
+import {MAGE_KIT,mageFrontalWard} from './shared-mage-kit.mjs?v=approved-20261227-01';
+import {PRACTICE_CONTACT_REACH} from './ambient-practice.mjs?v=approved-20261227-01';
+import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=approved-20261227-01';
 const ctx={zone:'training',alive:true};
 const d=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const forward=(a,b)=>({x:b.x-a.x,y:0,z:b.z-a.z});

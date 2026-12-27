@@ -1,10 +1,10 @@
-import {presentExhibitionHadiCharges} from './hadi-charge-vfx.mjs?v=npc-hadi-charge-20261226';
-import {createExhibitionAmaxBridge} from './resident-exhibition-amax.mjs?v=unity-exhibition-20261226';
-import {WALT_RINGS} from './walt-escort.mjs?v=walt-natural-gait-01';
-import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=ward-impact-ripple-20261217';
-import {LMUN_WRAP_RELEASE} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
-import {QUICK_WARD} from './quick-ward-clock.mjs?v=quick-ward-20261211a';
-import {residentJointId} from './resident-exhibition-rig.mjs?v=kaykit-stab-20261226';
+import {presentExhibitionHadiCharges} from './hadi-charge-vfx.mjs?v=approved-20261227-01';
+import {createExhibitionAmaxBridge} from './resident-exhibition-amax.mjs?v=approved-20261227-01';
+import {WALT_RINGS} from './walt-escort.mjs?v=approved-20261227-01';
+import {createDuelBoundaryImpact,createFrontWardVisual} from './ward-field.mjs?v=approved-20261227-01';
+import {LMUN_WRAP_RELEASE} from './carter-spell-motion.mjs?v=approved-20261227-01';
+import {QUICK_WARD} from './quick-ward-clock.mjs?v=approved-20261227-01';
+import {residentJointId} from './resident-exhibition-rig.mjs?v=approved-20261227-01';
 const ids=['carter','npc'];
 export function createExhibitionView({THREE:T,root,readActor,voicePreview,onHaDiImpact=()=>{},onHaDiCharge=()=>{},onHawi=()=>{},onFire=()=>{},readLocalCombatId=()=>null}){
  const group=new T.Group();group.name='Duelo amigável dos moradores';group.visible=false;root.add(group);

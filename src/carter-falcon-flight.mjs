@@ -1,4 +1,4 @@
-import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
+import { getFalconMovement } from './falcon-view-controls.mjs?v=approved-20261227-01';
 // Model-neutral staging module. No renderer, asset, DOM, or pre-existing character imports.
 // Game axes: y up, yaw 0 -> -Z, positive yaw -> -X, as in third-person.js.
 // Host must supply approved-rig readiness, a swept volume query and a dynamic safe-landing query.

@@ -1,4 +1,4 @@
-import {placeArchitectureContact} from './architecture-contact.mjs';
+import {placeArchitectureContact} from './architecture-contact.mjs?v=approved-20261227-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { KTX2Loader } from 'three/addons/loaders/KTX2Loader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';

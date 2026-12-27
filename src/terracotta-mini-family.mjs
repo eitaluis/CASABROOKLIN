@@ -1,8 +1,8 @@
-import {bindTerracottaGait,loadTerracottaGait} from './terracotta-gait-study.mjs?v=kinemiq-shabti-walk-01';
+import {bindTerracottaGait,loadTerracottaGait} from './terracotta-gait-study.mjs?v=approved-20261227-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {widenMiniShabti} from './shabti-mini-proportions.mjs';
-import {loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=shabti-practice-closed-grip-01';
+import {widenMiniShabti} from './shabti-mini-proportions.mjs?v=approved-20261227-01';
+import {loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=approved-20261227-01';
 const file=new URL('../assets/models/ritual-shabti-terracotta-mini.glb?v=ritual-shabti-closed-01',import.meta.url);
 let pending;
 export const TERRACOTTA_ID='Malha de terracota do shabti combatente';

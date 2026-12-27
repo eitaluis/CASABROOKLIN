@@ -1,4 +1,4 @@
-import {setVeilGhost} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
+import {setVeilGhost} from './veil-stealth.mjs?v=approved-20261227-01';
 // Real Three transmission, with only the fade of donor pigment interpolated.
 // No noise, displacement, spectral color or extra custom render pass.
 export function createVeilRefraction(T,root){

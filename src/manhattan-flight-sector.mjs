@@ -1,4 +1,4 @@
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=approved-20261227-01';
 // Technical flight corridor above the existing East River and Manhattan waterfront.
 const freeze=Object.freeze;
 export const MANHATTAN_RIVER_BOUNDS=freeze({

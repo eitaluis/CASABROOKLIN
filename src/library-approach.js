@@ -1,4 +1,4 @@
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs?v=approved-20261227-01';
 // The genuine library's circular void continues above its retained lower room.
 // The Hall portal opens directly onto the upper landing and down the wall.
 const CENTER_Z=-.5,R=15.50,TOP=13.175,LOW=-7,W=2.76;

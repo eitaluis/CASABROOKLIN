@@ -3,7 +3,7 @@ import {MAGE_KIT,mageFrontalWard} from '../src/shared-mage-kit.mjs';
 import {createCircleDuel} from '../src/walt-circle-duel.mjs';
 import {RESIDENT_DUEL_NAMES} from '../src/resident-duel-look.js';
 const names=['Walt',...RESIDENT_DUEL_NAMES];
-assert.equal(new Set(names).size,21);
+assert.equal(new Set(names).size,25);
 const rings={carter:{center:{x:0,y:0,z:0},radius:1.4},npc:{center:{x:0,y:0,z:4},radius:1.4}};
 const ctx={zone:'training'};
 function fixture(shields=false,name='Walt'){
@@ -35,4 +35,4 @@ for(const actor of ['carter','npc']){
 }
 assert(mageFrontalWard(rings.carter.center,{x:0,z:1},rings.npc.center));
 assert(!mageFrontalWard(rings.carter.center,{x:0,z:-1},rings.npc.center));
-console.log('21 roster slots: same exact four spells, arm-up delay, target lost both ways, reveal on offense, front Q blocks and rear HA-DI damages both sides.');
+console.log('25 roster slots: generic low-level duel kit remains available; class-specific runtime restrictions tested separately; arm-up delay, target lost both ways, reveal on offense, front Q blocks and rear HA-DI damages both sides.');

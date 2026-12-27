@@ -1,7 +1,7 @@
 // Apple touch WebGL: prefer the existing, proven normal buffer. Increase
 // ONLY after sustained presented-frame headroom; a high preference is not a
 // promise to allocate Full HD when iOS/Safari is struggling.
-import {iosFixedRenderRatio} from './ios-gpu-budget.mjs?v=ios-global-clarity-20261226';
+import {iosFixedRenderRatio} from './ios-gpu-budget.mjs?v=approved-20261227-01';
 export const IOS_QUALITY_TIERS=Object.freeze(['ios-entry','ios-clarity','ios-sharp','ios-hd','ios-fullhd']);
 const LONG_EDGE=[0,0,1280,1600,1920];
 const PIXEL_LIMIT=[0,0,921600,1440000,2073600];

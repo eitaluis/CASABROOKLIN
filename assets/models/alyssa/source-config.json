@@ -1,0 +1,49 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Schoolgirl",
+  "params": {
+    "name": "Alyssa",
+    "restPose": "A",
+    "rig": "game",
+    "detail": "low",
+    "carry": "none",
+    "outfit": "none",
+    "outfitPattern": "as-made",
+    "seed": 82813,
+    "ageYears": 15,
+    "gender": 0,
+    "african": 0.16,
+    "asian": 0.14,
+    "caucasian": 0.7,
+    "height": 0.78,
+    "weight": 0.39,
+    "muscle": 0.35,
+    "proportions": 0.5,
+    "skin": "young_caucasian_female",
+    "skinTint": "#ead0b0",
+    "eyes": "green",
+    "hair": "bob02",
+    "hairTint": "#211b18",
+    "eyebrows": "eyebrow004",
+    "eyelashes": "eyelashes01",
+    "top": "uniform_shirt_long",
+    "jacket": "none",
+    "bottom": "uniform_trousers",
+    "shoes": "combat_boots",
+    "outfitTint": "#25252c",
+    "hat": "none",
+    "accessories": [
+      "belt",
+      "arm_cuffs",
+      "bead_collar"
+    ],
+    "earrings": "none",
+    "modifiers": {
+      "head/head-oval": 0.27,
+      "head/head-round": 0.12,
+      "nose/nose-scale-horiz": 0.07
+    }
+  }
+}

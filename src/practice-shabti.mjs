@@ -1,4 +1,4 @@
-import {installShabtiWarrior,loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=khopesh-arc-20261226';
+import {installShabtiWarrior,loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=approved-20261227-01';
 export function createPracticeShabtis(THREE){
   const models=new Map();
   let source,pending;

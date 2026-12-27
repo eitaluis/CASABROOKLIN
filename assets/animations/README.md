@@ -45,7 +45,6 @@ A implementação está em `src/character-accessories.js`. O mesmo módulo é ch
 
 ## Preview e QA
 
-- Preview isolado: `character-preview.html`; inclui teste de sprint, salto, ações e ataque com/sem item equipado.
 - Verificações automatizadas concluídas: seis GLBs baixados, retargetados e validados por `ara3d pack check`; origem do GLB Innerscene inspecionada e asset salvo no repositório.
 - **QA visual final ainda pendente:** abrir o jogo em navegador desktop e em celular paisagem; confirmar alinhamento do corpo da bolsa, contato da corrente/medalhão e pegada da arma durante os seis clipes. Não marcar encaixe visual como aprovado apenas com a validação dos arquivos.
 

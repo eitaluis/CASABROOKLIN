@@ -1,7 +1,7 @@
-import {followFreakFlightCamera,freakCameraOrbit} from './freak-flight-camera.mjs?v=freak-camera-pitch-20261219';
-import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs?v=freak-three-deep-pulls-20261219';
-import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=freak-three-deep-pulls-20261219';
-import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=freak-scale-20261226';
+import {followFreakFlightCamera,freakCameraOrbit} from './freak-flight-camera.mjs?v=approved-20261227-01';
+import {FREAK_ROOF_BERTH,FREAK_ROOF_LAUNCH,atRoofBerth,onRoofBoardingLane,roofFlightBounds,roofReturnWaypoints} from './freak-roof-berth.mjs?v=approved-20261227-01';
+import { connectPapyrusCarriage } from './papyrus-carriage-adapter.js?v=approved-20261227-01';
+import { FREAK_TOW_ALTITUDE,MOORING,RIVER_BOUNDS,WALKING_EXIT,atRiverDock,clearBoardingBank,clearWalkingExit,reachedWaypoint,riverReturnWaypoints,sweepRiverAssembly,validateRiverCourse } from './freak-river-course.js?v=approved-20261227-01';
 
 export function createFreakRiverPilot({THREE,character,controller,camera,boat,freak,colliders,toast,canBoardCarter=()=>true,riverBounds=RIVER_BOUNDS,riverSolids=[],spatialSolids=null,roofBerth=false,fixedCamera=()=>false}) {
   const station=roofBerth?FREAK_ROOF_BERTH:MOORING;

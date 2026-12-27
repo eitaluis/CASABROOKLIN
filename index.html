@@ -364,9 +364,9 @@ body.freak-manual-air #mobile .actions{display:none!important}
 .house-audio button{border:1px solid #756340;border-radius:5px;padding:6px 10px;background:#1a211f;color:#f0d7a0;cursor:pointer}
 .house-audio label{display:flex;align-items:center;justify-content:space-between;gap:6px;margin:4px 0}.house-audio input{width:55%;accent-color:#d0ad69}.house-audio a{color:inherit}
 </style>
-<link href="./menu/menu.css?v=brooklyn-roster-20261218" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=ninja-shared-jump-20261219">
-<link rel="stylesheet" href="./src/duel-hud.css?v=duel-primary-action-20261226">
-<link rel="stylesheet" href="./src/exploration-hud.css?v=exploration-hud-20261226">
+<link href="./menu/menu.css?v=approved-20261227-01" rel="stylesheet"><link rel="stylesheet" href="./src/mobile-hud.css?v=approved-20261227-01">
+<link rel="stylesheet" href="./src/duel-hud.css?v=approved-20261227-01">
+<link rel="stylesheet" href="./src/exploration-hud.css?v=approved-20261227-01">
 </head>
 <body>
 <canvas id="scene"></canvas><div id="falconSpeedFx" aria-hidden="true" hidden></div><div id="freakTakeoffFx" aria-hidden="true" hidden></div><div id="vignette"></div>
@@ -473,7 +473,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   }
 }
 </script>
-<script type="module" src="./menu/menu.js?v=sadie-native-06"></script>
+<script type="module" src="./menu/menu.js?v=approved-20261227-01"></script>
 <script id="brooklynBootstrap">
   // A tela inicial é independente do motor 3D. O jogo só começa a importar
   // Three.js, Carter e os ambientes depois de uma ação explícita do usuário.
@@ -537,7 +537,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=brooklyn-original-idle-bones-dec26');
+        await import('./src/main.js?v=approved-20261227-01');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');
@@ -550,5 +550,5 @@ body.freak-manual-air #mobile .actions{display:none!important}
   })();
 </script>
 <button id="buildResume" type="button" hidden>Atualização disponível · Reabrir</button>
-<script type="module" src="./src/build-update.mjs?v=home-version-check-20261211a"></script>
+<script type="module" src="./src/build-update.mjs?v=approved-20261227-01"></script>
 </body></html>

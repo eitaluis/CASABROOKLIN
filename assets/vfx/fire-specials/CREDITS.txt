@@ -1,0 +1,2 @@
+OpenVFX — Fire Wall, https://openvfx.ai/effects/fire/wall/ (zlib, 48 authored frames, 192px cells). Original atlas sha256 d08c7fe13cf2b3cc66dcbdde378ac3df5983f1a76861d65d99751bd58381f6c9.
+Fire-prison visible enclosing mesh shader and sparks are original project procedural assets. This reference atlas is retained under its zlib source license; solar assets are not included in this release.

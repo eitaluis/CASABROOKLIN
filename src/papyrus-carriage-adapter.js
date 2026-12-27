@@ -1,6 +1,6 @@
-import {createFreakCarriage} from './freak-carriage.js?v=freak-three-deep-pulls-20261219';
+import {createFreakCarriage} from './freak-carriage.js?v=approved-20261227-01';
 
-import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=freak-three-pull-20261219';
+import {FREAK_SEAT_FIT as seatFit} from './freak-seat-fit.mjs?v=approved-20261227-01';
 
 // Local-only wiring seam for existing boat, Freak and Carter controllers.
 // Nothing is rendered by this adapter; apply() is supplied by the eventual game.

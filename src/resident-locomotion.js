@@ -1,9 +1,9 @@
-import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
+import {createStairGait} from './stair-gait.mjs?v=approved-20261227-01';
 // Motion-only samples of the actual shared Carter clips. No donor avatar loaded.
 const url = new URL('../assets/animations/resident-carter-gait.json?v=resident-shared-gait-20261217a', import.meta.url);
 const modes = {walk:'walk',run:'carter-moves/sprint_loop'};
-const idleModes={idle:'carter-idle-neutral/neutral',alert:'carter-idle-relaxed/relaxed'};
-const idleUrl=new URL('../assets/animations/resident-natural-idles.json?v=natural-idles-dec26',import.meta.url);
+const idleModes={idle:'idle',alert:'carter-idle-relaxed/relaxed'};
+const idleUrl=new URL('../assets/animations/resident-natural-idles.json?v=approved-20261227-01',import.meta.url);
 let loadingIdle;
 const getDefaultIdle=()=>loadingIdle||=(fetch(idleUrl,{signal:AbortSignal.timeout(8000)}).then(r=>{if(!r.ok)throw Error('idle donors '+r.status);return r.json();}));
 const normalize = n => n.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
@@ -70,11 +70,11 @@ export function createResidentMotionBank(THREE,{getData=getDefault,getIdleData=t
       if(!idle&&!modes[mode]){reset();return null;}
       if(idle){startIdle();if(!idles){reset();return null;}}else{start();if(!clips)return null;}
       const clip=(idle?idles:clips)[mode],t=Number(pose.time)||0;
-      const dt=Number.isFinite(lastT)?Math.min(.055,Math.max(0,t-lastT)):.016;
+      const dt=Number.isFinite(lastT)?Math.min(.12,Math.max(0,t-lastT)):.016;
       if(prior!==mode){blend=prior?0:1;lastT=t;prior=mode;if(idle)phase=Number(pose.idleSeed)||0;}
       lastT=t;
       const pace=mode==='run'?3.65:1.45;
-      const speed=Number(pose.speed)||pace;
+      const speed=Number.isFinite(pose.speed)?Math.max(0,pose.speed):pace;
       if(idle)phase=((t/clip.duration)+(Number(pose.idleSeed)||0))%1;
       else phase=(phase+(dt/clip.duration)*THREE.MathUtils.clamp(speed/pace,.60,1.25))%1;
       blend=Math.min(1,blend+dt*9);

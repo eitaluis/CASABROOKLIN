@@ -1,7 +1,8 @@
-import {buildResidentChestHit,buildResidentImpact} from './resident-chest-hit.mjs';
+import {createQuakeBraceGesture} from './quake-brace-gesture.mjs?v=approved-20261227-01';
+import {buildResidentChestHit,buildResidentImpact} from './resident-chest-hit.mjs?v=approved-20261227-01';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
-import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=kaykit-stab-20261226';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=approved-20261227-01';
+import {residentSpellSample,RESIDENT_POSE_CLIPS} from './resident-spell-timing.mjs?v=approved-20261227-01';
 const key=s=>s.toLowerCase().replace(/[^a-z0-9]/g,'').replace(/^(bip\d*|mixamorig\d*|armature)+/,'');
 const aliases={pelvis:'hips',spineone:'spine1',spinetwo:'spine2'};
 for(const [short,long] of [['l','left'],['r','right']]){
@@ -46,7 +47,7 @@ export function createExhibitionRig(THREE,readCharacter){
    const core=['hips','spine','leftarm','leftforearm','lefthand','rightarm','rightforearm','righthand','leftupleg','leftleg','rightupleg','rightleg'];
    const V=()=>new THREE.Vector3();
    const body=V(),forward=V(),side=V(),shoulder=V(),palm=V(),scratch=V(),offset=V(),up=new THREE.Vector3(0,1,0);
-   const q=new THREE.Quaternion(),parent=new THREE.Quaternion();
+   const q=new THREE.Quaternion(),parent=new THREE.Quaternion();let brace=null;
    function centerFire(age){
      const arm=joints.get('leftarm')?.n,hand=joints.get('lefthand')?.n,index=joints.get('lefthandindex1')?.n;
      const smooth=(x)=>THREE.MathUtils.smoothstep(x,0,1);
@@ -70,7 +71,27 @@ export function createExhibitionRig(THREE,readCharacter){
      arm.quaternion.premultiply(q).normalize();
    }
    return {coverage:()=>({mapped:joints.size,core:core.filter(name=>joints.has(name)).length,fingers:[...joints.keys()].filter(name=>/hand(?:thumb|index|middle|ring|pinky)[123]$/.test(name)).length}),
+   restoreBrace(){brace?.restore();},
    sample(mode,age,{staff=false}={}){
+     if(mode==='quake-balance'){
+       if(!brace){
+         const src=getSource(),raw=src?.clips['brooklyn-quake-brace/z5_upper'],tracks=[];
+         // Transfer the donor's upper joint rotations to this exact resident
+         // bind before applying the original Z5 planted-foot solver.
+         for(const tr of raw?.tracks??[]){
+           const m=/(?:\.bones\[([^\]]+)\]|([^./\[\]]+))\.quaternion$/.exec(tr.name),name=m?.[1]??m?.[2],id=name&&residentJointId(name);
+           const j=id&&joints.get(id),d=id&&src.joints.get(id);if(!j||!d||!/(arm|forearm|hand|shoulder|spine|head|neck)/.test(id))continue;
+           const C=d.world.clone().invert().multiply(j.world),Ci=C.clone().invert(),restInv=d.rest.clone().invert(),values=[];
+           const k=new THREE.Quaternion();
+           for(let i=0;i<tr.values.length;i+=4){k.fromArray(tr.values,i);k.copy(j.rest).multiply(Ci).multiply(restInv.clone().multiply(new THREE.Quaternion().fromArray(tr.values,i))).multiply(C).normalize();values.push(k.x,k.y,k.z,k.w);}
+           tracks.push(new THREE.QuaternionKeyframeTrack(j.n.name+'.quaternion',tr.times,values));
+         }
+         const upper=tracks.length?new THREE.AnimationClip('Z5 source only',raw.duration,tracks):null;
+         brace=createQuakeBraceGesture(THREE,{findBone:n=>joints.get(residentJointId(n))?.n,bodyForward:()=>new THREE.Vector3(0,0,1).applyQuaternion(group.getWorldQuaternion(new THREE.Quaternion())),upperClip:upper});
+       }
+       return brace.apply(age);
+     }
+     brace?.restore();
      const s=getSource();if(!s||!core.every(name=>joints.has(name)&&s.joints.has(name)))return false;
      const take=residentSpellSample(mode,age,s.duration),clip=s.clips[take.clip];
      const staffCasting=staff&&['a-max','fire','ha-di-native','ha-di'].includes(mode);
@@ -81,6 +102,12 @@ export function createExhibitionRig(THREE,readCharacter){
      action.setLoop(THREE.LoopOnce,1);action.clampWhenFinished=true;
      action.paused=true;action.time=take.loop?take.age%clip.duration:THREE.MathUtils.clamp(take.age,0,clip.duration-.0001);
      s.mixer.update(0);
+     if(take.blendClip&&take.blend>0&&s.clips[take.blendClip]){
+       const before=new Map([...s.joints].map(([name,d])=>[name,[d.n.quaternion.clone(),d.n.position.clone()]]));
+       s.mixer.stopAllAction();for(const d of s.joints.values()){d.n.quaternion.copy(d.rest);d.n.position.copy(d.pos);}
+       const b=s.mixer.clipAction(s.clips[take.blendClip]).reset().play();b.setLoop(THREE.LoopOnce,1);b.paused=true;b.time=take.blendAge;s.mixer.update(0);
+       for(const [name,d] of s.joints){const q=before.get(name);if(q){d.n.quaternion.copy(q[0].slerp(d.n.quaternion,take.blend));d.n.position.copy(q[1].lerp(d.n.position,take.blend));}}
+     }
      for(const [name,j] of joints){
        if(staffCasting&&((!['a-max','fire'].includes(mode)&&/^(left)(shoulder|arm|forearm|hand)/.test(name))||/^righthand(?:thumb|index|middle|ring|pinky)/.test(name)))continue;
        if(!take.preserveBase)j.n.position.copy(j.pos);
@@ -98,7 +125,7 @@ export function createExhibitionRig(THREE,readCharacter){
      // A’MAX now derives its complete arm and torso motion from KayKit; no legacy left-palm centering.
      return true;
    },restore(){
-     for(const j of joints.values()){j.n.position.copy(j.pos);j.n.quaternion.copy(j.rest);}
+     brace?.restore();for(const j of joints.values()){j.n.position.copy(j.pos);j.n.quaternion.copy(j.rest);}
    }};
  }};
 }

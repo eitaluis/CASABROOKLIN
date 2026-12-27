@@ -1,4 +1,4 @@
-import {createOpenVfxSpellLayer} from './openvfx-charge-embers.mjs?v=mobile-duel-20261226';
+import {createOpenVfxSpellLayer} from './openvfx-charge-embers.mjs?v=approved-20261227-01';
 // Unity Labs Paris / Thomas Iché, 2016 CC0 flipbooks, plus original magical embers.
 // FX state is keyed by caster. Only an authoritative contact event starts an explosion.
 const ROOT=new URL('../assets/vfx/divine/',import.meta.url);

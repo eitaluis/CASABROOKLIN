@@ -166,3 +166,5 @@ body[data-duel-hud] #mobile#mobile .actions #inventoryMobileUse{display:none!imp
  body[data-duel-hud] #mobile#mobile .actions [data-action="jump"]::after{top:17%;font-size:clamp(19px,6vh,31px)}
  body[data-duel-hud] #mobile .duel-jump-caption{bottom:13%;font-size:8px}
 }
+
+.duel-frozen{display:block;color:#c1ecff;font:700 clamp(8px,1.65vh,11px)/1.1 system-ui;letter-spacing:.04em;margin:1px 0 4px}.duel-frozen[hidden]{display:none}

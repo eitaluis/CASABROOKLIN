@@ -2,7 +2,7 @@ import assert from 'node:assert/strict';
 import * as T from 'three';
 import {readFileSync} from 'node:fs';
 import {createHash} from 'node:crypto';
-import {createOpenVfxSpellLayer,spellAtlasCell,reclaimOpenVfxSpellAtlases,openVfxAtlasStatus} from '../src/openvfx-charge-embers.mjs?v=mobile-duel-20261226';
+import {createOpenVfxSpellLayer,spellAtlasCell,reclaimOpenVfxSpellAtlases,openVfxAtlasStatus} from '../src/openvfx-charge-embers.mjs?v=approved-20261227-01';
 import {createHadiChargeVfx} from '../src/hadi-charge-vfx.mjs';
 for(const name of ['arcane.wands','fire.arcing-embers']){
  const f=new URL('../assets/vfx/openvfx/'+name+'.json',import.meta.url),j=JSON.parse(readFileSync(f));

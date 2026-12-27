@@ -1,8 +1,8 @@
-import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
-import {createKhufuMotion} from './khufu-movement.mjs?v=khufu-moves-20261217a';
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs?v=approved-20261227-01';
+import {createKhufuMotion} from './khufu-movement.mjs?v=approved-20261227-01';
 // Private route preview; approved Mint baboon mesh or approved diagnostic marker.
-import {WALT_ROUTE} from './walt-escort.mjs?v=great-hall-hq-plan-02';
-import {BEDROOM_WING} from './bedroom-wing.mjs?v=wing-route-complete-01';
+import {WALT_ROUTE} from './walt-escort.mjs?v=approved-20261227-01';
+import {BEDROOM_WING} from './bedroom-wing.mjs?v=approved-20261227-01';
 const base=13.175,court=16.875,bed=BEDROOM_WING.y;
 const P=(x,y,z)=>({x,y,z}),from=p=>Array.isArray(p)?P(...p):P(p.x,p.y,p.z);
 const dist=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);

@@ -1,5 +1,6 @@
-import {CMU_STAIR_SOURCE,CMU_CYCLE_SECONDS,sampleCmuAscent} from './cmu-stair-ascent.mjs?v=cmu-83-34-01';
-import {sampleCmuStairBody} from './cmu-stair-body.mjs?v=stair-native-20261226';
+import {CMU_STAIR_SOURCE,CMU_CYCLE_SECONDS,sampleCmuAscent} from './cmu-stair-ascent.mjs?v=approved-20261227-01';
+import {sampleCmuStairBody} from './cmu-stair-body.mjs?v=approved-20261227-01';
+import {CMU_DESCENT_SOURCE,CMU_DESCENT_SECONDS,sampleCmuDescent} from './cmu-stair-descent.mjs?v=approved-20261227-01';
 // Identify an authored flight at the actual actor position and heading.
 // For a curved flight each foot gets its own neighboring tread, rather than
 // being projected onto the single short segment under the pelvis.
@@ -75,6 +76,11 @@ export function stairBelow(point,direction,ramps=[],curves=[]){
  }
  return best&&{...best,direction:best.grade>0?'up':'down'};
 }
+// Native step cadence is measured in real tread lengths, not flat running metres.
+export function stairTravelSpeed(support,fast=false){
+ const step=Number.isFinite(support?.treadDepth)?limit(support.treadDepth,.22,.74):.39;
+ return step*(fast?2.5:support?.grade<0?1.95:1.8);
+}
 const canonical=s=>s.toLowerCase().replace(/[^a-z]/g,'').replace(/^(mixamorig|bip|armature)+/,'');
 const legNames=[
  [['leftupleg','lthigh'],['leftleg','lcalf'],['leftfoot','lfoot'],['lefttoebase','ltoe']],
@@ -111,7 +117,7 @@ export function createStairGait(T,root,forwardAxis=1){
  let weight=0,status=null,lastSupport=null,phase=0,lastRate=0,lastBase=null,lastDirection='',prevHeading=null;
  const base=V(),ahead=V(),sideAxis=V(),hip=V(),knee=V(),foot=V(),aim=V(),axis=V(),pole=V(),solved=V(),old=V(),next=V(),desired=V(),world=V(),pitchAxis=V();
  const rot=Q(),parent=Q(),delta=Q(),inv=Q(),wantedQ=Q(),pitchQ=Q();
- const saved=new Map(),savedP=new Map(),native=new Float32Array(3),body=new Float32Array(19);
+ const saved=new Map(),savedP=new Map(),native=new Float32Array(3),body=new Float32Array(19),descentLegs=new Float32Array(6);
  function restore(){for(const [b,q] of saved)b.quaternion.copy(q);for(const [b,p] of savedP)b.position.copy(p);saved.clear();savedP.clear();}
  function remember(b){if(!saved.has(b))saved.set(b,b.quaternion.clone());}
  function steer(b,child,target,w=1){
@@ -135,7 +141,7 @@ export function createStairGait(T,root,forwardAxis=1){
   const [,,ankle,toe]=l.bones;if(!ankle.parent)return;
   remember(ankle);
   ankle.parent.getWorldQuaternion(parent).invert();
-  const tilt=climbing?limit(phasePitch,-.48,.30)*(1-contact):0;
+  const tilt=limit(phasePitch,-.48,.30)*(1-contact);
   pitchQ.setFromAxisAngle(sideAxis,-tilt);
   wantedQ.copy(rot).multiply(l.restFoot).premultiply(pitchQ).premultiply(parent).normalize();
   ankle.quaternion.slerp(wantedQ,weight*(.5+.5*contact));ankle.updateWorldMatrix(false,true);
@@ -143,7 +149,7 @@ export function createStairGait(T,root,forwardAxis=1){
  }
  function apply(dt,{support,speed=0,upperBody=true}={}){
   dt=limit(Number(dt)||0,0,.12);
-  const target=support&&speed>.105?1:0;
+  const target=support?1:0, moving=speed>.105;
   if(target)lastSupport=support;
   weight+=(target-weight)*(1-Math.exp(-dt*17));
   const used=support??lastSupport,grade=used?.grade;
@@ -160,20 +166,20 @@ export function createStairGait(T,root,forwardAxis=1){
   const moved=lastBase?Math.hypot(base.x-lastBase.x,base.z-lastBase.z):speed*dt;
   const travel=limit(moved,0,Math.max(.14,speed*dt*2.2));
   lastBase??=V();lastBase.copy(base);prevHeading??=V();prevHeading.copy(ahead);
-  if(climbing&&target){
+  if(target){
    const step=Number.isFinite(used.treadDepth)?limit(used.treadDepth,.28,.64):.42;
    // Cap the correction to avoid flicker during a sprint or released input.
-   const advance=Math.min(travel/(2*step),dt*1.75);
-   lastRate=dt>0?advance*CMU_CYCLE_SECONDS/dt:0;
+   const advance=moving?Math.min(travel/(2*step),dt*1.35):0;
+   lastRate=dt>0?advance*(climbing?CMU_CYCLE_SECONDS:CMU_DESCENT_SECONDS)/dt:0;
    phase=(phase+advance)%1;
-   sampleCmuStairBody(phase,body);
+   if(climbing)sampleCmuStairBody(phase,body);else sampleCmuDescent(phase,body,descentLegs);
    // A wand may lock the casting arm, but never the native forward lean.
-   donorDir(torso,chest,0,weight*.90);
+   donorDir(torso,chest,0,weight*(moving?.9:.30));
    if(upperBody){
     // Same native take, counterbalanced arms.
-    for(let i=0;i<arms.length;i++){const [a,b,c]=arms[i];donorDir(a,b,3+i*6,weight*.83);donorDir(b,c,6+i*6,weight*.83);}
+    for(let i=0;i<arms.length;i++){const [a,b,c]=arms[i];donorDir(a,b,3+i*6,weight*(moving?.83:.2));donorDir(b,c,6+i*6,weight*(moving?.83:.2));}
    }
-  } else if(!climbing)clearAnchors();
+  }
   let lowering=0,contacts=0;
   for(const l of legs){
    const {side,bones:[upper,lower,ankle]}=l;
@@ -182,20 +188,20 @@ export function createStairGait(T,root,forwardAxis=1){
    const lengthA=hip.distanceTo(knee),lengthB=knee.distanceTo(foot);
    const scale=limit((lengthA+lengthB)/.85,.50,1.3);
    let contact=0,pitch=0;
-   if(climbing){
-    sampleCmuAscent(phase,side,native);contact=body[15+side*2];pitch=body[16+side*2];
+   {
+    if(climbing)sampleCmuAscent(phase,side,native);else native.set(descentLegs.subarray(side*3,side*3+3));contact=moving?body[15+side*2]:1;pitch=moving?body[16+side*2]:0;
     const stride=Number.isFinite(used.treadDepth)?limit(used.treadDepth/.42,.72,1.28):1;
-    const along=native[0]*scale*stride;
+    const along=moving?native[0]*scale*stride:0;
     foot.addScaledVector(ahead,along-forward);
     const tread=used.floorAt?.(foot.x,foot.z);
     const solid=Number.isFinite(tread)?tread:base.y;
     // Ground support is exactly the visible step; retain the native measured
     // ankle lift and knee lead for a clear step over its next riser.
-    const donorHeight=base.y+(l.restAnkle+(native[1]-.085)*scale*limit(grade/.40,.68,1.40));
+    const donorHeight=base.y+(l.restAnkle+(native[1]-.085)*scale*limit(Math.abs(grade)/.40,.68,1.40));
     const stepLift=Math.max(0,native[1]-.12)*scale*.75;
     foot.y=contact>.60?solid+l.restAnkle:Math.max(donorHeight,solid+l.restAnkle+stepLift);
     const planted=contact>.58&&target;
-    if(planted&&(!l.wasContact||!l.anchor||hip.distanceTo(l.anchor)>lengthA+lengthB+.045)){
+    if(planted&&(!l.wasContact||!l.anchor||(!moving&&Math.abs(l.anchor.y-foot.y)>.12)||hip.distanceTo(l.anchor)>lengthA+lengthB+.045)){
       const center=used.stepCenterAt?.(foot.x,foot.z);
       if(center){
         const back=Math.min(.048,center.depth*.12);
@@ -213,14 +219,8 @@ export function createStairGait(T,root,forwardAxis=1){
       const need=hip.y-foot.y-Math.sqrt(Math.max(.002,reach*reach-dx*dx-dz*dz));
       lowering=Math.max(lowering,need);
     }
-   }else{
-    const tread=used.floorAt?.(foot.x,foot.z);
-    const swing=limit((foot.y-base.y-.06*scale)/(.22*scale),0,1);
-    const offset=limit(forward*grade,-.22*scale,.23*scale)+.02*swing*scale;
-    if(Number.isFinite(tread))foot.y=Math.max(foot.y+offset,tread+l.restAnkle);
-    foot.addScaledVector(ahead,Math.max(0,forward)*.10);
    }
-   l.nativeKnee=climbing?native[2]:0;l.contact=contact;l.pitch=pitch;
+   l.nativeKnee=native[2];l.contact=contact;l.pitch=pitch;
    l.target.copy(original).lerp(foot,weight);
   }
   // Contact correction is applied to the internal pelvis, never to the
@@ -237,7 +237,7 @@ export function createStairGait(T,root,forwardAxis=1){
    axis.subVectors(foot,hip);if(axis.lengthSq()<1e-6)continue;
    const d=limit(axis.length(),Math.abs(lengthA-lengthB)+.002,lengthA+lengthB-.004);axis.normalize();
    pole.subVectors(knee,hip).addScaledVector(axis,-pole.dot(axis)).normalize();
-   if(climbing){
+   {
     const inc=aim.copy(ahead).addScaledVector(axis,-ahead.dot(axis)).normalize();
     if(inc.lengthSq()>.8)pole.lerp(inc,limit(.62+l.nativeKnee,.50,.98)).normalize();
    }
@@ -248,7 +248,7 @@ export function createStairGait(T,root,forwardAxis=1){
    steer(upper,lower,solved);steer(lower,ankle,foot);
    orientFoot(l,climbing,l.contact,l.pitch);
   }
-  status={direction:used.direction??dir,weight,grade,legs:legs.length,source:climbing?CMU_STAIR_SOURCE:'tread-adjusted-descent',pose:climbing?'recorded full-body ascent':'descent support',phase:climbing?phase:null,cadence:climbing?lastRate:null,contacts};
+  status={direction:used.direction??dir,weight,grade,legs:legs.length,source:climbing?CMU_STAIR_SOURCE:CMU_DESCENT_SOURCE,pose:climbing?'recorded full-body ascent':'recorded full-body descent',phase,cadence:lastRate,contacts,moving};
  }
  return {apply,restore,reset(){restore();weight=0;phase=lastRate=0;lastSupport=status=null;lastDirection='';clearAnchors();},snapshot:()=>status};
 }

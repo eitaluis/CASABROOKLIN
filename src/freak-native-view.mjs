@@ -1,7 +1,7 @@
-import {createFreakFlightStreamline} from './freak-flight-streamline.mjs?v=freak-streamline-20261226';
-import {createFreakFlightWave} from './freak-flight-wave.mjs?v=freak-wave-20261226';
-import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
-import {createFreakLaunchClip} from './freak-launch-motion.mjs?v=freak-three-pull-20261219';
+import {createFreakFlightStreamline} from './freak-flight-streamline.mjs?v=approved-20261227-01';
+import {createFreakFlightWave} from './freak-flight-wave.mjs?v=approved-20261227-01';
+import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=approved-20261227-01';
+import {createFreakLaunchClip} from './freak-launch-motion.mjs?v=approved-20261227-01';
 // Pose-only adapter. The carriage still owns translation, collision, yaw and pitch.
 export const FREAK_NATIVE_FILE='freak-native-fullbody-pigeon-smilodon.glb';
 const REQUIRED=Object.freeze([

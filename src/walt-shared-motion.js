@@ -1,6 +1,6 @@
-import {NPC_JUMP_CLIPS} from './npc-combat-jump.mjs?v=humanoid-parity-20261226';
-import {HAWI_ACTION} from './hawi-combo.mjs?v=hawi-01';
-import {createCharacter} from './character.js?v=natural-idles-dec26';
+import {NPC_JUMP_CLIPS} from './npc-combat-jump.mjs?v=approved-20261227-01';
+import {HAWI_ACTION} from './hawi-combo.mjs?v=approved-20261227-01';
+import {createCharacter} from './character.js?v=approved-20261227-01';
 
 // Existing CC0 Powerlifter rig is invisible: no new body, face or gear.
 const SOURCE=new URL('../assets/models/horus-ara-silhouette.glb?v=horus-avatar-c-20261211a',import.meta.url).href;

@@ -7,8 +7,8 @@ const url=new URL('../assets/models/sadie/sadie-motion-bank.bin?v=sadie-motion-b
 // unrelated character/motion bank content keeps its own licenses.
 const naturalIdleUrl=new URL('../assets/animations/sadie-natural-idles.bin?v=natural-idles-dec26',import.meta.url);
 const javelinUrl=new URL('../assets/animations/sadie-0ad-javelin.bin?v=20261226',import.meta.url);
-export async function loadNativePlayerMotion(THREE,src){
- const [gltf,raw,javelin,naturalIdles]=await Promise.all([new GLTFLoader().loadAsync(src),fetch(url).then(r=>{if(!r.ok)throw Error('Banco de movimento nativo indisponível');return r.arrayBuffer();}),fetch(javelinUrl).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null),fetch(naturalIdleUrl).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null)]);
+export async function loadNativePlayerMotion(THREE,src,{bankUrl=url,extraBankUrls=[javelinUrl,naturalIdleUrl]}={}){
+ const [gltf,raw,...extraBanks]=await Promise.all([new GLTFLoader().loadAsync(src),fetch(bankUrl).then(r=>{if(!r.ok)throw Error('Banco de movimento nativo indisponível');return r.arrayBuffer();}),...extraBankUrls.map(u=>fetch(u).then(r=>r.ok?r.arrayBuffer():null).catch(()=>null))]);
  const n=new DataView(raw).getUint32(0,true),meta=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,4,n))),scene=gltf.scene;
  const clipMap=new Map(),constructors={quaternion:THREE.QuaternionKeyframeTrack,vector:THREE.VectorKeyframeTrack,number:THREE.NumberKeyframeTrack};
  function addBank(buffer){
@@ -18,11 +18,11 @@ export async function loadNativePlayerMotion(THREE,src){
   clipMap.set(id,new THREE.AnimationClip(name,duration,tracks));
  }
  }
- addBank(raw);if(javelin)addBank(javelin);if(naturalIdles)addBank(naturalIdles);
+ addBank(raw);for(const extra of extraBanks)if(extra)addBank(extra);
  for(const id of ['idle','walk','run','carter-moves/melee_combo','carter-airflip/jogtoflip_airborne','carter-falcon/spell_start','carter-falcon/jump_takeoff','carter-kaykit-stab/one_hand_stab'])if(!clipMap.has(id))throw Error('Clipe nativo obrigatório ausente: '+id);
  const height=meta.height,clip=id=>clipMap.get(id),meshes=[],bones=[];
  scene.araFace=FACE_SHAPES.map(()=>0);scene.traverse(n=>{if(n.isBone)bones.push(n);if(n.isSkinnedMesh){n.frustumCulled=false;meshes.push(n);}});
- const nativeAppearance={meshes:meshes.length,vertices:meshes.reduce((sum,n)=>sum+n.geometry.attributes.position.count,0),nativeBones:bones.length,morphs:Math.max(...meshes.map(n=>n.morphTargetInfluences?.length??0)),motionBank:clipMap.size,bytes:raw.byteLength+(javelin?.byteLength??0)+(naturalIdles?.byteLength??0)};
+ const nativeAppearance={meshes:meshes.length,vertices:meshes.reduce((sum,n)=>sum+n.geometry.attributes.position.count,0),nativeBones:bones.length,morphs:Math.max(...meshes.map(n=>n.morphTargetInfluences?.length??0)),motionBank:clipMap.size,bytes:raw.byteLength+extraBanks.reduce((sum,bank)=>sum+(bank?.byteLength??0),0)};
  function locomotion(mixer,{idle='idle',walk='walk',run='run',smoothing=.18}={}){
   mixer.stopAllAction();const [i,w,r]=[idle,walk,run].map(id=>mixer.clipAction(clip(id)));
   for(const a of [i,w,r]){a.reset().setLoop(THREE.LoopRepeat,Infinity).setEffectiveWeight(0).play();}i.setEffectiveWeight(1);

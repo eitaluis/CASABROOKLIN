@@ -2,9 +2,9 @@
    As massas próximas usam geometria original. Modelos CC0 do GitHub entram somente
    como marcos distantes, depois de conferência de licença e estrutura do GLB. */
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { createEastRiverSkyMaterial } from './east-river-sky.js?v=industrial-pano-01';
+import { createEastRiverSkyMaterial } from './east-river-sky.js?v=approved-20261227-01';
 
-import {createStaticBoxBatches} from "./static-scenery-batches.mjs?v=mobile-scene-20261219";
+import {createStaticBoxBatches} from "./static-scenery-batches.mjs?v=approved-20261227-01";
 
 export function buildWaterfrontEnvironment({ THREE, scene, isTouchDevice = false, brickTexture, realNYC=false, batchDecor=isTouchDevice }) {
   const env = new THREE.Group();

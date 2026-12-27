@@ -1,5 +1,5 @@
-import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
-import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=hq-annex-plan-01';
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs?v=approved-20261227-01';
+import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=approved-20261227-01';
 // Authored traversable spines, with actual library/approach curve points supplied
 // by the house. Each segment is checked against the live collision host.
 const H=13.175,T=16.875,B=20.625;

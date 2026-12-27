@@ -1,10 +1,10 @@
-import {alignTrainingGableUV} from './training-wall-uv.mjs?v=mobile-clarity-20261226';
-import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
-import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs';
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=khopesh-arc-20261226';
-import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=carter-shabti-slow-01';
-import { HI_NEHM } from './hi-nehm.js?v=hi-nehm-20261211a';
-import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=training-bridge-20261211a';
+import {alignTrainingGableUV} from './training-wall-uv.mjs?v=approved-20261227-01';
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=approved-20261227-01';
+import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs?v=approved-20261227-01';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=approved-20261227-01';
+import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=approved-20261227-01';
+import { HI_NEHM } from './hi-nehm.js?v=approved-20261227-01';
+import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=approved-20261227-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
@@ -2462,7 +2462,7 @@ export function* buildTrainingRoomSteps({
         if(state.hitAt>0){
           state.hitAt=Math.max(0,state.hitAt-dt);
           const progress=THREE.MathUtils.clamp(1-state.hitAt/state.hitDuration,0,1);
-          const recoil=Math.sin(progress*Math.PI);
+          const recoil=state.hitKind==='ice-frozen'?0:Math.sin(progress*Math.PI);
           const leopardHit=state.hitKind==='leopardo';
           const shove=(rigged&&state.hitKind==='wax-guardian'?0:leopardHit?(rigged?0:.48):state.hitKind==='fire-contact'?.17:.28)*recoil;
           state.group.position.copy(state.hitStartPosition).addScaledVector(state.hitDirection,shove);
@@ -2703,6 +2703,22 @@ export function* buildTrainingRoomSteps({
     findHaDiTarget,
     applyHaDi,
     applyDivineWord,
+    elementalTargets({zone}={}){
+      if(zone!=='training'||!shabtiActive||targetPracticeActive)return [];
+      return shabtiWarriors.flatMap((state,id)=>state.active&&state.health>0&&state.spawnProgress>=.92&&state.group.visible?
+        [{id:'training-shabti-'+id,zone,position:state.group.position.clone(),chest:state.group.position.clone().add(new THREE.Vector3(0,.96*state.fullScale,0)),alive:true,kind:'construct',obstacle:state.collider}]:[]);
+    },
+    elementalContact({target,point,origin,spell}={}){
+      const id=typeof target==='string'&&/^training-shabti-\d+$/.test(target)?Number(target.slice(16)):NaN,state=shabtiWarriors[id];
+      if(!point?.isVector3||!origin?.isVector3||!state?.active||state.health<=0||state.hitAt>0||!shabtiActive||state.spawnProgress<.92||!['alyssa-earth','alyssa-quake','amos-lightning','amos-storm','elemental-water-wave','elemental-ice-trail'].includes(spell))return {kind:'miss',point};
+      const chest=state.group.position.clone().add(new THREE.Vector3(0,.96*state.fullScale,0));
+      if(chest.distanceTo(point)>.95)return {kind:'miss',point};
+      const before=state.health,direction=state.group.position.clone().sub(origin);
+      hitShabti(state,'magic',direction,spell.startsWith('alyssa-')?'strike':'fire-contact',1);
+      const hit=state.health<before,freezeDuration=hit&&state.health>0&&spell==='elemental-ice-trail'?1.75:0;
+      if(freezeDuration){state.hitDuration=state.hitAt=freezeDuration;state.hitKind='ice-frozen';}
+      return {kind:hit?'impact':'miss',point:chest,targetPoint:state.group.position.clone(),freezeDuration};
+    },
     getGuardianTargets({zone}) {
       if(zone!=='training'||!shabtiActive)return [];
       return shabtiWarriors.flatMap((state,id)=>{

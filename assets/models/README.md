@@ -48,7 +48,6 @@ O arquivo Blender deve ser fonte editável; a exportação para jogo deve ser GL
 
 ## Preview
 
-Abra /character-preview.html para orbitar o modelo, conferir frente, perfil e costas e testar locomoção e ações cinematográficas.
 
 ## QA
 

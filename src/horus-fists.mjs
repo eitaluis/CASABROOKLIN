@@ -1,4 +1,4 @@
-import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=horus-grand-fists-bright-01';
+import {createHorusHandGlow} from './horus-fist-skin-glow.mjs?v=approved-20261227-01';
 export const FIST_COST=25,FIST_SECONDS=12,FIST_RELEASE=.44,FIST_RANGE=2.35;
 export function createHorusFistState({canSummon,spend,attack,onPunch}){
  let remaining=0,zone=null,queued=false;

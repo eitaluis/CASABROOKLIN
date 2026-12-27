@@ -1,6 +1,6 @@
-import {createHadiChargeVfx} from './hadi-charge-vfx.mjs?v=mobile-duel-20261226';
-import {createParticleFXShockwave,SHOCKWAVE_SECONDS} from './hadi-particlefx.mjs?v=pfx-xl-20261226';
-import {HA_DI,makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs';
+import {createHadiChargeVfx} from './hadi-charge-vfx.mjs?v=approved-20261227-01';
+import {createParticleFXShockwave,SHOCKWAVE_SECONDS} from './hadi-particlefx.mjs?v=approved-20261227-01';
+import {HA_DI,makeHaDiMark,haDiTargetInMark} from './hadi-impact.mjs?v=approved-20261227-01';
 import * as THREE from 'three';
 
 // HA-DI — primeira habilidade jogável da Casa Brooklyn.

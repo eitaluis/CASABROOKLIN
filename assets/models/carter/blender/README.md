@@ -35,7 +35,7 @@ The game uses src/character-accessories.js. The current runtime revision builds 
 - Lower strap section: Hips.
 - Necklace and medallion: upper thoracic bone (Spine2 / Spine1).
 - Strap and necklace control points are projected onto the deformed SkinnedMesh with raycasting. Surface normals are derived from the deformed triangle vertices, not from guessed world offsets.
-- The same src/character.js module is used by desktop, mobile and character-preview.html. Only input/UI behavior differs.
+- The same src/character.js module is used by desktop and mobile. Only input/UI behavior differs.
 
 ## Important asset provenance
 

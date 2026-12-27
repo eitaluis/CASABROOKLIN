@@ -1,0 +1,26 @@
+import assert from 'node:assert/strict';
+import {createFormalDuel} from '../src/formal-duel.mjs';
+import {duelClassPresentation,knownDuelClass} from '../src/duel-versus-class.mjs';
+import {PLAYER_PROFILES} from '../src/player-profiles.mjs';
+assert.equal(PLAYER_PROFILES.carter.mageClass,'combat');
+assert.equal(PLAYER_PROFILES.sadie.mageClass,'divine');
+assert.equal(duelClassPresentation('Carter Kane').label,'Mago de Combate');
+assert.equal(duelClassPresentation('Sadie Kane').label,'Mago de Palavras Divinas');
+assert.equal(duelClassPresentation('Walt').label,'Mago de Amuletos');
+assert.match(duelClassPresentation('Walt').art,/walt-game\.jpg$/);
+assert.equal(duelClassPresentation('Tariq').label,'Mago');
+assert.equal(duelClassPresentation('Tariq').art,null);
+assert.equal(duelClassPresentation('Perfil criado','elemental').label,'Mago Elemental');
+assert.match(duelClassPresentation('Perfil criado','elemental').art,/elemental\.webp\?v=action-v2$/);
+assert.equal(duelClassPresentation('Carter Kane','future-custom').id,'neutral');
+let locked=false,started=0,finished=0;
+const f=createFormalDuel({playerName:'Sadie Kane',playerClass:'divine',opponentClassFor:knownDuelClass,launch:()=>true,
+ onIntro:()=>{locked=true;},onStart:()=>{locked=false;started++;},onFinish:()=>{finished++;}});
+assert(f.offer('Walt'));assert.equal(f.snapshot().opponentClass,'amulets');assert(f.accept());assert(f.arrive());
+assert.equal(f.snapshot().phaseRemaining,2.65);assert.equal(f.snapshot().playerClass,'divine');
+for(let i=0;i<26;i++)f.tick(.1);assert(locked);assert.equal(started,0);
+f.tick(.1);assert(!locked);assert.equal(started,1);assert.equal(f.snapshot().phase,'active');
+assert(f.resolve('carter','ko'));for(let i=0;i<43;i++)f.tick(.1);assert.equal(finished,1);
+assert(f.request('Perfil criado',{mageClass:'elemental'}));assert.equal(f.snapshot().opponentClass,'elemental');assert(f.cancel());
+assert.equal(f.snapshot().opponentClass,null);
+console.log('Versus class mapping, canonical exceptions, neutral fallback, custom metadata and intact 2.65s locked intro verified.');

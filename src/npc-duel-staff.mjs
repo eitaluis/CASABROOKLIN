@@ -1,7 +1,7 @@
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { STAFF_TIP_FROM_GRIP, STAFF_PITCH, bodyAim, staffAimQuaternion } from './carter-held-aim.mjs?v=hawi-01';
-import { createStaffGrip } from './staff-grip.mjs';
-import { AMAX_DONOR } from './carter-spell-motion.mjs';
+import { STAFF_TIP_FROM_GRIP, STAFF_PITCH, bodyAim, staffAimQuaternion } from './carter-held-aim.mjs?v=approved-20261227-01';
+import { createStaffGrip } from './staff-grip.mjs?v=approved-20261227-01';
+import { AMAX_DONOR } from './carter-spell-motion.mjs?v=approved-20261227-01';
 
 // Same approved Vinish Rune Staff as Carter's inventory: 0.91 m leather grip
 // center and apex 1.707484 m. No generated replacement, no world-space muzzle.

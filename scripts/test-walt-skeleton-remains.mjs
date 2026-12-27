@@ -38,3 +38,10 @@ assert(!bones.targets().some(t=>t.id===a.id));assert(!bones.remainsTargets().som
 walt.copy(ally.position).add(new T.Vector3(.6,0,0));tick(2.4);assert(alliedHit>0,'reconstructed ally actually walks/strikes rival');
 tick(7);assert(!bones.remainsTargets().some(t=>t.id===b.id));assert(!bones.repair(b.id,r1.version));assert(!bones.snapshot().remains[b.id].visible);
 console.log('Real Duznot skin '+parts.length+' anatomical parts / '+skin.geometry.index.count/3+' triangles; A’MAX/HA-WI/HA-DI/khopesh/guardian HP, flash, defeated-only version, actual ally strike, grace/fade PASS');
+// Water affinity extends hostile constructs without replacing the native rig.
+bones.reset();walt.set(0,0,0);carter.set(0,0,4);assert(bones.summon(walt,carter,0));tick(3.9);
+const frozenBone=bones.targets()[0],initial=frozenBone.position.clone(),freezeHit=bones.affect(frozenBone.id,'ice',carter);
+assert.equal(freezeHit.remaining,1);assert(Math.abs(freezeHit.freezeDuration-1.75)<1e-8);carter.set(0,0,9);
+tick(1.45);assert(frozenBone.position.distanceTo(initial)<.001,'alive ice victim cannot move during restraint');
+tick(1.3);assert(frozenBone.position.distanceTo(initial)>.02,'original locomotion resumes once thawed');bones.reset();
+console.log('Water freeze: real animated Duznot hostile stays rooted while frozen, original locomotion resumes after 1.75 seconds PASS.');

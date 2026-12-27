@@ -1,18 +1,18 @@
 export const FORMAL_CELEBRATION_SECONDS=4.28;
-export function createFormalDuel({playerName='Carter Kane',launch=()=>false,eligible=()=>true,onReserve=()=>{},onIntro=()=>{},onStart=()=>{},onOutro=()=>{},onFinish=()=>{}}={}){
- let phase='idle',name=null,direction=null,age=0,expected=0,outcome=null,resultReason=null,health=null,roundId=0;
+export function createFormalDuel({playerName='Carter Kane',playerClass=null,opponentClassFor=()=>null,launch=()=>false,eligible=()=>true,onReserve=()=>{},onIntro=()=>{},onStart=()=>{},onOutro=()=>{},onFinish=()=>{}}={}){
+ let phase='idle',name=null,direction=null,opponentClass=null,age=0,expected=0,outcome=null,resultReason=null,health=null,roundId=0;
  const change=(p,t=0)=>{phase=p;age=0;expected=t;};
- const snap=()=>({phase,roundId,name,playerName,opponentName:name,direction,outcome,resultReason,health,phaseSeconds:age,phaseRemaining:Math.max(0,expected-age),canAccept:phase==='offer'&&direction==='incoming',
+ const snap=()=>({phase,roundId,name,playerName,opponentName:name,playerClass,opponentClass,direction,outcome,resultReason,health,phaseSeconds:age,phaseRemaining:Math.max(0,expected-age),canAccept:phase==='offer'&&direction==='incoming',
   objective:phase==='travel'?'Vá à Sala de Treinamento e entre no seu círculo.':null});
  function finish(reason){
   if(phase==='idle')return false;
-  const before=snap();change('idle');name=direction=outcome=resultReason=health=null;
+  const before=snap();change('idle');name=direction=opponentClass=outcome=resultReason=health=null;
   if(!['offer','reply'].includes(before.phase))onReserve(false);
   onFinish(before,reason);return true;
  }
- function open(n,d){
+ function open(n,d,meta){
   if(phase!=='idle'||!eligible(n,d))return false;
-  roundId++;name=n;direction=d;outcome=null;change(d==='incoming'?'offer':'reply',d==='incoming'?16:.7);return true;
+  roundId++;name=n;direction=d;opponentClass=meta?.mageClass??opponentClassFor(n)??null;outcome=null;change(d==='incoming'?'offer':'reply',d==='incoming'?16:.7);return true;
  }
  function accept(){
   if(!['offer','reply'].includes(phase))return false;
@@ -33,5 +33,5 @@ export function createFormalDuel({playerName='Carter Kane',launch=()=>false,elig
   else if(['offer','travel','outro'].includes(phase)&&age>=expected)finish(phase==='outro'?'complete':'expired');
   return snap();
  }
- return {snapshot:snap,offer:name=>open(name,'incoming'),request:name=>open(name,'outgoing'),accept,setHealth(value){health=value;},decline:()=>phase==='offer'&&finish('declined'),cancel:()=>finish('cancelled'),arrive,resolve,tick};
+ return {snapshot:snap,offer:(name,meta)=>open(name,'incoming',meta),request:(name,meta)=>open(name,'outgoing',meta),accept,setHealth(value){health=value;},decline:()=>phase==='offer'&&finish('declined'),cancel:()=>finish('cancelled'),arrive,resolve,tick};
 }

@@ -1,5 +1,5 @@
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=sadie-generic-flight-label-20261226';
-import {KITE_ASSET} from './staff-giant-kite.js?v=sadie-kite-companion-20261226';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=approved-20261227-01';
+import {KITE_ASSET} from './staff-giant-kite.js?v=approved-20261227-01';
 // Same licensed authored flight curves and approved controls, natural-scale
 // raptor shell. Distinct from the independent 4.6m staff companion.
 export const SADIE_KITE_NATURAL_SCALE=.76;

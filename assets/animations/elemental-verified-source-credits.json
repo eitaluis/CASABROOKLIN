@@ -1,0 +1,19 @@
+{
+  "pack": "elemental-verified",
+  "license": "CC0-1.0",
+  "sourceH": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0",
+  "sourceHLicense": "https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0/blob/main/LICENSE.txt",
+  "sourceKinemIQ": "https://kinemiq.app/animations/",
+  "sha256": {
+    "kaykit-skeleton-mage.glb": "e05b0f5cfa395271c9f75fd07c0a0613c56f401ece4ab644e080001a79971075",
+    "pickup_kneeling.glb": "1485c0f23abafcf4f0d882c1c027fe5ab088e2b1b2beeb1f3c6021762ea0a1a4",
+    "spell_double_enter.glb": "b2c43a4c3c6883744acf6d0f400ae04868a7217088461217619c4d339d5120e5",
+    "spell_double_shoot_loop.glb": "cee78c6f9097bf604f67728d83aee0b9eb51b268080e85434f3f94f89fe10f86",
+    "spell_double_exit.glb": "fc1feda92936ce4a7c8253e930cf148bce8681a68aa2c159820f18416338bea3"
+  },
+  "motionH": {
+    "duration": 4.3,
+    "releaseCandidate": 3.1,
+    "reason": "Both hands rise sharply at 3.0s, clear head at ~3.03s, highest bilateral pose from 3.2 to 3.6. First lighting strike should be synchronized to bilateral raised hand apex; actual retarget may adjust timing slightly."
+  }
+}

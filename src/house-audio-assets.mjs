@@ -1,4 +1,4 @@
-import {VOICE_PREVIEW_IDS} from './voice-preview.mjs?v=studio-jaz-counter-02';
+import {VOICE_PREVIEW_IDS} from './voice-preview.mjs?v=approved-20261227-01';
 // See assets/audio/CREDITS.md for source, attribution and modifications.
 export const AUDIO_ASSETS=Object.freeze(Object.fromEntries([
  ...VOICE_PREVIEW_IDS,'music-house','music-training','music-flight','bed-dock','bed-house','bed-flight','bed-library','bed-training',

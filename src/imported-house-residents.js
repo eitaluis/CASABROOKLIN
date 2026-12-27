@@ -1,10 +1,11 @@
-import {residentIdleMode,idlePhaseSeed} from './natural-idle-policy.mjs?v=natural-idles-dec26';
-import {trimMobileResidentMaps,canLoadMobileResident,chooseDormantResident} from './ios-resident-memory.mjs?v=mobile-memory-20261226b';
-import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=kaykit-stab-20261226';
-import {createSoleContact} from './sole-contact.mjs?v=ground-02';
-import {sampleSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
-import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=humanoid-parity-20261226';
-import { createResidentMotionBank } from './resident-locomotion.js?v=natural-idles-dec26';
+import {dressResident} from './resident-field-uniform.mjs?v=approved-20261227-01';
+import {residentIdleMode,idlePhaseSeed} from './natural-idle-policy.mjs?v=approved-20261227-01';
+import {trimMobileResidentMaps,canLoadMobileResident,chooseDormantResident} from './ios-resident-memory.mjs?v=approved-20261227-01';
+import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=approved-20261227-01';
+import {createSoleContact} from './sole-contact.mjs?v=approved-20261227-01';
+import {sampleSocialGesture} from './social-personal-motion.mjs?v=approved-20261227-01';
+import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=approved-20261227-01';
+import { createResidentMotionBank } from './resident-locomotion.js?v=approved-20261227-01';
 // Approved, resident-specific 3D pilot. Existing schedules, dialogue and props
 // remain authoritative. Training residents use the existing drill timings.
 const PILOT = {
@@ -41,9 +42,10 @@ const RIG = {
 };
 const keyOf=name=>name.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 
-export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig, staffLoad, protectedResidents=()=>new Set()} = {}){
+export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig, staffLoad, protectedResidents=()=>new Set(),profileSpecs={},loadProfileSource} = {}){
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
+  const pilot={...PILOT,...profileSpecs};
   const movement=createResidentMotionBank(THREE,movementData?{getData:movementData}:{});
   let inFlight=false, loader=null,lastEvict=-Infinity,evicted=0,evictedBytes=0;
   const now=()=>performance.now();
@@ -85,7 +87,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     inFlight=true;entry.state='loading';
     entry.attempts=(entry.attempts||0)+1;
     let transient=false;
-    const spec=PILOT[name];
+    const spec=pilot[name];
     let model;
     try{
       if(!loader){
@@ -95,18 +97,27 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           loader=new GLTFLoader();
         }
       }
-      const url=new URL('../assets/models/house-npcs/' +spec.file+(spec.assetVersion?'?v='+spec.assetVersion:name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':name==='Maya'?'?v=maya-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
-      let response;
-      try { response=await load(url); }
-      catch(error) { transient=true; throw error; }
-      if(!response.ok){
-        transient=response.status===408||response.status===429||response.status>=500;
-        throw Error('GLB HTTP '+response.status);
+      let scene,animations=[];
+      if(spec.createSource){
+        if(!loadProfileSource)throw Error('Approved character source is unavailable');
+        const source=await loadProfileSource(spec.profile,{lowMemory:isTouchDevice});
+        scene=source.scene;animations=source.animations??[];entry.runtimeSource=source;
+      }else{
+        const url=spec.absoluteSource?new URL(spec.absoluteSource,import.meta.url):new URL('../assets/models/house-npcs/' +spec.file+(spec.assetVersion?'?v='+spec.assetVersion:name==='Yasmin'?'?v=yasmin-library-20261211a':name==='Layla'?'?v=layla-routine-20261211a':name==='Maya'?'?v=maya-routine-20261211a':'?v=mixed-npc-pilot-20261211a'),import.meta.url);
+        let response;
+        try { response=await load(url); }
+        catch(error) { transient=true; throw error; }
+        if(!response.ok){
+          transient=response.status===408||response.status===429||response.status>=500;
+          throw Error('GLB HTTP '+response.status);
+        }
+        ({scene,animations=[]}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href));
       }
-      const {scene,animations=[]}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href);
       if(!scene)throw Error('missing scene');
       model=scene;
+      entry.height=entry.runtimeSource?.height??spec.height;
       if(isTouchDevice)entry.textureBudget=trimMobileResidentMaps(model);
+      entry.uniform=await dressResident(THREE,model);
       const byName=new Map(),paperBones={};
       let skinCount=0;
       model.traverse(o=>{
@@ -154,8 +165,9 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
       entry.rest=[...new Set(Object.values(bones).filter(Boolean))].map(b=>[b,b.quaternion.clone()]);
       entry.state='ready';
     }catch(error){
+      entry.uniform?.dispose?.();entry.uniform=null;entry.runtimeSource?.dispose?.();entry.runtimeSource=null;
       dispose(model);
-      const delay=transient&&retryDelays[entry.attempts-1];
+      const delay=(transient||Boolean(spec.createSource))&&retryDelays[entry.attempts-1];
       if(delay){
         entry.state='retry';entry.retryAt=now()+delay;
         console.warn('[Moradores] Download temporariamente indisponível para '+name+'; visual provisório mantido.',error.message);
@@ -265,7 +277,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     let entry=entries.get(name);
     if(!entry){entry={state:'idle',seen:false};entries.set(name,entry);}
     entry.lastWanted=now();
-    const allowed=enabled&&Boolean(PILOT[name])&&(!isTouchDevice||name!=='Maya'||Boolean(allowMobileMaya()));
+    const allowed=enabled&&Boolean(pilot[name])&&(!isTouchDevice||name!=='Maya'||Boolean(allowMobileMaya()));
     if(allowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
     return entry;
   }
@@ -300,13 +312,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   }
   function drawModel(room,n,pose){
     if(!enabled)return false;
-    const spec=PILOT[n.name];
+    const spec=pilot[n.name];
     const moving=['walk','run'].includes(n.activity);
     const sharedTravel=moving&&(n.travel||n.activity==='run');
     if(!spec||(!spec.roaming&&spec.room!==n.zone&&!sharedTravel&&!n.exhibition&&n.zone!=='training')||!(moving||((spec.practice||n.exhibition)?['read','listen','talk','observe','sit','spar']:spec.castWardrobe?['read','listen','talk','observe','sit']:spec.roaming?['read','listen','talk','observe']:['read','listen','talk','sit']).includes(n.activity)))return false;
     const distance=pose.distance;
     if(distance>(n.zone==='training'?27:isTouchDevice?(n.name==='Maya'?5.5:13):17))return false;
     const cached=entries.get(n.name);
+    if(isTouchDevice&&spec.createSource&&distance>8&&cached?.state!=='ready')return false;
     if(isTouchDevice&&!canLoadMobileResident(distance,Boolean(n.exhibition||n.bout?.state==='exhibition'),cached?.state==='ready'))return false;
     const entry=warmActor(n.name);
     if(entry.state!=='ready')return false;
@@ -315,7 +328,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(staffOn&&!entry.staff)entry.staff=createNpcDuelStaff(THREE,entry.group,staffLoad?{load:staffLoad}:{});
     entry.staff?.resetPose();entry.staff?.equip(staffOn);
     if(entry.socialRest){for(const [joint,rest] of entry.socialRest)joint.quaternion.copy(rest);entry.socialRest=null;}
-    const group=entry.group,b=entry.bones,h=spec.height,t=pose.time;
+    const group=entry.group,b=entry.bones,h=entry.height??spec.height,t=pose.time;
     if(group.parent!==room.group)room.group.add(group);
     group.visible=true;
     group.rotation.x=0;
@@ -340,7 +353,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     const gait=entry.gait?.draw(idleMode??n.activity,{...pose,idleSeed:idlePhaseSeed(n.name),speed:pose.speed??n.speed,grade:pose.grade??n.grade},h);
     if(gait){
       entry.lastT=t;entry.contact=gait;
-      if(idleMode){
+      if(idleMode&&!pose.stair){
         // The source mocap keeps its planted stance; compensate only actual
         // shoe geometry for diverse skeleton proportions, not an ankle guess.
         flatRestFoot(group,entry.shoeRest[0]);flatRestFoot(group,entry.shoeRest[1]);
@@ -462,6 +475,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(!rendered)return rendered;
     const entry=entries.get(n.name);
     if(entry?.staff?.ready())entry.staff.pose(n.bout?.motion??'ready',n.bout?.motionAge??0);
+    if(entry?.runtimeSource){const dt=Math.max(0,Math.min(.12,pose.time-(entry.runtimeTime??pose.time)));entry.runtimeTime=pose.time;entry.runtimeSource.update?.(dt,n.activity==='walk'?1:n.activity==='run'?3:0);}
     if(!(pose.fireAge>=0&&pose.fireAge<AMAX_BODY_HIT_SECONDS)||n.bout?.state==='exhibition')return rendered;
     if(!entry?.seen||n.bout?.state==='recovery')return rendered;
     if(entry.exhibition?.sample(n.activity==='sit'?'hit-stomach-seated':'hit-stomach',pose.fireAge)){
@@ -473,10 +487,12 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
   function endFrame(){
     for(const entry of entries.values())if(entry.group&&!entry.seen){entry.staff?.equip(false);entry.group.visible=false;}
     if(!isTouchDevice||inFlight||now()-lastEvict<1200)return;
-    const name=chooseDormantResident(entries,now(),{protectedNames:protectedResidents()});
+    const protectedNames=protectedResidents();
+    const dormantExact=[...entries].find(([name,e])=>pilot[name]?.exactIdentity&&e.state==='ready'&&!e.seen&&!e.group?.visible&&!protectedNames.has(name)&&now()-(e.lastWanted??now())>12000)?.[0];
+    const name=dormantExact??chooseDormantResident(entries,now(),{protectedNames});
     if(!name)return;
     const entry=entries.get(name);lastEvict=now();entry.staff?.dispose();entry.mixer?.stopAllAction();
-    entry.group.removeFromParent();dispose(entry.group);evicted++;evictedBytes+=entry.textureBudget?.retainedBytes??0;
+    entry.uniform?.dispose?.();entry.uniform=null;entry.runtimeSource?.dispose?.();entry.runtimeSource=null;entry.group.removeFromParent();dispose(entry.group);evicted++;evictedBytes+=entry.textureBudget?.retainedBytes??0;
     entries.delete(name);
   }
   function status(){

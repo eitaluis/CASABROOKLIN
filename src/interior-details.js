@@ -1,4 +1,4 @@
-import {widenMiniShabti} from './shabti-mini-proportions.mjs';
+import {widenMiniShabti} from './shabti-mini-proportions.mjs?v=approved-20261227-01';
 // Detalhes de interiores construídos para a linguagem híbrida cinematográfica.
 // Geometria procedural leve: nenhuma dependência externa de runtime.
 export function buildInteriorDetails(config) {

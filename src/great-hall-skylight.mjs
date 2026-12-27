@@ -1,4 +1,4 @@
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs?v=approved-20261227-01';
 // One intentional opening through two real roof layers. Book cedar remains
 // around the perimeter; the central glazed lightwell is the approved adaptation.
 export const GREAT_HALL_SKYLIGHT=Object.freeze({x:0,z:-.5,w:8.5,d:7.15,soffitY:28.55,roofY:30.45});

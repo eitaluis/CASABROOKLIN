@@ -1,7 +1,7 @@
-import {createSummonHitVisual} from './summon-hit-visual.mjs?v=duel-threat-dec26';
+import {createSummonHitVisual} from './summon-hit-visual.mjs?v=approved-20261227-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone as cloneSkeleton} from 'three/addons/utils/SkeletonUtils.js';
-import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
+import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=approved-20261227-01';
 
 // Sadie's independent staff companion. Approved Restore50-derived kite;
 // no dependency on Carter's player flight shell or leopard actor.

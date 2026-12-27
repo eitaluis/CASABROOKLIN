@@ -1,6 +1,6 @@
-import {createStaticBoxBatches} from './static-scenery-batches.mjs?v=mobile-scene-20261219';
-import {installCheapWater} from './cheap-water.mjs?v=cheapwater-brooklyn-02';
-import { buildPapyrusArrivalBoat } from './papyrus-boat.js?v=papyrus-arrival-20261126a';
+import {createStaticBoxBatches} from './static-scenery-batches.mjs?v=approved-20261227-01';
+import {installCheapWater} from './cheap-water.mjs?v=approved-20261227-01';
+import { buildPapyrusArrivalBoat } from './papyrus-boat.js?v=approved-20261227-01';
 
 /* Exterior cinematográfico da Brooklyn House.
    A escala do rio, da Williamsburg Bridge e do skyline é deliberada:

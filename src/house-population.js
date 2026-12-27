@@ -1,20 +1,24 @@
-import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs';
-import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=kinemiq-social-01';
-import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=humanoid-parity-20261226';
-import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=hq-annex-plan-01';
-import {createPracticeShabtis} from './practice-shabti.mjs?v=khopesh-arc-20261226';
-import {createResidentCourtRoute} from './resident-court-route.mjs?v=great-hall-hq-plan-02';
-import {createResidentExhibition} from './resident-exhibition.mjs?v=kaykit-stab-20261226';
-import {createConversationAudio} from './combat-audio.mjs?v=voice-preview-01';
-import {hallSofaSeat} from './hall-social-layout.mjs?v=hq-plan-02';
-import {turnAnnouncement} from './layla-turn.mjs?v=layla-routine-20261211a';
-import {conversationBeat} from './maya-conversation.mjs?v=maya-routine-20261211a';
-import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=yasmin-library-20261211a';
-import {createPracticeMage} from "./practice-mage.mjs?v=brooklyn-shared-npcs-20261217";
-import {createPracticeMageView} from "./practice-mage-view.mjs?v=mobile-duel-20261226";
-import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=mina-scroll-contact-v1";
-import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=kaykit-stab-20261226';
-import { createImportedResidents } from './imported-house-residents.js?v=natural-idles-dec26';
+import {residentCapabilities} from './resident-capabilities.mjs?v=approved-20261227-01';
+import {libraryApproachPoint} from './library-approach.js?v=approved-20261227-01';
+import {stairTravelSpeed} from './stair-gait.mjs?v=approved-20261227-01';
+import {playableResidents,playableResidentImportSpec} from './playable-roster.mjs?v=approved-20261227-01';
+import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs?v=approved-20261227-01';
+import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=approved-20261227-01';
+import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=approved-20261227-01';
+import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=approved-20261227-01';
+import {createPracticeShabtis} from './practice-shabti.mjs?v=approved-20261227-01';
+import {createResidentCourtRoute} from './resident-court-route.mjs?v=approved-20261227-01';
+import {createResidentExhibition} from './resident-exhibition.mjs?v=approved-20261227-01';
+import {createConversationAudio} from './combat-audio.mjs?v=approved-20261227-01';
+import {hallSofaSeat} from './hall-social-layout.mjs?v=approved-20261227-01';
+import {turnAnnouncement} from './layla-turn.mjs?v=approved-20261227-01';
+import {conversationBeat} from './maya-conversation.mjs?v=approved-20261227-01';
+import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=approved-20261227-01';
+import {createPracticeMage} from "./practice-mage.mjs?v=approved-20261227-01";
+import {createPracticeMageView} from "./practice-mage-view.mjs?v=approved-20261227-01";
+import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=approved-20261227-01";
+import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=approved-20261227-01';
+import { createImportedResidents } from './imported-house-residents.js?v=approved-20261227-01';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal
 // never owns the player’s class, combat state, or physical colliders.
@@ -27,7 +31,7 @@ const AGES = Object.freeze({
   shabti:{scale:1.05,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
 });
 
-export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {}, voicePreview, transitRoot, readCurves, readStair, routeClear, readCharacter,onExhibitionDefeat,formalExhibitions=false, onExhibitionCue = () => {} }) {
+export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {}, voicePreview, transitRoot, readCurves, readStair, routeClear, readCharacter,onExhibitionDefeat,formalExhibitions=false, onExhibitionCue = () => {}, activePlayerId='carter', loadProfileSource }) {
   const palette = {
     linen:0xd9c8a7, indigo:0x30475d, teal:0x366c68, ochre:0xb58b50,
     plum:0x704d58, olive:0x6a7253, charcoal:0x373c40, gold:0xbc975a,
@@ -43,7 +47,10 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     'O Samir vai me mostrar como segurar a guarda sem fechar os olhos.'
   ];
   const exhibitionRig=createExhibitionRig(THREE,readCharacter);
-  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig,protectedResidents:()=>held});
+  const namedResidents=playableResidents(activePlayerId);
+  const namedImportSpecs=Object.fromEntries(namedResidents.map(n=>[n.name,playableResidentImportSpec(n)]));
+  const namedByName=new Map(namedResidents.map(n=>[n.name,n]));
+  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig,protectedResidents:()=>held,profileSpecs:namedImportSpecs,loadProfileSource});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench=(name,angle,skin,hair,clothes,age='adult',extras={})=>{
@@ -66,7 +73,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       person('Nour','teen',.5,-17.4,1.3,Math.PI,'read',0x845038,0x241b16,p.teal),
       person('Mina','child',2.35,-17.4,1.55,Math.PI,'read',0xcb926b,0x35251d,p.plum,{hairStyle:'long'}),
       person('Salim','adult',-1.5,-17.4,-2.35,0,'read',0x976349,0x29221c,p.linen),
-      person('Jaz','teen',...INFIRMARY_RECOVERY.jaz,Math.PI/2,'talk',0x73472e,0x211b17,p.olive,{hairStyle:'long',homeOverride:'infirmary'}),
+      person('Jaz','teen',...INFIRMARY_RECOVERY.jaz,Math.PI/2,'talk',0x73472e,0x211b17,p.olive,{hairStyle:'long',homeOverride:'infirmary',mageClass:'healing'}),
       person('Rami','teen',6.85,-17.4,2.8,-Math.PI/2,'listen',0xd5a17d,0x573c28,p.ochre),
       // Keep the background slot's ordering stable for the established routines.
       person('Sami','child',5.65,13.175,4.75,-.5,'walk',0xa66e4c,0x2e2119,p.teal,{path:.50,homeOverride:'hall'})
@@ -83,10 +90,16 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     ]
   };
   // Deterministic schedules preserve each resident's identity across room changes.
-  // The library currently has no physical hall portal, so the unseen connection
-  // is represented by a timed transit after traversing the actual library stair.
+  // Both levels of the actual library staircase now connect the Hall and library;
+  // residents move through these visible physical routes instead of hidden transit.
   // Samir remains in the mobile hall so the same seated vignette is readable.
+  // These are approved distinct identities, never generic background bodies.
   const roster=Object.entries(specs).flatMap(([zone,list])=>list.map(n=>({...n,homeZone:n.homeOverride||zone})));
+  // Append after all current room rosters so their deterministic phase/slot
+  // indices and paths cannot shift simply because the selected mage changed.
+  for(const {id,name,duty} of namedResidents){
+    roster.push(person(name,duty.age,...duty.home,duty.yaw,duty.firstActivity,0,0,0,{profileId:id,exactIdentity:true,homeZone:duty.homeZone,mageClass:residentCapabilities(name).classId}));
+  }
   const residentIndex=new Map(roster.map((n,i)=>[n.name,{...n,phase:i*1.71}]));
   const practiceActors=new Map(),practicePairs=[];
   let practiceActive=null,practiceView=null,practiceLastGeneration=0;
@@ -104,12 +117,17 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
 
   const routines={
     Nour:[18,55,42,45], Hana:[92,78,58,36], Yasmin:[35,84,65,45], Amir:[128,45,54,58],
-    Omar:[190,48,35,62]
+    Omar:[190,48,35,62],...Object.fromEntries(namedResidents.map(n=>[n.name,n.duty.routine]))
   };
   const libraryStair=[[7.2,-17.4,1.4],[10.35,-17.4,-.5],...Array.from({length:90},(_,j)=>{
     const i=89-j,a=-(i+.5)*2*Math.PI/90;
     return [10.35*Math.cos(a),-7-(i+1)*10.4/90,-.5+10.35*Math.sin(a)];
   }),[10.35,-7,-.5]];
+  // Use the exact very same coordinates as the authored chamber, not a shortcut.
+  const archiveDown=[ [plan.library.x,13.175,-15.86],...Array.from({length:121},(_,i)=>libraryApproachPoint(i/120)) ];
+  const gateOutside=[plan.library.x,13.175,-14.56],gateInside=[plan.library.x,13.175,-12.22];
+  const hallEntry=[archiveDown[0],gateOutside],archToHall=[...archiveDown].reverse();
+  const hallToRest=rest=>[gateInside,[2,13.175,-12.22],[2,13.175,9.72],[rest[0],13.175,9.72],rest];
   const west=firstHallStairAnchors(-1);
   const hallStair=[...Object.values(west),[-8.3,16.875,plan.crossZ],[-8.3,16.875,-.5],[-12.55,16.875,-.5],[-13.95,16.875,-.5],[-15.45,16.875,-.5]];
   const trainingAccess=[[-15.45,16.875,-.5],[-17.2,16.875,-.5],[-18.4,16.875,2.2],[-18.4,16.875,4.5]];
@@ -118,19 +136,26 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const pathMetrics=new WeakMap();
   function metric(points){
     let m=pathMetrics.get(points);if(m)return m;
-    const segments=points.slice(1).map((b,i)=>{const a=points[i];return Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);});
-    m={segments,total:segments.reduce((sum,d)=>sum+d,0)};pathMetrics.set(points,m);return m;
+    const segments=points.slice(1).map((b,i)=>{
+      const a=points[i],horizontal=Math.hypot(b[0]-a[0],b[2]-a[2]),dy=b[1]-a[1],d=Math.hypot(horizontal,dy),grade=horizontal>.001?dy/horizontal:0;
+      // Straight Hall flights span many treads; each library segment is one
+      // stair. Use the same step cadence as the player, not constant route speed.
+      const treadDepth=Math.abs(grade)>.09?(horizontal>2?.39:horizontal):null;
+      const speed=Math.abs(grade)>.09?Math.min(.95*horizontal/d,stairTravelSpeed({grade,treadDepth})):d>.001?.95*horizontal/d:0;
+      return {duration:speed>.001?horizontal/speed:d/.95,grade,speed};
+    });
+    m={segments,total:segments.reduce((sum,d)=>sum+d.duration,0)};pathMetrics.set(points,m);return m;
   }
   const length=points=>metric(points).total;
   function walkPath(points,progress){
     const m=metric(points);
     let remaining=Math.max(0,Math.min(1,progress))*m.total;
     for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i],d=m.segments[i-1];
+      const a=points[i-1],b=points[i],seg=m.segments[i-1],d=seg.duration;
       if(remaining<=d||i===points.length-1){
         const t=d?Math.min(1,remaining/d):0;
         const dx=b[0]-a[0],dz=b[2]-a[2],horizontal=Math.hypot(dx,dz);
-        return {x:a[0]+dx*t,y:a[1]+(b[1]-a[1])*t,z:a[2]+dz*t,yaw:Math.atan2(dx,dz),activity:'walk',travel:true,grade:horizontal>.001?(b[1]-a[1])/horizontal:0,speed:d>.001?.95*horizontal/d:0};
+        return {x:a[0]+dx*t,y:a[1]+(b[1]-a[1])*t,z:a[2]+dz*t,yaw:Math.atan2(dx,dz),activity:'walk',travel:true,grade:seg.grade,speed:seg.speed};
       }remaining-=d;
     }
   }
@@ -138,19 +163,27 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   let yasminFirstIndoorChosen=false;
   for(const [index,n] of roster.entries()){
     const r=routines[n.name];if(!r)continue;
-    const [offset,studyTime,restTime,trainTime]=r, slot=index%4, lateral=(slot-1.5)*.75;
+    const named=namedByName.get(n.name);
+    const [offset,studyTime,restTime,trainTime]=r, slot=named?['carter','sadie','alyssa','amos'].indexOf(named.id):index%4, lateral=(slot-1.5)*.75;
     const study=[5.1+lateral,-17.4,3.7+slot*.55],rest=[-5.65+lateral,13.175,8.9+slot*.4],train=[-18.4-lateral,16.875,4.5+slot*.55];
     if(n.name==='Yasmin')study.splice(0,3,1.63,-17.4,1.66);
-    const lib=[study,...(n.name==='Yasmin'?[[1.63,-17.4,2.45]]:[]),...libraryStair],access=[rest,hallStair[0]],hall=[...access,...hallStair.slice(1)],court=[...trainingAccess,train];
+    if(named){
+      const point=named.duty.home;
+      if(named.duty.homeZone==='library')study.splice(0,3,...point);
+      if(named.duty.homeZone==='hall')rest.splice(0,3,...point);
+      if(named.duty.homeZone==='training')train.splice(0,3,...point);
+    }
+    const lib=[study,...(n.name==='Yasmin'?[[1.63,-17.4,2.45]]:[]),...libraryStair],access=[rest,[-6.65,13.175,rest[2]],[-6.65,13.175,hallStair[0][2]],hallStair[0]],hall=[...access,...hallStair.slice(1)],court=[...trainingAccess,train];
     const segments=[];
     const hold=(zone,point,duration,activity,yaw)=>segments.push({zone,point,duration,activity,yaw});
-    const walk=(zone,points)=>segments.push({zone,points,duration:length(points)/.95});
-    const hidden=()=>segments.push({zone:null,duration:12});
-    hold('library',study,studyTime,'read',n.name==='Yasmin'?-Math.PI/2:Math.PI);walk('library',lib);hidden();
-    walk('hall',access.slice().reverse());hold('hall',rest,restTime,'listen',-.65);
+    const walk=(zone,points,gate=false)=>segments.push({zone,points,duration:length(points),gate});
+    const hallEntryToRest=hallToRest(rest),doorRoute=[gateOutside,gateInside];
+    hold('library',study,studyTime,'read',n.name==='Yasmin'?-Math.PI/2:Math.PI);
+    walk('library',lib);walk('archive',archToHall);walk('hall',hallEntry);walk('hall',doorRoute,true);
+    walk('hall',hallEntryToRest);hold('hall',rest,restTime,'listen',-.65);
     if(trainTime){walk('hall',hall);walk('training',court);hold('training',train,trainTime,'observe',-Math.PI/2);
       walk('training',court.slice().reverse());walk('hall',hall.slice().reverse());}
-    walk('hall',access);hidden();walk('library',lib.slice().reverse());
+    walk('hall',hallEntryToRest.slice().reverse());walk('hall',doorRoute.slice().reverse(),true);walk('hall',hallEntry.slice().reverse());walk('archive',archiveDown);walk('library',lib.slice().reverse());
     // Let the younger observer be discoverable on a first visit. She still
     // follows the same study / hall / training route on subsequent cycles.
     let phaseOffset=offset;
@@ -158,16 +191,22 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       const firstObserve=segments.findIndex(s=>s.activity==='observe');
       if(firstObserve>=0)phaseOffset=segments.slice(0,firstObserve).reduce((sum,s)=>sum+s.duration,3);
     }
-    plans.set(n.name,{offset:phaseOffset,segments,total:segments.reduce((s,v)=>s+v.duration,0)});
+    if(named){
+      const first=segments.findIndex(seg=>seg.zone===named.duty.homeZone&&seg.activity===named.duty.firstActivity);
+      if(first>=0)phaseOffset=segments.slice(0,first).reduce((sum,s)=>sum+s.duration,0)+1;
+    }
+    plans.set(n.name,{offset:phaseOffset,segments,total:segments.reduce((s,v)=>s+v.duration,0),relative:Boolean(named)});
   }
+  let namedEpoch=null;
   function sample(n,time){
     const plan=plans.get(n.name);if(!plan)return {...n,zone:n.homeZone};
-    let t=((time+plan.offset)%plan.total+plan.total)%plan.total;
+    const elapsed=plan.relative?Math.max(0,time-(namedEpoch??time)):time;
+    let t=((elapsed+plan.offset)%plan.total+plan.total)%plan.total;
     for(const seg of plan.segments){
       if(t>=seg.duration){t-=seg.duration;continue;}
       if(!seg.zone)return null;
       const pose=seg.points?walkPath(seg.points,t/seg.duration):{x:seg.point[0],y:seg.point[1],z:seg.point[2],yaw:seg.yaw,activity:seg.activity};
-      return {...n,...pose,zone:seg.zone};
+      return {...n,...pose,zone:seg.zone,...(seg.gate?{gate:{age:t,from:seg.points[0],to:seg.points.at(-1)}}:{})};
     }return null;
   }
   const geometries = {
@@ -210,11 +249,25 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     return name+' recua com o impacto.';
   }
   const route=createResidentCourtRoute({readCurves,clear:routeClear});
-  const held=new Map(),heldOffset=new Map();
+  const held=new Map(),heldOffset=new Map(),gateWaiting=new Set();
   let externalReservation=null;
   function hold(name){if(!held.has(name))held.set(name,roomTime);}
   function release(name){if(held.has(name)){heldOffset.set(name,(heldOffset.get(name)??0)+roomTime-held.get(name));held.delete(name);}}
-  const readPose=(n,time=roomTime)=>sample(n,(held.get(n.name)??time)-(heldOffset.get(n.name)??0));
+  const scheduledPose=(n,time=roomTime)=>sample(n,(held.get(n.name)??time)-(heldOffset.get(n.name)??0));
+  const readPose=(n,time=roomTime)=>{const pose=scheduledPose(n,time);return pose&&gateWaiting.has(n.name)?{...pose,activity:'listen',speed:0}:pose;};
+  function updateGateWait(time){
+    if(!routeClear)return;
+    const point=(v)=>({x:v[0],y:v[1],z:v[2]});
+    for(const n of roster){
+      if(!plans.has(n.name)||held.has(n.name))continue;
+      const p=scheduledPose(n,time);
+      if(!p?.gate||routeClear(point(p.gate.from),point(p.gate.to))){gateWaiting.delete(n.name);continue;}
+      // Freeze the scheduled time at the last safe point before the closed
+      // door. The next actual open collision state resumes that same route.
+      heldOffset.set(n.name,(heldOffset.get(n.name)??0)+Math.max(0,p.gate.age-.001));
+      gateWaiting.add(n.name);
+    }
+  }
   function getResidentPose(name){
     const n=roster.find(p=>p.name===name);
     return currentResidents.get(name)??(n?readPose(n):null);
@@ -225,14 +278,14 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     externalReservation=null;
     if(!name||exhibition.occupants.has(name))return null;
     const p=getResidentPose(name);
-    if(!p||p.age==='shabti')return null;
+    if(!p||p.age==='shabti'||(p.exactIdentity&&!imported.loadedActor(name)))return null;
     externalReservation=name;hold(name);currentResidents.delete(name);
     return p;
   }
   const exhibition=createResidentExhibition({
-    plan:route.plan,clear:routeClear,hold,release,readyActor:name=>imported.warmActor(name).state==='ready',
+    plan:route.plan,clear:routeClear,readStair,hold,release,readyActor:name=>imported.warmActor(name).state==='ready',
     staffReady:imported.exhibitionStaffReady,sampleStaff:imported.sampleExhibitionStaff,
-    list:()=>roster.filter(n=>n.name!==externalReservation&&!held.has(n.name)).map(n=>readPose(n)).filter(Boolean).map(n=>{
+    list:()=>roster.filter(n=>!n.exactIdentity&&n.name!==externalReservation&&!held.has(n.name)).map(n=>readPose(n)).filter(Boolean).map(n=>{
       if(n.activity!=='walk'||n.travel)return n;
       const t=(roomTime+residentIndex.get(n.name).phase)*.65;
       return {...n,x:n.x+Math.sin(t)*(n.path||.6),z:n.z+Math.cos(t)*.36};
@@ -259,7 +312,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const item={kind:'house-resident',zone:npc.homeZone,name:npc.name,label:'Conversar com '+npc.name,
       prompt:'E / INTERAGIR · Conversar com '+npc.name,
       position:new THREE.Vector3(npc.x,npc.y,npc.z),radius:1.3,
-      isAvailable:()=>currentResidents.has(npc.name),
+      isAvailable:()=>currentResidents.has(npc.name)&&(!npc.exactIdentity||Boolean(imported.loadedActor(npc.name)?.visible)),
       chest:()=>{
         const pose=currentResidents.get(npc.name)??npc;
         const body=AGES[pose.age]??AGES.adult, seated=pose.activity==='sit';
@@ -291,6 +344,12 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     const {batches}=room;
     const counts={round:0,tube:0,taper:0,box:0};
     imported.begin();
+    // Prioritize a nearby approved named identity before the background
+    // residents compete for the single decode queue. Keep all existing
+    // roster/draw order and deterministic phases unchanged.
+    const namedNear=room.people.filter(n=>n.exactIdentity&&(!player||Math.hypot(n.x-player.x,n.z-player.z)<=(isTouchDevice?8:17)))
+      .sort((a,b)=>player?Math.hypot(a.x-player.x,a.z-player.z)-Math.hypot(b.x-player.x,b.z-player.z):0);
+    for(const named of namedNear)imported.warmActor(named.name);
     practiceShabtis.begin();
     visibleCount=0;
     for(let i=0;i<room.people.length;i++){
@@ -412,7 +471,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       }:null;
       let importedGrip=null;
       if(imported.draw(room,rehearsal?{...n,bout:rehearsal.mage}:n,{
-        x:originX,y:originY,z:originZ,yaw,time:t,distance,fireAge,stair:walking?readStair?.({x:originX,y:originY,z:originZ},{x:Math.sin(yaw),z:Math.cos(yaw)}):null,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
+        x:originX,y:originY,z:originZ,yaw,time:t,distance,fireAge,speed:n.speed,grade:n.grade,stair:(walking||n.travel)?readStair?.({x:originX,y:originY,z:originZ},{x:Math.sin(yaw),z:Math.cos(yaw)}):null,practice:newPractice,staffContact(grip){importedGrip=grip.map(v=>v/h);},
         socialCue:fireAge==null||fireAge>=AMAX_BODY_HIT_SECONDS?cue:null,paperY:(hip+.322)*h,paperZ:.382*h,study,studyHands,turnCue:n.name==='Layla'?turnAnnouncement(practiceActors.get('Tariq')?.frame):0,speaking,pairedMaya:partner?.name==='Maya'
       })){
         if(reading)stampScroll(); // The original readable prop follows the original room pose.
@@ -425,7 +484,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
         }
         continue;
       }
-      if(!sh&&room.name==='training'){visibleCount--;continue;}
+      // Never show the generic instanced placeholder as a named playable mage.
+      if(n.exactIdentity||!sh&&room.name==='training'){visibleCount--;continue;}
       // Sculpted overlapping volumes, layered cloth, belt, collar and cuffs.
       orb(body,0,hip+.13*torsoRatio,0,.183*width,.19*torsoRatio,.116);
       part('taper',body,0,hip+.25*torsoRatio,0,.218*width,.42*torsoRatio,.14);
@@ -553,7 +613,8 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   }
   function update(name,time,player,trainingStatus,hidden=false,arena={}){
     const elapsed=Number.isFinite(arena.dt)?arena.dt:0;
-    roomTime=time;
+    roomTime=time;if(namedEpoch===null)namedEpoch=time;
+    updateGateWait(time);
     for(const [name,hitAt] of fireHits)if(time-hitAt>=AMAX_BODY_HIT_SECONDS)fireHits.delete(name);
     if(name==='archive'||name==='infirmary')ensure(name);
     exhibition.update(elapsed,{player:player&&{x:player.x,y:player.y,z:player.z,zone:name},
@@ -593,7 +654,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
       if(activeName!==name){if(directSocial?.room!==name)directSocial=null;if(ambientSocial?.room!==name)ambientSocial=null;}
       room.people=roster.filter(n=>!held.has(n.name)&&!exhibition.occupants.has(n.name)
         &&!held.has(practiceActors.get(n.name)?.student?.name))
-        .map(n=>readPose(n,time)).filter(n=>n&&n.zone===name);
+        .map(n=>readPose(n,time)).filter(n=>n&&exhibitionInView(name,n,player));
       for(const moving of exhibition.occupants.values())if(exhibitionInView(name,moving,player))room.people.unshift(moving);
 
       currentResidents.clear();
@@ -614,12 +675,14 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
     }
     activeName=name;wasAllowed=true;
   }
-  return {ensure,update,fireHit,reserveResident,getResidentPose,getResidentRoute:route.plan,
+  return {ensure,update,fireHit,reserveResident,getResidentPose,getResidentClass:name=>residentCapabilities(name).classId??residentIndex.get(name)?.mageClass??null,getResidentCapabilities:residentCapabilities,getResidentRoute:route.plan,
     duty:(person,zone)=>!held.has(person)&&!exhibition.occupants.has(person)&&getResidentPose(person)?.zone===zone,
     loadedActor:name=>imported.loadedActor?.(name)??null, exhibitionState:exhibition.state,
     exhibitionRequest:(names,player)=>exhibition.start(player,names),
     getStatus:()=>({
     room:activeName,
+    namedIdentities:namedResidents.map(n=>({id:n.id,name:n.name,zone:getResidentPose(n.name)?.zone??null,modelReady:Boolean(imported.loadedActor(n.name)),visible:Boolean(imported.loadedActor(n.name)?.visible)})),
+    activePlayerId,
     visible:visibleCount,
     loadedRooms:rooms.size,
     scheduledResidents:plans.size,

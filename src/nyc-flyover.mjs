@@ -1,5 +1,5 @@
-import {NYC_BUILDINGS} from './nyc-footprints-data.mjs?v=nyc-oti-flyover-1';
-import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
+import {NYC_BUILDINGS} from './nyc-footprints-data.mjs?v=approved-20261227-01';
+import {EXTERIOR_FLIGHT} from './exterior-flight-altitude.mjs?v=approved-20261227-01';
 
 const freeze=Object.freeze;
 const TILE=72;

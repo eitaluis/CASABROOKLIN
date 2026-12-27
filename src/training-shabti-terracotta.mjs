@@ -1,9 +1,9 @@
-import {getKhopeshSwingVfx,sceneOf} from './khopesh-swing-vfx.mjs?v=khopesh-arc-20261226';
-import {createSoleContact} from './sole-contact.mjs?v=ground-02';
-import {shabtiHeadClip} from './training-shabti-head.mjs';
-import {shabtiStomachClip} from './training-shabti-stomach.mjs';
-import {addClaySwordSculpt,claySwordPalm} from './clay-sword-hand.mjs?v=clay-closed-sword-01';
-import {createSwordGrip} from './sword-grip.mjs?v=shared-sword-01';
+import {getKhopeshSwingVfx,sceneOf} from './khopesh-swing-vfx.mjs?v=approved-20261227-01';
+import {createSoleContact} from './sole-contact.mjs?v=approved-20261227-01';
+import {shabtiHeadClip} from './training-shabti-head.mjs?v=approved-20261227-01';
+import {shabtiStomachClip} from './training-shabti-stomach.mjs?v=approved-20261227-01';
+import {addClaySwordSculpt,claySwordPalm} from './clay-sword-hand.mjs?v=approved-20261227-01';
+import {createSwordGrip} from './sword-grip.mjs?v=approved-20261227-01';
 import { clone } from 'three/addons/utils/SkeletonUtils.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 

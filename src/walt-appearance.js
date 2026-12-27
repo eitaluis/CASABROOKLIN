@@ -1,12 +1,13 @@
-import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=kaykit-stab-20261226';
-import {createSoleContact} from './sole-contact.mjs?v=ground-02';
-import {createStairGait} from './stair-gait.mjs?v=stairs-native-20261226';
+import {dressResident} from './resident-field-uniform.mjs?v=approved-20261227-01';
+import {createNpcDuelStaff} from './npc-duel-staff.mjs?v=approved-20261227-01';
+import {createSoleContact} from './sole-contact.mjs?v=approved-20261227-01';
+import {createStairGait} from './stair-gait.mjs?v=approved-20261227-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 export async function attachWaltAppearance(T, visual,combatRig){
   const {body,head,arms,legs,feet,held,cuffs}=visual;
   const {scene}=await new GLTFLoader().loadAsync(new URL('../assets/models/house-npcs/walt.glb?v=walt-casual-06-20261215',import.meta.url).href);
-  scene.name="Walt · Ara A"; const rig={};scene.traverse(o=>{if(o.isBone)rig[o.name]=o;if(o.isSkinnedMesh)o.frustumCulled=false;});
+  scene.name="Walt · Ara A"; await dressResident(T,scene); const rig={};scene.traverse(o=>{if(o.isBone)rig[o.name]=o;if(o.isSkinnedMesh)o.frustumCulled=false;});
   const limbs=['Right','Left'].map((s,i)=>[
     [rig[s+'Arm'],rig[s+'ForeArm'],arms[i],arms[i].userData.lower],
     [rig[s+'ForeArm'],rig[s+'Hand'],arms[i].userData.lower,null],
@@ -46,7 +47,7 @@ export async function attachWaltAppearance(T, visual,combatRig){
   // The near edge of the loop meets the hand instead of floating at a world offset.
   let directCount=0,pelvis=0;
   function sync(motion,dt=1/60,plantFeet=false){
-    staff.resetPose();
+    sharedCombat?.restoreBrace?.();staff.resetPose();
     stairGait.restore();
     for(const [name,q] of bind)rig[name].quaternion.copy(q);
     rig.Hips.position.copy(hipsRest);scene.position.y=0;directCount=0;
@@ -114,5 +115,5 @@ export async function attachWaltAppearance(T, visual,combatRig){
     // hard-coded NPC position or the invisible motion donor's hand.
     return carry.getWorldPosition(out);
   }
-  return {sync,equipStaff:staff.equip,staffReady:staff.ready,poseStaff:staff.pose,getStaffMuzzle:staff.getMuzzle,sampleCombat:(mode,age)=>{const applied=sharedCombat?.sample(mode,age,{staff:staff.ready()})??false;if(applied&&['ha-wi','a-max'].includes(mode)){scene.position.y=soles.correction(.65)-body.position.y;scene.updateWorldMatrix(true,true);}return applied;},show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,stair:stairGait.snapshot(),source:'Ara The Basketball Player, 16 years'})};
+  return {sync,equipStaff:staff.equip,staffReady:staff.ready,poseStaff:staff.pose,getStaffMuzzle:staff.getMuzzle,sampleCombat:(mode,age)=>{const applied=sharedCombat?.sample(mode,age,{staff:staff.ready()})??false;if(applied&&['ha-wi','a-max','quake-balance'].includes(mode)){scene.position.y=soles.correction(.65)-body.position.y;scene.updateWorldMatrix(true,true);}return applied;},show:value=>{scene.visible=value;},getSpellSocket,snapshot:()=>({visible:scene.visible,grip:amulet.visible,offset:carry.position.length(),chestFit,directCount,stair:stairGait.snapshot(),source:'Ara The Basketball Player, 16 years'})};
 }

@@ -1,11 +1,11 @@
-import {DUEL_JUMP_PROFILE} from './npc-combat-jump.mjs?v=humanoid-parity-20261226';
-import {cameraWalkDistance,shoulderDuelPose,followDuelYaw,shortestYaw,duelMotionResponse,duelAnalogSprint} from './shoulder-camera.mjs?v=duel-approved-close-20261226';
-import {stairBelow} from './stair-gait.mjs?v=stairs-native-20261226';
-import { limitHorusCamera } from './horus-avatar.js?v=horus-avatar-c-20261211a';
-import { createFreakScreenSteering } from './freak-screen-steering.mjs?v=freak-touch-steer-20261219';
-import { adjustFalconView } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
+import {DUEL_JUMP_PROFILE} from './npc-combat-jump.mjs?v=approved-20261227-01';
+import {cameraWalkDistance,shoulderDuelPose,followDuelYaw,shortestYaw,duelMotionResponse,duelAnalogSprint} from './shoulder-camera.mjs?v=approved-20261227-01';
+import {stairBelow,stairTravelSpeed} from './stair-gait.mjs?v=approved-20261227-01';
+import { limitHorusCamera } from './horus-avatar.js?v=approved-20261227-01';
+import { createFreakScreenSteering } from './freak-screen-steering.mjs?v=approved-20261227-01';
+import { adjustFalconView } from './falcon-view-controls.mjs?v=approved-20261227-01';
 
-export function createThirdPersonController({ THREE, camera, canvas, character, zones, colliders = [], stairRamps = [], walkablePlatforms = [], walkableCurves = [], zonePortals = [], spiralStair = null, onZoneChange }) {
+export function createThirdPersonController({ THREE, camera, canvas, character, zones, colliders = [], stairRamps = [], walkablePlatforms = [], walkableCurves = [], zonePortals = [], spiralStair = null, maxJumps=2, onZoneChange }) {
   const keys = new Set();
   const touch = { moveX: 0, moveY: 0, sprint: false };
   const position = new THREE.Vector3();
@@ -26,7 +26,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   let cameraDistance = cameraWalkDistance(window.innerWidth/window.innerHeight);
   window.addEventListener('resize', () => { cameraDistance = cameraWalkDistance(window.innerWidth/window.innerHeight); });
   let pointerLocked = false;
-  let controlsLocked = false, castBraced=false;
+  let controlsLocked = false, castBraced=false, elementalBalance=false,elementalFrozen=false;
   let firstCameraFrame = true;
   let fallbackSpeed = 0;
   let cameraCue = null;
@@ -232,7 +232,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     if (!zone) return false;
     // Trocar de ambiente é uma ação explícita do jogador e não pode ser
     // descartada porque uma animação de inventário/interação bloqueou o movimento.
-    controlsLocked = false;
+    controlsLocked = false;elementalBalance=false;elementalFrozen=false;
     keys.clear();
     touch.moveX = 0;
     touch.moveY = 0;
@@ -385,10 +385,10 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   }, { passive: true });
 
   function startJump() {
-    if (controlsLocked || castBraced || supportFallSpeed > 0) return false;
+    if (controlsLocked || castBraced || elementalFrozen || supportFallSpeed > 0) return false;
     if(airborne){
       // Exactly one second press; do not turn a held key into infinite flight.
-      if(jumpCount!==1||jumpAge<.12)return false;
+      if(maxJumps<2||jumpCount!==1||jumpAge<.12)return false;
       if(!character.jump?.({second:true,nominalAirtime:2*secondImpulse/walkGravity}))return false;
       verticalVelocity=secondImpulse;jumpCount=2;return true;
     }
@@ -484,7 +484,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
   });
 
   function inputDirection() {
-    if (controlsLocked||castBraced) return { forward: 0, strafe: 0, magnitude: 0, moving: false };
+    if (controlsLocked||castBraced||elementalBalance||elementalFrozen) return { forward: 0, strafe: 0, magnitude: 0, moving: false };
     let forward = (keys.has('KeyW') || keys.has('ArrowUp') ? 1 : 0)
       - (keys.has('KeyS') || keys.has('ArrowDown') ? 1 : 0) - touch.moveY;
     let strafe = (keys.has('KeyD') || keys.has('ArrowRight') ? 1 : 0)
@@ -556,7 +556,11 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     // sprint. Descent keeps its old safe cap and support/collision logic.
     if(initialStair){
       const quickAscent=initialStair.grade>0&&(keyboardSprint||touch.sprint);
-      speedTarget=Math.min(speedTarget,walkSpeed*(quickAscent?1.50:1.10));
+      // Preserve the validated library's generous centerline stride: its wide
+      // curved treads are substantially longer than the Hall's short steps.
+      const stepPace=stairTravelSpeed(initialStair,quickAscent);
+      const cap=initialStair.id?Math.max(stepPace,walkSpeed*(quickAscent?1.50:1.10)):stepPace;
+      speedTarget=Math.min(speedTarget,cap);
     }
     limitToZone(currentPosition, direction, Math.max(speedTarget, 2.25) * dt * 1.35);
 
@@ -655,7 +659,10 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
         character.model.rotation.x = 0;
         character.model.rotation.z = 0;
       }
-      const stair=!airborne&&supportFallSpeed===0?stairBelow(current,direction,stairRamps,walkableCurves):null;
+      // Feet use actual displacement during braking and the actor's actual facing
+      // when stopped, so standing on a stair does not blend back to a flat idle.
+      const stairDirection=fallbackSpeed>.06?smoothVelocity.clone().setY(0).normalize():(character.getForward?.(new THREE.Vector3())??new THREE.Vector3(0,0,-1).applyQuaternion(character.model.quaternion)).setY(0).normalize();
+      const stair=!airborne&&supportFallSpeed===0?stairBelow(current,stairDirection,stairRamps,walkableCurves):null;
       character.updateFallback(dt, fallbackSpeed, stair,{duelActive});
     }
 
@@ -821,6 +828,8 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     },
     capturePointer,
     getPosition,
+    setElementalBalance(active){elementalBalance=Boolean(active);},
+    setElementalFrozen(active){elementalFrozen=Boolean(active);},
     sampleMovementStick() { return {forward:-touch.moveY,turn:touch.moveX}; },
     setFalconView(active,initialYaw=cameraYaw) { touchLook=null;flightTouchLook=null;falconView=active?{yaw:initialYaw,pitch:0}:null; },
     setFreakScreenSteering(active){touchLook=null;flightTouchLook=null;resetJoystick();freakScreen.enable(active);},
@@ -836,7 +845,7 @@ export function createThirdPersonController({ THREE, camera, canvas, character, 
     },
     get zone() { return zoneName; },
     get isAirborne() { return airborne; },
-    get jumpStatus(){return {airborne,remaining:Math.max(0,2-jumpCount),stage:jumpCount};},
+    get jumpStatus(){return {airborne,remaining:Math.max(0,maxJumps-jumpCount),maximum:maxJumps,stage:jumpCount};},
     get hasGroundContact() { return !airborne && supportFallSpeed===0; },
     get pointerLocked() { return pointerLocked; }
   };

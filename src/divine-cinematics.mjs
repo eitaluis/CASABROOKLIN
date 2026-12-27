@@ -1,8 +1,8 @@
-import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=mobile-duel-20261226';
-import {createAmaxContactGlyphTexture} from './amax-fire-glyph.mjs?v=unity-amax-20261226';
-import {cethielCell,cethielProjection} from './cethiel-fireball.mjs?v=cethiel-cc0-flight-01';
+import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=approved-20261227-01';
+import {createAmaxContactGlyphTexture} from './amax-fire-glyph.mjs?v=approved-20261227-01';
+import {cethielCell,cethielProjection} from './cethiel-fireball.mjs?v=approved-20261227-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {VolumetricFire} from './vendor/volumetric-fire.js?v=mit-volumetric-fire-webgl2-20261126a';
+import {VolumetricFire} from './vendor/volumetric-fire.js?v=approved-20261227-01';
 const ROOT=new URL('../assets/vfx/divine/',import.meta.url);
 const FIRE=new URL('../assets/fire/',import.meta.url);
 const profiles={

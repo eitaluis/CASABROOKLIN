@@ -7,8 +7,8 @@ assert.equal(playerIdleId({has,isCarter:true}),'idle');assert.equal(playerIdleId
 assert.equal(playerIdleId({has,isCarter:false,duel:false}),NATURAL_IDLE_A);
 for(const held of ['staff','khopesh','wax'])assert.equal(playerIdleId({has,duel:true,held}),'idle');
 assert.equal(playerIdleId({has:()=>false}),'idle');assert.equal(playerIdleId({has,injured:true}),'idle');
-for(const activity of ['read','sit','walk','run','spar','talk'])assert.equal(residentIdleMode({zone:'training',activity},{}),null);
-assert.equal(residentIdleMode({zone:'training',activity:'observe'},{}),'alert');
+for(const activity of ['read','sit','walk','run','spar'])assert.equal(residentIdleMode({zone:'training',activity},{}),null);
+assert.equal(residentIdleMode({zone:'training',activity:'observe'},{}),'idle');
 assert.equal(residentIdleMode({zone:'hall',activity:'observe'},{}),'idle');
 assert.equal(residentIdleMode({zone:'hall',activity:'listen'},{}),'idle');
 assert.equal(residentIdleMode({zone:'hall',activity:'observe',exhibition:true},{}),null);
@@ -17,7 +17,7 @@ assert.equal(residentIdleMode({zone:'training',activity:'observe'},{practice:tru
 assert.equal(idlePhaseSeed('Carter'),idlePhaseSeed('Carter'));assert.notEqual(idlePhaseSeed('Nadia'),idlePhaseSeed('Samir'));
 const resident=JSON.parse(readFileSync(new URL('../assets/animations/resident-natural-idles.json',import.meta.url)));
 assert.equal(resident.names.length,22);
-for(const [mode,id] of [['idle',NATURAL_IDLE_A],['alert',NATURAL_IDLE_B]]){
+for(const [mode,id] of [['idle','idle'],['alert',NATURAL_IDLE_B]]){
  const a=resident.clips[mode];assert.equal(a.id,id);assert(a.duration>2);assert(a.data.length>60);
  for(const row of a.data){assert(row.every(Number.isFinite));assert.equal(row.length,89);
   for(let k=1;k<89;k+=4)assert(Math.abs(row.slice(k,k+4).reduce((s,q)=>s+q*q,0)-1)<.001);
@@ -35,4 +35,4 @@ for(const [id,[name,duration,tracks]] of Object.entries(meta.clips)){
   }
  }
 }
-console.log('Approved A/B: player context and weapon/injury fallback, independent named NPC phase, active scene/action exclusions, 22-joint motion deltas and 140 Sadie native track targets PASS.');
+console.log('Original 3.2s native resident idle, preserved A/B player context and weapon/injury fallback, independent named NPC phase, active scene/action exclusions, 22-joint motion deltas and 140 Sadie native track targets PASS.');

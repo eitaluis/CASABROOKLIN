@@ -1,7 +1,7 @@
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-hand-visible-01';
-import {createSkeletonRemains} from './walt-skeleton-remains.mjs?v=1';
+import {createDuatShadowStep} from './duat-shadow-step.mjs?v=approved-20261227-01';
+import {createSkeletonRemains} from './walt-skeleton-remains.mjs?v=approved-20261227-01';
 
 export const BONES=Object.freeze({id:'walt-skeletons',cost:32,windup:1.65,recover:2.55,lifetime:12,damage:7,health:2,remainsGrace:8,fade:1.1});
 const clips={idle:'Idle_Combat',rise:'Spawn_Ground_Skeletons',walk:'Walking_D_Skeletons',
@@ -103,13 +103,13 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,onHit=()=
  function canSummon(walt,carter){
   return status==='ready'&&Boolean(skeletonSpawns(walt,carter,canStand,allowed));
  }
- function summon(walt,carter,beat=BONES.windup){
+ function summon(walt,carter,beat=BONES.windup,faction='hostile'){
   if(!canSummon(walt,carter))return false;
   source=skeletonSpawns(walt,carter,canStand,allowed);shell.visible=true;status='active';age=0;windup=beat;
   for(const [i,a] of party.entries()){
-   const p=source[i];a.mixer.stopAllAction();a.phase='waiting';a.clock=a.strikes=0;a.attackHit=false;a.hp=BONES.health;a.burn=0;a.by=null;a.targetKind=null;
+   const p=source[i];a.mixer.stopAllAction();a.phase='waiting';a.clock=a.strikes=0;a.attackHit=false;a.hp=BONES.health;a.burn=0;a.frozenUntil=0;a.by=null;a.targetKind=null;
    a.body.visible=false;a.body.position.set(p.x,p.y,p.z);a.modelGroup.position.y=0;
-   a.faction='hostile';a.version++;a.expires=BONES.lifetime;a.flash.value=0;a.allyMark.visible=false;a.hpBar.visible=false;a.hpVisible=0;a.remains?.hide();a.defeated=false;
+   a.faction=faction==='ally'?'ally':'hostile';a.version++;a.expires=BONES.lifetime;a.flash.value=0;a.allyMark.visible=a.faction==='ally';a.hpBar.visible=false;a.hpVisible=0;a.remains?.hide();a.defeated=false;
    for(const m of a.mats)if(m.emissive)m.material.emissive.copy(m.emissive);
    a.portal.stop();a.portalStarted=false;a.portal.object.position.set(p.x,p.y+.022,p.z);
    a.body.rotation.y=Math.atan2(carter.x-p.x,carter.z-p.z);
@@ -130,7 +130,7 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,onHit=()=
    if(local>=-.43&&!a.portalStarted){a.portalStarted=true;a.portal.play();}
    a.portal.advance(dt);
    if(local<0)continue;
-   if(a.phase==='waiting'){play(a,'rise');a.body.visible=true;}
+   if(a.phase==='waiting'){play(a,'rise');a.body.visible=true;a.allyMark.visible=a.faction==='ally';}
    a.clock+=dt;
    a.flash.value=Math.max(0,a.flash.value-dt*2.75);
    a.hpVisible=Math.max(0,a.hpVisible-dt);a.hpBar.visible=a.hpVisible>0&&a.hp>0&&a.body.visible;
@@ -148,6 +148,8 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,onHit=()=
     }
     continue;
    }
+   if(a.frozenUntil>age&&a.hp>0&&age<a.expires){a.body.rotation.z=.014*Math.sin(age*40);continue;}
+   if(a.frozenUntil){a.frozenUntil=0;a.body.rotation.z=0;if(a.hp>0)play(a,'guard');}
    a.mixer.update(dt);
    if(a.phase==='rise'){
     if(local>=a.actions.rise.getClip().duration/2)play(a,'walk');
@@ -224,11 +226,12 @@ export function createWaltSkeletons({THREE:T,root,canStand,allowed,hit,onHit=()=
     p.copy(q);
    }
   }
-  if(a.hp<=0)a.defeated=a.faction==='hostile';
+  if(a.hp<=0){a.defeated=a.faction==='hostile';a.frozenUntil=0;}
+  if(kind==='ice'&&a.hp>0){a.frozenUntil=age+1.75;}
   if(kind==='ember'&&a.hp>0){onHit(chest(a),kind);return {remaining:a.hp,kind};}
   const next=a.hp<=0||kind==='ha-di'?'fall':'hit';if(a.phase===next){a.clock=0;a.actions[next]?.reset().play();}else play(a,next);
   onHit(chest(a),kind);
-  return {remaining:a.hp,kind};
+  return {remaining:a.hp,kind,freezeDuration:kind==='ice'&&a.hp>0?Math.max(0,a.frozenUntil-age):0};
  }
  const targets=()=>party.filter(a=>live(a)&&a.faction==='hostile').map(a=>({id:a.index,position:a.body.position,
    chest:()=>chest(a),alive:()=>live(a),crown:a.body.position.clone().add(new T.Vector3(0,1.52,0)),

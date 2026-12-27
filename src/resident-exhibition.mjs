@@ -1,5 +1,6 @@
-import {RESIDENT_SPELL_DURATIONS} from './resident-spell-timing.mjs?v=kaykit-stab-20261226';
-import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=exhibition-staff-20261226';
+import {stairTravelSpeed} from './stair-gait.mjs?v=approved-20261227-01';
+import {RESIDENT_SPELL_DURATIONS} from './resident-spell-timing.mjs?v=approved-20261227-01';
+import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=approved-20261227-01';
 const dx=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const point=p=>({x:p.x,y:p.y,z:p.z,zone:p.zone});
@@ -8,7 +9,7 @@ const angle=(a,b)=>Math.atan2(b.x-a.x,b.z-a.z);
 const namesOf=actors=>actors.map(p=>p.source.name);
 export const eligibleExhibitionResident=p=>Boolean(p&&p.age!=='child'&&p.age!=='shabti'&&p.age!==undefined);
 export function createResidentExhibition({
- plan,list=()=>[],clear=()=>true,hold=()=>{},release=()=>{},onInvite=()=>{},
+ plan,list=()=>[],clear=()=>true,readStair=()=>null,hold=()=>{},release=()=>{},onInvite=()=>{},
  onRound=()=>{},onFinish=()=>{},onDefeat=()=>false,formalRounds=false,readyActor=()=>true,staffReady=()=>false,sampleStaff=null,secondsBeforeInvite=14,cooldown=42
 }={}){
  let now=0,next=secondsBeforeInvite,phase='idle',seconds=0,actors=[],pairHistory=new Map(),lastPair='',exchange=-1;
@@ -56,7 +57,9 @@ export function createResidentExhibition({
   const slope=(goal.y-a.point.y)/Math.max(.07,dx(a.point,goal));
   const comfort=player&&Math.abs(player.y-a.point.y)<.9&&dx(a.point,player)<2.3;
   const running=phase==='travelling'&&level(a.point,goal)&&d>1.9&&!comfort;
-  const speed=running?3.0:Math.abs(slope)>.10?1.25:1.60;
+  const horizontal=dx(a.point,goal),heading=horizontal>.001?{x:(goal.x-a.point.x)/horizontal,z:(goal.z-a.point.z)/horizontal}:null;
+  const support=heading&&readStair(a.point,heading);
+  const speed=running?3.0:Math.abs(slope)>.10?stairTravelSpeed(support??{grade:slope,treadDepth:.39})*Math.hypot(1,slope):1.60;
   const step=Math.min(d,dt*speed),f=step/d;
   const q={x:a.point.x+(goal.x-a.point.x)*f,y:a.point.y+(goal.y-a.point.y)*f,z:a.point.z+(goal.z-a.point.z)*f,zone:f>=.99?goal.zone:a.point.zone};
   const other=actors.find(x=>x!==a);
@@ -66,7 +69,7 @@ export function createResidentExhibition({
   }
   a.stuck=0;a.yaw=angle(a.point,goal);a.point=q;
   if(step>=d-.001){a.point=point(goal);a.index++;if(!a.route[a.index])a.arrived=true;}
-  publish(a,a.arrived?'observe':running?'run':'walk',null,a.arrived?0:speed,slope);
+  publish(a,a.arrived?'observe':running?'run':'walk',null,a.arrived?0:step/Math.max(dt,.001)*horizontal/d,slope);
  }
  function update(dt,{player,blocked=false,ready=true}={}){
   dt=Math.min(.12,Math.max(0,Number(dt)||0));now+=dt;seconds+=dt;
@@ -109,7 +112,7 @@ export function createResidentExhibition({
       combat=createResidentExhibitionCombat(clear,{formal:formalRounds,
         staffReady:id=>staffReady(nameOf(id)),
         sampleStaff:sampleStaff?(id,mode,age,position,forward)=>sampleStaff(nameOf(id),mode,age,position,forward):null});
-      if(!combat.start(actors.map(a=>a.point)))returnHome();
+      if(!combat.start(actors.map(a=>a.point),actors.map(a=>a.name)))returnHome();
       else{duelFrame=combat.snapshot();setPhase('exhibition');onRound(namesOf(actors));}
     }
   }

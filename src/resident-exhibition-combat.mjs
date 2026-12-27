@@ -1,12 +1,13 @@
-import {MAGE_KIT} from './shared-mage-kit.mjs?v=1';
-import {createCircleDuel,circleEntry} from './walt-circle-duel.mjs?v=npc-staff-hawi-01';
-import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=20261217-c6';
-import {WALT_RINGS} from './walt-escort.mjs?v=walt-natural-gait-01';
-import {AMAX_DONOR} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
-import {residentImpactSeconds} from './resident-chest-hit.mjs?v=amax-stomach-20261226';
-import {createNpcCombatJump,npcJumpMotion as jumpMotion,DUEL_JUMP_PROFILE} from './npc-combat-jump.mjs?v=humanoid-parity-20261226';
-import {HAWI_SPELL,HAWI_STRIKES} from './hawi-combo.mjs?v=hawi-01';
-import {requiresDuelStaff} from './duel-staff-rules.mjs';
+import {residentCapabilities,residentCanCast} from './resident-capabilities.mjs?v=approved-20261227-01';
+import {MAGE_KIT} from './shared-mage-kit.mjs?v=approved-20261227-01';
+import {createCircleDuel,circleEntry} from './walt-circle-duel.mjs?v=approved-20261227-01';
+import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=approved-20261227-01';
+import {WALT_RINGS} from './walt-escort.mjs?v=approved-20261227-01';
+import {AMAX_DONOR} from './carter-spell-motion.mjs?v=approved-20261227-01';
+import {residentImpactSeconds} from './resident-chest-hit.mjs?v=approved-20261227-01';
+import {createNpcCombatJump,npcJumpMotion as jumpMotion,DUEL_JUMP_PROFILE} from './npc-combat-jump.mjs?v=approved-20261227-01';
+import {HAWI_SPELL,HAWI_STRIKES} from './hawi-combo.mjs?v=approved-20261227-01';
+import {requiresDuelStaff} from './duel-staff-rules.mjs?v=approved-20261227-01';
 const ids=['carter','npc'], other=id=>id==='carter'?'npc':'carter';
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const wrap=(a,b)=>({x:b.x-a.x,y:0,z:b.z-a.z});
@@ -18,15 +19,15 @@ export function createResidentExhibitionCombat(clear=()=>true,{formal=false,staf
  let now=0,recent=[],actors=null;
  const duel=createCircleDuel({
   arenaAvailable:()=>true,npcEligible:()=>true,ringLayoutClear:()=>true,npcAI:false,tactical:true,formalHealth:()=>formal,circleShields:true,sharedMage:true,spells:{...MAGE_KIT,[HAWI_SPELL.id]:HAWI_SPELL},
-  actorCanCast:(id,spell)=>!actors?.[id]?.jump.active()&&(!requiresDuelStaff(spell)||staffReady(id)),
+  actorCanCast:(id,spell)=>(!actors?.[id]?.name||residentCanCast(actors[id].name,spell))&&!actors?.[id]?.jump.active()&&(!requiresDuelStaff(spell)||staffReady(id)),
   insideArena:(p,id)=>inside(p,actors?.[id]?.jump.snapshot().airborne),lineOfSight:clear,
   projectileRelease:s=>s.id==='a-max'?AMAX_DONOR.release:null,
   projectileTravel:(s,gap)=>s.id==='a-max'?Math.min(.70,Math.max(.48,gap/12)):null,
   sweepPush(id,a,b){let last=a;for(let i=1;i<=16;i++){const f=i/16,p={x:a.x+(b.x-a.x)*f,y:a.y,z:a.z+(b.z-a.z)*f};
    if(!clear(last,p)||(actors?.[id]?.jump.airborne()&&!clear({...p,y:floorY},p)))break;last=p;}return last;}
  });
- function start(positions){
-  actors=Object.fromEntries(ids.map((id,i)=>[id,{position:{...positions[i]},due:2+i*2.15,attack:0,attempt:0,airAttempts:{},downUntil:-Infinity,wardAt:-Infinity,hitAt:-Infinity,hitMode:'hit-stomach',hawi:null,jump:createNpcCombatJump(),boostAt:null,lastJump:-Infinity,forward:wrap(positions[i],positions[1-i])}]));
+ function start(positions,names=[]){
+  actors=Object.fromEntries(ids.map((id,i)=>[id,{position:{...positions[i]},name:names[i]??null,due:2+i*2.15,attack:0,attempt:0,airAttempts:{},downUntil:-Infinity,wardAt:-Infinity,hitAt:-Infinity,hitMode:'hit-stomach',hawi:null,jump:createNpcCombatJump(),boostAt:null,lastJump:-Infinity,forward:wrap(positions[i],positions[1-i])}]));
   const formation=Object.fromEntries(ids.map(id=>[id,{position:actors[id].position,forward:wrap(actors[id].position,actors[other(id)].position)}]));
   if(!duel.invite('resident-pair',WALT_RINGS,ctx)||!duel.reply('resident-pair',true,ctx)||!duel.ready(ctx,formation))return false;
   duel.drainEvents();return true;
@@ -37,7 +38,7 @@ export function createResidentExhibitionCombat(clear=()=>true,{formal=false,staf
   // be defended or land: exhibition partners are fallible, not invulnerable.
   const attempt=b.airAttempts[e.spell]??0;b.airAttempts[e.spell]=attempt+1;
   if(attempt%3!==(e.spell==='ha-di'?2:0))return;
-  const double=e.spell==='a-max'&&e.seconds>=.42, targetY=floorY+(double?2.15:1.22);
+  const double=(!b.name||residentCapabilities(b.name).maxJumps===2)&&e.spell==='a-max'&&e.seconds>=.42, targetY=floorY+(double?2.15:1.22);
   if(!clear(b.position,{...b.position,y:targetY})||!b.jump.start(floorY))return;
   b.boostAt=double?now+.28:null;b.lastJump=now;b.due=Math.max(b.due,now+1.7);b.walk=0;
  }
@@ -93,10 +94,10 @@ export function createResidentExhibitionCombat(clear=()=>true,{formal=false,staf
    p.incoming=(p.incoming??0)+1;
    if(now<p.due||state.protected)continue;
    if(!state.circle.hits&&gap>2.2&&gap<9.8&&p.attack%5===3&&duel.cast(id,'l-mun')){p.attack++;p.due=now+2.1;continue;}
-   if(sampleStaff&&p.attack%4===3&&staffReady(id)&&duel.beginHawi(id)){
+   if(sampleStaff&&(p.attack%4===3||p.name&&!residentCanCast(p.name,'a-max')&&gap>5.45)&&staffReady(id)&&duel.beginHawi(id)){
      p.hawi={at:now,next:0};p.attack++;p.due=now+5.1;p.walk=0;continue;
    }
-   const spell=gap<=5.45&&p.attack%3!==2?'ha-di':'a-max';
+   const canFire=!p.name||residentCanCast(p.name,'a-max');const spell=canFire&&(gap>5.45||p.attack%3===2)?'a-max':'ha-di';
    if(duel.cast(id,spell)){p.attack++;p.due=now+3.9+(p.attack%2)*.55;}else p.due=now+.27;
   }
   duel.update(dt,ctx,Object.fromEntries(ids.map(id=>[id,{position:actors[id].position,forward:actors[id].forward}])));

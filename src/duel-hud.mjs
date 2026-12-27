@@ -1,6 +1,8 @@
-import {PLAYER_PROFILES,profileItemAction} from './player-profiles.mjs?v=sadie-native-06';
+import {PLAYER_PROFILES,profileItemAction,profileCanCast} from './player-profiles.mjs?v=approved-20261227-01';
 // Approved V2 duel-only HUD. The arena remains the source of energy/circles/health.
 const paths={
+ 'elemental-water-wave':'<path d="M5 40c9-6 9-26 25-28 13-2 19 7 15 16-4-8-11-8-17-1-6 8-12 14-23 13z" fill="currentColor" fill-opacity=".15"/><path d="M6 46c14-3 24-6 29-13 5 3 11 3 16-1"/>',
+ 'elemental-ice-trail':'<path d="m8 46 7-23 8 23 7-37 10 37 7-19 4 19M8 46h43"/><path d="m30 9-1 37m-14-23 1 23m31-19-2 19"/>',
  'hi-nehm':'<path d="M8 34l11-11m-4-7L7 8m14 10 8-8m3 17 13-13m-4-5 8 8M20 37l-9 9m-5-5 8 8m15-15 12 12m-5 5 10-10"/><circle cx="28" cy="28" r="5" fill="currentColor"/>',
  'a-max':'<path d="M25 5c7 12 0 14 4 22 3-2 5-7 5-12 10 9 14 16 10 26C41 51 22 55 14 45 5 35 12 22 20 16c-1 5 0 9 3 12 4-6-2-13 2-23z" fill="currentColor"/><path d="M27 36c7 6 7 12 0 16-7-3-9-9 0-16z" fill="#ffd78d"/>',
  'ha-di':'<path d="M5 26h12m22 0h12M26 5v12m0 22v12M12 12l9 9m10 10 9 9m0-28-9 9m-10 10-9 9"/><path d="m28 18 7 10-7 10-9-10z" fill="currentColor"/><circle cx="28" cy="28" r="25" stroke-dasharray="4 5"/>',
@@ -14,7 +16,7 @@ const paths={
  staff:'<path d="m13 51 26-38M37 14l5-6m-7 3 9 8m-5-6c3 0 6-3 7-6 1-3-1-6-4-6-4 1-7 4-7 7zM20 8v12m-6-6h12"/>',
  book:'<path d="M28 13c-8-6-14-7-23-7v39c9 0 15 1 23 7 8-6 14-7 23-7V6c-9 0-15 1-23 7zm0 0v39M10 17l10 3m-10 8 10 3m26-11-10 3m10 8-10 3"/>'
 };
-const icon=id=>'<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+paths[id]+'</svg>';
+const icon=id=>'<svg viewBox="0 0 56 56" fill="none" stroke="currentColor" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">'+(paths[id]??paths.book)+'</svg>';
 export const DUEL_LOADOUT=Object.freeze([
  {id:'a-max',name:'A’MAX',desc:'Bola de fogo',staff:true,theme:'fire'},
  {id:'ha-di',name:'HA-DI',desc:'Repelir',staff:true,theme:'gold'},
@@ -24,12 +26,18 @@ export const DUEL_LOADOUT=Object.freeze([
 ].map(Object.freeze));
 const defaults=DUEL_LOADOUT.slice(0,4).map(s=>s.id);
 const data=new Map(DUEL_LOADOUT.map(s=>[s.id,s]));
-export function validDuelLoadout(raw){
+export function duelSpellCatalog(profile=PLAYER_PROFILES.carter,registered=[]){
+ const base=DUEL_LOADOUT.filter(s=>profileCanCast(profile,s.id));
+ const additions=registered.filter(s=>(profile.specialtySpells?.includes(s.id)||profile.custom&&s.id==='basic-heal')&&profileCanCast(profile,s.id)&&!base.some(b=>b.id===s.id)).map(s=>({id:s.id,name:s.name,desc:s.desc??s.short,staff:Boolean(s.staff),theme:s.theme??'gold'}));
+ return profile.custom?[...additions.filter(s=>s.id!=='basic-heal'),...base,...additions.filter(s=>s.id==='basic-heal')]:[...base,...additions];
+}
+export function validDuelLoadout(raw,catalog=DUEL_LOADOUT){
+ const data=new Map(catalog.map(s=>[s.id,s])),defaults=catalog.slice(0,4).map(s=>s.id);
  // Previous builds allowed item-use shortcuts on the wheel. Preserve every
  // valid unique spell in its slot, then fill holes with unused defaults.
  const next=Array(4).fill(null),seen=new Set();
  if(Array.isArray(raw)){for(let i=0;i<4;i++){const id=raw[i];if(data.has(id)&&!seen.has(id)){next[i]=id;seen.add(id);}}}
- for(let i=0;i<4;i++){if(next[i]===null){const id=seen.has(defaults[i])?defaults.find(v=>!seen.has(v)):defaults[i];next[i]=id;seen.add(id);}}
+ for(let i=0;i<4;i++){if(next[i]===null){const id=defaults[i]&&!seen.has(defaults[i])?defaults[i]:catalog.find(v=>!seen.has(v.id))?.id??null;next[i]=id;if(id)seen.add(id);}}
  return next;
 }
 export function duelItemAction(equipped,profile=PLAYER_PROFILES.carter,selected=profile.staffSummon){
@@ -43,23 +51,24 @@ export function duelPrimaryAction(equipped){
  equipped==='khopesh'?{kind:'sword',caption:'Atacar',aria:'Atacar com khopesh equipada'}:
  {kind:'fist',caption:'Atacar',aria:'Ataque corpo a corpo'};
 }
-export function assignDuelSlot(slots,index,id){
- const next=validDuelLoadout(slots);
+export function assignDuelSlot(slots,index,id,catalog=DUEL_LOADOUT){
+ const next=validDuelLoadout(slots,catalog),data=new Map(catalog.map(s=>[s.id,s]));
  if(!Number.isInteger(index)||index<0||index>3||!data.has(id))return next;
  const occupied=next.indexOf(id);if(occupied>=0)next[occupied]=next[index];
  next[index]=id;return next;
 }
 function number(v){return Number.isFinite(v)?Math.max(0,Math.round(v)):null;}
-export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.carter,onCast,onLock,onMainAttack=()=>false,onObjectUse=()=>false,onOpen=()=>{},storage=globalThis.localStorage}){
+export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.carter,onCast,onLock,onMainAttack=()=>false,onObjectUse=()=>false,onOpen=()=>{},storage=globalThis.localStorage,registeredSpecialties=[]}){
  const doc=host.ownerDocument;
+ const catalog=duelSpellCatalog(playerProfile,registeredSpecialties),data=new Map(catalog.map(s=>[s.id,s])),defaults=catalog.slice(0,4).map(s=>s.id);
  const storageKey=playerProfile.id==='carter'?'brooklyn.duel.loadout.v2':'brooklyn.duel.loadout.v2.'+playerProfile.id;
- let ids=defaults.slice();try{
+ let ids=validDuelLoadout(defaults,catalog);try{
   const raw=storage?.getItem(storageKey);
-  if(raw!=null){ids=validDuelLoadout(JSON.parse(raw));if(raw!==JSON.stringify(ids))storage?.setItem(storageKey,JSON.stringify(ids));}
+  if(raw!=null){ids=validDuelLoadout(JSON.parse(raw),catalog);if(raw!==JSON.stringify(ids))storage?.setItem(storageKey,JSON.stringify(ids));}
  }catch{}
  const root=doc.createElement('aside');
  root.id='duelHudV2';root.hidden=true;root.setAttribute('aria-label','Interface de duelo');
- const fighter=side=>'<section class="duel-stat '+side+'"><strong class="duel-name"></strong><div class="duel-health" hidden><span>Vida</span><div class="duel-track" role="progressbar"><i></i></div><b></b></div><div class="duel-energy"><span>Magia</span><div class="duel-track" role="progressbar"><i></i></div><b></b></div><div class="duel-circle"><span>Círculo</span><div class="duel-charges"><i></i><i></i><i></i><i></i></div><b></b></div></section>';
+ const fighter=side=>'<section class="duel-stat '+side+'"><strong class="duel-name"></strong><small class="duel-frozen" hidden>❄ CONGELADO</small><div class="duel-health" hidden><span>Vida</span><div class="duel-track" role="progressbar"><i></i></div><b></b></div><div class="duel-energy"><span>Magia</span><div class="duel-track" role="progressbar"><i></i></div><b></b></div><div class="duel-circle"><span>Círculo</span><div class="duel-charges"><i></i><i></i><i></i><i></i></div><b></b></div></section>';
  root.innerHTML=fighter('carter')+fighter('rival')+'<div class="duel-center"><button class="duel-book" type="button" aria-haspopup="dialog" aria-controls="duelLoadout">'+icon('book')+'<span>GRIMÓRIO<small>4 magias · B</small></span></button><div class="duel-clock"></div></div><button class="duel-focus" type="button" aria-pressed="true">◎ Mira travada</button><div class="duel-item">'+icon('staff')+'<span></span></div><div class="duel-wheel" role="group" aria-label="Quatro magias ativas"></div><button id="duelPrimaryAttack" type="button" aria-keyshortcuts="F" aria-label="Atacar">'+icon('fist')+'<strong>ATACAR</strong></button><button id="duelObjectAction" type="button" aria-keyshortcuts="R" hidden></button>';
  const dialog=doc.createElement('dialog');dialog.id='duelLoadout';dialog.setAttribute('aria-labelledby','duelLoadoutTitle');
  dialog.innerHTML='<header><div>'+icon('book')+'<h2 id="duelLoadoutTitle">Grimório de duelo</h2></div><button class="duel-close" type="button" aria-label="Cancelar alterações">✕</button></header><p>Escolha um dos quatro espaços e depois uma magia para atribuir. As teclas 1–4 usam essa seleção no duelo.</p><div class="duel-loadout-slots"></div><p class="duel-legend">'+icon('staff')+' Cajado necessário · escolha apenas magias de combate disponíveis.</p><div class="duel-options"></div><footer><span>O grimório de exploração permanece igual.</span><button class="duel-confirm" type="button">Confirmar seleção</button></footer>';
@@ -72,11 +81,11 @@ export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.
  let active=false,selected=0,draft=ids.slice(),trigger=book,last={},gear=null,objectReady=false;
  function text(node,v){if(node.textContent!==v)node.textContent=v;}
  function showSlots(){
-  wheel.innerHTML=ids.map((id,i)=> {const s=data.get(id);return '<button type="button" class="duel-round '+s.theme+'" data-duel-slot="'+i+'" aria-keyshortcuts="'+(i+1)+'" aria-label="'+s.name+' · '+s.desc+' · tecla '+(i+1)+'"><span class="duel-ring">'+icon(s.id)+'<kbd>'+(i+1)+'</kbd>'+(s.staff?'<span class="duel-staff-mark" title="Requer cajado">'+icon('staff')+'</span>':'')+'</span><strong>'+s.name+'</strong></button>';}).join('');
+  wheel.innerHTML=ids.map((id,i)=> {const s=data.get(id);if(!s)return '<button type="button" class="duel-round gold" disabled aria-label="Espaço reservado"><span class="duel-ring">'+icon('book')+'<kbd>'+(i+1)+'</kbd></span><strong>RESERVADO</strong></button>';return '<button type="button" class="duel-round '+s.theme+'" data-duel-slot="'+i+'" aria-keyshortcuts="'+(i+1)+'" aria-label="'+s.name+' · '+s.desc+' · tecla '+(i+1)+'"><span class="duel-ring">'+icon(s.id)+'<kbd>'+(i+1)+'</kbd>'+(s.staff?'<span class="duel-staff-mark" title="Requer cajado">'+icon('staff')+'</span>':'')+'</span><strong>'+s.name+'</strong></button>';}).join('');
  }
  function renderDialog(){
-  dq('.duel-loadout-slots').innerHTML=draft.map((id,i)=>{const s=data.get(id);return '<button type="button" data-edit-slot="'+i+'" class="'+s.theme+'" aria-pressed="'+(selected===i)+'"><small>ESPAÇO '+(i+1)+'</small>'+icon(id)+'<strong>'+s.name+'</strong></button>';}).join('');
-  dq('.duel-options').innerHTML=DUEL_LOADOUT.map(s=>'<button type="button" data-pick-id="'+s.id+'" class="'+s.theme+'">'+icon(s.id)+'<span><strong>'+s.name+'</strong><small>'+s.desc+(s.staff?' · cajado':' · sem cajado')+'</small></span></button>').join('');
+  dq('.duel-loadout-slots').innerHTML=draft.map((id,i)=>{const s=data.get(id);if(!s)return '<button type="button" data-edit-slot="'+i+'" class="gold" aria-pressed="'+(selected===i)+'"><small>ESPAÇO '+(i+1)+'</small>'+icon('book')+'<strong>RESERVADO</strong></button>';return '<button type="button" data-edit-slot="'+i+'" class="'+s.theme+'" aria-pressed="'+(selected===i)+'"><small>ESPAÇO '+(i+1)+'</small>'+icon(id)+'<strong>'+s.name+'</strong></button>';}).join('');
+  dq('.duel-options').innerHTML=catalog.map(s=>'<button type="button" data-pick-id="'+s.id+'" class="'+s.theme+'">'+icon(s.id)+'<span><strong>'+s.name+'</strong><small>'+s.desc+(s.staff?' · cajado':' · sem cajado')+'</small></span></button>').join('');
  }
  function open(from=book){
   if(!active)return false;if(dialog.open){dialog.close();return true;}
@@ -84,7 +93,7 @@ export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.
  }
  function cast(i){
   if(!active||dialog.open||!Number.isInteger(i)||i<0||i>3)return false;
-  onCast(data.get(ids[i]));return true;
+  const spell=data.get(ids[i]);if(!spell||!profileCanCast(playerProfile,spell.id))return false;onCast(spell);return true;
  }
  wheel.addEventListener('click',event=>{const button=event.target.closest('button[data-duel-slot]');if(button)cast(Number(button.dataset.duelSlot))});
  function attack(){if(!active||dialog.open)return false;return onMainAttack(gear);}
@@ -94,10 +103,10 @@ export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.
  dialog.addEventListener('click',event=>{
   const slot=event.target.closest('[data-edit-slot]'),option=event.target.closest('[data-pick-id]');
   if(slot){selected=Number(slot.dataset.editSlot);renderDialog();}
-  else if(option){draft=assignDuelSlot(draft,selected,option.dataset.pickId);renderDialog();}
+  else if(option){draft=assignDuelSlot(draft,selected,option.dataset.pickId,catalog);renderDialog();}
  });
  dq('.duel-close').addEventListener('click',()=>dialog.close());
- dq('.duel-confirm').addEventListener('click',()=>{ids=validDuelLoadout(draft);try{storage?.setItem(storageKey,JSON.stringify(ids))}catch{}showSlots();dialog.close();});
+ dq('.duel-confirm').addEventListener('click',()=>{ids=validDuelLoadout(draft,catalog);try{storage?.setItem(storageKey,JSON.stringify(ids))}catch{}showSlots();dialog.close();});
  dialog.addEventListener('close',()=>{if(active&&trigger?.isConnected)trigger.focus({preventScroll:true});});
  // Capture before the shared game’s document/window handlers. Preserve native
  // dialog focus, scrolling and button activation; never conjure or move behind it.
@@ -115,7 +124,7 @@ export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.
   bar.setAttribute('aria-label',label);bar.setAttribute('aria-valuemin','0');bar.setAttribute('aria-valuemax',String(limit));bar.setAttribute('aria-valuenow',String(value));
  }
  function stat(node,v,name){
-  text(node.querySelector('.duel-name'),name);
+  text(node.querySelector('.duel-name'),name);node.querySelector('.duel-frozen').hidden=!v.frozen;
   track(node.querySelector('.duel-health'),v.health,v.maxHealth,'Vida de '+name);
   track(node.querySelector('.duel-energy'),v.energy,v.maxEnergy,'Energia de '+name);
   const circle=node.querySelector('.duel-circle'),hits=number(v.circle?.hits),max=number(v.circle?.maxHits),seconds=number(v.circle?.seconds);
@@ -143,10 +152,10 @@ export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.
    object.dataset.kind=objectAction.kind;object.innerHTML=(objectAction.kind==='leopard'?icon('carter-leopard'):objectAction.kind==='guardian'?icon('wax-guardian'):'')+'<strong>'+objectAction.caption+'</strong>';
    object.setAttribute('aria-label',objectAction.aria);object.title=objectAction.aria+' · R';
   }
-  const remaining=Number.isInteger(jumpStatus?.remaining)?jumpStatus.remaining:2;
+  const remaining=Number.isInteger(jumpStatus?.remaining)?jumpStatus.remaining:playerProfile.maxJumps??2;
   if(jump&&jump.dataset.jumps!==String(remaining)){jump.dataset.jumps=String(remaining);jump.setAttribute('aria-label','Saltar · '+remaining+' saltos disponíveis');}
   const a=duel.actors;
-  const signature=JSON.stringify([opponent,number(duel.seconds),...Object.values(a).map(v=>[number(v.energy),v.maxEnergy,number(v.health),v.maxHealth,v.circle?.hits,number(v.circle?.seconds)]),lock,visible,equipped]);
+  const signature=JSON.stringify([opponent,number(duel.seconds),...Object.values(a).map(v=>[number(v.energy),v.maxEnergy,number(v.health),v.maxHealth,v.circle?.hits,number(v.circle?.seconds),Boolean(v.frozen)]),lock,visible,equipped]);
   if(signature!==last.signature){
    last.signature=signature;
    stat(statNodes[0],a.carter,playerProfile.name);stat(statNodes[1],a.npc,opponent==='walt'?'Walt Stone':opponent||'Oponente');
@@ -155,7 +164,7 @@ export function createDuelHud({host=document.body,playerProfile=PLAYER_PROFILES.
    text(item,equipped==='staff'?'CAJADO EQUIPADO':equipped==='wax_lump'?'CERA EQUIPADA':equipped==='khopesh'?'KHOPESH EQUIPADA':equipped?'OUTRO ITEM EQUIPADO':'MÃOS LIVRES');
   }
   for(const [i,button] of [...wheel.children].entries()){
-   const s=data.get(ids[i]),missing=Boolean(s.staff&&!staffReady(s.id));
+   const s=data.get(ids[i]);if(!s)continue;const missing=Boolean(s.staff&&!staffReady(s.id));
    if(button.hasAttribute('data-needs-item')!==missing){button.toggleAttribute('data-needs-item',missing);button.title=missing?'Equipe o cajado no inventário':s.desc;}
   }
  }

@@ -1,6 +1,6 @@
-import {createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=ward-gold-hex-20261217';
+import {createFrontWardVisual,isWithinFrontWard} from './ward-field.mjs?v=approved-20261227-01';
 import * as THREE from 'three';
-import { createQuickWardClock, QUICK_WARD } from './quick-ward-clock.mjs?v=ndah-snap-20261211a';
+import { createQuickWardClock, QUICK_WARD } from './quick-ward-clock.mjs?v=approved-20261227-01';
 
 // N’dah: brief front-only guard. The angular amber sector is a gameplay visual, not a canon description.
 export function createProtectionSystem({

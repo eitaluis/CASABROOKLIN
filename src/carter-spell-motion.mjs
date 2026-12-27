@@ -1,4 +1,4 @@
-import {staffChannels} from './carter-held-aim.mjs?v=hawi-01';
+import {staffChannels} from './carter-held-aim.mjs?v=approved-20261227-01';
 // Native Grimoire motion keeps all original donor bone rotations. The old
 // upper-body profile is reserved for unrelated controls and the separately edited veil.
 const START='carter-falcon/spell_start', THROW='carter-moves/overhandthrow';

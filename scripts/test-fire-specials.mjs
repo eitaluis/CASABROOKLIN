@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import{pathToFileURL}from'node:url';
+import{FIRE_SPECIALS,createFireSpecials,restrictFirePrison,canUseFireSpecial}from'../src/fire-specials.mjs';
+import{impactIntent,FRACTURE}from'../src/training-fracture.mjs';
+const T=await import(pathToFileURL(process.argv[2]).href),v=(x,y,z)=>new T.Vector3(x,y,z);
+const box=new T.Box3(v(-9,0,-7),v(9,7,7));let profile={classId:'elemental',elementId:'fire'},energy=100,zone='training',position=v(0,0,0),selected={id:'enemy',zone,position:v(4,0,0),chest:v(4,.88,0),alive:true},other={id:'bystander',zone,position:v(4,0,1),chest:v(4,.88,1),alive:true},calls=[],events=[],ground=[],prison=[],flashes=[],release,shield=false,alive=true;
+const fx=createFireSpecials({T,readCaster:()=>({id:'player',profile,zone,position,forward:v(1,0,0),grounded:true,alive,targetId:'enemy'}),readTargets:()=>[selected,other],readFloor:()=>0,readRoomBounds:()=>box,readCeiling:()=>7,readRaisedHand:()=>v(.4,2.2,0),lineClear:()=>true,canSpend:n=>energy>=n,spend:n=>{energy-=n;return true;},beginMotion:(_,cb)=>{release=cb;return true;},resolveContact:d=>{calls.push(d);return {kind:shield?'blocked':'impact',point:d.point};},previewContact:()=>shield?{point:v(3.7,.88,0)}:null,onEffect:(phase,e)=>events.push({phase,...e}),onPrison:e=>prison.push(e),onGroundStrike:e=>ground.push(e),onFlash:e=>flashes.push(e)});
+const step=t=>{for(let k=0;k<t-.0001;k+=.02)fx.update(.02);};
+assert(!canUseFireSpecial({classId:'combat',elementId:'fire'},'fire-prison'));assert(!canUseFireSpecial({classId:'elemental',elementId:'air'},'fire-comet'));
+assert(fx.cast('fire-prison').ok);assert.equal(energy,100);assert(release({position:v(.4,1.2,0)}));assert.equal(energy,58);step(.82);assert.equal(prison.length,0);step(.08);assert.equal(prison.length,1);assert.equal(calls.length,1);assert.equal(prison[0].target,'enemy');assert.equal(calls[0].damage,0);
+const state=prison[0],move=restrictFirePrison({T,from:selected.position,to:v(7,0,0),...state});assert(move.x<6);assert.equal(restrictFirePrison({T,from:selected.position,to:v(7,3.1,0),...state}).x,7);
+step(6);assert.equal(prison.at(-1).active,false);assert.equal(calls.length,1);assert(!fx.cast('fire-prison').ok);step(4);energy=100;
+assert.equal(FIRE_SPECIALS['fire-comet'],undefined);assert.equal(fx.cast('fire-comet').ok,false);
+selected.position.set(4,0,0);selected.chest.set(4,.88,0);energy=100;shield=true;
+assert(fx.cast('fire-prison').ok);assert(release({position:v(.4,1.2,0)}));step(.9);
+assert.equal(calls.at(-1).target,'enemy');assert.equal(prison.filter(p=>p.active).length,1);step(6);
+assert.equal(ground.length,0);assert.equal(impactIntent({zone:'training',spell:'fire-comet',kind:'ground',point:v(0,0,0),groundContact:true}),null);
+console.log('PASS fire-prison affinity, fixed telegraph, ward-safe single target, confinement/jump escape/expiry; unapproved solar absent.');

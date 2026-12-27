@@ -1,4 +1,4 @@
-import {canJoin,commitHiNehm,planHiNehm,HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
+import {canJoin,commitHiNehm,planHiNehm,HI_NEHM} from './hi-nehm.js?v=approved-20261227-01';
 
 const DURATION=1.3, FLOOR_CLEARANCE=.15;
 const PIECES=Object.freeze([

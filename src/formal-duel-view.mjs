@@ -1,9 +1,10 @@
+import {duelClassPresentation} from './duel-versus-class.mjs?v=approved-20261227-01';
 // The presentation never decides whether a formal duel was accepted or won.
 export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=document.body}={}){
   const owner=host.ownerDocument;
   const css=owner.createElement('link');
   css.rel='stylesheet';
-  css.href=new URL('./formal-duel-view.css?v=brooklyn-formal-roster-preview-20261217',import.meta.url).href;
+  css.href=new URL('./formal-duel-view.css?v=versus-action-20261226',import.meta.url).href;
   owner.head.append(css);
   const root=owner.createElement('aside');
   root.className='formal-duel-view';
@@ -19,6 +20,18 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
     <span class="fd-vs" aria-hidden="true">vs.</span>
     <div class="fd-life"><label></label><div class="fd-life-track" role="progressbar"><i></i></div></div>
   </div>
+  <section class="fd-versus" hidden role="status" aria-label="Apresentação do duelo">
+    <div class="fd-match-art fd-match-art-a" aria-hidden="true"><img alt="" decoding="async" hidden><span class="fd-match-emblem"></span></div>
+    <div class="fd-match-art fd-match-art-b" aria-hidden="true"><img alt="" decoding="async" hidden><span class="fd-match-emblem"></span></div>
+    <div class="fd-match-seam" aria-hidden="true"></div>
+    <header class="fd-match-header"><span>Casa Brooklyn</span><strong>Duelo</strong></header>
+    <div class="fd-match-center" aria-hidden="true"><span class="fd-match-vs">VS</span></div>
+    <div class="fd-match-names">
+      <div class="fd-match-person fd-match-person-a"><span class="fd-match-tag">Desafiante</span><strong class="fd-match-name"></strong><span class="fd-match-class"></span></div>
+      <div class="fd-match-person fd-match-person-b"><span class="fd-match-tag">Adversário</span><strong class="fd-match-name"></strong><span class="fd-match-class"></span></div>
+    </div>
+    <footer class="fd-match-foot"><i></i><span>Sala de treinamento</span><i></i></footer>
+  </section>
   <div class="fd-cinematic" hidden aria-live="polite">
     <div class="fd-stage"><span class="fd-kicker fd-scene-label"></span><div class="fd-faceoff"><div class="fd-person fd-person-a" role="group"><strong class="fd-name fd-name-a"></strong><span class="fd-class fd-class-a" hidden></span></div><span class="fd-vs" aria-hidden="true">vs.</span><div class="fd-person fd-person-b" role="group"><strong class="fd-name fd-name-b"></strong><span class="fd-class fd-class-b" hidden></span></div></div><p class="fd-stage-detail"></p></div>
   </div>`;
@@ -27,11 +40,38 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
   const offer=q('.fd-offer'), target=q('.fd-objective'), scene=q('.fd-cinematic');
   const vitals=q('.fd-vitals'), life=[...vitals.querySelectorAll('.fd-life')];
   const copy=q('.fd-offer-copy'), accepted=q('.fd-accepted'), heading=q('.fd-scene-label');
-  const nameA=q('.fd-name-a'), nameB=q('.fd-name-b'), vs=q('.fd-vs'), detail=q('.fd-stage-detail');
+  const nameA=q('.fd-name-a'), vs=q('.fd-faceoff > .fd-vs'), detail=q('.fd-stage-detail');
   const personB=q('.fd-person-b'),classes=[q('.fd-class-a'),q('.fd-class-b')];
-  const classFor=name=>({'carter kane':'Mago de combate','walt':'Mago de amuletos','walt stone':'Mago de amuletos'})[String(name).trim().toLowerCase()];
-  function sub(i,name){
-    const label=classFor(name);classes[i].hidden=!label;classes[i].textContent=label??'';
+  const versus=q('.fd-versus'),panels=[q('.fd-match-art-a'),q('.fd-match-art-b')];
+  const people=[q('.fd-match-person-a'),q('.fd-match-person-b')];
+  // Fetch only the two lightweight, static illustrations when this encounter
+  // is offered/accepted, not during boot or every subsequent game frame.
+  function versusPerson(i,name,classId,tag){
+    const c=duelClassPresentation(name,classId),panel=panels[i],person=people[i];
+    panel.dataset.classId=c.id;person.dataset.classId=c.id;
+    panel.dataset.portrait=c.portrait?'true':'false';
+    panel.querySelector('.fd-match-emblem').textContent=c.mark;
+    const image=panel.querySelector('img');
+    if(image.dataset.art!==String(c.art??'')){
+      image.hidden=true;panel.dataset.art='none';image.dataset.art=c.art??'';
+      if(c.art){
+        image.onload=()=>{image.hidden=false;panel.dataset.art='loaded';};
+        image.onerror=()=>{image.hidden=true;panel.dataset.art='none';};
+        image.src=c.art;
+        if(image.complete&&image.naturalWidth){image.hidden=false;panel.dataset.art='loaded';}
+      }else{image.onload=null;image.onerror=null;image.removeAttribute('src');}
+    }
+    person.querySelector('.fd-match-tag').textContent=tag;
+    person.querySelector('.fd-match-name').textContent=name;
+    person.querySelector('.fd-match-class').textContent=c.label;
+  }
+  function releaseMatchArt(){
+    for(const panel of panels){
+      const image=panel.querySelector('img');
+      if(!image.dataset.art)continue;
+      image.onload=null;image.onerror=null;image.hidden=true;
+      image.removeAttribute('src');delete image.dataset.art;panel.dataset.art='none';
+    }
   }
   let rawPhase='idle',signature='';
   function act(yes){
@@ -56,11 +96,15 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
     const outcome=s.outcome;
     const reason=s.resultReason||s.reason||'';
     const health=[s.health?.player,s.health?.opponent];
-    const key=[phase,player,foe,incoming,outcome,s.winnerName,reason,...health.flatMap(v=>[v?.current,v?.max])].join('|');
+    if(phase==='intro'){
+      const remain=Number(s.phaseRemaining);
+      versus.style.opacity=Number.isFinite(remain)?String(Math.max(0,Math.min(1,remain/.24))):'1';
+    }else versus.style.opacity='1';
+    const key=[phase,player,foe,s.playerClass,s.opponentClass,incoming,outcome,s.winnerName,reason,...health.flatMap(v=>[v?.current,v?.max])].join('|');
     if(key===signature)return;
     signature=key;rawPhase=phase;
     offer.hidden=phase!=='offer';target.hidden=phase!=='travel';
-    scene.hidden=phase!=='intro'&&phase!=='outro';
+    scene.hidden=phase!=='outro';versus.hidden=phase!=='intro';
     root.dataset.phase=phase;
     vitals.hidden=phase!=='active'||!health.every(v=>Number.isFinite(v?.current)&&v.max>0);
     if(!vitals.hidden){
@@ -73,15 +117,17 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
       });
     }
     if(host===owner.body){
-      if(!scene.hidden)host.dataset.formalDuelCinematic=phase;
+      if(!scene.hidden||!versus.hidden)host.dataset.formalDuelCinematic=phase;
       else delete host.dataset.formalDuelCinematic;
     }
     if(phase==='offer')copy.textContent=foe+' convidou você para um duelo.';
     if(phase==='travel')accepted.textContent=incoming?'Duelo aceito':foe+' aceitou o duelo';
-    if(phase==='intro'){
-      heading.textContent='Duelo formal';nameA.textContent=player;nameB.textContent=foe;
-      personB.hidden=false;sub(0,player);sub(1,foe);vs.hidden=false;detail.textContent='Sala de treinamento';
+    if(['offer','reply','travel','intro'].includes(phase)){
+      versusPerson(0,player,s.playerClass,incoming?'Você':'Desafiante');
+      versusPerson(1,foe,s.opponentClass,incoming?'Desafiante':'Adversário');
+      versus.setAttribute('aria-label',player+' contra '+foe);
     }
+    if(['active','outro','idle'].includes(phase))releaseMatchArt();
     if(phase==='outro'){
       const draw=['draw','tie','empate'].includes(outcome)||(!outcome&&!s.winnerName);
       const opp=['opponent','npc','loss','defeat'].includes(outcome);

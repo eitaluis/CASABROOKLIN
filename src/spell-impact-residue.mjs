@@ -1,4 +1,4 @@
-import {createOpenVfxSpellLayer} from './openvfx-charge-embers.mjs?v=mobile-duel-20261226';
+import {createOpenVfxSpellLayer} from './openvfx-charge-embers.mjs?v=approved-20261227-01';
 // Presentation only. Uses existing Kenney particle textures; bounded mobile pool.
 // Never applies damage or modifies room geometry, and never spawns on block/miss.
 const ROOT=new URL('../assets/vfx/divine/',import.meta.url);

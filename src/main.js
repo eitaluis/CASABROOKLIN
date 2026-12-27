@@ -1,89 +1,98 @@
-import {selectedPlayer,profileCanCast,profileItemAction} from './player-profiles.mjs?v=sadie-native-06';
-import {installIOSSharedTextureSources} from './ios-shared-texture-sources.mjs?v=mobile-memory-shared-fx-20261226';
-import {createIOSDormantActorReclaimer} from './ios-dormant-actors.mjs?v=mobile-duel-20261226';
-import {reclaimOpenVfxSpellAtlases,openVfxAtlasStatus} from './openvfx-charge-embers.mjs?v=mobile-duel-20261226';
-import {createSpellImpactResidue,amaxExposure} from './spell-impact-residue.mjs?v=fracture-opening-20261226';
-import {createTrainingFractures} from './training-fracture.mjs?v=fracture-opening-20261226';
-import {createAmaxImpactFeedback} from './amax-impact-feedback.mjs?v=amax-impact-glitch-20261226';
-import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=larger-spells-xl-20261226';
-import {createDuelCameraFeedback} from './duel-camera-feedback.mjs?v=20261226';
-import {createExplorationHud} from './exploration-hud.mjs?v=exploration-hud-20261226';
-import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=mobile-memory-transition-20261226';
-import {createDuelHud} from './duel-hud.mjs?v=hi-nehm-remains-dec26';
-import {createLivedInDressing} from './house-lived-in-props.mjs';
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
-import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
-import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=ios-amax-local-light-20261226';
-import {iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=ios-global-clarity-20261226';
-import {createIOSMobileQuality,iosQualityRatio,iosQualityCeiling} from './ios-mobile-quality.mjs?v=adaptive-hd-20261226';
-import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=ios-entry-pacing-20261219';
-import {clearGuardianLane} from './guardian-lane.mjs';
-import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
-import {stairBelow} from './stair-gait.mjs?v=stairs-native-20261226';
-import {createVoicePreview} from './voice-preview.mjs?v=studio-jaz-counter-02';
-import {grimoireEntries} from './grimoire-layout.mjs?v=sadie-native-06';
-import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=horus-grand-fists-bright-01';
-import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=ward-bedside-01';
-import {createWaxGuardian} from './wax-guardian.mjs?v=duel-threat-dec26';
-import {createDuelRecovery} from './duel-recovery.mjs?v=ward-rise-01';
-import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=brooklyn-finishes-04';
-import {formalVictoryShot} from './formal-duel-camera.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createFormalDuel} from './formal-duel.mjs?v=sadie-profile-20261226';
-import {createFormalDuelView} from './formal-duel-view.mjs?v=brooklyn-formal-roster-preview-20261217';
-import {createExhibitionView} from './resident-exhibition-view.mjs?v=npc-hadi-charge-20261226';
-import {drawHouseRouteMap} from './house-route-map.mjs?v=hq-map-finish-01';
-import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=joinery-01';
-import {createVeilStealth} from './veil-stealth.mjs?v=brooklyn-veil-fade-20261217';
-import {createVeilRefraction} from './veil-refraction.mjs?v=brooklyn-veil-fade-20261217';
-import {mountKhufuMarker} from './khufu-marker.mjs?v=great-hall-hq-plan-02';
-import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=wide-city-sky-20261219';
-import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=wide-city-sky-20261219';
-import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=sadie-training-fracture-20261226';
-import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=brooklyn-finishes-04';
-import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=brooklyn-finishes-04';
-import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=great-hall-hq-plan-02';
-import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=wide-city-sky-20261219';
+import {createQuakeCameraTremor} from './quake-camera-tremor.mjs?v=approved-20261227-01';
+import {FIRE_SPECIALS,createFireSpecials} from './fire-specials.mjs?v=approved-20261227-01';
+import {createFireSpecialVfx} from './fire-special-vfx.mjs?v=approved-20261227-01';
+import {ELEMENTAL_SPELLS,createElementalSpecials} from './elemental-specials.mjs?v=approved-20261227-01';
+import {createWaterSpecialVfx,isWaterSpell} from './water-special-vfx.mjs?v=approved-20261227-01';
+import {createElementalSpecialVfx} from './elemental-special-vfx.mjs?v=approved-20261227-01';
+import {classAllowsEquipment} from './custom-player-save.mjs?v=approved-20261227-01';
+import {selectedPlayer,profileCanCast,profileItemAction} from './player-profiles.mjs?v=approved-20261227-01';
+import {installIOSSharedTextureSources} from './ios-shared-texture-sources.mjs?v=approved-20261227-01';
+import {createIOSDormantActorReclaimer} from './ios-dormant-actors.mjs?v=approved-20261227-01';
+import {reclaimOpenVfxSpellAtlases,openVfxAtlasStatus} from './openvfx-charge-embers.mjs?v=approved-20261227-01';
+import {createSpellImpactResidue,amaxExposure} from './spell-impact-residue.mjs?v=approved-20261227-01';
+import {createTrainingFractures} from './training-fracture.mjs?v=approved-20261227-01';
+import {createAmaxImpactFeedback} from './amax-impact-feedback.mjs?v=approved-20261227-01';
+import {createHawiPulseVfx} from './hawi-pulse-vfx.mjs?v=approved-20261227-01';
+import {createDuelCameraFeedback} from './duel-camera-feedback.mjs?v=approved-20261227-01';
+import {createExplorationHud} from './exploration-hud.mjs?v=approved-20261227-01';
+import {mobileRoomCandidates,roomReadyForEntry,createIOSRoomReclaimer} from './ios-room-budget.mjs?v=approved-20261227-01';
+import {createDuelHud} from './duel-hud.mjs?v=approved-20261227-01';
+import {createLivedInDressing} from './house-lived-in-props.mjs?v=approved-20261227-01';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs?v=approved-20261227-01';
+import {freakLaunchProfile} from './freak-launch-profile.mjs?v=approved-20261227-01';
+import {collectIOSDrawables,collectIOSSkinnedTextures,createIOSDockWarmup,withIOSLocalLights} from './ios-dock-warmup.mjs?v=approved-20261227-01';
+import {iosVisibleDistance,simplifyIOSTransmission} from './ios-gpu-budget.mjs?v=approved-20261227-01';
+import {createIOSMobileQuality,iosQualityRatio,iosQualityCeiling} from './ios-mobile-quality.mjs?v=approved-20261227-01';
+import {createIOSFrameGate,createIOSEntryGate} from './ios-entry.mjs?v=approved-20261227-01';
+import {clearGuardianLane} from './guardian-lane.mjs?v=approved-20261227-01';
+import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs?v=approved-20261227-01';
+import {stairBelow} from './stair-gait.mjs?v=approved-20261227-01';
+import {createVoicePreview} from './voice-preview.mjs?v=approved-20261227-01';
+import {grimoireEntries} from './grimoire-layout.mjs?v=approved-20261227-01';
+import {createHorusFists,FIST_RANGE} from './horus-fists.mjs?v=approved-20261227-01';
+import {createWardShabtiAide} from './ward-shabti-aide.mjs?v=approved-20261227-01';
+import {createWaxGuardian} from './wax-guardian.mjs?v=approved-20261227-01';
+import {createDuelRecovery} from './duel-recovery.mjs?v=approved-20261227-01';
+import { installPhysicalHouseAdditions, TRAINING_NEW_OPENINGS, FREAK_SHELTER, INFIRMARY_RECOVERY } from './physical-house-additions.mjs?v=approved-20261227-01';
+import {formalVictoryShot} from './formal-duel-camera.mjs?v=approved-20261227-01';
+import {createFormalDuel} from './formal-duel.mjs?v=approved-20261227-01';
+import {knownDuelClass} from './duel-versus-class.mjs?v=approved-20261227-01';
+import {createFormalDuelView} from './formal-duel-view.mjs?v=approved-20261227-01';
+import {createExhibitionView} from './resident-exhibition-view.mjs?v=approved-20261227-01';
+import {drawHouseRouteMap} from './house-route-map.mjs?v=approved-20261227-01';
+import {createInteriorLightContinuity} from './interior-light-continuity.mjs?v=approved-20261227-01';
+import {createVeilStealth} from './veil-stealth.mjs?v=approved-20261227-01';
+import {createVeilRefraction} from './veil-refraction.mjs?v=approved-20261227-01';
+import {mountKhufuMarker} from './khufu-marker.mjs?v=approved-20261227-01';
+import {exteriorFlightFog} from './exterior-flight-altitude.mjs?v=approved-20261227-01';
+import {NYC_LIMITS,NYC_FALCON_LIMITS,NYC_COLLISIONS,clearNYCFalcon,collectFalconWaterfrontSolids,createNYCFlyover,clampNYCCamera} from './nyc-flyover.mjs?v=approved-20261227-01';
+import { createDivineWords, DIVINE_WORDS } from './divine-words.mjs?v=approved-20261227-01';
+import {BEDROOM_WING,bedroomWingLabel,buildBedroomWing} from './bedroom-wing.mjs?v=approved-20261227-01';
+import { installRoofHouseWalkway, roofHouseProximity } from './roof-house-walkway.mjs?v=approved-20261227-01';
+import { HALL_TRAINING_WALKWAY, installHallTrainingWalkway, matchTrainingThreshold } from './hall-training-walkway.mjs?v=approved-20261227-01';
+import { manhattanFlightMapPoint,prepareManhattanFlightSector } from './manhattan-flight-sector.mjs?v=approved-20261227-01';
 import * as THREE from 'three';
-import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=manhattan-district-20261211a';
-import { createTrainingLook } from './training-look.mjs?v=joinery-01';
-import { repairLineClear } from './hi-nehm-demo.js?v=hi-nehm-20261211a';
-import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=room-entry-20261211a';
-import {createCarterFalconSpell} from './carter-falcon-spell.js?v=sadie-generic-flight-label-20261226';
-import {createSadieKiteSpell} from './sadie-kite-spell.js?v=sadie-kite-01';
-import {createStaffGiantKite} from './staff-giant-kite.js?v=duel-threat-dec26';
-import { renderWithOccludedBridge } from './training-view-culling.js?v=training-bridge-20261211a';
-import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=mobile-scene-20261219';
-import { createHousePopulation } from './house-population.js?v=khopesh-arc-20261226';
-import { buildWorld } from './world.js?v=brooklyn-finishes-04';
-import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=mobile-duel-20261226';
-import {createFreakAudio} from './freak-audio.mjs?v=freak-air-streamline-01';
-import {createCombatSound} from './combat-audio.mjs?v=kinemiq-social-and-fire-01';
-import { buildExterior } from './exterior.js?v=mobile-scene-20261219';
-import { HALL_DISTANT_FEATURE } from './static-scenery-batches.mjs?v=mobile-scene-20261219';
-import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=mobile-scene-20261219';
-import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=freak-flex-tow-01';
-import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=williamsburg-walk-pilot-20261211a';
-import { createVisibilityStreaming } from './visibility-streaming.js?v=iphone-dock-cells-20261219';
-import { buildInteriorDetailSteps } from './interior-details.js?v=all-shabti-mini-width-01';
-import { buildLibrarySteps } from './library.js?v=stairs-native-20261226';
-import { addRoomPlaque } from './room-wayfinding.js?v=physical-house-routes-20261211a';
-import { buildLibraryApproach } from './library-approach.js?v=dec26-interior-wall-stairs-02';
-import { buildGrandSalonSteps } from './grand-salon.js?v=mobile-hall-batches-20261226';
-import { buildTrainingRoomSteps } from './training-room.js?v=khopesh-arc-20261226';
-import { createPlayerVitals } from './player-vitals.js?v=brooklyn-four-rooms-20261217';
-import { buildBedroomSteps } from './bedroom.js?v=mobile-rooms-20261226';
-import { createInventory } from './inventory.js?v=khopesh-palm-fit-20261226';
-import { createStaffLeopard } from './staff-leopard.js?v=duel-threat-dec26';
-import { createFreakCompanion } from './freak-bot.js?v=freak-scale-20261226';
-import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=freak-three-deep-pulls-20261219';
-import { createFreakRiverPilot } from './freak-river-pilot.js?v=freak-three-deep-pulls-20261219';
-import { createMagicSystem } from './magic-system.js?v=mobile-duel-20261226';
-import { createSpellProps } from './spell-props.js?v=brooklyn-numbered-repair-01';
-import { createProtectionSystem } from './protection-system.js?v=ward-gold-hex-20261217';
-import { createCharacter } from './character.js?v=carter-original-idle-dec26';
-import {duelStaffReady,duelStaffHint,requiresDuelStaff} from './duel-staff-rules.mjs?v=hawi-01';
-import {duelCastBraced} from './shoulder-camera.mjs?v=duel-approved-close-20261226';
-import { createThirdPersonController } from './third-person.js?v=stairs-native-20261226';
+import {createApprovedManhattanDistrict,MANHATTAN_CITY_SOLIDS} from './manhattan-approved-district.js?v=approved-20261227-01';
+import { createTrainingLook } from './training-look.mjs?v=approved-20261227-01';
+import { repairLineClear } from './hi-nehm-demo.js?v=approved-20261227-01';
+import { attachRoomRetry, createRoomEntryJournal } from './room-entry-journal.js?v=approved-20261227-01';
+import {createCarterFalconSpell} from './carter-falcon-spell.js?v=approved-20261227-01';
+import {createSadieKiteSpell} from './sadie-kite-spell.js?v=approved-20261227-01';
+import {createStaffGiantKite} from './staff-giant-kite.js?v=approved-20261227-01';
+import { renderWithOccludedBridge } from './training-view-culling.js?v=approved-20261227-01';
+import { applyRenderPixelRatio, CONTEXT_RECOVERY_PIXEL_RATIO, createAdaptiveResolution } from './adaptive-resolution.js?v=approved-20261227-01';
+import { createHousePopulation } from './house-population.js?v=approved-20261227-01';
+import {createMuffinCompanion} from './muffin-companion.js?v=approved-20261227-01';
+import { buildWorld } from './world.js?v=approved-20261227-01';
+import {createHouseAudio,createFootfalls,surfaceFor,inAir} from './house-audio.mjs?v=approved-20261227-01';
+import {createFreakAudio} from './freak-audio.mjs?v=approved-20261227-01';
+import {createCombatSound} from './combat-audio.mjs?v=approved-20261227-01';
+import { buildExterior } from './exterior.js?v=approved-20261227-01';
+import { HALL_DISTANT_FEATURE } from './static-scenery-batches.mjs?v=approved-20261227-01';
+import { buildWaterfrontEnvironment } from './waterfront-environment.js?v=approved-20261227-01';
+import { installWilliamsburgFlightSector, waterfrontLanding } from './williamsburg-flight-sector.mjs?v=approved-20261227-01';
+import { installWilliamsburgWalkPilot } from './williamsburg-walk-pilot.js?v=approved-20261227-01';
+import { createVisibilityStreaming } from './visibility-streaming.js?v=approved-20261227-01';
+import { buildInteriorDetailSteps } from './interior-details.js?v=approved-20261227-01';
+import { buildLibrarySteps } from './library.js?v=approved-20261227-01';
+import { addRoomPlaque } from './room-wayfinding.js?v=approved-20261227-01';
+import { buildLibraryApproach } from './library-approach.js?v=approved-20261227-01';
+import { buildGrandSalonSteps } from './grand-salon.js?v=approved-20261227-01';
+import { buildTrainingRoomSteps } from './training-room.js?v=approved-20261227-01';
+import { createPlayerVitals } from './player-vitals.js?v=approved-20261227-01';
+import { buildBedroomSteps } from './bedroom.js?v=approved-20261227-01';
+import { createInventory } from './inventory.js?v=approved-20261227-01';
+import { createStaffLeopard } from './staff-leopard.js?v=approved-20261227-01';
+import { createFreakCompanion } from './freak-bot.js?v=approved-20261227-01';
+import { buildFreakPapyrusBoat } from './freak-papyrus-boat.js?v=approved-20261227-01';
+import { createFreakRiverPilot } from './freak-river-pilot.js?v=approved-20261227-01';
+import { createMagicSystem } from './magic-system.js?v=approved-20261227-01';
+import { createSpellProps } from './spell-props.js?v=approved-20261227-01';
+import { createProtectionSystem } from './protection-system.js?v=approved-20261227-01';
+import { createCharacter,loadCarterResidentSource } from './character.js?v=approved-20261227-01';
+import {duelStaffReady,duelStaffHint,requiresDuelStaff} from './duel-staff-rules.mjs?v=approved-20261227-01';
+import {duelCastBraced} from './shoulder-camera.mjs?v=approved-20261227-01';
+import { createThirdPersonController } from './third-person.js?v=approved-20261227-01';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { SSAOPass } from 'three/addons/postprocessing/SSAOPass.js';
@@ -96,6 +105,8 @@ const player=selectedPlayer(window.__brooklynSelectedActor);
 const playerName=player.name,playerShort=player.shortName;
 const birdLabel=player.birdForm==='kite'?'Milhafre':'Falcão',staffFormLabel=player.staffSummon==='giant-kite'?'milhafre':'leopardo';
 document.body.dataset.playerCharacter=player.id;
+document.body.dataset.playerClass=player.classId??player.mageClass??'legacy';
+if(player.elementId)document.body.dataset.playerElement=player.elementId;
 let falconSpell=null;
 let waltPilot=null;
 let divineWords=null;
@@ -221,6 +232,7 @@ const hawiPulseVfx=createHawiPulseVfx({T:THREE,root:scene,camera,mobile:isTouchD
 const duelImpactOverlay=document.createElement('div');duelImpactOverlay.setAttribute('aria-hidden','true');
 duelImpactOverlay.style.cssText='position:fixed;inset:0;pointer-events:none;z-index:18;opacity:0;background:linear-gradient(0deg,transparent 0%,rgba(255,255,255,.7) 19%,transparent 22%,transparent 43%,rgba(255,255,255,.92) 46%,transparent 49%,transparent 78%,rgba(255,255,255,.55) 80%,transparent 84%),radial-gradient(ellipse at center,transparent 35%,rgba(255,255,255,.7) 100%)';
 document.body.appendChild(duelImpactOverlay);
+const quakeCameraTremor=createQuakeCameraTremor({camera,reducedMotion:()=>matchMedia('(prefers-reduced-motion: reduce)').matches});
 const duelCameraFeedback=createDuelCameraFeedback({T:THREE,camera,touch:matchMedia('(pointer:coarse)').matches,reduced:()=>matchMedia('(prefers-reduced-motion: reduce)').matches,overlay:duelImpactOverlay});
 
 
@@ -381,6 +393,7 @@ magicalInteriorGroup.add(...Object.values(roomRoots), portalRoot, libraryApproac
 for (const root of Object.values(roomRoots)) root.visible = false;
 portalRoot.visible = false;
 let activeRoomName = 'dock';
+let muffinCompanion=null;
 const exhibitionView=createExhibitionView({THREE,root:roomRoots.training,readActor:name=>housePopulation.loadedActor(name),voicePreview,
   onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onHaDiCharge:(id,p,t)=>magicSystem.duelHaDi('charge',p,t,id),onHaDiImpact:p=>magicSystem.duelHaDi('impact',new THREE.Vector3(p.x,p.y+.94,p.z))});
 function residentRouteClear(a,b){
@@ -406,7 +419,8 @@ function residentRouteClear(a,b){
   return true;
 }
 const housePopulation = createHousePopulation({
-  THREE,roomRoots,isTouchDevice,interactables,onCombatSound:combatSound,voicePreview,
+  THREE,roomRoots,isTouchDevice,interactables,onCombatSound:combatSound,voicePreview,activePlayerId:player.id,
+  loadProfileSource:(profile,options)=>profile.id==='carter'?loadCarterResidentSource(options):Promise.reject(Error('Fonte de morador indisponível')),
   transitRoot:libraryApproachRoot,readCharacter:()=>character,readCurves:()=>walkableCurves,readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),routeClear:residentRouteClear,
   formalExhibitions:true,onExhibitionDefeat:result=>duelRecovery.request(result),
   onExhibitionCue:(type,names,p)=>{
@@ -437,6 +451,7 @@ window.brooklynPerformance = () => ({
   ...visibilityStreaming.getStatus(),
   ...(appleTouch?{carterTextureBudget:character.textureBudget,carterIndexedSkin:character.indexedSkinBudget,cameraFar:camera.far,dockWarmup:iosWarmup?.snapshot()??null,lights:iosLightBudget}:{}),
   zone: activeRoomName,
+  ...(muffinCompanion?{muffin:muffinCompanion.snapshot()}:{}),
   ...(observeRoomWarmup?{jump:character.jumpMotion,tow:{boarding:freakRiverPilot?.boardingStatus?.(),cameraFollow:freakRiverPilot?.cameraFollow?.(),screenSteer:controller.getFreakScreenSteer?.(),freeCamera:Boolean(controller.getActiveFlightView?.()),magic:freakPapyrusBoat?.magicStatus?.(),hull:freakPapyrusBoat?.hullStatus?.(),rider:character.isSitting?{a:character.activeActionId,contact:character.getBoatPoseDebug?.()}:null,phase:freakRiverPilot?.snapshot()?.phase,launchProgress:freakRiverPilot?.snapshot()?.launchProgress,pose:freakRiverPilot?.snapshot()?.pose,label:freakRiverPilot?.actionLabel(),native:freakBot.nativeStatus()}}:{}),
   ...(observeRoomWarmup?{waltMotion:waltPilot?.snapshot()?.motion??null}:{}),
   hallProfile:activeRoomName==='hall'?(lightHall?'light':'full'):null,
@@ -581,12 +596,12 @@ let cityStreetFurniture=null,cityStreetDetailRequested=false;
 function prepareCityStreetDetail(){
   if(!realCity||cityStreetDetailRequested)return;
   cityStreetDetailRequested=true;
-  import('./nyc-street-depth.mjs?v=street-paint-sidewalks-01').then(({installNYCStreetDepth})=>{
+  import('./nyc-street-depth.mjs?v=approved-20261227-01').then(({installNYCStreetDepth})=>{
     const depth=installNYCStreetDepth({THREE,parent:realCity.root,isTouchDevice});
     realCity.root.userData.streetDepth=depth.stats();
   }).catch(error=>console.warn('[Brooklyn NYC] Street detail unavailable.',error));
   // Optional locally bundled props: keep the pilot usable when this asset is unavailable.
-  import('./nyc-street-furniture.mjs?v=nyc-furniture-02').then(({installNYCStreetFurniture})=>{
+  import('./nyc-street-furniture.mjs?v=approved-20261227-01').then(({installNYCStreetFurniture})=>{
     cityStreetFurniture=installNYCStreetFurniture({THREE,parent:realCity.root,isTouchDevice});
     realCity.root.userData.streetFurniture=cityStreetFurniture;
   }).catch(error=>console.warn('[Brooklyn NYC] Street furniture unavailable.',error));
@@ -1139,10 +1154,18 @@ function toast(message) {
   toast.timer = setTimeout(() => element.classList.remove('show'), 2600);
 }
 
+const elementalCasterPack=new URL('../assets/animations/elemental-verified.ara-pack.json?v=elementals-20261227',import.meta.url).href;
+const elementalBalancePack=new URL('../assets/animations/elemental-z5-upper.ara-pack.json?v=quake-z5-dec27',import.meta.url).href;
+const elementalCasterIds=['storm_summon_h','pickup_kneeling','spell_double_enter','spell_double_shoot_loop','spell_double_exit'].map(id=>'elemental-verified/'+id);
+const elementalBalanceIds=['brooklyn-quake-brace/z5_upper'];
+const hasFireCaster=player.custom&&player.classId==='elemental'&&player.elementId==='fire';
+const fireWallPack=new URL('../assets/animations/elemental-fire-wall.ara-pack.json',import.meta.url).href;
+const hasElementalCaster=player.custom&&player.classId==='elemental'&&['earth','air','water'].includes(player.elementId);
 markIOS('Carregando '+playerShort);
 const character = await createCharacter({
   scene, lowMemory:isTouchDevice, limitActorTextures:appleTouch,
-  ...(player.source?{characterSource:player.sourceKind==='native-glb'?{model:new URL(player.source,import.meta.url).href,name:playerName}:player.source}:{}),characterName:playerName,attachCarterAccessories:player.attachCarterAccessories,sharedPlayerMotion:player.sharedMotion,preserveNativeAppearance:player.sourceKind==='native-glb',allowHorusAvatar:player.horusAvatar,
+  ...(player.source?{characterSource:player.sourceKind==='native-glb'?{model:new URL(player.source,import.meta.url).href,name:playerName,motionBank:new URL(player.motionBank,import.meta.url).href,extraMotionBanks:(player.extraMotionBanks??[]).map(url=>new URL(url,import.meta.url).href)}:player.source}:{}),characterName:playerName,attachCarterAccessories:player.attachCarterAccessories,sharedPlayerMotion:player.sharedMotion,preserveNativeAppearance:player.sourceKind==='native-glb',allowHorusAvatar:player.horusAvatar,
+  creatorAppearance:player.custom?player.appearance:null,characterDetail:player.characterDetail??'medium',allowDoubleJump:player.maxJumps!==1,allowCombatCombo:player.combatCombo!==false,extraMotionPacks:[elementalBalancePack,elementalCasterPack,...(hasFireCaster?[fireWallPack]:[])],extraMotionIds:[...elementalBalanceIds,...elementalCasterIds,...(hasFireCaster?['brooklyn-fire-wall/raise_hand']:[])],
   ground: groundSurfaces,
   onModeChange: (mode) => {
     const status = document.getElementById('status');
@@ -1154,6 +1177,7 @@ markIOS(playerShort+' pronto');
 const inventoryPanel=document.getElementById('inventoryPanel');
 if(inventoryPanel)inventoryPanel.setAttribute('aria-label','Inventário de '+playerShort);
 const hint=document.getElementById('hint');
+if(player.custom&&!profileCanCast(player,'a-max')&&hint)hint.innerHTML=hint.innerHTML.replace(/<span class="key">1<\/span> A’MAX &nbsp; /,'');
 if(!player.horusAvatar&&hint)hint.innerHTML=hint.innerHTML.replace(/<span class="key">H<\/span> Avatar de Hórus &nbsp; /,'');
 if(!player.birdReady&&hint)hint.innerHTML=hint.innerHTML.replace(/<span class="key">T<\/span> Falcão &nbsp; /,'');
 else if(hint&&player.birdForm==='kite')hint.innerHTML=hint.innerHTML.replace('Falcão',birdLabel);
@@ -1184,7 +1208,7 @@ function syncNavTarget(target) {
 }
 
 const controller = createThirdPersonController({
-  THREE, camera, canvas, character, zones, colliders,
+  THREE, camera, canvas, character, zones, colliders,maxJumps:player.maxJumps??2,
   stairRamps,
   walkableCurves,
   walkablePlatforms,
@@ -1243,6 +1267,12 @@ function teleportToFreak() {
   return true;
 }
 
+// The Cat of Sadie remains a house resident, not a mounted or combat summon.
+if((player.id==='sadie'||player.custom)&&walkableHouseEnabled)muffinCompanion=createMuffinCompanion({THREE,scene,
+ platforms:()=>walkablePlatforms,ramps:()=>stairRamps,curves:()=>walkableCurves,colliders:()=>colliders,
+ libraryReady:()=>finalizedRooms.has('library'),allowLoad:()=>finalizedRooms.has('hall')&&!iosRoomWarm&&!pendingTravel,
+ readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),readCamera:()=>camera,
+ readVisible:room=>magicalInteriorGroup.visible&&(room==='archive'?libraryApproachRoot.visible:roomRoots[room]?.visible===true)});
 const readSpellPropPlayer = () => ({ position:controller.getPosition(), forward:controller.getForward(), zone:controller.zone });
 const readBodyCaster = () => ({ position:controller.getPosition(), forward:character.getForward().setY(0).normalize(), zone:controller.zone });
 const referenceCrate = scene.getObjectByName('caixote industrial de madeira');
@@ -1323,7 +1353,7 @@ let freakRiverPilot = null;
 const protectionButton = document.getElementById('protectionButton');
 document.getElementById('desktopDuelProtection')?.addEventListener('click',activateProtection);
 function activateProtection() {
-  if(inFormalCinematic())return;
+  if(inFormalCinematic()||character.elementalMotionStatus)return;
   if(waltPilot?.active()){
     if(!waltPilot.cast('protection'))toast('N’dah indisponível neste momento.');
     return;
@@ -1459,7 +1489,7 @@ const horusFists=player.horusFists?createHorusFists({
 }):{warm:async()=>false,strike:()=>false,update:()=>{},status:()=>({active:false}),summon:()=>({ok:false,message:'Espaço reservado.'})};
 let staffLeopard = null;
 const inventory = createInventory({
-  THREE, scene, character, mobile:isTouchDevice, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,canEquip:id=>(id!=='wax_lump'||player.waxGuardian)&&(id!=='staff'||player.staffEquipmentReady),
+  THREE, scene, character, mobile:isTouchDevice, notify:toast, onUnarmedAttack:()=>horusFists.strike(), onUnarmedContact:()=>{const {position,forward}=readBodyCaster();waltPilot?.meleeBones('fist',position,forward);}, waxGuardian,deferStaff:isTouchDevice,canEquip:id=>classAllowsEquipment(player,id)&&(id!=='wax_lump'||player.waxGuardian)&&(id!=='staff'||player.staffEquipmentReady),
   staffModel:player.staffModel?{...player.staffModel,url:new URL(player.staffModel.source,import.meta.url).href}:undefined,
   onMeleeEffort:()=>player.id==='carter'&&voicePreview.breath('effort',playerShort,carterVoicePoint()),
   healPotion: amount=>{
@@ -1486,7 +1516,7 @@ const inventory = createInventory({
     return waltPilot?.active()?'walt-duel':controller.zone;
   },
   canUse: weapon => {
-    if(inFormalCinematic())return false;
+    if(inFormalCinematic()||waltPilot?.isPlayerFrozen?.()||character.elementalMotionStatus||!classAllowsEquipment(player,weapon))return false;
     if(weapon==='staff'&&!player.staffSummonReady)return false;
     if((waltPilot?.active()&&(weapon==='staff'?(!waltPilot.canLaunchLeopard()||staffLeopard?.status.state!=='idle'||staffLeopard?.status.loadState!=='loaded'):!waltPilot.canMeleeBones()))||protectionSystem.isActive||character.isProtectionPoseActive||character.amaxMotionStatus||controller.isAirborne)return false;
     if (freakRiverPilot?.isRiding()||falconSpell?.active) return false;
@@ -1548,7 +1578,7 @@ const inventory = createInventory({
 
 divineWords=createDivineWords({
   THREE,scene,camera,touch:isTouchDevice,playerName:playerShort,readCaster:readBodyCaster,interactables,colliders,lineClear:repairLineClear,training:trainingRoom,
-  inventory,stealth,blocked:id=>Boolean((waltPilot?.active()&&id!=='l-mun')||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
+  inventory,stealth,blocked:id=>Boolean(!profileCanCast(player,id)||character.elementalMotionStatus||(waltPilot?.active()&&id!=='l-mun')||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||
       controller.isAirborne||character.isHorusAvatarActive||magicSystem.isCasting||playerVitals.health<=0),
   fireRoot:()=>roomRoots[controller.zone]??scene,fireProps:spellProps.fireTargets,repairProps:spellProps,
   actorFireTargets:zone=>interactables.filter(n=>n.kind==='house-resident'&&n.zone===zone&&n.isAvailable?.()).map(n=>({
@@ -1570,7 +1600,73 @@ divineWords=createDivineWords({
   }
 });
 divineWords.installZone('dock',scene,{beacon:[6.1,0,36.9],cache:[4.65,0,37.55],sentinel:[5.4,0,39.7]});
+const elementalFloorRay=new THREE.Raycaster(undefined,undefined,.01,3.6);
+function elementalFloor(point,zone){
+ const base=zones[zone]?.base??controller.getPosition().y;
+ elementalFloorRay.set(point.clone().setY(Math.max(point.y+.45,base+1.2)),haDiDown);
+ const hit=elementalFloorRay.intersectObjects(groundSurfaces,false).find(h=>{
+  for(let n=h.object;n;n=n.parent)if(!n.visible)return false;
+  return Math.abs(h.point.y-base)<1.25;
+ });return hit?.point.y??null;
+}
+function elementalRoomBounds(zone){
+ const b=zone==='training'?[-35.55,-15.15,-16.65,15.65]:zones[zone]?.bounds;
+ return Array.isArray(b)&&b.length>=4?{min:{x:b[0],z:b[2]},max:{x:b[1],z:b[3]}}:null;
+}
+function elementalCeiling(point,zone){
+ if(zone==='training')return 20.375+Math.sqrt(Math.max(0,9.6**2-(point.x+25.35)**2));
+ if(zone==='dock')return Infinity;
+ return (zones[zone]?.base??point.y)+4.2;
+}
+function elementalClear(a,b,zone){
+ if(!a||!b)return false;const delta=b.clone().sub(a),room=zones[zone];
+ for(const c of colliders){
+  if(c.walkingZones&&!c.walkingZones.includes(zone))continue;
+  if(room?.walkingCollisionClass&&c.walkingCollisionClass!==room.walkingCollisionClass)continue;
+  if(![c.minX,c.minY,c.minZ,c.maxX,c.maxY,c.maxZ].every(Number.isFinite))continue;
+  let start=0,end=1;for(const ax of ['x','y','z']){const d=delta[ax],lo=c['min'+ax.toUpperCase()],hi=c['max'+ax.toUpperCase()];
+   if(Math.abs(d)<1e-8){if(a[ax]<lo||a[ax]>hi){start=2;break;}continue;}const x=(lo-a[ax])/d,y=(hi-a[ax])/d;start=Math.max(start,Math.min(x,y));end=Math.min(end,Math.max(x,y));if(start>end)break;}
+  if(start<=end&&end>.025&&start<.985)return false;
+ }return true;
+}
+const npcElementalVfx=createElementalSpecialVfx({T:THREE,scene,mobile:isTouchDevice,readCeiling:elementalCeiling,readRoomBounds:elementalRoomBounds,readFloorMesh:z=>z==='training'?trainingRoomImpl?.floorMesh:null});
+const elementalVfx=hasElementalCaster?createElementalSpecialVfx({T:THREE,scene,mobile:isTouchDevice,readCeiling:elementalCeiling,readRoomBounds:elementalRoomBounds,readFloorMesh:zone=>zone==='training'?trainingRoomImpl?.floorMesh:null}):null;
+const waterVfx=player.custom&&player.classId==='elemental'&&player.elementId==='water'?createWaterSpecialVfx({T:THREE,scene,mobile:isTouchDevice,readRoomBounds:elementalRoomBounds}):null;
+if(waterVfx)renderer.transmissionResolutionScale=isTouchDevice?.40:.55;
+const elementalCooldowns=new Map();let elementalClock=0,elementalWasDuel=false,elementalLiftSmooth=0;
+const elemental=hasElementalCaster?createElementalSpecials({T:THREE,
+ readCaster:()=>({id:'carter',profile:player,position:controller.getPosition(),forward:readBodyCaster().forward,zone:controller.zone,grounded:!controller.isAirborne,blocked:Boolean(inFormalCinematic()||waltPilot?.isPlayerFrozen?.()||freakRiverPilot?.isRiding()||falconSpell?.active||activeSeat||character.isProtectionPoseActive||magicSystem.isCasting||playerVitals.health<=0||(!character.elementalMotionStatus&&character.activeActionId)||inventory.isTransitioning),alive:playerVitals.health>0,targetId:controller.hasDuelTarget?'npc':null}),
+ canUseSpell:(_c,s)=>profileCanCast(player,s.id),
+ readTargets:()=>waltPilot?.active()?waltPilot.elementalTargets?.('carter')??[]:trainingRoomImpl?.elementalTargets?.({zone:controller.zone})??[],
+ readFloor:elementalFloor,readRoomBounds:elementalRoomBounds,lineClear:elementalClear,
+ isGroundOccupied:(p,z)=>interactables.some(n=>n.zone===z&&n.kind==='house-resident'&&n.isAvailable?.()&&Math.hypot(p.x-n.position.x,p.z-n.position.z)<1.05),
+ canSpend:(cost,c,s)=>waltPilot?.active()?Boolean(waltPilot.elementalCanSpend?.('carter',s)):playerVitals.canSpendEnergy(cost)&&elementalClock>=(elementalCooldowns.get(s.id)??0),
+ spend:(cost,c,s)=>{if(waltPilot?.active())return waltPilot.elementalSpend?.('carter',s);if(!playerVitals.spendEnergy(cost))return false;elementalCooldowns.set(s.id,elementalClock+(s.cooldown??s.recover));return true;},
+ beginMotion:(s,release)=>character.beginElementalMotion(s,release),
+ stopMotion:()=>character.stopElementalMotion(),
+ previewContact:req=>waltPilot?.active()?waltPilot.elementalPreview?.(req):null,
+ resolveContact:req=>waltPilot?.active()?waltPilot.elementalContact?.(req):trainingRoomImpl?.elementalContact?.(req)??{kind:'miss',point:req.point},
+ onBalance:({target,active,...data})=>{if(target==='carter'){controller.setElementalBalance?.(active);character.setElementalBalance(active);}else waltPilot?.setElementalBalance?.(target,active,data);},
+ onGroundStrike:data=>trainingFractures.hit(data),
+ onEffect:(phase,data)=>{if(isWaterSpell(data.spell))waterVfx?.event(phase,data);else elementalVfx.event(phase,data);if(phase==='charge')combatSound('conjure',data.origin??data.point);else if(phase==='impact'||phase==='strike'||phase==='ground-strike')combatSound('impact',data.point);}
+}):null;
 
+
+const fireVfx=hasFireCaster?createFireSpecialVfx({T:THREE,scene,mobile:isTouchDevice,readCeiling:elementalCeiling,readRoomBounds:elementalRoomBounds}):null;
+let fireWasDuel=false;
+const fireSpecial=hasFireCaster?createFireSpecials({T:THREE,
+ readCaster:()=>({id:'carter',profile:player,position:controller.getPosition(),forward:readBodyCaster().forward,zone:controller.zone,grounded:!controller.isAirborne,blocked:Boolean(inFormalCinematic()||!waltPilot?.active()||character.isProtectionPoseActive||magicSystem.isCasting||(!character.elementalMotionStatus&&character.activeActionId)||inventory.isTransitioning),alive:playerVitals.health>0,targetId:'npc'}),
+ readTargets:()=>waltPilot?.active()?waltPilot.elementalTargets?.('carter')??[]:[],
+ readFloor:elementalFloor,readRoomBounds:elementalRoomBounds,readCeiling:elementalCeiling,lineClear:elementalClear,
+ canSpend:(_cost,_c,s)=>s.id==='fire-prison'&&Boolean(waltPilot?.elementalCanSpend?.('carter',s)),
+ spend:(_cost,_c,s)=>s.id==='fire-prison'&&waltPilot?.elementalSpend?.('carter',s),
+ beginMotion:(s,release)=>character.beginElementalMotion(s,release),
+ stopMotion:()=>character.stopElementalMotion(),
+ previewContact:req=>waltPilot?.elementalPreview?.(req),
+ resolveContact:req=>waltPilot?.elementalContact?.(req)??{kind:'miss',point:req.point},
+ onPrison:({target,active,...data})=>waltPilot?.setFirePrison?.(target,active,data),
+ onEffect:(phase,data)=>{fireVfx.event(phase,data);if(phase==='charge')combatSound('conjure',data.origin??data.point);else if(phase==='impact')combatSound('impact',data.point);}
+}):null;
 const grimoire=document.getElementById('grimoire');
 const wordToggle=document.getElementById('divineWordsToggle');
 const wordsFeedback=document.getElementById('wordsFeedback');
@@ -1596,13 +1692,18 @@ wordToggle.addEventListener('click',()=>openGrimoire());
 touchGrimoire.addEventListener('click',()=>openGrimoire(touchGrimoire));
 const quickSpellButtons=[...document.querySelectorAll('[data-quick-spell]')];
 for(const quick of quickSpellButtons){
+ if(!profileCanCast(player,quick.dataset.quickSpell)){quick.hidden=true;quick.disabled=true;continue;}
  quick.addEventListener('click',()=>castWord(GRIMOIRE_WORDS.find(w=>w.id===quick.dataset.quickSpell)));
 }
 document.getElementById('touchDuelGrimoire').addEventListener('click',event=>openGrimoire(event.currentTarget));
 document.getElementById('closeGrimoire').addEventListener('click',()=>grimoire.close());
-const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS,player);
+const necroSpell={id:'necromancy-skeletons',name:'INVOCAR ESQUELETOS',short:'Invocar três aliados',desc:'Invoca três esqueletos aliados em duelo',cost:32,theme:'bone',color:0xd9c6ff,blurb:'Três esqueletos emergem dos portais e atacam o rival. Somente Necromancia; use em duelo.'};
+const healSpell={id:'basic-heal',name:'CURA BÁSICA',short:'Recuperar vida',desc:'Recupera até 10 pontos de vida · 16 de energia',cost:16,theme:'ward',color:0xb8e38b,blurb:'Recupera até 10 de vida. Todas as classes; recarga curta.'};
+const elementalRegistered=elemental?Object.values(ELEMENTAL_SPELLS).filter(s=>profileCanCast(player,s.id)).map(s=>({...s,blurb:s.blurb.replace(/Alyssa|Amos/g,'Seu mago'),theme:s.id.startsWith('alyssa')?'gold':'ward'})):[];
+const customRegistered=player.custom?[healSpell,...(player.classId==='necromancy'?[necroSpell]:[]),...elementalRegistered,...(fireSpecial?[{...FIRE_SPECIALS['fire-prison'],short:'Aprisionar',blurb:'Ergue uma parede circular de fogo por alguns segundos. 42 de energia.',theme:'fire',color:0xff7842}]:[])]:[];
+const GRIMOIRE_WORDS=grimoireEntries(DIVINE_WORDS,player,customRegistered);
 function duelPrimaryAttack(){
-  if(!waltPilot?.active()||inFormalCinematic()||inventory.isTransitioning)return false;
+  if(!waltPilot?.active()||waltPilot.isPlayerFrozen?.()||inFormalCinematic()||inventory.isTransitioning||!classAllowsEquipment(player,inventory.activeItem))return false;
   if(inventory.activeItem==='staff'){
     // Arena engine, not the world spell system, owns this repeatable pulse.
     const result=waltPilot.castHawi?.()??{ok:false,message:'Pulso mágico indisponível neste momento.'};
@@ -1612,20 +1713,37 @@ function duelPrimaryAttack(){
   return inventory.useMelee();
 }
 function duelObjectUse(){
-  if(!waltPilot?.active()||inFormalCinematic()||inventory.isTransitioning||!profileItemAction(player,inventory.activeItem)?.ready)return false;
+  if(!waltPilot?.active()||waltPilot.isPlayerFrozen?.()||inFormalCinematic()||inventory.isTransitioning||!profileItemAction(player,inventory.activeItem)?.ready)return false;
 
   inventory.use();return true;
 }
-const duelHud=createDuelHud({playerProfile:player,onLock:toggleDuelLock,onOpen:()=>controller.clearUiInputs?.(),
+const duelHud=createDuelHud({playerProfile:player,registeredSpecialties:customRegistered,onLock:toggleDuelLock,onOpen:()=>controller.clearUiInputs?.(),
   onMainAttack:duelPrimaryAttack,onObjectUse:duelObjectUse,onCast:spell=>{
   if(!waltPilot?.active()||inFormalCinematic())return;
   castWord(GRIMOIRE_WORDS.find(w=>w.id===spell.id));
 }});
 void horusFists.warm();
 function castWord(spell){
-  if(!spell?.id||spell.reserved||inFormalCinematic()||!profileCanCast(player,spell.id))return;
+  if(!spell?.id||spell.reserved||inFormalCinematic()||waltPilot?.isPlayerFrozen?.()||character.elementalMotionStatus||!profileCanCast(player,spell.id))return;
   let result;
-  if(spell.id==='horus-avatar'){
+  if(spell.id==='fire-prison'){
+    result=inventory.activeItem||inventory.isTransitioning?{ok:false,message:'Deixe as mãos livres para esta magia.'}:fireSpecial?.cast(spell.id)??{ok:false,message:'Especialidade indisponível.'};
+  }else if(ELEMENTAL_SPELLS[spell.id]){
+    if(!elemental||!profileCanCast(player,spell.id))return;
+    if(inventory.activeItem||inventory.isTransitioning){result={ok:false,message:'Deixe as mãos livres para esta magia.'};}
+    else result=elemental.cast(spell.id);
+  }else if(spell.id==='basic-heal'){
+    if(!player.custom||performance.now()<(castWord.healReady??0)||controller.isAirborne||character.isProtectionPoseActive||character.activeActionId||character.amaxMotionStatus||magicSystem.isCasting||activeSeat){result={ok:false,message:'Aguarde a recarga e termine o movimento.'};}
+    else if(waltPilot?.active()){result=waltPilot.castBasicHeal?.()??{ok:false,message:'Cura indisponível neste duelo.'};}
+    else if(playerVitals.health>=playerVitals.maxHealth){result={ok:false,message:'Sua vida já está cheia.'};}
+    else if(playerVitals.energy<16){result={ok:false,message:'Energia insuficiente.'};}
+    else if(character.startGrimoireMotion('knot')&&playerVitals.spendEnergy(16)){const heal=playerVitals.tryRecoverHealth(10);result={ok:heal.ok,message:heal.ok?'Cura básica · +'+heal.amount+' de vida':'Cura indisponível.'};if(heal.ok)syncCarterInjury();}
+    else result={ok:false,message:'Aguarde a conjuração atual.'};
+    if(result.ok)castWord.healReady=performance.now()+8000;
+  }else if(spell.id==='necromancy-skeletons'){
+    result=waltPilot?.active()?waltPilot.castNecromancy?.():{ok:false,message:'Invocação disponível durante duelos.'};
+    result??={ok:false,message:'Invocação indisponível.'};
+  }else if(spell.id==='horus-avatar'){
     if(grimoire.open)grimoire.close();
     void toggleHorusAvatar();return;
   }else if(spell.id==='ndah'){
@@ -1696,6 +1814,7 @@ for(const spell of GRIMOIRE_WORDS){
   if(!spell.reserved)card.addEventListener('click',()=>castWord(spell));
   wordButtons.append(card);
 }
+if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynElemental=()=>({controller:elemental?.status(),vfx:elementalVfx?.status(),waterVfx:waterVfx?.status()??[],motion:character.elementalMotionStatus,npc:waltPilot?.npcElementalStatus?.(),npcVfx:npcElementalVfx.status(),fire:fireSpecial?.status(),fireVfx:fireVfx?.status()});
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynTrainingFractures=()=>trainingFractures.status();
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynAmaxImpact=()=>amaxImpactFeedback.status();
 if(new URLSearchParams(location.search).has('wordDiagnostics'))window.brooklynGrimoire=()=>({
@@ -2002,7 +2121,7 @@ const duelRecovery=createDuelRecovery({
    if(reason==='ward-unavailable')toast('A enfermaria ainda não está pronta.');
  }
 });
-const formal=createFormalDuel({playerName,
+const formal=createFormalDuel({playerName,playerClass:player.mageClass,opponentClassFor:name=>housePopulation.getResidentClass?.(name)??knownDuelClass(name),
  eligible:name=>Boolean(waltPilot&&!waltPilot.bookingCourt()&&(!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting)&&
   !trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive&&
   (name==='Walt'?controller.zone==='hall':housePopulation.loadedActor(name))),
@@ -2064,9 +2183,9 @@ document.addEventListener('keydown',event=>{
 function ensureWalt(zone){
   if(!walkableHouseEnabled||!['hall','library','training','bedroom'].includes(zone)||waltPilot||waltLoading)return;
   waltLoading=true;
-  void import('./walt-pilot.js?v=summon-skeletal-target-dec26').then(({createWaltPilot})=>{
+  void import('./walt-pilot.js?v=approved-20261227-01').then(({createWaltPilot})=>{
     waltPilot=createWaltPilot({THREE,root:magicalInteriorGroup,roomRoots,controller,character,colliders,interactables,
-      playerName,trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,
+      playerName,playerClassId:player.classId,playerElementId:player.elementId,npcElementalFloor:elementalFloor,npcElementalBounds:elementalRoomBounds,npcElementalClear:elementalClear,npcElementalOccupied:(p,z)=>interactables.some(n=>n.zone===z&&n.kind==='house-resident'&&n.isAvailable?.()&&Math.hypot(p.x-n.position.x,p.z-n.position.z)<1.05),onNpcElementalEffect:(phase,data)=>{npcElementalVfx.event(phase,data);if(phase==='charge')combatSound('conjure',data.origin??data.point);else if(phase==='impact'||phase==='strike'||phase==='ground-strike')combatSound('impact',data.point);},onNpcElementalGroundStrike:data=>trainingFractures.hit(data),onPlayerElementalBalance:(active)=>{controller.setElementalBalance?.(active);character.setElementalBalance(active);},canPlayerCast:id=>profileCanCast(player,id),allowPlayerNecromancy:player.custom&&player.classId==='necromancy',trainingStatus:trainingRoom.getStatus,canProjectSpell:id=>duelStaffReady(id,inventory),getHawiMuzzle:()=>inventory?.getStaffMuzzle('hawi'),onHawi:(phase,data)=>hawiPulseVfx.event(phase,data),leopardPosition:()=>staffLeopard?.combatPosition('training')??null,leopardReceive:q=>staffLeopard?.receiveHit(q)??false,
       playerSummons:()=>[staffLeopard?.combatTarget?.('training'),waxGuardian?.combatTarget?.('training'),...(waltPilot?.boneFriendlyTargets?.()??[]).map(t=>({...t,kind:t.kind??'bone',engaged:true}))].filter(Boolean),readStair:(p,f)=>stairBelow(p,f,stairRamps,walkableCurves),playerVitals,stealth,toast,residents:housePopulation,formal,sharedMotion:true,onCombatSound:combatSound,voicePreview,onHaDi:(phase,point,duration,actor)=>magicSystem.duelHaDi(phase,point,duration,actor),onFire:(phase,data)=>divineWords?.duelFire(phase,data),onFeedback:kind=>duelCameraFeedback.trigger(kind),
       available:()=>!activeSeat&&!controller.isAirborne&&!magicSystem.isCasting&&!character.isHorusAvatarActive});
   }).catch(e=>console.warn('[Walt Stone]',e));
@@ -2358,7 +2477,7 @@ const renderScene = () => {
       camera.position.copy(savedDuelCamera);camera.quaternion.copy(savedDuelOrientation);
       if(camera.fov!==fov){camera.fov=fov;camera.updateProjectionMatrix();}
     }
-  }else duelCameraFeedback.draw(()=>amaxImpactFeedback.draw(submitScene));
+  }else quakeCameraTremor.draw(()=>duelCameraFeedback.draw(()=>amaxImpactFeedback.draw(submitScene)));
 };
 
 // First view of a large room is submitted in cohorts, like the stable iOS
@@ -2426,7 +2545,7 @@ const khufuMode=new URLSearchParams(location.search).get('khufuPrototype');
 const khufuDiagnostic=khufuMode==='1'||khufuMode==='model';
 const khufuPreview=khufuMode!=='0'&&walkableHouseEnabled ? mountKhufuMarker({
   THREE,scene,diagnostic:khufuDiagnostic,readRoom:()=>controller.zone,
-  loadModel:khufuMode!=='1'?(...args)=>import('./khufu-visual.mjs?v=khufu-moves-20261217a').then(m=>m.loadKhufuVisual(...args)):undefined,
+  loadModel:khufuMode!=='1'?(...args)=>import('./khufu-visual.mjs?v=approved-20261227-01').then(m=>m.loadKhufuVisual(...args)):undefined,
   onSound:(id,position,strength)=>houseAudio.play(id,position,strength),
   readPlayer:()=>controller.getPosition(),playerHidden:()=>stealth.isHidden('carter'),readCurves:()=>walkableCurves,readSolids:()=>colliders,
   courtFree:()=>!waltPilot?.usingCourt()&&!['travelling','preparing','exhibition','victory','recovery'].includes(housePopulation.exhibitionState().phase)&&!trainingRoom.getStatus().challengeActive&&!trainingRoom.getStatus().targetPracticeActive,
@@ -2478,7 +2597,7 @@ function animate(now) {
     falconAirBoost.hidden=steeringFreak||falconSpell?.phase!=='flight';
     for(const button of [falconClimbButton,falconDiveButton])button.hidden=steeringFreak||falconSpell?.phase!=='flight';
   }
-  controller.setCastBraced(magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||duelCastBraced(character.amaxMotionStatus,Boolean(waltPilot?.active())));
+  controller.setCastBraced(Boolean(character.elementalMotionStatus)||magicSystem.isCasting||character.isHaDiDown||inventory.isStaffBraced||duelCastBraced(character.amaxMotionStatus,Boolean(waltPilot?.active())));
   updateDuelLock();
   let movementState,freakFlightFrame=null;
   if(falconTouch)falconTouch.hidden=!player.birdReady||controller.zone!=='dock'||Boolean(freakRiverPilot?.isRiding());
@@ -2567,6 +2686,15 @@ function animate(now) {
   // Atualiza a magia depois da simulação da sala: os 10 s dos fragmentos começam no impacto real.
   magicSystem.update(dt);
   divineWords?.update(dt);
+  npcElementalVfx.update(dt,controller.zone);
+  if(elemental){
+    elementalClock+=dt;const active=Boolean(waltPilot?.active());if(elementalWasDuel&&!active)elemental.cancel('duel-end');elementalWasDuel=active;
+    elemental.update(dt);elementalVfx.update(dt,controller.zone);waterVfx?.update(dt,controller.zone);
+  }
+  const fieldSurface=(p,z)=>Math.max(elementalVfx?.quakeSurfaceOffset(p,z)??0,npcElementalVfx.quakeSurfaceOffset(p,z));
+  const lift=(player.elementId==='earth'||character.isElementalBalancing)&&!controller.isAirborne&&!character.elementalMotionStatus?fieldSurface(controller.getPosition(),controller.zone):0;
+  elementalLiftSmooth+=(lift-elementalLiftSmooth)*(1-Math.exp(-dt*14));character.setElementalVisualLift(elementalLiftSmooth);waltPilot?.setElementalSurfaceSampler?.(fieldSurface);
+  if(fireSpecial){const active=Boolean(waltPilot?.active());if(fireWasDuel&&!active)fireSpecial.cancel('duel-end');fireWasDuel=active;fireSpecial.update(dt);fireVfx.update(dt,controller.zone);}
   spellResidue.update(dt,controller.zone);
   trainingFractures.update(dt,controller.zone);
   renderer.toneMappingExposure=amaxExposure(renderer.toneMappingExposure,divineWords?.amaxInFlight(),dt);
@@ -2577,8 +2705,17 @@ function animate(now) {
   ensureWalt(controller.zone);
   stealth.update(dt);
   waltPilot?.update(dt,movementState?.speed);
+  if(muffinCompanion){
+    // If Sadie uses the travel menu before the hall prepared, Muffin waits at
+    // her unchanged home until the legitimate house route can be built.
+    if(controller.zone!=='dock'&&!finalizedRooms.has('hall'))requestRoomWarmup('hall');
+    const sadie=player.custom?housePopulation.getResidentPose('Sadie Kane'):null;
+    if(finalizedRooms.has('hall')&&(sadie||player.id==='sadie'))muffinCompanion.update(dt,sadie?{active:true,zone:sadie.zone,player:new THREE.Vector3(sadie.x,sadie.y,sadie.z),forward:new THREE.Vector3(Math.sin(sadie.yaw),0,Math.cos(sadie.yaw)),grounded:true,combat:Boolean(waltPilot?.active()&&waltPilot.snapshot()?.opponent==='Sadie Kane'),riding:false,airborne:false}:{active:true,zone:controller.zone,player:controller.getPosition(),forward:character.getForward(),grounded:controller.hasGroundContact,
+      combat:Boolean(waltPilot?.active()||trainingStatus.challengeActive||trainingStatus.targetPracticeActive||inFormalCinematic()),riding:ridingFreak||freakRiverPilot.isRiding(),airborne:Boolean(falconSpell?.active)});
+  }
   const hawiDuelActive=Boolean(waltPilot?.active())&&!inFormalCinematic();
   if(hawiDuelActive&&inventory.activeItem==='staff'&&!inventory.isTransitioning)hawiPulseVfx.prepare();
+  quakeCameraTremor.set(Boolean(character.isElementalBalancing)&&!inFormalCinematic());quakeCameraTremor.update(dt);
   duelCameraFeedback.update(dt,Boolean(waltPilot?.active())&&!inFormalCinematic());
   amaxImpactFeedback.update(dt);
   updateFormal(dt);

@@ -1,4 +1,4 @@
-import {HALL_HQ as plan} from './hall-hq-plan.mjs';
+import {HALL_HQ as plan} from './hall-hq-plan.mjs?v=approved-20261227-01';
 // Named physical anchors shared by the room builder, player, and future escorts.
 export const HALL_TRAINING_WALKWAY = Object.freeze({
   floorY:16.875, centerZ:0, innerX:-12.38, farX:-16.48,

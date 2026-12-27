@@ -1,4 +1,4 @@
-import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=freak-audio-01';
+import {AUDIO_ASSETS} from './house-audio-assets.mjs?v=approved-20261227-01';
 const root=new URL('../assets/audio/',import.meta.url);
 const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
 // Keep the score below the user's persistent slider without touching its balance across zones.

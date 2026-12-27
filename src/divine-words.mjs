@@ -1,8 +1,8 @@
-import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=amax-q7-20261217';
-import {HI_NEHM} from './hi-nehm.js?v=hi-nehm-20261211a';
-import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=kaykit-stab-20261226';
-import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=fracture-contact-normal-20261226';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=mobile-duel-20261226";
+import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=approved-20261227-01';
+import {HI_NEHM} from './hi-nehm.js?v=approved-20261227-01';
+import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=approved-20261227-01';
+import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=approved-20261227-01';
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=approved-20261227-01";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],

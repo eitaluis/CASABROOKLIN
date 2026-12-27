@@ -1,5 +1,5 @@
-import {NYC_LAND} from './nyc-land-data.mjs?v=city-road-depth-01';
-import {NYC_ROADBED,NYC_DISTANT} from './nyc-street-depth-data.mjs?v=city-road-depth-01';
+import {NYC_LAND} from './nyc-land-data.mjs?v=approved-20261227-01';
+import {NYC_ROADBED,NYC_DISTANT} from './nyc-street-depth-data.mjs?v=approved-20261227-01';
 
 const ID_CROSSING=350010, ROAD_Y=.098, WALK_Y=.103, CURB_Y=.117;
 const dist=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);

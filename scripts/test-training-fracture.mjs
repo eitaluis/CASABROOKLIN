@@ -22,6 +22,10 @@ assert(radialBoundary(0)<1.10&&radialBoundary(1)>.55);assert.equal(fractureScale
 assert.equal(impactIntent({zone:'hall',point:v(0,0,0),spell:'ha-di'}),null);
 assert.equal(impactIntent({zone:'training',point:v(0,0,0),spell:'a-max',kind:'blocked'}),null);
 assert.equal(impactIntent({zone:'training',point:v(0,0,0),spell:'a-max'}),null);
+assert.equal(impactIntent({zone:'training',point:v(0,0,0),spell:'amos-storm',kind:'blocked',groundContact:true}),null);
+assert.equal(impactIntent({zone:'training',point:v(0,0,0),spell:'amos-storm',kind:'hit',groundContact:true}),null);
+assert.equal(impactIntent({zone:'training',point:v(0,0,0),spell:'amos-storm',kind:'ground',groundContact:false}),null);
+assert.equal(impactIntent({zone:'training',point:v(0,0,0),spell:'amos-storm',kind:'ground',groundContact:true}),'floor');
 assert.equal(eligibleTrainingSurface('porta de calcário',v(1,0,0)),null);
 assert.equal(eligibleTrainingSurface('parede oeste da sala de treinamento',v(-1,0,0)),null);
 assert.equal(eligibleTrainingSurface(b.floor.name,v(0,1,0),{isFloor:false}),null);
@@ -55,6 +59,7 @@ assert(b.fx.hit({point:v(0,1,0),zone:'training',spell:'a-max',kind:'hit',groundC
 open(b.fx);assert.equal(b.fx.status().active[0].radius,FRACTURE.floorAmax);assert(hit(.2,0));assert.equal(b.fx.status().active[0].radius,FRACTURE.floorAmax);open(b.fx);assert.equal(b.fx.status().active[0].radius,FRACTURE.floorHaDi,'HA-DI overlap expands previous Amax crater');
 b.fx.reset();assert.equal(b.floor.material,b.wood);
 assert(!b.fx.hit({point:v(0,3.2,0),zone:'training',spell:'a-max',kind:'hit',groundContact:true}),'no floor crater far below air impact');
+assert(b.fx.hit({point:v(0,0,0),floor:0,zone:'training',spell:'amos-storm',kind:'ground',groundContact:true}));open(b.fx);assert.equal(b.fx.status().active[0].radius,FRACTURE.floorStorm);assert.equal(b.floor.geometry,geom);b.fx.reset();assert.equal(b.floor.material,b.wood);
 b.fx.dispose();assert.equal(b.fx.status().active.length,0);assert(!b.scene.children.some(n=>n.name==='Treino · fraturas temporárias'));
 const d=fixture(false);for(let x of [-12,-8,-4,0,4,8,12])assert(d.fx.hit({point:v(x,.2,0),floor:0,zone:'training',spell:'ha-di'}));
 assert.equal(d.fx.status().pool,6);assert.equal(d.fx.status().active.length,6);assert.equal(d.fx.status().pieces,72);

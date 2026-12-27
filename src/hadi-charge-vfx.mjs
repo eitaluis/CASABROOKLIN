@@ -1,4 +1,4 @@
-import {createOpenVfxSpellLayer} from './openvfx-charge-embers.mjs?v=mobile-duel-20261226';
+import {createOpenVfxSpellLayer} from './openvfx-charge-embers.mjs?v=approved-20261227-01';
 // One local, bounded presentation pool for the approved golden HA-DI charge.
 // Existing Kenney spark texture and exact player timing/color/geometry, not a new effect.
 export const HA_DI_CHARGE_SECONDS=.52;

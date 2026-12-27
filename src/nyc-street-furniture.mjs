@@ -1,6 +1,6 @@
-import {NYC_ROADBED} from './nyc-street-depth-data.mjs?v=city-road-depth-02';
-import {FURNITURE_MESHES} from './nyc-street-furniture-meshes.mjs?v=nyc-furniture-02';
-import {NYC_HYDRANTS,NYC_WALK_SIGNS} from './nyc-street-furniture-locations.mjs?v=nyc-furniture-02';
+import {NYC_ROADBED} from './nyc-street-depth-data.mjs?v=approved-20261227-01';
+import {FURNITURE_MESHES} from './nyc-street-furniture-meshes.mjs?v=approved-20261227-01';
+import {NYC_HYDRANTS,NYC_WALK_SIGNS} from './nyc-street-furniture-locations.mjs?v=approved-20261227-01';
 
 const bins=new Map(),side=48;
 function key(x,z){return Math.floor(x/side)+':'+Math.floor(z/side);}

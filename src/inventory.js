@@ -1,14 +1,14 @@
-import {createKhopeshPalmFit} from './khopesh-palm-fit.mjs?v=khopesh-palm-fit-20261226';
-import {getKhopeshSwingVfx} from './khopesh-swing-vfx.mjs?v=khopesh-arc-20261226';
-import {createDuatShadowStep} from './duat-shadow-step.mjs?v=duat-hand-visible-01';
-import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=terracotta-family-01';
-import {swordHiltOrientation} from './sword-grip.mjs?v=shared-sword-01';
-import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=jaz-infirmary-potion-01';
-import {createPalmContact} from './palm-contact.mjs?v=brooklyn-ritual-real-palm-20261217';
-import {staffThrowPitch} from './staff-throw-arc.mjs?v=staff-tip-dart-20261226';
-import {createStaffShaftAim} from './staff-shaft-axis.mjs?v=staff-tip-dart-20261226';
-import {STAFF_JAVELIN_ID,STAFF_JAVELIN_RELEASE,STAFF_JAVELIN_RELEASE_PITCH,STAFF_JAVELIN_READY_PITCH} from './staff-javelin-motion.mjs?v=20261226';
-import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion} from './carter-held-aim.mjs?v=hawi-01';
+import {createKhopeshPalmFit} from './khopesh-palm-fit.mjs?v=approved-20261227-01';
+import {getKhopeshSwingVfx} from './khopesh-swing-vfx.mjs?v=approved-20261227-01';
+import {createDuatShadowStep} from './duat-shadow-step.mjs?v=approved-20261227-01';
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=approved-20261227-01';
+import {swordHiltOrientation} from './sword-grip.mjs?v=approved-20261227-01';
+import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=approved-20261227-01';
+import {createPalmContact} from './palm-contact.mjs?v=approved-20261227-01';
+import {staffThrowPitch} from './staff-throw-arc.mjs?v=approved-20261227-01';
+import {createStaffShaftAim} from './staff-shaft-axis.mjs?v=approved-20261227-01';
+import {STAFF_JAVELIN_ID,STAFF_JAVELIN_RELEASE,STAFF_JAVELIN_RELEASE_PITCH,STAFF_JAVELIN_READY_PITCH} from './staff-javelin-motion.mjs?v=approved-20261227-01';
+import {STAFF_TIP_FROM_GRIP,STAFF_PITCH,staffChannels,bodyAim,staffAimQuaternion} from './carter-held-aim.mjs?v=approved-20261227-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Inventário diegético do Carter: os objetos ficam no Duat até serem retirados.

@@ -1,4 +1,5 @@
-import {PLAYER_PROFILES,isPlayableProfile} from '../src/player-profiles.mjs?v=sadie-native-06';
+import {listCustomPlayers,activeCustomPlayer,selectCustomPlayer} from '../src/custom-player-save.mjs?v=approved-20261227-01';
+import {PLAYER_PROFILES,isPlayableProfile} from '../src/player-profiles.mjs?v=approved-20261227-01';
 (() => {
   const screen=document.getElementById('startscreen');
   const nativeEnter=document.getElementById('enter');
@@ -9,6 +10,28 @@ import {PLAYER_PROFILES,isPlayableProfile} from '../src/player-profiles.mjs?v=sa
   const el=(tag,cls,txt)=>{const n=document.createElement(tag);if(cls)n.className=cls;if(txt)n.textContent=txt;return n};
   // UI availability is data; game actor routing is an independent gate.
   // A future card can be unlocked cosmetically before its engine route exists.
+  const query=new URLSearchParams(location.search);
+  if(query.get('legacyProfiles')!=='1'){
+    const params=new URLSearchParams(location.search);params.delete('customPlayer');params.delete('legacyProfiles');
+    const create=el('button','bk-action','Criar personagem  ›');create.type='button';create.id='bkCreate';
+    create.addEventListener('click',()=>{const url=new URL('./menu/creator.html',location.href);url.search=location.search;location.href=url.href;});
+    const panel=el('div','bk-landing');panel.append(symbol,el('div','bk-eyebrow','As Crônicas dos Kane'),title,el('p','','Sua própria história começa na Casa Brooklyn.'),create);
+    const saved=listCustomPlayers(),active=activeCustomPlayer();let selected=active??saved.at(-1)??null;
+    if(saved.length){
+      const chooser=el('select','bk-action');chooser.id='bkSavedMage';chooser.setAttribute('aria-label','Mago salvo');
+      for(const p of saved){const opt=el('option','',p.name);opt.value=p.id;chooser.append(opt);}
+      chooser.value=selected.id;chooser.addEventListener('change',()=>{selected=saved.find(p=>p.id===chooser.value);nativeEnter.disabled=!selected;});
+      panel.append(chooser);
+      nativeEnter.className='bk-action';nativeEnter.textContent='Continuar  ›';nativeEnter.disabled=!selected;panel.append(nativeEnter);
+      nativeEnter.addEventListener('click',event=>{if(!selected||!selectCustomPlayer(selected.id)){event.preventDefault();event.stopImmediatePropagation();return;}window.__brooklynSelectedActor=selected.id;},{capture:true});
+    }else nativeEnter.disabled=true;
+    panel.append(build);screen.replaceChildren(panel);screen.classList.add('bk-approval');
+    new MutationObserver(()=>{screen.inert=screen.classList.contains('hidden');}).observe(screen,{attributes:true,attributeFilter:['class']});
+    // The creator page can select the newly created mage on return, but the
+    // explicit Enter action still owns WebGL startup and browser audio gesture.
+    const chosen=query.get('customPlayer');if(chosen&&saved.some(p=>p.id===chosen)){selected=saved.find(p=>p.id===chosen);if(document.querySelector('#bkSavedMage'))document.querySelector('#bkSavedMage').value=chosen;}
+    return;
+  }
   const rows=[
     ['carter','Carter Kane','Mago de combate','',isPlayableProfile(PLAYER_PROFILES.carter),PLAYER_PROFILES.carter.portrait],
     ['sadie','Sadie Kane','Palavras Divinas','Caminho de Ísis',isPlayableProfile(PLAYER_PROFILES.sadie),PLAYER_PROFILES.sadie.portrait],
@@ -18,7 +41,8 @@ import {PLAYER_PROFILES,isPlayableProfile} from '../src/player-profiles.mjs?v=sa
     ['cleo','Cleo','Maga de pergaminhos','Caminho de Thoth'],
     ['felix','Félix','Encantador de animais'],
     ['julian','Julian','Mago de combate'],
-    ['alyssa','Alyssa','Elementalista · Terra']
+    ['alyssa','Alyssa','Elementalista · Terra','',isPlayableProfile(PLAYER_PROFILES.alyssa),PLAYER_PROFILES.alyssa?.portrait],
+    ['amos','Amos Kane','Mago elemental','',isPlayableProfile(PLAYER_PROFILES.amos),PLAYER_PROFILES.amos?.portrait]
   ];
   const gameActors=new Set(Object.values(PLAYER_PROFILES).filter(isPlayableProfile).map(p=>p.id));
   const etching='<svg class="bk-figure" viewBox="0 0 120 100" aria-hidden="true"><defs><linearGradient id="c"><stop stop-color="#406062"/><stop offset="1" stop-color="#0c252a"/></linearGradient></defs><path d="M25 87c3-19 12-25 24-29l3-10C35 34 44 11 60 10c16 0 24 16 17 35l-5 5 2 8c13 5 24 15 27 29v12H24Z" fill="#092328" stroke="#b69a69" stroke-width="1"/><path d="M13 88a46 46 0 1 1 94 0M18 78a42 42 0 1 1 84 0" fill="none" stroke="#b69a69" stroke-opacity=".39" stroke-width="1" stroke-dasharray="2 4"/></svg>';

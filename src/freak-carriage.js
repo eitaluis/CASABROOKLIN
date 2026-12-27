@@ -1,6 +1,6 @@
-import { getFalconMovement } from './falcon-view-controls.mjs?v=falcon-camera-steering-20261211a';
-import {freakLaunchProfile} from './freak-launch-profile.mjs?v=freak-three-deep-pulls-20261219';
-import { getBoatWavePitch, boatWavePeriod } from './freak-boat-wave.mjs?v=rocking-boat-20261219';
+import { getFalconMovement } from './falcon-view-controls.mjs?v=approved-20261227-01';
+import {freakLaunchProfile} from './freak-launch-profile.mjs?v=approved-20261227-01';
+import { getBoatWavePitch, boatWavePeriod } from './freak-boat-wave.mjs?v=approved-20261227-01';
 // Transport simulation; does not change normal character controls.
 // Positions are cart/hull origin coordinates; forward yaw=0 points along -Z.
 // Adapter supplies actual swept checks for the hull, Freak and the tow corridor.

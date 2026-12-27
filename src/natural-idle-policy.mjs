@@ -9,10 +9,10 @@ export function playerIdleId({has=()=>false,duel=false,held=null,injured=false,i
  return has(wanted)?wanted:'idle';
 }
 export function residentIdleMode(n,pose){
- if(!n||pose?.stair||n.travel||n.exhibition||n.bout||pose?.practice||!['observe','listen'].includes(n.activity)&&!(n.activity==='talk'&&pose?.socialCue))return null;
- // Training observers can be engaged without assuming every resident is
+ if(!n||pose?.stair||n.travel||n.exhibition||n.bout||pose?.practice||!['observe','listen','talk','idle','stand','wait'].includes(n.activity))return null;
+ // Training observers use the original native idle rather than assuming every resident is
  // constantly fighting. The social gestures still layer on their original arm/head.
- return n.zone==='training'&&n.activity==='observe'?'alert':'idle';
+ return 'idle';
 }
 export function idlePhaseSeed(name){
  let h=2166136261;for(const c of String(name))h=Math.imul(h^c.charCodeAt(0),16777619);

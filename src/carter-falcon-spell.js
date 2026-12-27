@@ -1,9 +1,9 @@
-import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=mobile-flight-prefetch-20261226';
-import {PIGEON_SOURCE,PIGEON_FULL_BODY_SOURCE,PIGEON_POWER_PHASE_OFFSET,createDudeconPeregrineClips} from './carter-pigeon-motion.mjs?v=pigeon-fullbody-tail-01';
-import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=falcon-wing-boost-20261217';
-import { peregrineModelEuler } from './falcon-view-controls.mjs?v=falcon-body-flight-20261217w';
+import {createFlightAssetBuffer,parseFlightAsset} from './flight-asset-buffer.mjs?v=approved-20261227-01';
+import {PIGEON_SOURCE,PIGEON_FULL_BODY_SOURCE,PIGEON_POWER_PHASE_OFFSET,createDudeconPeregrineClips} from './carter-pigeon-motion.mjs?v=approved-20261227-01';
+import { bindPeregrineVerticalPose,createPeregrineVerticalEnvelope } from './peregrine-vertical-pose.mjs?v=approved-20261227-01';
+import { peregrineModelEuler } from './falcon-view-controls.mjs?v=approved-20261227-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
-import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=flight-speed-hull-wave-20261219';
+import {createCarterFalconFlight} from './carter-falcon-flight.mjs?v=approved-20261227-01';
 
 const key = name => name.toLowerCase().replace(/[^a-z]/g,'');
 const finite = v => Number.isFinite(v) ? v : 0;

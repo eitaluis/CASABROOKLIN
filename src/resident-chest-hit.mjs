@@ -1,5 +1,5 @@
-import {STOMACH_SOURCE,HEAD_SOURCE} from './kinemiq-resident-summon-hits.mjs';
-import {HIT_CHEST_SOURCE} from './kinemiq-hit-chest-data.mjs';
+import {STOMACH_SOURCE,HEAD_SOURCE} from './kinemiq-resident-summon-hits.mjs?v=approved-20261227-01';
+import {HIT_CHEST_SOURCE} from './kinemiq-hit-chest-data.mjs?v=approved-20261227-01';
 // Hit Chest by Quaternius from the existing KinemIQ CC0 source:
 // https://kinemiq.app/animations/hit-to-the-chest/ . Rotation channels only: combat
 // owns displacement; a regular fire contact never applies the knockdown clip.

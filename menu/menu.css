@@ -89,6 +89,11 @@ html:has(#startscreen.bk-approval:not(.hidden)) #rotateNotice{display:none!impor
 .bk-featured .bk-portrait{object-position:48% 50%}
 body:has(#enter:disabled) #loading:not(.done){z-index:105}
 
-.bk-roster .bk-card:last-child:not(.bk-featured){grid-column:span 2}
+/* Ten cards fill the feature column and nine standard slots. */
+.bk-roster .bk-card:last-child:not(.bk-featured){grid-column:auto}
 
 .bk-featured[data-character]:not([data-character="carter"]) svg.bk-figure{width:70%;opacity:.78}
+/* The playable label belongs on the featured card only; for a compact
+   available portrait the absence of the lock and aria-pressed express it. */
+.bk-card:not(.bk-featured)[aria-pressed] .bk-ordinal,
+.bk-card:not(.bk-featured) [data-tag]{display:none}

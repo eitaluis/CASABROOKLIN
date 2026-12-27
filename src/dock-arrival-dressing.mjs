@@ -1,4 +1,4 @@
-import {placeArchitectureContact} from './architecture-contact.mjs';
+import {placeArchitectureContact} from './architecture-contact.mjs?v=approved-20261227-01';
 /* Physical entrance plan, materials and industrial furnishings. Sources: docs/DOCK-ARRIVAL-ASSETS.md. */
 export const DOCK_SPAWN=Object.freeze([24.22,.295,31.3]);
 const deck=(name,minX,maxX,minZ,maxZ,height,kind)=>Object.freeze({name,minX,maxX,minZ,maxZ,height,kind});

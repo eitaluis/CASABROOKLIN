@@ -1,5 +1,5 @@
-import {FREAK_SIZE,FREAK_GROUND_RADIUS,FREAK_GROUND_TOP,FREAK_TOW_ANCHOR} from './freak-size.mjs?v=20261226';
-import {createFreakNativeView} from './freak-native-view.mjs?v=freak-streamline-20261226';
+import {FREAK_SIZE,FREAK_GROUND_RADIUS,FREAK_GROUND_TOP,FREAK_TOW_ANCHOR} from './freak-size.mjs?v=approved-20261227-01';
+import {createFreakNativeView} from './freak-native-view.mjs?v=approved-20261227-01';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
 
 // Freak — montagem asset-first com arquivos locais e licenciados CC BY 4.0.

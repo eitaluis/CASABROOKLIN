@@ -1,10 +1,10 @@
 import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
-import {finishTrainingAnnexes} from './training-annex-finishes.mjs';
-import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs';
-import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=packed-treasury-02";
-import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=terracotta-family-01';
-import {mountWardFountain} from './ward-fountain.mjs?v=1';
-import {mountArsenalShield} from './arsenal-shield-display.mjs?v=round-shield-01';
+import {finishTrainingAnnexes} from './training-annex-finishes.mjs?v=approved-20261227-01';
+import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs?v=approved-20261227-01';
+import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=approved-20261227-01";
+import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=approved-20261227-01';
+import {mountWardFountain} from './ward-fountain.mjs?v=approved-20261227-01';
+import {mountArsenalShield} from './arsenal-shield-display.mjs?v=approved-20261227-01';
 // Training annexes share continuous geometry and collision on desktop and touch.
 const Y=16.875,S=13.10,X=-19.2;
 const f=Object.freeze;
@@ -265,7 +265,7 @@ export function installPhysicalHouseAdditions({THREE,rooms,roof,materials,zones,
  for(const x of [fx-.24,fx+.24])sekhmetFallback.push(round(ward,'Orelha felina',gold,x,Y+2.72,fz,.10,1,.98,.55));
  const disk=cyl(ward,'Disco solar',gold,fx,Y+2.99,fz,.24,.24,.08,20);disk.rotation.x=Math.PI/2;sekhmetFallback.push(disk);
  let wardrobeRequest;
- ward.userData.dress=()=>wardrobeRequest??=import('./ward-kaykit-props.mjs?v=ward-fountain-02')
+ ward.userData.dress=()=>wardrobeRequest??=import('./ward-kaykit-props.mjs?v=approved-20261227-01')
    .then(mod=>Promise.all([mod.addWardKayKitProps(ward,wardFurnishings),
       mod.addWardSekhmet(ward,{position:[fx,Y+1.415,fz],scale:1.63,hide:sekhmetFallback})]))
    .catch(()=>[false,false]);

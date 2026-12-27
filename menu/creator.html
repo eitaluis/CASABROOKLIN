@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#0a1d20">
+<title>Brooklyn House · Criador de mago</title>
+<link rel="icon" href="../assets/decor/game-icons/eye-of-horus-app.svg">
+<link rel="stylesheet" href="menu.css?v=approved-20261227-01">
+<link rel="stylesheet" href="creator.css?v=approved-20261227-01">
+</head>
+<body>
+<main id="startscreen" class="bk-approval creator-screen">
+ <div class="creator-frame">
+  <header class="creator-header">
+   <div class="creator-brand">
+    <img src="../assets/decor/game-icons/eye-of-horus.svg" alt="">
+    <div><span>O vigésimo primeiro nomo</span><strong>Brooklyn House</strong></div>
+   </div>
+   <span class="creator-private"><i></i> Criação de personagem</span>
+  </header>
+
+  <nav class="creator-steps" aria-label="Etapas da criação">
+   <button type="button" data-step="appearance" class="step" disabled><b>01</b><span>Aparência</span></button>
+   <i aria-hidden="true"></i>
+   <button type="button" data-step="class" class="step" disabled><b>02</b><span>Classe</span></button>
+   <i aria-hidden="true"></i>
+   <button type="button" data-step="element" class="step" disabled><b>03</b><span>Elemento</span></button>
+   <i aria-hidden="true"></i>
+   <button type="button" data-step="identity" class="step" disabled><b>04</b><span>Nome</span></button>
+  </nav>
+
+  <section class="creator-stage" id="creatorStage" aria-labelledby="stageTitle"></section>
+
+  <footer class="creator-footer">
+   <button type="button" class="creator-secondary" id="creatorBack" aria-label="Voltar etapa"><span aria-hidden="true">‹</span> Voltar</button>
+   <div class="creator-footer-center" role="status" id="creatorStatus">Escolha seu caminho.</div>
+   <button type="button" class="bk-action creator-next" id="creatorNext" disabled>Continuar <span aria-hidden="true">›</span></button>
+  </footer>
+ </div>
+</main>
+<script type="importmap">
+{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.165.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/","three/examples/jsm/":"https://cdn.jsdelivr.net/npm/three@0.165.0/examples/jsm/","ara3d":"https://cdn.jsdelivr.net/npm/ara3d@0.18.1/dist/index.js"}}
+</script>
+<script type="module" src="creator.js?v=approved-20261227-01"></script>
+</body>
+</html>

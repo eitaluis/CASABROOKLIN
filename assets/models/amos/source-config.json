@@ -1,0 +1,47 @@
+{
+  "$schema": "https://ara3dgen.com/schemas/character.v1.json",
+  "kind": "ara-character",
+  "version": 1,
+  "preset": "The Corporate High-Flier",
+  "params": {
+    "name": "Amos Trench",
+    "restPose": "A",
+    "rig": "game",
+    "detail": "low",
+    "carry": "none",
+    "outfit": "none",
+    "outfitPattern": "as-made",
+    "seed": 19540,
+    "ageYears": 43,
+    "gender": 1,
+    "african": 0.94,
+    "asian": 0,
+    "caucasian": 0.06,
+    "height": 0.16,
+    "weight": 0.98,
+    "muscle": 0.53,
+    "proportions": 0.49,
+    "skin": "middleage_african_male",
+    "skinTint": "#e3d2cc",
+    "eyes": "darkbrown",
+    "hair": "box_braids",
+    "hairTint": "#131116",
+    "eyebrows": "eyebrow004",
+    "top": "suit_shirt_tie",
+    "jacket": "overcoat",
+    "bottom": "suit_trousers",
+    "shoes": "oxfords",
+    "outfitTint": "#707975",
+    "hat": "fedora01",
+    "accessories": [
+      "sunglasses"
+    ],
+    "earrings": "none",
+    "modifiers": {
+      "head/head-round": 0.48,
+      "head/head-fat": 0.32,
+      "chin/chin-width": 0.12,
+      "torso/torso-scale-depth": 0.1
+    }
+  }
+}

@@ -1,9 +1,130 @@
 {
   "project": "CASABROOKLIN",
-  "version": "0.4.22",
+  "version": "0.4.23",
   "runtimeAssets": [
-    {"id": "natural-idle-neutral-20261226","source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/neutral_id.glb","sourcePage": "https://kinemiq.app/animations/idle-neutral/","originalLibrary": "https://www.ianxmason.com/100style/","author": "Ian Mason, Sebastian Starke, Taku Komura","license": "CC-BY-4.0","licenseUrl": "https://creativecommons.org/licenses/by/4.0/","localPath": "assets/animations/carter-idle-neutral.ara-pack.json","additionalLocalPaths": ["assets/animations/sadie-natural-idles.bin","assets/animations/resident-natural-idles.json"],"bytes": 104291,"sha256": "a74d300c7967396aa1d2460f63ee8c65bd190534977eded77f08c5c46bcb1e8b","sourceSha256": "50ec13b686d3c65e6e722c370439ec6d5eee973d74ad79f586a25f1e473ca4e7","runtimeImported": true,"role": "Carter neutral / 100STYLE; original motion retargeted to Carter, Sadie native bind and NPC body bank; no source geometry imported."},
-    {"id": "natural-idle-relaxed-20261226","source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_loop.glb","sourcePage": "https://kinemiq.app/animations/idle-relaxed/","originalLibrary": "https://quaternius.com/packs/universalanimationlibrary.html","author": "Quaternius","license": "CC0-1.0","licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/","localPath": "assets/animations/carter-idle-relaxed.ara-pack.json","additionalLocalPaths": ["assets/animations/sadie-natural-idles.bin","assets/animations/resident-natural-idles.json"],"bytes": 44194,"sha256": "a3866411c4816c3dbd956ed7d554429fd1a0373d114e7228a75e7c151990d142","sourceSha256": "6c03d26d0cf7590c1146445f6729549a28b0d6165677feada94f4c7f77c04fc2","runtimeImported": true,"role": "Carter alert / Quaternius; original motion retargeted to Carter, Sadie native bind and NPC body bank; no source geometry imported."},
+    {
+      "id": "carter-approved-native-resident-snapshot",
+      "source": "Same approved Carter Ara 0.18.1 share/field outfit via existing createCharacter wardrobe path; offline GLTFExporter",
+      "author": "Ara 3D Gen / MakeHuman CC0; Elvaerwyn CC BY trousers; game field-shirt adaptation",
+      "license": "CC0-1.0 character assets, CC BY Elvaerwyn trousers (source archive does not specify license version), existing original adaptation",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "localPath": "assets/models/carter/carter-approved-resident.glb",
+      "format": "GLB skinned model, 69 joints, expressive 34 morphs, rest height 1.5116261m",
+      "bytes": 12107824,
+      "sha256": "a03cb74e75faa2f1514b71e5c292152a2fa79d00b2c137cb555d3e0d387deb66",
+      "runtimeImported": true,
+      "role": "Exact approved Carter body and wardrobe for non-player resident. Compact original indexed geometry, lossless removal of all-zero-only morphs and duplicate bind buffers, unchanged texture payload. Dynamic original accessory system reconstructed on load; no new appearance.",
+      "credit": "See docs/CARTER-FIELD-OUTFIT.md and docs/OPEN-SOURCES.md; MakeHuman CC0, Ara3D, Elvaerwyn https://www.makehumancommunity.org/node/1796 (CC BY).",
+      "additionalLicenseSources": [
+        "https://ara3dgen.com/terms/",
+        "https://static.makehumancommunity.org/assets/assetpacks/pants02.html",
+        "https://www.makehumancommunity.org/node/1796"
+      ],
+      "adaptation": "Losslessly compacted approved Carter exact snapshot. Original Elvaerwyn CC BY trousers recolored by project, version not specified on source; credited in docs/CARTER-FIELD-OUTFIT.md. Resident materials have original black/gold shader."
+    },
+    {
+      "id": "native-original-resident-idle-20261227",
+      "source": "Exact original native Carter Idle (Ara 3D Gen 0.18.1, 3.2s, 70 source tracks), retained original game bank. Existing B alert source remains attributed separately.",
+      "license": "Ara 3D Gen output usage terms; native motion donors credited in existing animation licenses",
+      "sourcePage": "https://ara3dgen.com/terms/",
+      "localPath": "assets/animations/resident-natural-idles.json",
+      "bytes": 124273,
+      "sha256": "f47b12b2f2cb9082cd41d3432cbdc6f10acf67c2620994a4130de0b247873a40",
+      "runtimeImported": true,
+      "role": "97 sampled native frames, 22 joints per resident. All ordinary standing residents use original Idle; seated, stairs, reading and combat unaffected."
+    },
+    {
+      "id": "amos-native-resident-20261227",
+      "source": "Original character generated via Ara 3D Gen / MakeHuman; original overcoat, hat and hair recipe; CC0 round glasses from Innerscene. No graphic-novel image imported.",
+      "author": "Ara 3D Gen / MakeHuman; original game garment adaptation; Innerscene (CC0 spectacles)",
+      "license": "CC0-1.0 source meshes and Ara 3D Gen output usage terms; original model adaptation",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        "https://ara3dgen.com/terms/",
+        "https://static.makehumancommunity.org/assets/assetpacks.html",
+        "https://www.innerscene.com/tools/library/3d-parts/round-metal-glasses-0036b297"
+      ],
+      "localPath": "assets/models/amos/amos-resident-compact.glb",
+      "sourceConfig": "assets/models/amos/source-config.json",
+      "credit": "assets/models/amos/CREDITS.txt",
+      "bytes": 3338112,
+      "sha256": "611db613695d8c91f46c66fe44639a182bfa720ca352c617a73ddbbf3166d741",
+      "rigJoints": 69,
+      "runtimeImported": true,
+      "role": "Named resident only; original coat cut retained with approved black/gold field palette."
+    },
+    {
+      "id": "alyssa-native-resident-20261227",
+      "source": "Original character generated via Ara 3D Gen / MakeHuman with original fitted garment and hair recipe. No graphic-novel image imported.",
+      "author": "Ara 3D Gen / MakeHuman; original game garment adaptation",
+      "license": "CC0-1.0 source meshes and Ara 3D Gen output usage terms; original model adaptation",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "sources": [
+        "https://ara3dgen.com/terms/",
+        "https://static.makehumancommunity.org/assets/assetpacks.html"
+      ],
+      "localPath": "assets/models/alyssa/alyssa-resident-compact.glb",
+      "sourceConfig": "assets/models/alyssa/source-config.json",
+      "credit": "assets/models/alyssa/CREDITS.txt",
+      "bytes": 4271332,
+      "sha256": "8195cffac4bc002eab0674762e2227e0d4b784a69fe934ebc8d292961220a245",
+      "rigJoints": 69,
+      "runtimeImported": true,
+      "role": "Named resident only; approved fitted black/gold uniform panels generated at runtime."
+    },
+    {
+      "id": "muffin-mint-bengal-20261226",
+      "source": "https://mint.gg/free-3d-models/bengal-cat",
+      "sourcePage": "https://mint.gg/animated-3d-animals",
+      "author": "Mint",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "localPath": "assets/models/muffin/muffin-mint-bengal.glb",
+      "bytes": 1355872,
+      "sha256": "d0a4c6682a29995192244f402ebb70384843a8dfc61b2b3f1961231dbfaa1eb1",
+      "sourceSha256": "d0b5fd2e15074954abf422a81478365e6cf213b148a41f2ef8d4bfb7ae7d4d17",
+      "runtimeImported": true,
+      "rigJoints": 24,
+      "sourceTriangles": 19396,
+      "role": "Sadie-only noncombat house companion; original CC0 feline skin and 11 native motions retained, iris recolor and mobile texture sizes, original silver pendant."
+    },
+    {
+      "id": "natural-idle-neutral-20261226",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/neutral_id.glb",
+      "sourcePage": "https://kinemiq.app/animations/idle-neutral/",
+      "originalLibrary": "https://www.ianxmason.com/100style/",
+      "author": "Ian Mason, Sebastian Starke, Taku Komura",
+      "license": "CC-BY-4.0",
+      "licenseUrl": "https://creativecommons.org/licenses/by/4.0/",
+      "localPath": "assets/animations/carter-idle-neutral.ara-pack.json",
+      "additionalLocalPaths": [
+        "assets/animations/sadie-natural-idles.bin"
+      ],
+      "bytes": 104291,
+      "sha256": "a74d300c7967396aa1d2460f63ee8c65bd190534977eded77f08c5c46bcb1e8b",
+      "sourceSha256": "50ec13b686d3c65e6e722c370439ec6d5eee973d74ad79f586a25f1e473ca4e7",
+      "runtimeImported": true,
+      "role": "Retargeted to the player native rig only; residents restored to original native Idle."
+    },
+    {
+      "id": "natural-idle-relaxed-20261226",
+      "source": "https://kinemiq.app/wp-content/kinemiq-app/library/clips/idle_loop.glb",
+      "sourcePage": "https://kinemiq.app/animations/idle-relaxed/",
+      "originalLibrary": "https://quaternius.com/packs/universalanimationlibrary.html",
+      "author": "Quaternius",
+      "license": "CC0-1.0",
+      "licenseUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+      "localPath": "assets/animations/carter-idle-relaxed.ara-pack.json",
+      "additionalLocalPaths": [
+        "assets/animations/sadie-natural-idles.bin",
+        "assets/animations/resident-natural-idles.json"
+      ],
+      "bytes": 44194,
+      "sha256": "a3866411c4816c3dbd956ed7d554429fd1a0373d114e7228a75e7c151990d142",
+      "sourceSha256": "6c03d26d0cf7590c1146445f6729549a28b0d6165677feada94f4c7f77c04fc2",
+      "runtimeImported": true,
+      "role": "Carter alert / Quaternius; original motion retargeted to Carter, Sadie native bind and NPC body bank; no source geometry imported."
+    },
     {
       "id": "sadie-retargeted-motion-bank-private-01",
       "source": "Approved repository player motion packs and Ara 0.18.1 retargeting on Sadie exact native source",
@@ -621,7 +742,14 @@
       "hostedPath": "assets/models/leopard-gremory.glb",
       "version": "Original 951172-byte GLB, 4892 triangles, 512 px embedded textures; updated asset retains original mesh, wraps +X to +Z and scales uniformly to 2.0 m body and tail.",
       "motionDonor": "Grab3D Snow Leopard, CC0 https://grab3d.com/models/animals/snow-leopard/; clips only, donor mesh omitted.",
-      "animations": ["run", "idle", "walk", "pounce", "sit", "airborne"],
+      "animations": [
+        "run",
+        "idle",
+        "walk",
+        "pounce",
+        "sit",
+        "airborne"
+      ],
       "role": "Carter's summoned leopard replaces previous Vinish model; source run preserved, other takes adapted from real donor joint paths; attack timed to reach; staff and animal use a shared continuous ballistic trajectory and morph starts exactly at apex.",
       "attributionFile": "licenses/leopard-gremory-CC-BY.md"
     },
@@ -1718,7 +1846,6 @@
       "files": [
         "src/inventory.js",
         "src/main.js",
-        "character-preview.html",
         "docs/CHARACTER-INVENTORY-DUAT.md",
         "docs/OPEN-SOURCES.md"
       ],
@@ -1905,7 +2032,6 @@
         "src/character-accessories.js",
         "src/main.js",
         "index.html",
-        "character-preview.html",
         "scripts/build-carter-motion-pack.mjs",
         "assets/animations/carter-movement.ara-pack.json",
         "assets/animations/carter-movement-source-credits.json",
@@ -1997,7 +2123,6 @@
         "src/character-accessories.js",
         "src/main.js",
         "index.html",
-        "character-preview.html",
         "scripts/build-carter-motion-pack.mjs",
         "assets/animations/carter-movement.ara-pack.json",
         "assets/animations/carter-movement-source-credits.json",

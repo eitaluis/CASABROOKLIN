@@ -12,7 +12,6 @@ on:
       - "src/inventory.js"
       - "src/main.js"
       - "index.html"
-      - "character-preview.html"
   workflow_dispatch:
 
 permissions:

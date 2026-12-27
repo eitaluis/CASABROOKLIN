@@ -1,0 +1,6 @@
+Muffin companion: Bengal Cat, Mint (https://mint.gg/free-3d-models/bengal-cat)
+Original animated GLB downloaded through the site's one-free-animal offer, 2026-12-26.
+Original source asset license metadata: CC0 1.0. License for animals AND motions: https://mint.gg/animated-3d-animals (see License / "Can I sell a game or a film with them?"). https://creativecommons.org/publicdomain/zero/1.0/
+Original SHA-256: d0b5fd2e15074954abf422a81478365e6cf213b148a41f2ef8d4bfb7ae7d4d17
+19,396 triangles; 24-joint skeleton; original Idle, LookAround, Walk, Trot, Run, Eat, Attack, Hit, Call, Jump, Die clips preserved. Skin, geometry and animation accessors unchanged.
+Adapted iris hue from green to alert golden-yellow and right-sized texture maps for mobile. In-game collar and silver Egyptian-inspired pendant are original geometry. No pack was purchased.

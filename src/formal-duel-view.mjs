@@ -4,7 +4,7 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
   const owner=host.ownerDocument;
   const css=owner.createElement('link');
   css.rel='stylesheet';
-  css.href=new URL('./formal-duel-view.css?v=versus-action-20261226',import.meta.url).href;
+  css.href=new URL('./formal-duel-view.css?v=direct-vs-fix-dec28c',import.meta.url).href;
   owner.head.append(css);
   const root=owner.createElement('aside');
   root.className='formal-duel-view';
@@ -103,8 +103,8 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
     const key=[phase,player,foe,s.playerClass,s.opponentClass,incoming,outcome,s.winnerName,reason,...health.flatMap(v=>[v?.current,v?.max])].join('|');
     if(key===signature)return;
     signature=key;rawPhase=phase;
-    offer.hidden=phase!=='offer';target.hidden=phase!=='travel';
-    scene.hidden=phase!=='outro';versus.hidden=phase!=='intro';
+    offer.hidden=phase!=='offer';target.hidden=true;
+    scene.hidden=phase!=='outro';versus.hidden=!['travel','intro'].includes(phase);
     root.dataset.phase=phase;
     vitals.hidden=phase!=='active'||!health.every(v=>Number.isFinite(v?.current)&&v.max>0);
     if(!vitals.hidden){
@@ -122,6 +122,7 @@ export function createFormalDuelView({onAccept=()=>{},onDecline=()=>{},host=docu
     }
     if(phase==='offer')copy.textContent=foe+' convidou você para um duelo.';
     if(phase==='travel')accepted.textContent=incoming?'Duelo aceito':foe+' aceitou o duelo';
+    q('.fd-match-foot span').textContent=phase==='travel'?'Preparando a sala de treinamento…':'Sala de treinamento';
     if(['offer','reply','travel','intro'].includes(phase)){
       versusPerson(0,player,s.playerClass,incoming?'Você':'Desafiante');
       versusPerson(1,foe,s.opponentClass,incoming?'Desafiante':'Adversário');

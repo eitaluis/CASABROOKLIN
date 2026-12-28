@@ -2,7 +2,7 @@ import {mergeGeometries} from 'three/addons/utils/BufferGeometryUtils.js';
 import {finishTrainingAnnexes} from './training-annex-finishes.mjs?v=approved-20261227-01';
 import {FREAK_ROOF_BERTH} from './freak-roof-berth.mjs?v=approved-20261227-01';
 import {mountArsenalTreasury} from "./arsenal-treasury.mjs?v=approved-20261227-01";
-import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=approved-20261227-01';
+import {mountArsenalShelfAccents} from './arsenal-shelf-accents.mjs?v=solo-recovery-dec28';
 import {mountWardFountain} from './ward-fountain.mjs?v=approved-20261227-01';
 import {mountArsenalShield} from './arsenal-shield-display.mjs?v=approved-20261227-01';
 // Training annexes share continuous geometry and collision on desktop and touch.

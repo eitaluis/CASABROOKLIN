@@ -16,7 +16,7 @@ export function unityAmaxCell(frame,grid,size){
 export function amaxImpactKind(outcome){return outcome==='hit'||outcome==='solid'?'explosion':outcome==='blocked'?'ward':'none';}
 export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,glyphTexture=null}){
  const atlas={},ready={};let loaded=false,gpuIdle=0,reclaimed=false;
- const planeGeometry=new T.PlaneGeometry(1,1),records=new Map(),p=new T.Vector3(),q=new T.Vector3(),dir=new T.Vector3(),side=new T.Vector3();
+ const planeGeometry=new T.PlaneGeometry(1,1),orbGeometry=new T.SphereGeometry(1,touch?22:36,touch?14:22),records=new Map(),p=new T.Vector3(),q=new T.Vector3(),dir=new T.Vector3(),side=new T.Vector3();
  const light=new T.PointLight(0xffa04c,0,8.2,2);root.add(light);light.name='A’MAX · iluminação dinâmica no corpo e chão';light.userData.iosPriorityLight=true;
  const forward=new T.Vector3(0,0,1),up=new T.Vector3(0,1,0),normal=new T.Vector3(),surfaceTangent=new T.Vector3(),surfaceUp=new T.Vector3(),viewDirection=new T.Vector3(),inverseCamera=new T.Quaternion();
  const hash=i=>((Math.sin(i*127.13+48.6)*43687.18)%1+1)%1;
@@ -59,18 +59,47 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
   const s=new T.Sprite(new T.SpriteMaterial({map:textures[type],color,transparent:true,depthWrite:false,toneMapped:false,opacity:0,blending:blend}));
   s.renderOrder=order;s.visible=false;group.add(s);return s;
  }
+ // Original compact spell VFX, user-approved variant A. Source Unity CC0 flipbooks and
+ // impact path stay unchanged. New body is an actual 3D shader mesh.
+ function makeCompactOrb(group){
+  const mat=new T.ShaderMaterial({uniforms:{uTime:{value:0},uFade:{value:1}},
+   vertexShader:`
+   uniform float uTime;varying vec3 vDir,vWorld,vNormal;
+   void main(){vec3 d=normalize(position);float a=.012;
+    float noise=sin(d.x*12.+uTime*10.)*sin(d.y*13.-uTime*8.)+sin(d.z*19.+uTime*11.)*.45;
+    vec3 p=d*(1.+a*noise);vDir=d;vWorld=(modelMatrix*vec4(p,1.)).xyz;
+    vNormal=normalize(mat3(modelMatrix)*d);gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);}
+   `,
+   fragmentShader:`
+   uniform float uTime,uFade;varying vec3 vDir,vWorld,vNormal;
+   float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+   float noise(vec3 p){vec3 i=floor(p),f=fract(p),u=f*f*(3.-2.*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),u.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),u.x),u.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),u.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),u.x),u.y),u.z);}
+   void main(){float facing=max(.0,dot(normalize(vNormal),normalize(cameraPosition-vWorld)));
+    vec3 p=vDir*6.+vec3(0.,-uTime*2.,uTime*.35);float n=noise(p)*.65+noise(p*2.2)*.24+noise(p*4.7)*.11;
+    vec3 color;
+     float core=smoothstep(.16,.88,facing),hot=clamp(core*.74+n*.26,0.,1.);
+     color=mix(vec3(.96,.09,.005),vec3(1.,.39,.025),smoothstep(.05,.55,hot));
+     color=mix(color,vec3(1.,.91,.48),smoothstep(.45,.98,hot));color*=.86+.14*n;
+    gl_FragColor=vec4(color,uFade);
+    }
+   `,transparent:true,depthWrite:true,toneMapped:false});
+  const orb=new T.Mesh(orbGeometry,mat);orb.visible=false;orb.renderOrder=63;orb.name='A’MAX · corpo compacto';group.add(orb);return orb;
+ }
+ function compactBody(a,pos,radius,opacity,age){
+  a.compactOrb.position.copy(pos);a.compactOrb.scale.setScalar(radius);
+  const u=a.compactOrb.material.uniforms;u.uTime.value=age;u.uFade.value=opacity;a.compactOrb.visible=opacity>.012;
+ }
  function make(key){
   lazy();const group=new T.Group();group.name='A’MAX · '+key;root.add(group);
-  const a={key,group,phase:'idle',age:0,zone:null,flame:flipbook(group,'flame',true),core:flipbook(group,'core',true),
+  const a={key,group,compactOrb:makeCompactOrb(group),phase:'idle',age:0,zone:null,
     explosion:flipbook(group,'explosion',false),glow:particle(group,'glow',0xffb54c),fallback:particle(group,'flame',0xffa34a),
     ward:ripple(group),surfaceFire:flipbook(group,'explosion',true),tailFire:Array.from({length:touch?1:2},()=>flipbook(group,'flame',true)),normal:new T.Vector3(0,0,1),sparks:Array.from({length:touch?7:11},(_,i)=>particle(group,'spark',i%3===0?0xfff1c0:0xff9b24)),
-    trail:Array.from({length:touch?4:6},(_,i)=>particle(group,'glow',i<2?0xffa43b:0xff6315,62)),
     glyph:glyphTexture?new T.Sprite(new T.SpriteMaterial({map:glyphTexture,color:0xff3e25,blending:T.AdditiveBlending,transparent:true,depthWrite:false,toneMapped:false,opacity:0})):null,hitPoint:new T.Vector3()};
   if(a.glyph){a.glyph.renderOrder=67;group.add(a.glyph);a.glyph.visible=false;}
   a.motes=createOpenVfxSpellLayer({T,root:group,camera,id:'motes',tint:0xffa32d,loader});
   group.visible=false;records.set(key,a);return a;
  }
- function state(key){return records.get(key)??make(key);}
+ function state(key){const owned=records.get(key);if(owned)return owned;const idle=records.get('__warm');if(idle){records.delete('__warm');idle.key=key;idle.group.name='A’MAX · '+key;records.set(key,idle);return idle;}return make(key);}
  function clear(a){a.group.visible=false;a.phase='idle';a.age=0;a.originFn=null;a.wardContact=null;a.start=a.end=null;}
  function allhide(a){for(const ch of a.group.children)ch.visible=false;}
  function show(s,pos,size,opacity,angle=0){
@@ -112,12 +141,8 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
     const origin=a.originFn?.();
     if(a.age>a.duration+.27){clear(a);continue;}if(!origin)continue;
     const u=cap(a.age/a.duration),g=u*u*(3-2*u);
-    const size=.09+.60*g;
-    a.motes.paint({point:origin,progress:u,size:3.65,opacity:.94,maxFrame:24});
-    book(a.flame,'flame',a.age*24%64,origin,size,.45+.42*g);
-    book(a.core,'core',a.age*28%64,origin,size*.48,.50+.35*g);
-    if(!ready.flame)show(a.fallback,origin,size,.60+.30*g);
-    show(a.glow,origin,size*1.22,.38+.32*g);
+    compactBody(a,origin,.045+.30*g,.98,a.age);
+    a.motes.paint({point:origin,progress:u,size:2.15,opacity:.64,maxFrame:24});
     for(let i=0;i<a.sparks.length;i++){
      if(a.motes.ready()&&i>=3)continue;
      const phase=i*6.283/a.sparks.length+a.age*(7+hash(i)*4),
@@ -135,25 +160,19 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
     p.copy(a.start).lerp(a.end,u);
     if(!missed){const ward=a.wardContact?.();if(ward){const along=q.copy(ward).sub(a.start).dot(dir)-.09;const distance=a.start.distanceTo(p);if(along>.06&&distance>along)p.copy(a.start).addScaledVector(dir,along);}}
     if(missed)p.addScaledVector(dir,a.age*3.4);
-    const size=.83,frame=(a.age*30)%64;
-    book(a.flame,'flame',frame,p,size,fade*.94,0);
-    book(a.core,'core',frame+12<64?frame+12:frame-52,p,size*.44,fade*.85);
-    if(!ready.flame)show(a.fallback,p,size,fade*.94);
-    show(a.glow,p,size*1.12,fade*.34);
+    const frame=(a.age*30)%64,radius=.36;
+    compactBody(a,p,radius,fade,a.age);
     const traveled=a.start.distanceTo(p);side.set(dir.z,0,-dir.x);
     let tailAngle=0,screenProjection=0;if(camera){viewDirection.copy(dir).applyQuaternion(inverseCamera.copy(camera.quaternion).invert());screenProjection=Math.hypot(viewDirection.x,viewDirection.y);tailAngle=Math.atan2(viewDirection.y,viewDirection.x);}
-    for(let i=0;i<a.tailFire.length;i++){const lag=(.36+.48*i)*1.3;if(lag>traveled)continue;q.copy(p).addScaledVector(dir,-lag);const sizeTail=.60-i*.16;book(a.tailFire[i],'flame',(frame+17+i*13)%64,q,sizeTail,fade*(.54-.17*i),tailAngle);a.tailFire[i].scale.set(sizeTail*AMAX_VISUAL_SCALE*(1+.94*screenProjection),sizeTail*AMAX_VISUAL_SCALE*.70,1);}
-    for(let i=0;i<a.trail.length;i++){
-     const lag=.34*(i+1);
-     if(lag>traveled)continue;
-     q.copy(p).addScaledVector(dir,-lag).addScaledVector(side,Math.sin(i+a.age*14)*.042*(i+1));q.y+=.04*i;
-     const radius=size*(.94-.10*i);show(a.trail[i],q,radius,fade*.48*(1-i/a.trail.length),tailAngle);a.trail[i].scale.set(radius*AMAX_VISUAL_SCALE*(1+.65*screenProjection),radius*AMAX_VISUAL_SCALE*.60,1);
-    }
-    for(let i=0;i<a.sparks.length;i++){
-     const lag=.14+(i+1)*.10;if(lag>traveled)continue;
-     q.copy(p).addScaledVector(dir,-lag).addScaledVector(side,Math.sin(1.7*i+a.age*10)*.12);q.y+=Math.cos(i+a.age*12)*.15;
-     show(a.sparks[i],q,.055+hash(i)*.058,fade*(.75-.40*i/a.sparks.length));
-    }
+    // Short detached authored CC0 flame lick behind the compact orb;
+    // not the previous long diffuse string of glow sprites.
+    for(let i=0;i<a.tailFire.length;i++){const lag=.39+.19*i;if(lag>traveled)continue;
+     q.copy(p).addScaledVector(dir,-lag);const sizeTail=(radius*1.02-i*.055)/AMAX_VISUAL_SCALE;
+     book(a.tailFire[i],'flame',(frame+17+i*13)%64,q,sizeTail,fade*.48*(1-i*.30),tailAngle);
+     a.tailFire[i].scale.set(sizeTail*AMAX_VISUAL_SCALE*(1+.62*screenProjection),sizeTail*AMAX_VISUAL_SCALE*.78,1);}
+    for(let i=0;i<Math.min(5,a.sparks.length);i++){const lag=.31+(i+1)*.105;if(lag>traveled)continue;
+     q.copy(p).addScaledVector(dir,-lag).addScaledVector(side,Math.sin(i*1.7+a.age*10)*.13);q.y+=Math.cos(i+a.age*12)*.10;
+     show(a.sparks[i],q,.027+hash(i)*.026,fade*(.81-.12*i));}
     const flightLight=11*fade*(.93+.07*Math.sin(a.age*53));if(flightLight>brightest){brightest=flightLight;light.position.copy(p);}
    }else if(a.phase==='explosion'){
     const u=cap(a.age/.83);
@@ -199,5 +218,5 @@ export function createUnityAmaxVfx({T,root,camera,touch=false,textures,loader,gl
    gpuIdle+=dt;if(gpuIdle>10){for(const t of Object.values(atlas))t.dispose();reclaimed=true;}
   }
  }
- return {charge,launch,resolve,cancel,cancelCharges,update,flightActive:()=>[...records.values()].some(a=>a.phase==='flight'),status:()=>({atlasReady:{...ready},light:{intensity:light.intensity,position:light.position.toArray()},active:[...records.values()].filter(a=>a.phase!=='idle').map(a=>({actor:a.key,phase:a.phase,age:a.age,visible:a.group.children.filter(n=>n.visible).length}))})};
+ return {prepare(){return (records.get('__warm')??make('__warm')).group;},charge,launch,resolve,cancel,cancelCharges,update,flightActive:()=>[...records.values()].some(a=>a.phase==='flight'),status:()=>({atlasReady:{...ready},light:{intensity:light.intensity,position:light.position.toArray()},active:[...records.values()].filter(a=>a.phase!=='idle').map(a=>({actor:a.key,phase:a.phase,age:a.age,visible:a.group.children.filter(n=>n.visible).length,body:a.compactOrb.visible?a.compactOrb.position.toArray():null,radius:a.compactOrb.visible?a.compactOrb.scale.x:0}))})};
 }

@@ -1,0 +1,27 @@
+import assert from 'node:assert/strict';
+import {pathToFileURL} from 'node:url';
+import {createStableRenderLights} from '../src/stable-render-lights.mjs';
+import {createSpellGpuWarmup} from '../src/spell-gpu-warmup.mjs';
+const T=await import(pathToFileURL(process.argv[2]).href);
+const scene=new T.Scene(),camera=new T.PerspectiveCamera(),room=new T.Group();scene.add(room);
+const active=Array.from({length:8},(_,i)=>{const l=new T.PointLight(0xffffff,1,10);l.position.x=i;scene.add(l);return l});
+const spell=new T.PointLight(0xff0000,4,8);room.add(spell);room.visible=false;
+const lights=createStableRenderLights(T,scene);
+const count=()=>{let n=0;scene.traverseVisible(l=>{if(l.isPointLight&&l.layers.test(camera.layers))n++});return n};
+assert.equal(lights.draw(camera,'training',stats=>{assert.deepEqual(stats.signature,[10,2]);return count()}),10);
+room.visible=true;assert.equal(lights.draw(camera,'training',()=>count()),10);
+assert.equal(spell.intensity,4);assert.equal(count(),9);
+for(let i=0;i<4;i++)scene.add(new T.PointLight(0xffffff,1));
+assert.equal(lights.draw(camera,'training',()=>count()),13); // no authored desktop light removed
+assert.throws(()=>lights.draw(camera,'training',()=>{throw Error('test')}));assert.equal(count(),13);
+const touch=createStableRenderLights(T,scene,{mobile:true});
+assert.equal(touch.draw(camera,'training',()=>count()),6);assert.equal(count(),13);assert(active.every(l=>l.layers.mask===1));
+let time=0,compiled=0,uploaded=0;
+const fx=new T.Group();const map=new T.DataTexture(new Uint8Array(16),2,2);const m=new T.Mesh(new T.BoxGeometry(1,1,1),new T.MeshBasicMaterial({map}));m.visible=false;fx.add(m);
+const q=createSpellGpuWarmup({renderer:{compile(o,c,s){assert.equal(o,m);assert.equal(c,camera);assert.equal(s,scene);compiled++},initTexture(t){assert.equal(t,map);uploaded++}},camera,scene,withLights:(z,fn)=>lights.draw(camera,z,fn),now:()=>time});
+q.add(fx,'training');q.add(fx,'training');assert.equal(q.status().pending,2);
+assert.equal(q.step('training',false),false);assert.equal(q.step('training',true),true);assert.equal(compiled,1);assert.equal(m.visible,false);
+assert.equal(q.step('training',true),false);time=130;assert.equal(q.step('training',true),true);assert.equal(uploaded,1);
+q.add(fx,'hall');q.cancelZone('hall');assert.equal(q.status().pending,0);assert.equal(q.status().failed,0);
+const fresh=new T.DataTexture(new Uint8Array(16),2,2);m.material.map=fresh;q.add(fx,'hall');assert.equal(q.status().pending,2);q.cancelZone('hall');assert.equal(q.status().pending,0);
+console.log('stable desktop/touch light counts, state restoration, no desktop source removal, staged compile/upload, no effect visibility mutations PASS');

@@ -70,7 +70,7 @@ assert(!a.visible&&debris().includes(part),'do not draw a restored duplicate ove
 tick(.9);
 assert(a.visible&&a.position.distanceTo(r1.position)<.5&&target(a));
 assert.equal(target(a).state.health,2);
-assert.equal(training.getStatus().shabtiRemaining,4,'HA-DI already reserved one counted fighter');
+assert.equal(training.getStatus().shabtiRemaining,4,'Explicit HI-NEHM returns one neutralized fighter to the active class');
 assert.equal(debris().length,0);
 assert.equal(colliders.filter(x=>x===target(a).state.collider).length,1);
 assert.match(training.hitLeopardTarget(target(a)),/falta um golpe/);
@@ -89,9 +89,9 @@ assert(training.applyHaDi(target(a)));
 tick(11);
 assert(!a.visible);
 tick(4);
-assert(a.visible&&!r1.isAvailable()&&!debris().length);
-tick(2);
-for(const w of [a,b,c,d]){
+assert(!target(a)&&!r1.isAvailable()&&!debris().length);
+assert.equal(training.getStatus().shabtiRemaining,3);tick(2);
+for(const w of [b,c,d]){
   assert.match(training.hitLeopardTarget(target(w)),/falta um golpe/);
   tick(.95);
   assert.match(training.hitLeopardTarget(target(w)),/golpe final/);

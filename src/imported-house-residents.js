@@ -42,7 +42,7 @@ const RIG = {
 };
 const keyOf=name=>name.toLowerCase().replace(/[^a-z]/g,'').replace(/^(bip|mixamorig|armature)+/,'');
 
-export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig, staffLoad, protectedResidents=()=>new Set(),profileSpecs={},loadProfileSource} = {}){
+export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loaderFactory, allowMobileMaya = () => true, movementData, exhibitionRig, staffLoad, protectedResidents=()=>new Set(),profileSpecs={},loadProfileSource,allowOptionalWork=()=>true} = {}){
   const enabled=!!loaderFactory||typeof window!=='undefined';
   const entries=new Map();
   const pilot={...PILOT,...profileSpecs};
@@ -83,6 +83,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     for(const skeleton of skeletons)skeleton.dispose?.();
     for(const image of images)try{image.close?.();}catch{}
   }
+  const waitForOptionalWork=async()=>{while(!allowOptionalWork())await new Promise(r=>setTimeout(r,125));};
   async function request(name,entry){
     inFlight=true;entry.state='loading';
     entry.attempts=(entry.attempts||0)+1;
@@ -111,10 +112,14 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
           transient=response.status===408||response.status===429||response.status>=500;
           throw Error('GLB HTTP '+response.status);
         }
+        await waitForOptionalWork();
         ({scene,animations=[]}=await loader.parseAsync(await response.arrayBuffer(),new URL('.',url).href));
       }
       if(!scene)throw Error('missing scene');
       model=scene;
+      // Decoding may finish during a spell; defer the texture resize, clothing
+      // preparation and rig attachment until the cast is complete.
+      await waitForOptionalWork();
       entry.height=entry.runtimeSource?.height??spec.height;
       if(isTouchDevice)entry.textureBudget=trimMobileResidentMaps(model);
       entry.uniform=await dressResident(THREE,model);
@@ -278,7 +283,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(!entry){entry={state:'idle',seen:false};entries.set(name,entry);}
     entry.lastWanted=now();
     const allowed=enabled&&Boolean(pilot[name])&&(!isTouchDevice||name!=='Maya'||Boolean(allowMobileMaya()));
-    if(allowed&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
+    if(allowed&&allowOptionalWork()&&!inFlight&&(entry.state==='idle'||(entry.state==='retry'&&now()>=entry.retryAt)))void request(name,entry);
     return entry;
   }
   const socialRow=[],socialAt=V(),socialEnd=V(),socialAxis=V(),socialGoal=V();
@@ -323,6 +328,7 @@ export function createImportedResidents(THREE, isTouchDevice, {assetFetch, loade
     if(isTouchDevice&&!canLoadMobileResident(distance,Boolean(n.exhibition||n.bout?.state==='exhibition'),cached?.state==='ready'))return false;
     const entry=warmActor(n.name);
     if(entry.state!=='ready')return false;
+    if(!entry.group.parent&&!allowOptionalWork())return false;
     entry.seen=true;entry.contact=null;
     const staffOn=n.bout?.state==='exhibition';
     if(staffOn&&!entry.staff)entry.staff=createNpcDuelStaff(THREE,entry.group,staffLoad?{load:staffLoad}:{});

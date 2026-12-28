@@ -28,18 +28,18 @@ export function storeCustomPlayer(save,storage=globalThis.localStorage){
 export function selectCustomPlayer(id,storage=globalThis.localStorage){const p=readCustomPlayer(id,storage);if(!p)return false;try{storage.setItem(ACTIVE,id);return true;}catch{return false;}}
 export function profileFromCustomSave(save){
  const p=normalizePlayerSave(save);if(!p)return null;const combat=p.classId==='combat',divine=p.classId==='divine-words';
- const specialtySpells=p.classId==='necromancy'?['necromancy-skeletons']:p.classId==='elemental'?(p.elementId==='fire'?['fire-prison']:p.elementId==='earth'?['alyssa-earth','alyssa-quake']:p.elementId==='water'?['elemental-water-wave','elemental-ice-trail']:['air','lightning'].includes(p.elementId)?['lightning','storm','amos-lightning','amos-storm']:[]):[];
+ const specialtySpells=p.classId==='necromancy'?['necromancy-skeletons']:p.classId==='elemental'?(p.elementId==='fire'?['fire-prison']:p.elementId==='earth'?['alyssa-earth','alyssa-quake']:p.elementId==='water'?['elemental-water-wave','elemental-ice-trail']:p.elementId==='air'?['amos-lightning','amos-storm']:[]):[];
  // Existing animal forms and HA-DI have not yet been reassigned. Keep the
  // original shared onboarding kit provisionally rather than erase mechanics.
  return Object.freeze({...p,custom:true,shortName:p.name.split(' ')[0],mageClass:p.classId==='divine-words'?'divine':p.classId,ready:true,
   source:toAraCreatorSource(p.appearance,{name:p.name}),sourceKind:'ara-source',attachCarterAccessories:false,sharedMotion:true,appearanceReady:true,
   characterDetail:'low',horusAvatar:combat,horusFists:combat,maxJumps:combat?2:1,canKhopesh:combat,combatCombo:combat,staffEquipmentReady:true,
-  birdForm:'falcon',birdReady:true,staffSummon:'leopard',staffSummonReady:true,staffSummonChoices:[{id:'leopard',label:'Leopardo',ready:true}],waxGuardian:divine,
+  birdForm:'falcon',birdReady:true,staffSummon:'leopard',staffSummonReady:true,staffSummonChoices:[{id:'leopard',label:'Leopardo',ready:true}],waxGuardian:true,
   specialtySpells:Object.freeze(specialtySpells)});
 }
 const elementalMap=Object.freeze({'a-max':['fire'],'fire-prison':['fire'],'earth-wave':['earth'],'earthquake':['earth'],'alyssa-earth':['earth'],'alyssa-quake':['earth'],'water-wave':['water'],'water-prison':['water'],'elemental-water-wave':['water'],'elemental-ice-trail':['water'],lightning:['air','lightning'],storm:['air','lightning'],'amos-lightning':['air','lightning'],'amos-storm':['air','lightning']});
 const combatOnly=new Set(['horus-avatar','khefa','khopesh','double-jump','melee-combo']);
-const divineOnly=new Set(['hah-ri','ha-tep','hi-nehm','tas','tyet','shabti','wax-guardian']);
+const divineOnly=new Set(['hah-ri','ha-tep','hi-nehm','tas','tyet','shabti']);
 const necroOnly=new Set(['walt-skeletons','necromancy-skeletons']);
 export function classAllowsSpell(profile,id){
  if(!profile||['fire-comet','water-prison','elemental-water-prison','water-whip','elemental-water-whip'].includes(id))return false;if(!profile.custom)return true;

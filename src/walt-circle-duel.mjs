@@ -1,5 +1,5 @@
-import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=approved-20261227-01';
-import {FIRE_SPECIALS} from './fire-specials.mjs?v=approved-20261227-01';
+import {ELEMENTAL_SPELLS} from './elemental-specials.mjs?v=solo-recovery-dec28';
+import {FIRE_SPECIALS} from './fire-specials.mjs?v=solo-recovery-dec28';
 const ARENA_SPECIALS=Object.freeze({...ELEMENTAL_SPELLS,...FIRE_SPECIALS});
 import {HAWI_SPELL} from './hawi-combo.mjs?v=approved-20261227-01';
 import {duelProjectileImpactAt,duelProjectileHits,projectileFallbackEnd} from './duel-projectile-dodge.mjs?v=approved-20261227-01';
@@ -245,6 +245,8 @@ export function createCircleDuel({
       if(turn%3===1&&gap<=12.5&&beginHawi('npc',startNpcHawi)){turn++;nextAttack=t+130/30+1.1;return;}
       const options=uniqueWalt()&&turn%5===4?['walt-pulse','ha-di','a-max']:gap<=5.55?['ha-di','a-max']:['a-max','ha-di'];
       for(const pick of options)if(cast('npc',pick)){turn++;nextAttack=t+kit[pick].recover+1.1;return;}
+      // All classes retain the shared pulse even when elemental/signature ranges do not reach.
+      if(gap<=12.5&&beginHawi('npc',startNpcHawi)){turn++;nextAttack=t+130/30+1.1;return;}
       return;
     }
     if(kit['walt-veil']&&actors.npc.circleHits===0&&t>=veilReady&&!hidden('npc')){

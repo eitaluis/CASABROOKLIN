@@ -1,4 +1,4 @@
-import {getKhopeshSwingVfx,sceneOf} from './khopesh-swing-vfx.mjs?v=approved-20261227-01';
+import {getKhopeshSwingVfx,sceneOf} from './khopesh-swing-vfx.mjs?v=solo-recovery-dec28';
 import {createSoleContact} from './sole-contact.mjs?v=approved-20261227-01';
 import {shabtiHeadClip} from './training-shabti-head.mjs?v=approved-20261227-01';
 import {shabtiStomachClip} from './training-shabti-stomach.mjs?v=approved-20261227-01';

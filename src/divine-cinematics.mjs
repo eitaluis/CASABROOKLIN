@@ -1,4 +1,4 @@
-import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=approved-20261227-01';
+import {createUnityAmaxVfx} from './amax-unity-vfx.mjs?v=solo-recovery-dec28';
 import {createAmaxContactGlyphTexture} from './amax-fire-glyph.mjs?v=approved-20261227-01';
 import {cethielCell,cethielProjection} from './cethiel-fireball.mjs?v=approved-20261227-01';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';

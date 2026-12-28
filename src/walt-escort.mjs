@@ -24,6 +24,10 @@ const lengths=WALT_ROUTE.slice(1).map((b,i)=>length(WALT_ROUTE[i],b));
 const total=lengths.reduce((s,v)=>s+v,0);
 const stepPace=grade=>stairTravelSpeed({grade,treadDepth:plan.first.depth})*Math.hypot(1,grade);
 const near=(p,a)=>p&&Math.hypot(p.x-a.x,p.y-a.y,p.z-a.z);
+// Direct accept uses the same radius as the actual incoming offer. Walking
+// escorts still require the original close interaction range.
+export const WALT_DIRECT_INVITE_RADIUS=4.8;
+export const canAcceptDirectWalt=(zone,player,state)=>zone==='hall'&&state?.phase==='crafting'&&Number.isFinite(near(player,state.point))&&near(player,state.point)<=WALT_DIRECT_INVITE_RADIUS;
 function sample(s,sign=1){
   let t=Math.min(total,Math.max(0,s));
   for(let i=0;i<lengths.length;i++){

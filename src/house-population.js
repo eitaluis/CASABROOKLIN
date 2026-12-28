@@ -1,24 +1,24 @@
 import {residentCapabilities} from './resident-capabilities.mjs?v=approved-20261227-01';
 import {libraryApproachPoint} from './library-approach.js?v=approved-20261227-01';
 import {stairTravelSpeed} from './stair-gait.mjs?v=approved-20261227-01';
-import {playableResidents,playableResidentImportSpec} from './playable-roster.mjs?v=approved-20261227-01';
+import {playableResidents,playableResidentImportSpec} from './playable-roster.mjs?v=solo-recovery-dec28';
 import {HALL_HQ as plan,firstHallStairAnchors} from './hall-hq-plan.mjs?v=approved-20261227-01';
 import {canSocialGesture,readSocialGesture} from './social-personal-motion.mjs?v=approved-20261227-01';
 import {AMAX_BODY_HIT_SECONDS} from './resident-chest-hit.mjs?v=approved-20261227-01';
 import {INFIRMARY_RECOVERY} from './physical-house-additions.mjs?v=approved-20261227-01';
-import {createPracticeShabtis} from './practice-shabti.mjs?v=approved-20261227-01';
+import {createPracticeShabtis} from './practice-shabti.mjs?v=solo-recovery-dec28';
 import {createResidentCourtRoute} from './resident-court-route.mjs?v=approved-20261227-01';
-import {createResidentExhibition} from './resident-exhibition.mjs?v=approved-20261227-01';
+import {createResidentExhibition} from './resident-exhibition.mjs?v=solo-recovery-dec28';
 import {createConversationAudio} from './combat-audio.mjs?v=approved-20261227-01';
 import {hallSofaSeat} from './hall-social-layout.mjs?v=approved-20261227-01';
 import {turnAnnouncement} from './layla-turn.mjs?v=approved-20261227-01';
 import {conversationBeat} from './maya-conversation.mjs?v=approved-20261227-01';
 import {firstYasminPhase,yasminScroll} from './yasmin-study.mjs?v=approved-20261227-01';
-import {createPracticeMage} from "./practice-mage.mjs?v=approved-20261227-01";
-import {createPracticeMageView} from "./practice-mage-view.mjs?v=approved-20261227-01";
+import {createPracticeMage} from "./practice-mage.mjs?v=solo-recovery-dec28";
+import {createPracticeMageView} from "./practice-mage-view.mjs?v=solo-recovery-dec28";
 import {createResidentStudy,scrollPoint,blendExpression} from "./resident-expression.mjs?v=approved-20261227-01";
 import {createExhibitionRig} from './resident-exhibition-rig.mjs?v=approved-20261227-01';
-import { createImportedResidents } from './imported-house-residents.js?v=approved-20261227-01';
+import { createImportedResidents } from './imported-house-residents.js?v=solo-recovery-dec28';
 
 // Ambient residents use existing imported rigs; their local nearby rehearsal
 // never owns the player’s class, combat state, or physical colliders.
@@ -31,7 +31,7 @@ const AGES = Object.freeze({
   shabti:{scale:1.05,leg:.86,torso:.45,neck:.10,width:1,headX:1,headY:1,jaw:1,arm:1,shoe:1,eye:1},
 });
 
-export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {}, voicePreview, transitRoot, readCurves, readStair, routeClear, readCharacter,onExhibitionDefeat,formalExhibitions=false, onExhibitionCue = () => {}, activePlayerId='carter', loadProfileSource }) {
+export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false, interactables = [], allowMobileMaya, onCombatSound = () => {}, voicePreview, transitRoot, readCurves, readStair, routeClear, readCharacter,onExhibitionDefeat,formalExhibitions=false, onExhibitionCue = () => {}, activePlayerId='carter', loadProfileSource, allowOptionalWork=()=>true }) {
   const palette = {
     linen:0xd9c8a7, indigo:0x30475d, teal:0x366c68, ochre:0xb58b50,
     plum:0x704d58, olive:0x6a7253, charcoal:0x373c40, gold:0xbc975a,
@@ -50,7 +50,7 @@ export function createHousePopulation({ THREE, roomRoots, isTouchDevice = false,
   const namedResidents=playableResidents(activePlayerId);
   const namedImportSpecs=Object.fromEntries(namedResidents.map(n=>[n.name,playableResidentImportSpec(n)]));
   const namedByName=new Map(namedResidents.map(n=>[n.name,n]));
-  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig,protectedResidents:()=>held,profileSpecs:namedImportSpecs,loadProfileSource});
+  const imported = createImportedResidents(THREE,isTouchDevice,{allowMobileMaya,exhibitionRig,protectedResidents:()=>held,profileSpecs:namedImportSpecs,loadProfileSource,allowOptionalWork});
   const person = (name, age, x,y,z,yaw, activity, skin, hair, clothes, extras={}) =>
     ({name,age,x,y,z,yaw,activity,skin,hair,clothes,...extras});
   const bench=(name,angle,skin,hair,clothes,age='adult',extras={})=>{

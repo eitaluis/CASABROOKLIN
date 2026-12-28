@@ -1,4 +1,4 @@
-import {readCustomPlayer,profileFromCustomSave,classAllowsSpell} from './custom-player-save.mjs?v=approved-20261227-01';
+import {readCustomPlayer,profileFromCustomSave,classAllowsSpell} from './custom-player-save.mjs?v=solo-recovery-dec28';
 // The selected visible actor and the actor-neutral arena slot ("carter") are
 // separate concepts. Do not use Carter's source as a fallback for Sadie.
 const staffChoices=(choices)=>Object.freeze(choices.map(choice=>Object.freeze(choice)));

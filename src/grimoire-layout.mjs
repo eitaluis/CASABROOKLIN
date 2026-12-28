@@ -1,4 +1,4 @@
-import {PLAYER_PROFILES,profileCanCast} from './player-profiles.mjs?v=approved-20261227-01';
+import {PLAYER_PROFILES,profileCanCast} from './player-profiles.mjs?v=solo-recovery-dec28';
 export const GRIMOIRE_SHORTCUTS=Object.freeze(['a-max','ha-di','hi-nehm','l-mun',null,'hah-ri','ha-tep',null,'khefa','horus-avatar']);
 export const GRIMOIRE_SPECIAL=Object.freeze({
  'ha-di':{id:'ha-di',name:'HA-DI (Rádi)',short:'Repelir',cost:30,color:0xffd36a,blurb:'Marca um ponto próximo para repelir o alvo. Atalho alternativo G.'},

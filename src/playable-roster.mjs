@@ -1,4 +1,4 @@
-import {PLAYER_PROFILES,hasResidentAppearance} from './player-profiles.mjs?v=approved-20261227-01';
+import {PLAYER_PROFILES,hasResidentAppearance} from './player-profiles.mjs?v=solo-recovery-dec28';
 // One world identity per named playable. This map is world scheduling, not
 // an alternate appearance/catalog. Only profiles with an approved appearance
 // may emit a resident, and the current player ID is excluded at the source.

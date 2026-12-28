@@ -2,7 +2,7 @@
 // already in HA-WI assets). No spell/projectile, hit query or damage callback.
 // A short additive arc is skinned by the real world trajectory of the blade.
 import {HAWI_ACTION,HAWI_STRIKES} from './hawi-combo.mjs?v=approved-20261227-01';
-import {hawiAtlasCell} from './hawi-pulse-vfx.mjs?v=approved-20261227-01';
+import {hawiAtlasCell} from './hawi-pulse-vfx.mjs?v=solo-recovery-dec28';
 const systems=new WeakMap();
 const MAX_SAMPLES=12,SUBDIVISIONS=4,MAX_VERTICES=(MAX_SAMPLES-1)*SUBDIVISIONS+1,TAIL=.135,WINDOW_BEFORE=.12,WINDOW_AFTER=.105;
 export const KHOPESH_SWING=Object.freeze({desktopCap:6,mobileCap:3,tail:TAIL,before:WINDOW_BEFORE,after:WINDOW_AFTER});

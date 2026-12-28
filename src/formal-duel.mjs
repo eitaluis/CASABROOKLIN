@@ -3,7 +3,7 @@ export function createFormalDuel({playerName='Carter Kane',playerClass=null,oppo
  let phase='idle',name=null,direction=null,opponentClass=null,age=0,expected=0,outcome=null,resultReason=null,health=null,roundId=0;
  const change=(p,t=0)=>{phase=p;age=0;expected=t;};
  const snap=()=>({phase,roundId,name,playerName,opponentName:name,playerClass,opponentClass,direction,outcome,resultReason,health,phaseSeconds:age,phaseRemaining:Math.max(0,expected-age),canAccept:phase==='offer'&&direction==='incoming',
-  objective:phase==='travel'?'Vá à Sala de Treinamento e entre no seu círculo.':null});
+  objective:phase==='travel'?'Preparando a sala de treinamento…':null});
  function finish(reason){
   if(phase==='idle')return false;
   const before=snap();change('idle');name=direction=opponentClass=outcome=resultReason=health=null;

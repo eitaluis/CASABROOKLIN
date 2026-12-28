@@ -1,4 +1,4 @@
-import {loadTerracottaMini,loadTerracottaServiceRig,placeTerracottaMini} from './terracotta-mini-family.mjs?v=approved-20261227-01';
+import {loadTerracottaMini,loadTerracottaServiceRig,placeTerracottaMini} from './terracotta-mini-family.mjs?v=solo-recovery-dec28';
 // Biblioteca subterrânea da Brooklyn House.
 // Arquitetura, objetos e interações em um único módulo compartilhado no desktop/mobile.
 // Piso de Geb e abóbada de Nut usam mapas próprios, com contato pintado sob os móveis.

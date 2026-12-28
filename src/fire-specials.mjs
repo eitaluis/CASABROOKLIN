@@ -15,7 +15,7 @@ export function restrictFirePrison({T,from,to,center,radius,height,ground,bodyRa
  if(length<=allowed||flat(from,center)>radius+.15)return to;
  return to.clone().set(center.x+dx*allowed/length,to.y,center.z+dz*allowed/length);
 }
-export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomBounds=()=>null,readCeiling=()=>Infinity,readRaisedHand=()=>null,lineClear,canSpend,spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onEffect=()=>{},onPrison=()=>{},onGroundStrike=()=>{},onFlash=()=>{}}){
+export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomBounds=()=>null,readCeiling=()=>Infinity,readRaisedHand=()=>null,lineClear,canSpend,spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onEffect=()=>{},onPrison=()=>{},onGroundStrike=()=>{},onFlash=()=>{},allowConstructs=()=>false}){
  let clock=0,serial=0,pending=null;const live=new Map(),ready=new Map();
  const ctx=()=>{const c=readCaster?.();return c&&{...c,position:isPoint(c.position)?c.position.clone():null,forward:isPoint(c.forward)?c.forward.clone().setY(0).normalize():null};};
  const valid=(c,s,zone=null)=>c&&canUseFireSpecial(c.profile,s.id)&&c.position&&c.forward?.lengthSq()>.9&&c.zone&&(!zone||zone===c.zone)&&c.alive!==false&&c.grounded!==false&&!c.blocked&&!c.interrupted;
@@ -44,7 +44,7 @@ export function createFireSpecials({T,readCaster,readTargets,readFloor,readRoomB
  }
  function cast(id){
   const s=FIRE_SPECIALS[id],c=ctx();if(!s||!valid(c,s)||pending||live.size>=2||clock<(ready.get(id)??0)||[...live.values()].some(r=>r.spec.id===id)||!canSpend?.(s.cost,c,s))return {ok:false,message:'Especialidade indisponível.'};
-  const list=currentTargets(c).filter(t=>eligible(c,s,t)&&(s.id!=='fire-prison'||!['construct','summon','shabti'].includes(t.kind))),t=list.find(x=>x.id===c.targetId)??list.sort((a,b)=>flat(c.position,a.position)-flat(c.position,b.position))[0];if(!t)return {ok:false,message:'Nenhum alvo dentro do alcance.'};
+  const list=currentTargets(c).filter(t=>eligible(c,s,t)&&(s.id!=='fire-prison'||!['construct','summon','shabti'].includes(t.kind)||(t.kind==='construct'&&allowConstructs(c)))),t=list.find(x=>x.id===c.targetId)??list.sort((a,b)=>flat(c.position,a.position)-flat(c.position,b.position))[0];if(!t)return {ok:false,message:'Nenhum alvo dentro do alcance.'};
   const r={id:'fire-'+(++serial),spec:s,target:t.id,zone:c.zone,origin:c.position.clone(),point:t.position.clone(),started:clock};pending=r;event('charge',r);
   if(!beginMotion?.(s,d=>release(r,d))){pending=null;event('cancel',r,{reason:'motion-unavailable'});return {ok:false,message:'Conjuração indisponível.'};}
   return {ok:true,message:s.name+' · conjurando.'};

@@ -1,4 +1,4 @@
-import {createPlayerSave,storeCustomPlayer} from '../src/custom-player-save.mjs?v=approved-20261227-01';
+import {createPlayerSave,storeCustomPlayer} from '../src/custom-player-save.mjs?v=solo-recovery-dec28';
 import {BODY_TYPES,SKIN_TONES,HAIR_STYLES,HAIR_COLORS,BUILDS,HEIGHTS,describeOption,referenceId} from './creator-customization.mjs?v=approved-20261227-01';
 import {CLASSES,ELEMENTS,APPEARANCES,createDraft,currentClass,currentElement,currentAppearance,selectClass,selectElement,selectAppearance,updateName,stageAfterClass,stageBeforeAppearance,canContinue,reviewDraft,updateAppearance} from './creator-draft.mjs?v=approved-20261227-01';
 

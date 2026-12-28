@@ -7,7 +7,7 @@ const clamp=x=>Math.max(0,Math.min(1,x));
 const smooth=x=>{const u=clamp(x);return u*u*(3-2*u);};
 const rand=i=>{const x=Math.sin(i*127.1+311.7)*43758.5453;return x-Math.floor(x);};
 export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.TextureLoader(),readCeiling=()=>Infinity,readRoomBounds=()=>null,readFloorMesh=()=>null,stormCloudAtlas=new URL('../assets/vfx/elementals/storm-cloud.png',import.meta.url).href,stormBoltAtlas=new URL('../assets/vfx/elementals/sky-strike.png',import.meta.url).href,reducedMotion=()=>false,tint='blue'}){
- const pool=[],live=new Map(),max=mobile?2:4,spikes=mobile?8:12,bolts=mobile?16:28;
+ const pool=[],live=new Map(),max=mobile?2:4,spikes=mobile?8:12,earthSpikes=mobile?19:28,bolts=mobile?16:28;
  let theme=ELEMENTAL_TINTS[tint]??ELEMENTAL_TINTS.blue,smoke=null,bankMap=null,boltMap=null;
  function atlasMap(url){const tx=loader.load(url);tx.colorSpace=T.SRGBColorSpace;tx.repeat.set(.125,.125);tx.offset.set(0,.875);tx.minFilter=T.LinearFilter;tx.generateMipmaps=false;return tx;}
  const atlasFrame=(map,frame)=>map.offset.set((frame%8)/8,1-(Math.floor(frame/8)+1)/8);
@@ -29,9 +29,9 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
  function make(){
   const r={group:new T.Group(),owner:null,age:0,marks:new Map(),strike:null,path:[],origin:new T.Vector3(),point:new T.Vector3(),forward:new T.Vector3(),ground:new T.Vector3()};
   group.add(r.group);r.group.visible=false;
-  r.stones=inst(slabGeo,new T.MeshStandardMaterial({color:0x927154,roughness:.88,flatShading:true}),spikes,r.group);
-  r.chips=inst(debrisGeo,new T.MeshStandardMaterial({color:0xb99a74,roughness:.97,flatShading:true}),spikes*2,r.group);
-  r.cracks=inst(beamGeo,new T.MeshBasicMaterial({color:0x4a3021,transparent:true,opacity:.87,depthWrite:false}),spikes*2,r.group);
+  r.stones=inst(slabGeo,new T.MeshStandardMaterial({color:0x927154,roughness:.88,flatShading:true}),earthSpikes,r.group);
+  r.chips=inst(debrisGeo,new T.MeshStandardMaterial({color:0xb99a74,roughness:.97,flatShading:true}),earthSpikes*2,r.group);
+  r.cracks=inst(beamGeo,new T.MeshBasicMaterial({color:0x4a3021,transparent:true,opacity:.87,depthWrite:false}),earthSpikes*2,r.group);
   r.core=inst(beamGeo,new T.MeshBasicMaterial({color:theme.core,transparent:true,opacity:1,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),bolts,r.group);
   r.glow=inst(beamGeo,new T.MeshBasicMaterial({color:theme.glow,transparent:true,opacity:.50,depthWrite:false,blending:T.AdditiveBlending,toneMapped:false}),bolts,r.group);
   r.ring=new T.Mesh(ringGeo,new T.MeshBasicMaterial({color:theme.glow,transparent:true,opacity:0,depthWrite:false,side:T.DoubleSide,blending:T.AdditiveBlending,toneMapped:false}));r.ring.rotation.x=-Math.PI/2;r.ring.visible=false;r.group.add(r.ring);
@@ -62,7 +62,7 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
   if(phase==='cancel'||phase==='end'){const r=live.get(e.id);if(r){if(phase==='end'){r.phase='ending';r.endAge=0;}else free(r);}return;}
   const r=live.get(e.id)??borrow(e.id);r.spell=e.spell;r.zone=e.zone;setColor(r);
   if(phase==='release'){
-   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;
+   if(r.spell==='amos-storm')prepareStorm(r);r.phase='release';r.age=0;r.origin.copy(e.origin);r.point.copy(e.point);r.forward.copy(e.forward);r.path=e.path??[];r.length=e.length??0;r.earthStep=Math.max(.47,r.length/earthSpikes);r.progress=0;r.travel=e.travel??.13;r.radius=e.radius??2.65;r.duration=e.duration??2.95;
   }else if(phase==='quake-travel'){r.quakeTravelPoint=e.point?.clone();}else if(phase==='quake-arrive'){r.quakeTravelPoint=null;}else if(phase==='balance-points'){r.balancePoints=e.points??[];}else if(phase==='progress'){r.progress=e.distance??r.progress;r.length=e.length??r.length;}
   else if(phase==='warning'){r.marks.set(e.strike,{point:e.point.clone(),age:0,duration:e.duration??.36,radius:e.radius??.8,environment:Boolean(e.environment)});}
   else if(phase==='strike'){r.marks.delete(e.strike);if(e.kind!=='miss')r.strike={point:e.point.clone(),impact:e.impact?.clone()??e.point.clone(),kind:e.kind,age:0,vertical:true};}
@@ -77,17 +77,17 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
  function earth(r){
   let n=0,ch=0,cr=0;
   right.copy(r.forward).cross(upright).normalize();
-  const step=Math.max(.47,r.length/spikes),bound=Math.min(r.progress,r.length);
-  for(let i=0;i<spikes;i++){
+  const step=r.earthStep??Math.max(.47,r.length/earthSpikes),bound=Math.min(r.progress,r.length);
+  for(let i=0;i<earthSpikes;i++){
    const along=.32+i*step;if(along>bound+.005)break;
-   const point=surfaceAt(r,along),seed=r.owner*19+i*37,age=r.age-along/8.4;
-   const rise=smooth(age/.15),fall=1-smooth((age-.48)/.42),amount=rise*fall;if(amount<.005)continue;
+   const point=surfaceAt(r,along).clone(),seed=r.owner*19+i*37,age=r.age-along/8.4;
+   const rise=smooth(age/.15),fall=1-smooth((age-.95)/.60),amount=rise*fall;if(amount<.005)continue;
    const h=(.40+1.15*clamp(along/Math.max(.1,r.length)))*(.78+.4*rand(seed+1))*amount,w=.22+.16*rand(seed+2),offset=(rand(seed+3)-.5)*.46;
    dummy.position.copy(point).addScaledVector(right,offset);dummy.position.y+=h*.49-.10;
    dummy.rotation.set(.12*(rand(seed+4)-.5),rand(seed+5)*Math.PI, (rand(seed+6)-.5)*.28);
    dummy.scale.set(w,h*.68,w*.80);dummy.updateMatrix();r.stones.setMatrixAt(n++,dummy.matrix);
-   const start=a.copy(point).addScaledVector(r.forward,-step*.34).addScaledVector(right,offset*.8);start.y+=.025;
-   const end=b.copy(point).addScaledVector(r.forward,step*.44).addScaledVector(right,-offset*.8);end.y+=.025;
+   const start=a.copy(surfaceAt(r,Math.max(0,along-step*.34))).addScaledVector(right,offset*.8);start.y+=.025;
+   const end=b.copy(surfaceAt(r,Math.min(bound,along+step*.44))).addScaledVector(right,-offset*.8);end.y+=.025;
    beam(r.cracks,cr++,start,end,.016+.014*amount);
    if(age<.55)for(let j=0;j<2;j++){
     const t=clamp(age/.55),side=j?1:-1;
@@ -261,5 +261,5 @@ export function createElementalSpecialVfx({T,scene,mobile=false,loader=new T.Tex
   }
   return lift;
  }
- return {event,update,setTheme,quakeSurfaceOffset,clear(){for(const r of [...live.values()])free(r);},status:()=>({pool:pool.length,tint:theme===ELEMENTAL_TINTS.set?'set':'blue',active:[...live.values()].map(r=>({spell:r.spell,phase:r.phase,stones:r.stones.count,tiles:r.quakeTiles?.count??0,bolts:r.core.count,warning:r.ring.visible,cloud:r.cloud.filter(m=>m.visible).length,wind:r.roomWind.visible,groundBolts:r.groundBolts.filter(m=>m.visible).length}))})};
+ return {prepare(id){const r=pool.find(p=>p.owner==null)??(pool.length<max?make():null);if(!r)return null;if(id==='amos-storm')prepareStorm(r);return r.group;},event,update,setTheme,quakeSurfaceOffset,clear(){for(const r of [...live.values()])free(r);},status:()=>({pool:pool.length,tint:theme===ELEMENTAL_TINTS.set?'set':'blue',active:[...live.values()].map(r=>({spell:r.spell,phase:r.phase,stones:r.stones.count,tiles:r.quakeTiles?.count??0,bolts:r.core.count,warning:r.ring.visible,cloud:r.cloud.filter(m=>m.visible).length,wind:r.roomWind.visible,groundBolts:r.groundBolts.filter(m=>m.visible).length}))})};
 }

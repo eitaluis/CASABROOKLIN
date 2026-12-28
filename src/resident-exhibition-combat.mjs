@@ -1,6 +1,6 @@
 import {residentCapabilities,residentCanCast} from './resident-capabilities.mjs?v=approved-20261227-01';
 import {MAGE_KIT} from './shared-mage-kit.mjs?v=approved-20261227-01';
-import {createCircleDuel,circleEntry} from './walt-circle-duel.mjs?v=approved-20261227-01';
+import {createCircleDuel,circleEntry} from './walt-circle-duel.mjs?v=solo-recovery-dec28';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=approved-20261227-01';
 import {WALT_RINGS} from './walt-escort.mjs?v=approved-20261227-01';
 import {AMAX_DONOR} from './carter-spell-motion.mjs?v=approved-20261227-01';

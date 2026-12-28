@@ -5,6 +5,7 @@ export const HAWI_ATLASES=Object.freeze({
   wave:'openvfx-crescent-flight-centered.png', arc:'sword_slash_arc_sheet_1024.png', impact:'impact_ring_sheet_512.png'
 });
 export const HAWI_VISUAL_SCALE=2.35;
+export const HAWI_OPACITY=Object.freeze({flight:.68,release:.28,impact:.66,miss:.50});
 const clamp=x=>Math.max(0,Math.min(1,x));
 export function hawiAtlasCell(frame,dimension,grid=8,frames=grid*grid){
   const k=Math.max(0,Math.min(frames-1,Math.floor(frame))),margin=1/dimension;
@@ -29,12 +30,15 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,loader=new T.Text
   }
   function sprite(id){
     const material=new T.ShaderMaterial({
-      uniforms:{atlas:{value:atlas[id]},cell:{value:new T.Vector4(0,0,1,1)},strength:{value:0},tint:{value:new T.Color(id==='impact'?0x77cfff:0xffffff)},monochrome:{value:id==='impact'?1:0}},
+      uniforms:{atlas:{value:atlas[id]},cell:{value:new T.Vector4(0,0,1,1)},strength:{value:0}},
       vertexShader:'varying vec2 vUv; void main(){vUv=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
-      fragmentShader:`uniform sampler2D atlas; uniform vec4 cell; uniform float strength; uniform vec3 tint; uniform float monochrome; varying vec2 vUv;
-      void main(){vec4 c=texture2D(atlas,cell.xy+vUv*cell.zw);vec3 col=mix(c.rgb,vec3(max(c.r,max(c.g,c.b))),monochrome)*tint;gl_FragColor=vec4(col,c.a*strength);
+      fragmentShader:`uniform sampler2D atlas; uniform vec4 cell; uniform float strength; varying vec2 vUv;
+      void main(){vec4 c=texture2D(atlas,cell.xy+vUv*cell.zw);float l=max(c.r,max(c.g,c.b));
+      vec3 col=mix(vec3(.16,.52,.90),vec3(.92,.99,1.),smoothstep(.25,.94,l));
+      float opacity=c.a*strength*smoothstep(.025,.20,l)*mix(.38,.91,l);
+      gl_FragColor=vec4(col,opacity);
       #include <colorspace_fragment>
-      }`,transparent:true,blending:T.AdditiveBlending,depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide
+      }`,transparent:true,blending:T.NormalBlending,depthWrite:false,depthTest:true,toneMapped:false,side:T.DoubleSide
     });
     const mesh=new T.Mesh(geometry,material);mesh.name='HA-WI · '+id;mesh.visible=false;mesh.renderOrder=66;group.add(mesh);return mesh;
   }
@@ -78,8 +82,8 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,loader=new T.Text
     for(const r of pool){for(const m of [r.wave,r.arc,r.impact])m.material.uniforms.atlas.value=null;}
     for(const key of Object.keys(atlas))delete atlas[key];
   }
-  function update(dt,active=true){
-    if(!active){if(loaded)release();return;}
+  function update(dt,active=true,retain=false){
+    if(!active&&!retain){if(loaded)release();return;}
     const d=Math.max(0,Math.min(.12,dt));
     for(const r of live.values()){
       r.age+=d;r.launchAge+=d;hide(r);
@@ -87,27 +91,27 @@ export function createHawiPulseVfx({T,root,camera,mobile=false,loader=new T.Text
       const angle=Math.hypot(view.x,view.y)>.10?Math.atan2(view.y,view.x):Math.PI/6;
       if(r.launchAge<.27){
         const u=clamp(r.launchAge/.27),twist=r.swing%2===0?-.52:.48;
-        paint(r.arc,'arc',6+29*u,r.origin,.81,.81,(1-u*.75)*.55,angle+twist);
+        paint(r.arc,'arc',6+29*u,r.origin,.81,.81,(1-u*.75)*HAWI_OPACITY.release,angle+twist);
       }
       if(r.phase==='flight'){
         const u=clamp(r.age/r.duration);temp.copy(r.origin).lerp(r.end,u);
         const ward=r.wardContact?.();if(ward){const along=ward.clone().sub(r.origin).dot(r.direction)-.08,travel=temp.distanceTo(r.origin);if(along>.05&&travel>along)temp.copy(r.origin).addScaledVector(r.direction,along);}
         // One authored crescent per physical release. No loop, afterimages or repeating wave trains.
         const grow=1.68+.36*u;
-        paint(r.wave,'wave',u*12,temp,grow,grow,1.05,angle);
+        paint(r.wave,'wave',u*12,temp,grow,grow,HAWI_OPACITY.flight,angle);
         if(r.age>r.duration+.65)free(r);  // bounded even if interrupted or an event is lost
       }else if(r.phase==='miss'){
         const u=clamp(r.age/.20);temp.copy(r.contact).addScaledVector(r.direction,.55*u);
-        paint(r.wave,'wave',12,temp,2.04,2.04,(1-u)*.80,angle);
+        paint(r.wave,'wave',12,temp,2.04,2.04,(1-u)*HAWI_OPACITY.miss,angle);
         if(u>=1)free(r);
       }else {
         const u=clamp(r.age/(r.phase==='blocked'?.34:.28));
         temp.copy(r.contact);if(r.phase==='blocked')temp.addScaledVector(r.normal,.034);
         const size=(r.phase==='blocked'?1.05:.66)+u*.22;
-        paint(r.impact,'impact',u*42,temp,size,size,(1-u)*.93,0,r.phase==='blocked'?r.normal:null);
+        paint(r.impact,'impact',u*42,temp,size,size,(1-u)*HAWI_OPACITY.impact,0,r.phase==='blocked'?r.normal:null);
         if(u>=1)free(r);
       }
     }
   }
-  return {event,prepare,update,clear,release,snapshot:()=>({loaded,live:[...live.values()].map(r=>({id:r.id,phase:r.phase,age:r.age,position:(r.phase==='flight'?r.wave.position:r.impact.position).toArray()})),pool:pool.length})};
+  return {prepareGpu(){prepare();const r=pool[0]??make();for(const [id,m] of [['wave',r.wave],['arc',r.arc],['impact',r.impact]])m.material.uniforms.atlas.value=atlas[id];return group;},event,prepare,update,clear,release,snapshot:()=>({loaded,live:[...live.values()].map(r=>({id:r.id,phase:r.phase,age:r.age,position:(r.phase==='flight'?r.wave.position:r.impact.position).toArray()})),pool:pool.length})};
 }

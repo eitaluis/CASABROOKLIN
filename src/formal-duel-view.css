@@ -33,7 +33,10 @@ body[data-formal-duel-cinematic] :is(#topbar,#crosshair,#bottom,#bottomMessages,
 
 /* Original Egyptian-fantasy matchup card. A full, static two-panel illustration
    replaces only the existing 2.65-second formal intro, not the victory shot. */
-.formal-duel-view[data-phase=intro]{z-index:45}
+.formal-duel-view[data-phase=intro],.formal-duel-view[data-phase=travel]{z-index:45}
+/* Room warmup sets this only while a visible VS owns the transition.
+   A graphics recovery removes the flag to expose the retry control. */
+body[data-formal-duel-cinematic] #loading[data-formal-room-warmup]{z-index:44!important}
 .fd-versus{--match-gold:#f3d9a0;--match-ink:#071014;position:absolute;inset:0;overflow:hidden;isolation:isolate;display:block;pointer-events:auto;touch-action:none;background:#071014;color:#fff8e9;opacity:1}
 .fd-versus [data-class-id=combat]{--accent:#ffc77b;--deep:#4d271d;--glow:#c96932}
 .fd-versus [data-class-id=elemental]{--accent:#80dbfb;--deep:#113e47;--glow:#318b96}

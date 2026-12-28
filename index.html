@@ -473,7 +473,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
   }
 }
 </script>
-<script type="module" src="./menu/menu.js?v=approved-20261227-01"></script>
+<script type="module" src="./menu/menu.js?v=solo-recovery-dec28"></script>
 <script id="brooklynBootstrap">
   // A tela inicial é independente do motor 3D. O jogo só começa a importar
   // Three.js, Carter e os ambientes depois de uma ação explícita do usuário.
@@ -537,7 +537,7 @@ body.freak-manual-air #mobile .actions{display:none!important}
       // Draw the loading screen before starting the shared 3D runtime.
       await new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
       try {
-        await import('./src/main.js?v=approved-20261227-01');
+        await import('./src/main.js?v=direct-vs-fix-dec28c');
       } catch (error) {
         clearTimeout(window.__brooklynWatchdog);
         mark(error?.code==='BROOKLYN_WEBGL_UNAVAILABLE'?'Motor 3D indisponível':'Erro antes de entrar');

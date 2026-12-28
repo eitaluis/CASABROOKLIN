@@ -2,7 +2,7 @@ import {createAmaxFireGlyph} from './amax-fire-glyph.mjs?v=approved-20261227-01'
 import {HI_NEHM} from './hi-nehm.js?v=approved-20261227-01';
 import {AMAX_DONOR,CARTER_SPELL_MOTIONS} from './carter-spell-motion.mjs?v=approved-20261227-01';
 import {AMAX_RANGE,AMAX_BURN,amaxFlight,createAmaxTimeline,makeFireSurfacePicker,chooseAmaxChest,amaxLane,amaxSegmentClear} from './amax-fire.mjs?v=approved-20261227-01';
-import {createDivineCinematics} from "./divine-cinematics.mjs?v=approved-20261227-01";
+import {createDivineCinematics} from "./divine-cinematics.mjs?v=solo-recovery-dec28";
 // Original procedural presentation; documented textual references in docs/DIVINE-WORDS.md.
 export const DIVINE_WORDS=Object.freeze([
   ['a-max','A’MAX','Queimar',17,AMAX_RANGE,'ember',0xff8946,'Arremessa uma bola de fogo. Objetos compatíveis podem pegar fogo.'],
@@ -423,7 +423,7 @@ export function createDivineWords({THREE,scene,camera,touch,playerName='Carter',
     if(message)toast('KHEFA · '+message);
     return {ok:Boolean(message),message};
   }
-  return {installZone,cast,update,cancelAmax,duelFire,amaxInFlight:()=>cinematics.unityAmax.flightActive(),breakVeil,veiled,hitHorusFists,
+  return {prepareAmax:()=>cinematics.unityAmax.prepare(),installZone,cast,update,cancelAmax,duelFire,amaxInFlight:()=>cinematics.unityAmax.flightActive(),breakVeil,veiled,hitHorusFists,
     prepare:(renderer,canWarm)=>cinematics.prepare(renderer,()=>!pendingCast&&hold<=0&&canWarm()),veilEffect:(actor,p,zone)=>cinematics.veilAt(actor,p,zone),
     sanctuary:p=>insideWard(readCaster(),p),
     status:()=>({lastCast,cast:pendingCast?{id:pendingCast.spec.id,left:pendingCast.left}:null,fire:fire.status(),veil:stealth?.left('carter')??veil,vfx:cinematics.status(),ward:ward?.until??0,zones:[...zoneStore].map(([zone,s])=>({zone,lit:s.lit,opened:s.opened,sentinel:s.sentinel?{awake:s.sentinel.awake,hp:s.sentinel.health,position:s.sentinel.model.position.toArray(),hush:s.sentinel.hush,fireRecoil:s.sentinel.fireRecoil&&s.sentinel.hit>0,peace:s.sentinel.peace,bind:s.sentinel.bind}:null}))})};

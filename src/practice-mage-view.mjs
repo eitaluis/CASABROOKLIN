@@ -1,6 +1,6 @@
-import {createDivineCinematics} from './divine-cinematics.mjs?v=approved-20261227-01';
+import {createDivineCinematics} from './divine-cinematics.mjs?v=solo-recovery-dec28';
 import {createFrontWardVisual} from './ward-field.mjs?v=approved-20261227-01';
-import {DIVINE_WORDS} from './divine-words.mjs?v=approved-20261227-01';
+import {DIVINE_WORDS} from './divine-words.mjs?v=solo-recovery-dec28';
 import {AMAX_DONOR,LMUN_WRAP_RELEASE} from './carter-spell-motion.mjs?v=approved-20261227-01';
 const FIRE=DIVINE_WORDS.find(spell=>spell.id==='a-max');
 export function createPracticeMageView(T,parent,{touch,readActor,voicePreview}){

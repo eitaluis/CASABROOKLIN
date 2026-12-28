@@ -1,7 +1,8 @@
+import {restrictFirePrison} from './fire-specials.mjs?v=solo-recovery-dec28';
 import {alignTrainingGableUV} from './training-wall-uv.mjs?v=approved-20261227-01';
-import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=approved-20261227-01';
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=solo-recovery-dec28';
 import {setTrainingShabtiScale} from './shabti-mini-proportions.mjs?v=approved-20261227-01';
-import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=approved-20261227-01';
+import { installShabtiWarrior, loadShabtiWarriorSource, shabtiAttack, shabtiAttackReach } from './training-shabti-terracotta.mjs?v=solo-recovery-dec28';
 import {SHABTI_STRIKE_SECONDS,shabtiCarterStrike,shabtiCarterRecover} from './shabti-carter-strike.mjs?v=approved-20261227-01';
 import { HI_NEHM } from './hi-nehm.js?v=approved-20261227-01';
 import { createTrainingBridgeOcclusion } from './training-view-culling.js?v=approved-20261227-01';
@@ -65,7 +66,7 @@ export function* buildTrainingRoomSteps({
   leopardPosition = () => null, onLeopardHit = () => false,
   onPlayerHit = () => {}, onCombatSound = () => {}, onChallengeStart = () => {}, getPlayerHealth = () => null,
   readRepairCaster = () => null, spendRepairEnergy = () => false, repairLineOfSight = () => false,
-  wordVeiled = () => false, wordSanctuary = () => false
+  wordVeiled = () => false, wordSanctuary = () => false, canStartTraining=()=>true
 }) {
   const floorY = 16.875;
   const centerX = -25.35;
@@ -1212,6 +1213,8 @@ export function* buildTrainingRoomSteps({
     description: 'O quadro anuncia uma sessão de mira. A atividade e os alvos são representados aqui como uma reconstrução jogável.',
     position: noticeBoard.position, radius: 2.3,
     onInteract: () => {
+      if(shabtiActive)return 'Termine a aula de shabtis primeiro.';
+      if(!targetPracticeActive&&!canStartTraining())return 'Termine o duelo primeiro.';
       targetPracticeActive = !targetPracticeActive;
       drawScoreboard(baskets, targetHits, targetPracticeActive);
       return targetPracticeActive
@@ -1614,7 +1617,7 @@ export function* buildTrainingRoomSteps({
   const shabtiDebris=[];
   const SHABTI_REPAIR_DURATION=1.2;
   const CLASS_SHRINK_DURATION=1.1, POST_BREAK_REPAIR_GRACE=.33, FRAGMENT_FOLD_DURATION=.62;
-  let currentTrainingTime=0, nextShabtiRepair=0, repairGlyph=null;
+  let currentTrainingTime=0, lastTrainingFrameTime=0, nextShabtiRepair=0, repairGlyph=null;
 
   function ensureRepairGlyph(){
     if(repairGlyph)return;
@@ -1713,10 +1716,8 @@ export function* buildTrainingRoomSteps({
   function finishShabtiRepair(state) {
     const rubble=state.rubble;
     clearShabtiRubble(state);
-    if(shabtiActive||rubble.realWarrior){
-      const reopened=!shabtiActive;
-      if(reopened){shabtiActive=true;shabtiRemaining=0;}
-      if(rubble.counted||reopened)shabtiRemaining=Math.min(shabtiWarriors.length,shabtiRemaining+1);
+    if(shabtiActive){
+      if(rubble.counted)shabtiRemaining=Math.min(shabtiWarriors.length,shabtiRemaining+1);
       resetShabtiAt(state,state.rubblePosition,{animate:false,updateOrigin:false});
       return 'Shabti restaurado. O guerreiro voltou à aula!';
     }
@@ -1756,7 +1757,7 @@ export function* buildTrainingRoomSteps({
   function createShabtiDebris(state, impactDirection = null, impactSource = 'HA-DI') {
     clearShabtiRubble(state);
     state.rubblePosition.copy(state.group.position).setY(floorY);
-    const rubble=state.rubble={pieces:[],livePieces:0,counted:impactSource!=='HA-DI',realWarrior:true,repair:null};
+    const rubble=state.rubble={pieces:[],livePieces:0,counted:true,realWarrior:true,repair:null};
     const centre = state.group.position.clone().add(new THREE.Vector3(0, 1.02 * state.fullScale, 0));
     onCombatSound('break',state.group.getWorldPosition(new THREE.Vector3()));
     state.group.updateWorldMatrix(true,true);
@@ -1960,7 +1961,7 @@ export function* buildTrainingRoomSteps({
   }
 
   function restoreShabtiMiniature(state,position=state.origin) {
-    state.divineWord = null;state.classReturn=null;
+    state.divineWord = null;state.classReturn=null;state.firePrison=null;
     state.group.visible=true; state.group.position.copy(position);
     state.group.rotation.set(0,0,0); setTrainingShabtiScale(state.group,state.miniScale,state.miniScale,state.fullScale);
     state.warriorForm.visible=false;
@@ -2000,12 +2001,14 @@ export function* buildTrainingRoomSteps({
     state.active = false;
     state.defeated = true;
     state.defeatTime = 0;
-    state.magicRespawnTimer = 13.1; // aguarda o fade completo das lascas antes do retorno
+    state.magicRespawnTimer = 13.1; // repair window, not automatic respawn
     state.aiState = 'magic-destroyed';
     state.aura.visible = false;
     state.group.visible = false;
     // O interactable acompanha o grupo; escondê-lo também evita prompt sobre uma estatueta invisível.
     state.group.position.y = floorY - 100;
+    shabtiRemaining=Math.max(0,shabtiRemaining-1);
+    if(shabtiRemaining===0)finishShabtiChallenge('win');
     return true;
   }
 
@@ -2015,7 +2018,7 @@ export function* buildTrainingRoomSteps({
     shabtiActive=true; shabtiRemaining=shabtiWarriors.length;
     playerHealth=maxPlayerHealth; playerInvulnerability=0;
     for(const state of shabtiWarriors){
-      clearShabtiRubble(state);state.classReturn=null;
+      clearShabtiRubble(state);state.classReturn=null;state.firePrison=null;
       removeShabtiCollider(state); state.health=2; state.spawnProgress=0; state.magicRespawnTimer=0; state.aiState='approach';
       state.windup=0;state.strike=0;state.strikeResolved=false;state.attackCooldown=.7+state.index*.22;state.moveSpeed=1.18+(state.index%2)*.15;
       state.hitAt=0;state.breakTimer=0;state.defeatTime=0;state.magicRespawnTimer=0;
@@ -2034,7 +2037,7 @@ export function* buildTrainingRoomSteps({
     for(const state of shabtiWarriors){
       removeShabtiCollider(state);
       state.active=false;state.windup=0;state.strike=0;state.strikeResolved=true;
-      state.stumbleTimer=0;state.defeatTime=0;state.aura.visible=false;
+      state.stumbleTimer=0;state.defeatTime=0;state.aura.visible=false;state.firePrison=null;
       if(!state.rubble&&!state.breakTimer&&state.group.visible&&state.group.scale.y<=state.miniScale*1.01){
         restoreShabtiMiniature(state);continue;
       }
@@ -2183,6 +2186,8 @@ export function* buildTrainingRoomSteps({
     prompt: 'E / INTERAGIR · começar a aula WHATEVER WORKS',
     position: problemBoard.position, radius: 2.8,
     onInteract: () => {
+      if(targetPracticeActive)return 'Termine a prática de alvos primeiro.';
+      if(!canStartTraining())return 'Termine o duelo primeiro.';
       if (shabtiActive) return 'A prova já está em andamento. Use F/USAR com o cajado ou khopesh, E numa estatueta para aplicar SA-PER, ou arremesse a bola na cabeça de um guerreiro.';
       startShabtiChallenge();
       return 'Aula iniciada! As quatro estatuetas estão despertando. Prepare-se: elas vão avançar. Neutralize-as com arma, SA-PER ou basquete.';
@@ -2319,7 +2324,7 @@ export function* buildTrainingRoomSteps({
 
   function update(time, dt, playerPosition, forward) {
     let message = null;
-    currentTrainingTime+=dt;
+    currentTrainingTime+=dt;lastTrainingFrameTime=time;
     if(shabtiActive&&healthUnits(getPlayerHealth())===0){
       finishShabtiChallenge('loss');message='Carter ficou sem vitalidade. Os shabtis voltam a ser estatuetas.';
     }
@@ -2409,8 +2414,7 @@ export function* buildTrainingRoomSteps({
         state.magicRespawnTimer=Math.max(0,state.magicRespawnTimer-dt);
         if(state.magicRespawnTimer<=0) {
           clearShabtiRubble(state);
-          if(shabtiActive)respawnShabtiRandomly(state,playerPosition);
-          else restoreShabtiMiniature(state);
+          if(!shabtiActive)restoreShabtiMiniature(state);
         }
       }
       if (state.active) {
@@ -2426,6 +2430,8 @@ export function* buildTrainingRoomSteps({
           if(t>=1){setMiniatureOnlyVisibility(state,false);state.aura.visible=false;}
         }
         const enemyPosition=state.group.position;
+        if(state.firePrison&&currentTrainingTime>=state.firePrison.until)state.firePrison=null;
+        const prisonFrom=state.firePrison?enemyPosition.clone():null;
         state.modelMoving=false;
         const rigged=state.model && state.spawnProgress>=.88;
         if(rigged&&!state.modelAttack)state.modelAttack=shabtiAttack(state.index,state.modelSerial||0);
@@ -2594,6 +2600,9 @@ export function* buildTrainingRoomSteps({
             state.aiState='approach';state.modelSerial=(state.modelSerial||0)+1;state.modelAttack=null;
           }
         }
+        if(state.firePrison&&prisonFrom){
+          const r=state.firePrison;enemyPosition.copy(restrictFirePrison({T:THREE,from:prisonFrom,to:enemyPosition,center:r.center,radius:r.radius,height:r.height,ground:r.ground,bodyRadius:.30}));
+        }
         if(state.collider){
           const halfX=.46*state.fullScale,halfZ=.42*state.fullScale;
           state.collider.minX=enemyPosition.x-halfX;state.collider.maxX=enemyPosition.x+halfX;
@@ -2703,6 +2712,64 @@ export function* buildTrainingRoomSteps({
     findHaDiTarget,
     applyHaDi,
     applyDivineWord,
+    endTraining({immediate=false}={}){
+      const changed=targetPracticeActive||shabtiActive;targetPracticeActive=false;
+      if(shabtiActive)finishShabtiChallenge('cancel');
+      if(immediate)for(const state of shabtiWarriors){removeShabtiCollider(state);clearShabtiRubble(state);restoreShabtiMiniature(state);}
+      for(const projectile of projectiles.splice(0)){scene.remove(projectile.mesh);scene.remove(projectile.trail);projectile.mesh.geometry.dispose();projectile.mesh.material.dispose();}
+      drawScoreboard(baskets,targetHits,false);return changed;
+    },
+    firePrisonContact({target,point,spell}={}){
+      const miss={kind:'miss',point};if(spell!=='fire-prison'||!shabtiActive||!point?.isVector3||typeof target!=='string'||!/^training-shabti-\d+$/.test(target))return miss;
+      const state=shabtiWarriors[Number(target.slice(16))];
+      if(!state?.active||state.health<=0||state.spawnProgress<.92)return miss;
+      const chest=state.group.position.clone().add(new THREE.Vector3(0,.96*state.fullScale,0));
+      return chest.distanceTo(point)<=.95?{kind:'impact',point:chest}:miss;
+    },
+    setFirePrison(id,active,data={}){
+      if(typeof id!=='string'||!/^training-shabti-\d+$/.test(id))return false;
+      const state=shabtiWarriors[Number(id.slice(16))];if(!state)return false;
+      if(!active){if(!state.firePrison||!data.id||state.firePrison.id===data.id)state.firePrison=null;return true;}
+      if(!shabtiActive||!state.active||!data.center?.isVector3||!Number.isFinite(data.radius)||data.radius<=.45||!Number.isFinite(data.duration)||data.duration<=0||!Number.isFinite(data.height)||!Number.isFinite(data.ground))return false;
+      state.firePrison={...data,center:data.center.clone(),until:currentTrainingTime+data.duration};return true;
+    },
+    hawiTargets({zone}={}){
+      if(zone!=='training')return [];
+      if(shabtiActive)return shabtiWarriors.flatMap((state,id)=>state.active&&state.health>0&&state.spawnProgress>=.92&&state.group.visible?
+        [{id:'training-shabti-'+id,position:state.group.position.clone(),chest:state.group.position.clone().add(new THREE.Vector3(0,.96*state.fullScale,0)),radius:.88,alive:true,obstacle:state.collider}]:[]);
+      return targetPracticeActive?targets.map((t,id)=>({id:'training-target-'+id,position:t.position.clone().setY(floorY),chest:t.position.clone(),radius:.82,alive:true})): [];
+    },
+    hawiContact({target,origin,point,zone}={}){
+      const miss={kind:'miss',point};if(zone!=='training'||!origin?.isVector3||!point?.isVector3||typeof target!=='string')return miss;
+      if(target.startsWith('training-shabti-')&&shabtiActive){
+        const state=shabtiWarriors[Number(target.slice(16))];if(!state?.active||state.health<=0||state.hitAt>0||state.spawnProgress<.92)return miss;
+        const chest=state.group.position.clone().add(new THREE.Vector3(0,.96*state.fullScale,0));
+        if(chest.distanceTo(point)>.88)return miss;
+        const before=state.health;hitShabti(state,'magic',state.group.position.clone().sub(origin),'strike',1);
+        return {kind:state.health<before?'impact':'miss',point:chest};
+      }
+      if(target.startsWith('training-target-')&&targetPracticeActive&&!shabtiActive){
+        const t=targets[Number(target.slice(16))];if(!t||t.position.distanceTo(point)>.82)return miss;
+        targetHits++;t.hitUntil=lastTrainingFrameTime+.6;drawScoreboard(baskets,targetHits,targetPracticeActive);return {kind:'impact',point:t.position.clone()};
+      }
+      return miss;
+    },
+    meleeContact({position,forward,zone}={}){
+      if(zone!=='training'||!shabtiActive||!position?.isVector3||!forward?.isVector3)return null;
+      const aim=forward.clone().setY(0).normalize(),hit=shabtiWarriors.filter(s=>s.active&&s.health>0&&s.spawnProgress>=.92&&!s.hitAt)
+        .map(state=>{const direction=state.group.position.clone().sub(position).setY(0),distance=direction.length();return {state,direction:direction.normalize(),distance};})
+        .filter(q=>q.distance<1.65&&q.direction.dot(aim)>.48).sort((a,b)=>a.distance-b.distance)[0];
+      return hit?hitShabti(hit.state,'fist',hit.direction,'strike',1):null;
+    },
+    summonContact({target,origin,reach=1.2,zone='training'}={}){
+      if(zone!=='training'||!shabtiActive||!origin?.isVector3||typeof target!=='string'||!/^training-shabti-\d+$/.test(target)||!Number.isFinite(reach)||reach<=0)return false;
+      const state=shabtiWarriors[Number(target.slice(16))];
+      if(!state?.active||state.health<=0||state.spawnProgress<.92||state.hitAt>0||!state.group.visible)return false;
+      const direction=state.group.position.clone().sub(origin);
+      if(Math.abs(direction.y)>1.2||Math.hypot(direction.x,direction.z)>Math.min(reach,1.2))return false;
+      const before=state.health;hitShabti(state,'magic',direction,'strike',1);
+      return state.health<before;
+    },
     elementalTargets({zone}={}){
       if(zone!=='training'||!shabtiActive||targetPracticeActive)return [];
       return shabtiWarriors.flatMap((state,id)=>state.active&&state.health>0&&state.spawnProgress>=.92&&state.group.visible?

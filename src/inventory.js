@@ -1,7 +1,7 @@
 import {createKhopeshPalmFit} from './khopesh-palm-fit.mjs?v=approved-20261227-01';
-import {getKhopeshSwingVfx} from './khopesh-swing-vfx.mjs?v=approved-20261227-01';
+import {getKhopeshSwingVfx} from './khopesh-swing-vfx.mjs?v=solo-recovery-dec28';
 import {createDuatShadowStep} from './duat-shadow-step.mjs?v=approved-20261227-01';
-import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=approved-20261227-01';
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=solo-recovery-dec28';
 import {swordHiltOrientation} from './sword-grip.mjs?v=approved-20261227-01';
 import {createJazHealingPotion,JAZ_POTION_HEAL} from './jaz-healing-potion.mjs?v=approved-20261227-01';
 import {createPalmContact} from './palm-contact.mjs?v=approved-20261227-01';
@@ -870,7 +870,7 @@ export function createInventory({
   const equip = (name) => {
     if(name!=='staff')staffEquipRequested=false;
     if(name==='wax_lump')void waxGuardian?.prepare();
-    if (!items.has(name)||!canEquip(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus) return;
+    if (!items.has(name)||!canEquip(name)||wardPresentation||pendingKhopesh||pendingStaffThrow||character.amaxMotionStatus||character.elementalMotionStatus) return;
     if (name === 'staff') {
       if (staffWorldDropped) return;
       if (approvedStaffItem.userData.assetState !== 'loaded') {

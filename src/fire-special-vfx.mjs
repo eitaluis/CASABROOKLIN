@@ -75,5 +75,5 @@ export function createFireSpecialVfx({T,scene,mobile=false,reducedMotion=()=>fal
   sparks(r,p,t,rad);r.light.position.copy(p).y+=1.2;r.light.intensity=reducedMotion()?0:8*grow*fade;
  }
  function update(dt,zone){const d=Math.min(.12,Math.max(0,dt||0));for(const r of [...active.values()]){if(r.zone!==zone){free(r);continue;}r.age+=d;hide(r);if(r.stage==='end'){r.endAge+=d;if(r.endAge>.10)free(r);continue;}if(r.stage==='charge'){r.light.position.copy(r.point).y+=1;r.light.intensity=reducedMotion()?0:2.5*smooth(r.age/.3);continue;}prison(r);}onExposure(1);}
- return {event,update,clear(){for(const r of [...active.values()])free(r);onExposure(1);},status:()=>({exposure:1,pool:pool.length,active:[...active.values()].map(r=>({id:r.id,spell:r.spell,stage:r.stage,age:r.age,wall:r.walls.filter(w=>w.visible).length,sparks:r.sparks.visible?r.sparks.count:0}))})};
+ return {prepare(){return (pool[0]??make()).group;},event,update,clear(){for(const r of [...active.values()])free(r);onExposure(1);},status:()=>({exposure:1,pool:pool.length,active:[...active.values()].map(r=>({id:r.id,spell:r.spell,stage:r.stage,age:r.age,wall:r.walls.filter(w=>w.visible).length,sparks:r.sparks.visible?r.sparks.count:0}))})};
 }

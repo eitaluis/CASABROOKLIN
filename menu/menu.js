@@ -1,5 +1,5 @@
-import {listCustomPlayers,activeCustomPlayer,selectCustomPlayer} from '../src/custom-player-save.mjs?v=approved-20261227-01';
-import {PLAYER_PROFILES,isPlayableProfile} from '../src/player-profiles.mjs?v=approved-20261227-01';
+import {listCustomPlayers,activeCustomPlayer,selectCustomPlayer} from '../src/custom-player-save.mjs?v=solo-recovery-dec28';
+import {PLAYER_PROFILES,isPlayableProfile} from '../src/player-profiles.mjs?v=solo-recovery-dec28';
 (() => {
   const screen=document.getElementById('startscreen');
   const nativeEnter=document.getElementById('enter');

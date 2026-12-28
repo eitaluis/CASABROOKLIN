@@ -5,17 +5,17 @@ const make=(id,actor,name,short,cost,range,color,blurb,extra)=>Object.freeze({id
 export const ELEMENTAL_SPELLS=Object.freeze({
  'elemental-water-wave':make('elemental-water-wave','water','ONDA','Onda de impacto',27,6.4,0x84bdce,'Uma onda de água avança, atinge e empurra o adversário.',{motion:'water-wave',width:1.95,speed:5.8,recover:1.35,cooldown:4.2,damage:17,push:.76}),
  'elemental-ice-trail':make('elemental-ice-trail','water','GELO','Trilha congelante',35,7.0,0xa3d9ed,'Cristais de gelo surgem sucessivamente no chão. Ao atingir o adversário, causam dano e o imobilizam temporariamente.',{motion:'ice-trail',width:.60,speed:7.4,recover:1.95,cooldown:7.0,damage:12,push:0,freezeDuration:1.75}),
- 'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,6.2,0xb39761,'Alyssa toca o solo e faz uma onda de terra avançar à sua frente.',{motion:'earth-palm',width:.78,speed:8.4,recover:1.95,damage:14}),
+ 'alyssa-earth':make('alyssa-earth','alyssa','TERRA','Fratura em onda',24,11.2,0xb39761,'Alyssa toca o solo e faz um rastro de terra avançar à sua frente por até 11 metros, respeitando paredes e desníveis.',{motion:'earth-palm',width:.78,speed:8.4,recover:1.95,damage:14}),
  'alyssa-quake':make('alyssa-quake','alyssa','TERREMOTO','Abalo sísmico',44,5.8,0xb39761,'O abalo nasce na mão de Alyssa, atravessa o chão e persiste ao redor do rival.',{motion:'earth-quake',radius:5.2,warning:.32,impact:.48,travelSpeed:7.8,maxTravel:1.25,duration:4.8,cooldown:6.2,recover:2.77,strikes:8,damage:6,knockdown:true}),
  'amos-lightning':make('amos-lightning','amos','RELÂMPAGO','Descarga direta',19,10.2,0x94d5ff,'Amos lança uma descarga elétrica na direção escolhida.',{motion:'lightning-cast',travel:.13,recover:1.10,damage:12}),
  'amos-storm':make('amos-storm','amos','TEMPESTADE','Trovoada',52,9.5,0x94d5ff,'Convoca uma tempestade prolongada, com três relâmpagos ofensivos anunciados e descargas no solo.',{motion:'storm-charge',radius:2.65,windup:.06,interval:3.15,warning:.36,strikes:3,duration:9.2,cooldown:11,recover:1.25,damage:8})
 });
-export function elementalSpellsFor(profile){const id=typeof profile==='string'?profile:profile?.id;return Object.values(ELEMENTAL_SPELLS).filter(s=>s.actor===id||s.actor==='water'&&profile?.custom&&profile.classId==='elemental'&&profile.elementId==='water');}
+export function elementalSpellsFor(profile){const id=typeof profile==='string'?profile:profile?.id;const affinity=profile?.custom&&profile.classId==='elemental'?{earth:'alyssa',air:'amos',water:'water'}[profile.elementId]:null;return Object.values(ELEMENTAL_SPELLS).filter(s=>s.actor===id||Boolean(affinity&&s.actor===affinity));}
 export function canUseElementalSpell(profile,id){return elementalSpellsFor(profile).some(s=>s.id===id);}
 const clamp=(x,min,max)=>Math.min(max,Math.max(min,x));
 const isPoint=p=>p?.isVector3&&[p.x,p.y,p.z].every(Number.isFinite);
 const flatDistance=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
-export function createElementalSpecials({T,readCaster,readTargets,readFloor,canUseSpell=(c,s)=>canUseElementalSpell(c.profile,s.id),readRoomBounds=()=>null,isGroundOccupied=()=>false,lineClear,canSpend,spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onGroundStrike=()=>{},onBalance=()=>{},quakeImmune=t=>(t.classId==='elemental'&&t.elementId==='earth')||t.earthAligned===true,onEffect=()=>{}}){
+export function createElementalSpecials({T,readCaster,readTargets,readFloor,canUseSpell=(c,s)=>canUseElementalSpell(c.profile,s.id),readRoomBounds=()=>null,isGroundOccupied=()=>false,lineClear,canSpend,cannotSpendReason=()=>'Energia insuficiente.',spend,beginMotion,stopMotion=()=>{},resolveContact,previewContact=()=>null,onGroundStrike=()=>{},onBalance=()=>{},quakeImmune=t=>(t.classId==='elemental'&&t.elementId==='earth')||t.earthAligned===true,onEffect=()=>{}}){
  const live=new Map();let pending=null,serial=0,clock=0;
  const snapshotPoint=(p)=>isPoint(p)?p.clone():null;
  const ctx=()=>{const c=readCaster?.();return c&&{...c,profile:c.profile,position:snapshotPoint(c.position),forward:snapshotPoint(c.forward)?.setY(0).normalize()};};
@@ -37,9 +37,10 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
  }
  function trace(c,s,origin){
   const path=[origin.clone()];let d=0;
+  const ignoreObstacles=targets(c).map(t=>t.obstacle).filter(Boolean);
   for(let along=.20;along<s.range+.01;along+=.20){
    const q=atFloor(origin.clone().addScaledVector(c.forward,Math.min(along,s.range)),c),last=path[path.length-1];
-   if(!q||Math.abs(q.y-last.y)>.32||!clear(last.clone().add(new T.Vector3(0,.12,0)),q.clone().add(new T.Vector3(0,.12,0)),c))break;
+   if(!q||Math.abs(q.y-last.y)>.32||!clear(last.clone().add(new T.Vector3(0,.12,0)),q.clone().add(new T.Vector3(0,.12,0)),c,{ignoreObstacles}))break;
    d=along;path.push(q);if(along>=s.range)break;
   }
   return {path,length:d};
@@ -109,7 +110,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
  function cast(id){
   const s=ELEMENTAL_SPELLS[id],c=ctx();
   if(!s||!validCaster(c,s)||pending||live.size>=2||[...live.values()].some(r=>r.spec.id===id))return {ok:false,message:'Especialidade indisponível neste momento.'};
-  if(!canSpend?.(s.cost,c,s))return {ok:false,message:'Energia insuficiente.'};
+  if(!canSpend?.(s.cost,c,s))return {ok:false,message:cannotSpendReason(s.cost,c,s)};
   const task={id:++serial,spec:s,zone:c.zone,origin:c.position.clone(),point:c.position.clone(),forward:c.forward.clone(),started:clock,released:false};
   if(s.motion==='storm-charge'){
    const pick=choose(c,s,c.position.clone().add(new T.Vector3(0,1,0)));
@@ -130,7 +131,7 @@ export function createElementalSpecials({T,readCaster,readTargets,readFloor,canU
   r.progress=newD;
   if(crossed&&!r.hit){r.hit=true;const impact=settle(r,c,crossed.t,crossed.contact===crossed.t.position?chest(crossed.t):crossed.contact);event(impact.kind,r,{point:impact.point,normal:impact.normal,freezeDuration:impact.freezeDuration??0,targetPoint:impact.targetPoint??crossed.t.position.clone()});if(impact.kind==='impact'&&impact.freezeDuration>0)r.holdUntil=r.age+impact.freezeDuration+.24;r.length=Math.min(r.length,crossed.along);r.progress=Math.min(r.progress,r.length);}
   event('progress',r,{length:r.length,distance:r.progress});
-  if(r.age>Math.max(r.length/s.speed+(s.motion==='ice-trail'?1.3:.76),r.holdUntil??0))finish(r);
+  if(r.age>Math.max(r.length/s.speed+(s.motion==='ice-trail'?1.3:s.motion==='earth-palm'?1.65:.76),r.holdUntil??0))finish(r);
  }
  function updateQuake(r,c,prev){
   const s=r.spec,travel=r.travel??0,age=r.age-travel,prior=prev-travel;

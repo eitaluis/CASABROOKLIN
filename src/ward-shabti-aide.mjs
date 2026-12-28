@@ -1,5 +1,5 @@
 import {clone} from 'three/addons/utils/SkeletonUtils.js';
-import {loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=approved-20261227-01';
+import {loadShabtiWarriorSource} from './training-shabti-terracotta.mjs?v=solo-recovery-dec28';
 
 /** The recovery controller owns the patient. This is a strictly decorative rig. */
 export function createWardShabtiAide({THREE:T,getRoom,load=loadShabtiWarriorSource}){

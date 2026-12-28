@@ -1,4 +1,4 @@
-import {createCircleDuel} from './walt-circle-duel.mjs?v=approved-20261227-01';
+import {createCircleDuel} from './walt-circle-duel.mjs?v=solo-recovery-dec28';
 import {MAGE_KIT,mageFrontalWard} from './shared-mage-kit.mjs?v=approved-20261227-01';
 import {PRACTICE_CONTACT_REACH} from './ambient-practice.mjs?v=approved-20261227-01';
 import {HA_DI_FALL_SECONDS} from './hadi-knockdown.mjs?v=approved-20261227-01';

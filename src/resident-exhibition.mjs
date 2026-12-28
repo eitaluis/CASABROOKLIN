@@ -1,6 +1,6 @@
 import {stairTravelSpeed} from './stair-gait.mjs?v=approved-20261227-01';
 import {RESIDENT_SPELL_DURATIONS} from './resident-spell-timing.mjs?v=approved-20261227-01';
-import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=approved-20261227-01';
+import {createResidentExhibitionCombat} from './resident-exhibition-combat.mjs?v=solo-recovery-dec28';
 const dx=(a,b)=>Math.hypot(a.x-b.x,a.z-b.z);
 const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z);
 const point=p=>({x:p.x,y:p.y,z:p.z,zone:p.zone});

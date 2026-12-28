@@ -11,11 +11,11 @@ for(const [classId,elementId] of [['combat',null],['divine-words',null],['elemen
  const p=createPlayerSave({classId,elementId,name:classId,appearance:{bodyType:'female',heightId:'tall'}},{id});
  assert(p);assert(storeCustomPlayer(p,storage));assert.deepEqual(readCustomPlayer(id,storage),p);
  const profile=profileFromCustomSave(p);profiles[elementId??classId]=profile;assert(isPlayableProfile(profile));
- assert.equal(profile.maxJumps,classId==='combat'?2:1);
+ assert.equal(profile.maxJumps,classId==='combat'?2:1);assert.equal(profile.waxGuardian,true);assert(profileCanCast(profile,'wax-guardian'));if(elementId==='air')assert.deepEqual(profile.specialtySpells,['amos-lightning','amos-storm']);
  assert.equal(classAllowsEquipment(profile,'khopesh'),classId==='combat');assert(classAllowsEquipment(profile,'staff'));
  for(const id of ['ha-wi','ndah','protection','l-mun','basic-heal','ha-di'])assert(profileCanCast(profile,id),classId+': '+id);
  assert.equal(profileCanCast(profile,'horus-avatar'),classId==='combat');assert.equal(profileCanCast(profile,'khefa'),classId==='combat');
- for(const id of ['hi-nehm','hah-ri','ha-tep','tas','tyet','shabti','wax-guardian'])assert.equal(profileCanCast(profile,id),classId==='divine-words',id);
+ for(const id of ['hi-nehm','hah-ri','ha-tep','tas','tyet','shabti'])assert.equal(profileCanCast(profile,id),classId==='divine-words',id);
  assert.equal(profileCanCast(profile,'a-max'),elementId==='fire');assert.equal(profileCanCast(profile,'fire-prison'),elementId==='fire');assert.equal(profileCanCast(profile,'elemental-water-wave'),elementId==='water');assert.equal(profileCanCast(profile,'elemental-ice-trail'),elementId==='water');assert.equal(profileCanCast(profile,'fire-comet'),false);
  assert.equal(profileCanCast(profile,'alyssa-earth'),elementId==='earth');assert.equal(profileCanCast(profile,'alyssa-quake'),elementId==='earth');
  assert.equal(profileCanCast(profile,'amos-lightning'),elementId==='air');assert.equal(profileCanCast(profile,'amos-storm'),elementId==='air');

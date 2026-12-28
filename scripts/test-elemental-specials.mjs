@@ -14,7 +14,7 @@ assert.deepEqual(elementalSpellsFor('amos').map(s=>s.id),['amos-lightning','amos
 assert.equal(fx.cast('amos-lightning').ok,false);
 assert(fx.cast('alyssa-earth').ok);assert.equal(energy,100);assert.equal(release({position:v(.3,.34,0)}),false);assert.equal(energy,100);
 assert(fx.cast('alyssa-earth').ok);assert(release({position:v(.35,.045,0)}));assert.equal(energy,76);assert.equal(hits.length,0);
-step(.12);assert.equal(hits.length,0);step(.35);assert.equal(hits.length,1);step(1.2);assert.equal(hits.length,1);assert.equal(fx.status().live.length,0);
+step(.12);assert.equal(hits.length,0);step(.35);assert.equal(hits.length,1);step(2.0);assert.equal(hits.length,1);assert.equal(fx.status().live.length,0);
 energy=100;hits=[];events=[];enemy.position=v(2.5,0,0);enemy.chest=v(2.5,.88,0);
 assert(fx.cast('alyssa-quake').ok);assert(release({position:v(.25,.045,0)}));step(.60);assert.equal(hits.length,0);assert(balance.some(e=>e.active));assert(!events.some(e=>e.phase==='impact'&&e.knockdown));step(4.0);assert.equal(hits.length,0);step(.4);assert.equal(hits.length,0);step(.3);assert.equal(hits.length,1);assert(events.some(e=>e.phase==='quake-travel'));assert(events.some(e=>e.phase==='quake-arrive'&&Math.abs(e.point.x-2.5)<.01));assert(events.some(e=>e.phase==='impact'&&e.knockdown));assert(balance.some(e=>!e.active));assert.equal(fx.status().live.length,0);
 hits=[];events=[];enemy.position.y=.55;enemy.chest.y=1.43;
@@ -76,3 +76,13 @@ assert(custom.cast('alyssa-quake').ok);assert(customReleased({position:v(.3,.045
 customGrounded=false;custom.update(.12);assert.equal(custom.status().live[0].spell,'alyssa-quake'); // field stays after movement/jump
 customProfile={...customProfile,elementId:'air'};custom.update(.12);assert.equal(custom.status().live.length,0);
 console.log('PASS custom affinity object gate, persistent field after caster leaves grounded pose, cancellation only when affinity changes.');
+
+// Distant construct and an actual wall: ground trace ignores only the target collider.
+{
+ const collider={id:'shabti'},wall={id:'wall'},target={id:'training-shabti-0',zone:'training',position:v(10,0,0),chest:v(10,.8,0),alive:true,obstacle:collider};let wallOn=false,release,hit=0,dist=0;
+ const mock=createElementalSpecials({T,readCaster:()=>({id:'carter',profile:'alyssa',zone:'training',position:v(0,0,0),forward:v(1,0,0),grounded:true}),readTargets:()=>[target],readFloor:()=>0,canSpend:()=>true,spend:()=>true,beginMotion:(_,cb)=>(release=cb,true),lineClear:(a,b,zone,t)=>!(wallOn&&b.x>=4)&&(!(b.x>=9.6)||t?.obstacle===collider||t?.ignoreObstacles?.includes(collider)),resolveContact:req=>(hit++,{kind:'impact',point:req.point}),onEffect:(phase,d)=>{if(phase==='release')dist=d.length;}});
+ assert(mock.cast('alyssa-earth').ok);release({position:v(0,0,0)});assert(Math.abs(dist-11.2)<.01);
+ for(let i=0;i<180;i++)mock.update(.02);assert.equal(hit,1);
+ wallOn=true;assert(mock.cast('alyssa-earth').ok);release({position:v(0,0,0)});assert(dist<4.1);for(let i=0;i<180;i++)mock.update(.02);assert.equal(hit,1);
+ console.log('PASS extended earth real target collider and wall stop.');
+}

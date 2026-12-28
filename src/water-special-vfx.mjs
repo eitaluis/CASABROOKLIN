@@ -103,5 +103,5 @@ export function createWaterSpecialVfx({T,scene,mobile=false,readRoomBounds=()=>n
   if(r.phase==='ending'&&r.endAge>=.34)releaseRecord(r);
  }}
  function dispose(){for(const r of pool){scene.remove(r.root);r.wave.geometry.dispose();for(const a of [r.wave,r.ice,r.frost,r.lines,r.drops,r.foam])a.material.dispose();}for(const g of [iceGeo,frostGeo,dropGeo,lineGeo])g.dispose();reflect?.dispose();reflect=null;live.clear();pool.length=0;}
- return {event,update,dispose,status:()=>[...live.values()].map(r=>({id:r.id,spell:r.spell,phase:r.phase,progress:r.progress,age:r.age,hit:r.hit?.kind??null,freezeSeconds:r.hit?.freezeDuration??0,waveVisible:r.wave.visible,crystals:r.ice.count,droplets:r.drops.count,foam:r.foam.count}))};
+ return {prepare(){if(!pool.length)pool.push(makeRecord());return pool[0].root;},event,update,dispose,status:()=>[...live.values()].map(r=>({id:r.id,spell:r.spell,phase:r.phase,progress:r.progress,age:r.age,hit:r.hit?.kind??null,freezeSeconds:r.hit?.freezeDuration??0,waveVisible:r.wave.visible,crystals:r.ice.count,droplets:r.drops.count,foam:r.foam.count}))};
 }

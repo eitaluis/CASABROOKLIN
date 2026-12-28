@@ -1,4 +1,4 @@
-import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=approved-20261227-01';
+import {loadTerracottaMini,placeTerracottaMini} from './terracotta-mini-family.mjs?v=solo-recovery-dec28';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 
 // Shelf-only reuse of the existing approved Vinish weapons and mini L'MUN.
